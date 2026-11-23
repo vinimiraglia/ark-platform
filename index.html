@@ -841,6 +841,18 @@
         </div>
       </div>
 
+      <!-- Resumo & Principais Insights da Região -->
+      <div id="regionalInsightsCard" class="kpi-card" style="padding:11px 12px; border-left:3px solid #FF385C;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span style="width:18px;height:18px;border-radius:50%;background:#FF385C;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;">✦</span>
+            <span style="font-size:11.5px;font-weight:700;color:var(--label-primary);">Principais Insights — Vila Assunção</span>
+          </div>
+          <button id="toggleRegionalInsightsBtn" type="button" style="border:none;background:none;color:var(--label-tertiary);font-size:10.5px;font-weight:600;cursor:pointer;text-decoration:underline;">Ocultar</button>
+        </div>
+        <div id="regionalInsightsList" style="display:flex;flex-direction:column;gap:6px;font-size:11px;line-height:1.35;color:var(--label-secondary);"></div>
+      </div>
+
       <!-- Categorias -->
       <div class="section">
         <div class="section-title"><span>Categorias</span></div>
@@ -1891,6 +1903,48 @@
       document.getElementById("kpiMeiInfo").textContent = `${meis} MEIs · ${zombies} zumbis`;
       document.getElementById("kpiGmapsAvg").textContent = avgRating === "—" ? "—" : `★ ${avgRating}`;
       document.getElementById("kpiGmapsCount").textContent = `${fmtNum(rated.length)} avaliados`;
+
+      // Atualiza Resumo & Principais Insights da Vila Assunção
+      const insBox = document.getElementById("regionalInsightsList");
+      if (insBox) {
+        let peakRenda = 0, peakLabel = "Vila Assunção", subLots = 0, subVgv = 0, steepLots = 0;
+        for (const f of state.filteredBuildings) {
+          const p = f.properties || {};
+          const r = Number(p.renda_domiciliar_media_brl || 0);
+          if (r > peakRenda) { peakRenda = r; peakLabel = p.endereco || p.nome_edificio || "Setor Norte"; }
+          const caMax = Number(p.ca_maximo || 2.0), areaTer = Number(p.area_terreno_m2 || (Number(p.area_base_m2 || 0) / 0.55));
+          const pavs = Math.max(1, Math.round(Number(p.altura_m || 6) / 3.2));
+          const caAt = (Number(p.area_base_m2 || 0) * pavs) / Math.max(1, areaTer);
+          if ((caAt / Math.max(0.5, caMax)) < 0.35 && areaTer >= 280) {
+            subLots++;
+            subVgv += areaTer * caMax * 0.78 * Number(p.valor_m2_venda_brl || 9200);
+          }
+          if (Number(p.declividade_pct || 0) >= 8) steepLots++;
+        }
+        const steepPct = state.filteredBuildings.length ? Math.round((steepLots / state.filteredBuildings.length) * 100) : 0;
+        const catMap = {};
+        for (const c of state.filteredCommerces) { const s = c.properties.macro_setor || "Outros"; catMap[s] = (catMap[s] || 0) + 1; }
+        const topCat = Object.entries(catMap).sort((a, b) => b[1] - a[1])[0];
+        const esc = s => String(s ?? "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[m]));
+        const items = [
+          `<div style="padding:6px 8px;border-radius:8px;background:var(--glass-subtle);"><strong style="color:#FF385C;">Bolsão Renda Pico:</strong> ${fmtBRL(peakRenda)}/mês em ${esc(String(peakLabel).slice(0, 30))} (média do recorte: ${fmtBRL(avgInc)}).</div>`,
+          `<div style="padding:6px 8px;border-radius:8px;background:var(--glass-subtle);"><strong style="color:#8b5cf6;">Potencial LUOPS:</strong> ${fmtNum(subLots)} lotes subutilizados somando <strong>R$ ${(subVgv / 1e9).toFixed(2).replace(".", ",")} bi</strong> de VGV potencial (CA até 4,0).</div>`,
+          `<div style="padding:6px 8px;border-radius:8px;background:var(--glass-subtle);"><strong style="color:#f59e0b;">Relevo &amp; Vacância:</strong> ${steepPct}% dos lotes em aclive ≥8% (69m SRTM) · Vacância 15,1% vs 12,5% Bairro Jardim.</div>`,
+          topCat ? `<div style="padding:6px 8px;border-radius:8px;background:var(--glass-subtle);"><strong style="color:#10b981;">Mix Comercial:</strong> ${esc(topCat[0])} lidera com ${fmtNum(topCat[1])} estabelecimentos ativos no recorte.</div>` : ""
+        ].filter(Boolean);
+        insBox.innerHTML = items.join("");
+      }
+    }
+
+    const _toggleInsBtn = document.getElementById("toggleRegionalInsightsBtn");
+    if (_toggleInsBtn) {
+      _toggleInsBtn.addEventListener("click", () => {
+        const list = document.getElementById("regionalInsightsList");
+        if (!list) return;
+        const isHidden = list.style.display === "none";
+        list.style.display = isHidden ? "flex" : "none";
+        _toggleInsBtn.textContent = isHidden ? "Ocultar" : "Mostrar";
+      });
     }
 
     function renderSectorChips() {
