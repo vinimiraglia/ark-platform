@@ -3,8 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Santo André 3D Maps — Vila Assunção &amp; Jardim Bela Vista</title>
-  <meta name="description" content="Mapa urbano 3D interativo estilo Apple Maps para Vila Assunção e Jardim Bela Vista (Santo André - SP), integrando CNEFE 2022, CNPJ, Google Maps, OSM, isócronas Tobler e inteligência territorial." />
+  <title>Vila Assunção 3D Maps — Santo André (IBGE 2022 + LUOPS + OCR)</title>
+  <meta name="description" content="Plataforma 3D urbana estilo Apple Maps para Vila Assunção (Santo André - SP), integrando IBGE Censo 2022, CNEFE, LUOPS, Tesseract OCR, isócronas Tobler e exportação .GLB." />
+  <meta name="theme-color" content="#007AFF" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="/manifest.webmanifest" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -997,9 +1001,9 @@
 
     <div class="capsule">
       <a href="/maquete-3d" class="cap-btn" style="text-decoration:none;display:inline-flex;align-items:center;" title="Abrir Maquete Digital Twin em Three.js PBR + PCFSoftShadowMap">Three.js 3D</a>
-      <button id="ocrUploadBtn" class="cap-btn" type="button" title="Subir foto de fachada (Aluga-se) ou PDF escaneado — Tesseract 5 OCR">📷 OCR Campo</button>
+      <button id="ocrUploadBtn" class="cap-btn" type="button" title="Fotografar fachada/placa (Aluga-se) ou subir PDF — Tesseract 5 OCR + GPS">📷 OCR Campo</button>
       <button id="loadGeojsonBtn" class="cap-btn" type="button" title="Importar GeoJSONs locais">↑ GeoJSON</button>
-      <input id="ocrFileInput" type="file" accept="image/*,.pdf" style="display:none" />
+      <input id="ocrFileInput" type="file" accept="image/*,.pdf" capture="environment" style="display:none" />
     </div>
   </div>
 
@@ -2402,6 +2406,10 @@
           <div class="detail-cell"><div class="detail-cell-label">Domicílios (CNEFE)</div><div class="detail-cell-val">${fmtNum(p.unidades_residenciais)}</div><div class="detail-cell-sub">${fmtNum(p.populacao_estimada)} hab. · Vacância ${p.taxa_vacancia_ibge_pct ?? 0}%</div></div>
           <div class="detail-cell"><div class="detail-cell-label">Renda IBGE 2022</div><div class="detail-cell-val">${fmtBRL(p.renda_domiciliar_media_brl)}</div><div class="detail-cell-sub">Mediana ${fmtBRL(p.renda_domiciliar_mediana_brl || p.renda_domiciliar_media_brl)} · Consumo ${fmtBRL(p.potencial_consumo_mensal_brl)}/mês</div></div>
           <div class="detail-cell"><div class="detail-cell-label">Relevo SRTM 30m</div><div class="detail-cell-val">${escapeHtml(p.elevacao_m)} m</div><div class="detail-cell-sub">Declividade: ${escapeHtml(p.declividade_via_pct)}%</div></div>
+          ${p.zona_luos ? `
+          <div class="detail-cell"><div class="detail-cell-label">Zoneamento LUOPS</div><div class="detail-cell-val" style="font-size:12px;">${escapeHtml(p.zona_luos)}</div><div class="detail-cell-sub">CA ${p.ca_basico}–${p.ca_maximo} · TO ${Math.round((p.taxa_ocupacao_max||0.65)*100)}% · Gab. ${p.gabarito_max_pav} pav.</div></div>
+          <div class="detail-cell"><div class="detail-cell-label">Viabilidade &amp; VGV Est.</div><div class="detail-cell-val" style="font-size:13px;color:var(--apple-green);">${p.vgv_potencial_brl ? "R$ " + (p.vgv_potencial_brl/1e6).toFixed(1).replace(".",",") + "M" : "—"}</div><div class="detail-cell-sub">${escapeHtml(p.status_aproveitamento || "")} · Ref. ${fmtBRL(p.valor_m2_venda_est_brl || 9200)}/m²</div></div>
+          ` : ""}
         </div>
         <div class="section">
           <div class="section-title"><span>Estabelecimentos no Endereço (${bizVisible.length}/${bizAll.length})</span></div>
@@ -2886,10 +2894,19 @@
         });
         const isPdf = file.name.toLowerCase().endsWith(".pdf");
         const endpoint = isPdf ? "/api/ocr/documento" : "/api/ocr/fachada";
+        let gpsLat = null, gpsLon = null;
+        if (!isPdf && navigator.geolocation) {
+          try {
+            const pos = await new Promise((res, rej) => navigator.geolocation.getCurrentPosition(res, rej, { timeout: 2500, maximumAge: 60000 }));
+            if (pos && pos.coords && pos.coords.latitude >= -23.75 && pos.coords.latitude <= -23.60) {
+              gpsLat = pos.coords.latitude; gpsLon = pos.coords.longitude;
+            }
+          } catch (_g) {}
+        }
         const resp = await fetch(endpoint, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ filename: file.name, content_base64: b64, save: true }),
+          body: JSON.stringify({ filename: file.name, content_base64: b64, lat: gpsLat, lon: gpsLon, save: true }),
         });
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
         const data = await resp.json();
@@ -2953,6 +2970,9 @@
       }
     }
 
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
     map.on("load", bootstrap);
   })();
   </script>

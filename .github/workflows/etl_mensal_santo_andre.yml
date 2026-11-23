@@ -24,10 +24,10 @@ jobs:
           python-version: "3.12"
           cache: "pip"
 
-      - name: Instalar dependências geoespaciais
+      - name: Instalar dependências geoespaciais e OCR
         run: |
           sudo apt-get update
-          sudo apt-get install -y gdal-bin libgdal-dev
+          sudo apt-get install -y gdal-bin libgdal-dev tesseract-ocr tesseract-ocr-por poppler-utils
           pip install -r requirements.txt
 
       - name: Restaurar cache persistente de geocodificação e Google Places
@@ -38,7 +38,11 @@ jobs:
           restore-keys: |
             etl-cache-santo-andre-
 
-      - name: Executar Pipeline ETL v2.0 (OSM + Relevo + CNEFE + CNPJ + Google Maps + LGPD)
+      - name: Baixar bases públicas atualizadas (IBGE CNEFE + Receita Federal CNPJ)
+        run: |
+          python3 baixar_bases_publicas.py --destino ./dados || true
+
+      - name: Executar Pipeline ETL + Zoneamento LUOPS (OSM + SRTM + CNEFE + CNPJ + Google Maps)
         env:
           GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
         run: |
@@ -49,6 +53,7 @@ jobs:
           python3 etl_santo_andre.py \
             --output-dir ./saida \
             ${EXTRA_FLAGS}
+          python3 etl_zoneamento_viabilidade.py || true
 
       - name: Publicar artefatos GeoJSON otimizados
         uses: actions/upload-artifact@v4
@@ -59,4 +64,5 @@ jobs:
             ./saida/comercios_ativos.geojson
             ./saida/atratores_mobilidade.geojson
             ./saida/rede_viaria_relevo.geojson
+            ./dados/benchmark_bairros_ibge2022.json
           retention-days: 90

@@ -101,12 +101,14 @@
     <div class="glass pill">
       <button class="btn active" data-mode="uso">Uso 3D</button>
       <button class="btn" data-mode="renda">Renda IBGE</button>
+      <button class="btn" data-mode="zoneamento">Zoneamento</button>
       <button class="btn" data-mode="relevo">Ladeiras</button>
     </div>
 
     <div class="glass pill">
       <button id="btnRoam" class="btn" title="Modo Passeio/Drone (W/A/S/D)">Passeio WASD</button>
       <button id="btnTheme" class="btn" title="Alternar Dia / Noite">☀ / ☾</button>
+      <button id="btnSnap" class="btn" title="Baixar foto PNG HD da maquete Three.js">📸 Foto 3D</button>
       <button id="btnExportGlb" class="btn primary" title="Exportar cena Three.js com GLTFExporter oficial">↓ Exportar .GLB</button>
       <a href="/" class="btn" style="text-decoration:none;">← Mapa MapLibre</a>
     </div>
@@ -141,7 +143,7 @@
     const toMeters = (lon, lat) => [(lon - LON0) * 111320 * COS_LAT, (lat - LAT0) * 110540];
 
     const container = document.getElementById('viewport');
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.shadowMap.enabled = true;
@@ -236,6 +238,13 @@
     }
 
     function getColorHex(p) {
+      if (colorMode === 'zoneamento') {
+        const z = p.zona_luos || '';
+        if (z.includes('Eixo')) return isNight ? 0x8a5cc4 : 0xc498ec;
+        if (z.includes('Saúde')) return isNight ? 0xc0565c : 0xf29a9a;
+        if (z.includes('Parque')) return isNight ? 0x369462 : 0x88d4a8;
+        return isNight ? 0x5c6272 : 0xe4dece;
+      }
       if (colorMode === 'renda') {
         const t = Math.min(1, Math.max(0, ((p.renda_domiciliar_media_brl || 7500) - 4600) / 10000));
         if (t < 0.33) return isNight ? 0x375c56 : 0xd9e8e0;
@@ -414,13 +423,20 @@
             <div class="kv"><span>Setor IBGE 2022</span><strong>${p.cd_setor_ibge || '—'}</strong></div>
             <div class="kv"><span>Renda Média (V06004)</span><strong style="color:#007aff;">R$ ${Math.round(p.renda_domiciliar_media_brl || 0).toLocaleString('pt-BR')}</strong></div>
             <div class="kv"><span>Taxa de Vacância</span><strong>${Number(p.taxa_vacancia_ibge_pct || 0).toFixed(1)}%</strong></div>
-            <div class="kv"><span>Elevação SRTM / Ladeira</span><strong>${p.elevacao_m || 780}m · ${p.declividade_via_pct || 0}%</strong></div>`;
+            <div class="kv"><span>Elevação SRTM / Ladeira</span><strong>${p.elevacao_m || 780}m · ${p.declividade_via_pct || 0}%</strong></div>
+            ${p.zona_luos ? `<div class="kv"><span>Zoneamento LUOPS</span><strong>${p.zona_luos} (CA ${p.ca_maximo})</strong></div>` : ''}
+            ${p.vgv_potencial_brl ? `<div class="kv"><span>VGV Potencial Est.</span><strong style="color:#10b981;">R$ ${(p.vgv_potencial_brl / 1e6).toFixed(1).replace('.', ',')}M</strong></div>` : ''}`;
           document.getElementById('inspector').classList.add('open');
         }
       }
     });
 
     // UI Controls
+    document.getElementById('btnSnap').onclick = () => {
+      renderer.render(scene, camera);
+      const url = renderer.domElement.toDataURL('image/png');
+      const a = document.createElement('a'); a.href = url; a.download = 'vila_assuncao_threejs_3d.png'; a.click();
+    };
     document.querySelectorAll('[data-mode]').forEach(btn => {
       btn.onclick = () => {
         colorMode = btn.dataset.mode;

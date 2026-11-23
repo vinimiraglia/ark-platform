@@ -412,6 +412,45 @@ def api_gmaps_nearby(
         raise HTTPException(status_code=exc.code, detail=f"Erro Google Places Nearby: {exc.reason}")
 
 
+@app.get("/api/gmaps/solar-building")
+def api_gmaps_solar_building(
+    lat: float = Query(..., ge=-23.75, le=-23.60),
+    lon: float = Query(..., ge=-46.60, le=-46.45),
+) -> JSONResponse:
+    """
+    Proxy seguro com cache SQLite (90 dias) para Google Solar API (`buildingInsights:findClosest`),
+    retornando altura DSM/LiDAR, área real de cobertura e potencial solar fotovoltaico.
+    """
+    if not GOOGLE_API_KEY:
+        raise HTTPException(
+            status_code=503,
+            detail="GOOGLE_MAPS_API_KEY não configurada. Copie `.env.example` para `.env` e informe sua chave.",
+        )
+    cache_key = f"gmaps_solar:{lat:.5f}:{lon:.5f}"
+    cached = cache_get(cache_key)
+    if cached is not None:
+        return JSONResponse({**cached, "_cached": True})
+    url = (
+        "https://solar.googleapis.com/v1/buildingInsights:findClosest"
+        f"?location.latitude={lat:.6f}&location.longitude={lon:.6f}&requiredQuality=MEDIUM&key={urllib.parse.quote(GOOGLE_API_KEY)}"
+    )
+    try:
+        data = _http_json(url)
+        cache_set(cache_key, data, ttl_s=90 * 24 * 3600)
+        return JSONResponse({**data, "_cached": False})
+    except urllib.error.HTTPError as exc:
+        raise HTTPException(status_code=exc.code, detail=f"Erro Google Solar API: {exc.reason}")
+
+
+@app.get("/api/benchmark")
+def api_benchmark_bairros() -> JSONResponse:
+    """Retorna benchmark oficial IBGE Censo 2022 (Vila Assunção, Jardim Bela Vista e Bairro Jardim)."""
+    bench_path = BASE_DIR / "dados" / "benchmark_bairros_ibge2022.json"
+    if not bench_path.exists():
+        return JSONResponse({"fonte": "IBGE Censo 2022", "bairros": []})
+    return JSONResponse(json.loads(bench_path.read_text(encoding="utf-8")))
+
+
 # ---------------------------------------------------------------------------
 # OCR TESSERACT 5 (VISTORIA DE FACHADAS / ALUGA-SE & PDFs DA PREFEITURA)
 # ---------------------------------------------------------------------------
@@ -465,12 +504,14 @@ def api_vistoria_list() -> Dict[str, Any]:
 
 
 # ---------------------------------------------------------------------------
-# SERVE ARQUIVOS ESTÁTICOS (index.html, GeoJSONs, GLB, PMTiles)
+# SERVE ARQUIVOS ESTÁTICOS (index.html, PWA, GeoJSONs, GLB, PMTiles)
 # ---------------------------------------------------------------------------
 
 ALLOWED_STATIC = {
     "index.html",
     "maquete_threejs.html",
+    "manifest.webmanifest",
+    "sw.js",
     "edificacoes_3d.geojson",
     "comercios_ativos.geojson",
     "atratores_mobilidade.geojson",
