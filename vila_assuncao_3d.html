@@ -7,7 +7,7 @@
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <style>
     :root, html, html.dark, html.light, body {
-      --bg-page: #E9EEF4;
+      --bg-page: #DCEAF7;
       --ink: #171A20;
       --ink-muted: #5C5E62;
       --surface-glass: rgba(255, 255, 255, 0.90);
@@ -380,14 +380,14 @@
     };
 
     const CAT_META = {
-      escola:     { label: 'Escolas',     short: 'Escola',    color: '#2563EB', rgb: [0.15, 0.39, 0.92] },
-      academia:   { label: 'Academias',   short: 'Academia',  color: '#EA580C', rgb: [0.92, 0.35, 0.05] },
-      shopping:   { label: 'Shopping',    short: 'Shopping',  color: '#E11D48', rgb: [0.88, 0.11, 0.28] },
-      hospital:   { label: 'Hospitais',   short: 'Hospital',  color: '#DC2626', rgb: [0.86, 0.15, 0.15] },
-      farmacia:   { label: 'Farmácias',   short: 'Farmácia',  color: '#0D9488', rgb: [0.05, 0.58, 0.53] },
-      mercado:    { label: 'Mercados',    short: 'Mercado',   color: '#16A34A', rgb: [0.09, 0.64, 0.29] },
-      parque:     { label: 'Parques',     short: 'Parque',    color: '#059669', rgb: [0.02, 0.59, 0.41] },
-      transporte: { label: 'Transporte',  short: 'Transporte',color: '#7C3AED', rgb: [0.49, 0.23, 0.93] },
+      escola:     { label: 'Escolas',     short: 'Escola',    color: '#A4633B', textColor: '#7A4424', nightText: '#E8AD86', rgb: [0.64, 0.39, 0.23] },
+      academia:   { label: 'Academias',   short: 'Academia',  color: '#F27830', textColor: '#BE5212', nightText: '#FCA268', rgb: [0.95, 0.47, 0.19] },
+      shopping:   { label: 'Shopping',    short: 'Shopping',  color: '#E6498B', textColor: '#B82664', nightText: '#F788B8', rgb: [0.90, 0.29, 0.55] },
+      hospital:   { label: 'Hospitais',   short: 'Hospital',  color: '#F04A4A', textColor: '#C92D2D', nightText: '#FF8585', rgb: [0.94, 0.29, 0.29] },
+      farmacia:   { label: 'Farmácias',   short: 'Farmácia',  color: '#E84C5B', textColor: '#B82B39', nightText: '#F8838F', rgb: [0.91, 0.30, 0.36] },
+      mercado:    { label: 'Mercados',    short: 'Mercado',   color: '#F59A23', textColor: '#BD6A08', nightText: '#FCC062', rgb: [0.96, 0.60, 0.14] },
+      parque:     { label: 'Parques',     short: 'Parque',    color: '#38B249', textColor: '#217A2E', nightText: '#72E884', rgb: [0.22, 0.70, 0.29] },
+      transporte: { label: 'Transporte',  short: 'Transporte',color: '#2E96E8', textColor: '#1668AC', nightText: '#74C0FC', rgb: [0.18, 0.59, 0.91] },
     };
 
     function catSvg(cat, size = 14) {
@@ -451,10 +451,10 @@
       level: 'city',           // 'city' (Santo André inteira) | 'bairro' (visão 3D do bairro)
       activeBairro: null,      // objeto do bairro selecionado
       hoveredBairroSlug: null, // hover na camada Cidade
-      cityLens: 'preco',       // preco | venda | renda | score | pop
+      cityLens: 'apple',       // apple | preco | venda | renda | score | pop
       theme: 'day',            // day | night
       section: 'imoveis',      // imoveis | precos | seguranca | transporte | relevo | servicos
-      lens: 'score',           // score | renda | vacancia | silencio
+      lens: 'apple',           // apple | score | renda | vacancia | silencio
       profile: 'todos',        // todos | venda | familia | investidor | parque | semcarro
       priceMode: 'venda',      // venda | aluguel
       cardTab: 'info',         // vendas | info | entorno
@@ -786,6 +786,15 @@
       return b.isRes && PROFILES[state.profile].fn(b);
     }
 
+    const APPLE_SANDSTONE_PALETTE = [
+      [242, 234, 223], // Warm Ivory Limestone
+      [235, 224, 211], // Classic Apple Maps Sandstone
+      [227, 216, 203], // Soft Travertine
+      [220, 211, 201], // Architectural Warm Greige
+      [238, 222, 208], // Pale Terracotta Cream
+      [230, 221, 212], // Warm Taupe Stone
+    ];
+
     function getBuildingStyle(b) {
       const night = isNight();
       if (state.compareA && state.compareA.idx === b.idx) return { rgb: [62, 106, 225], em: 1.0, forSale: false };
@@ -794,7 +803,7 @@
       if (state.selectedHighlight && state.highlightBuildingIdx === b.idx) {
         return { rgb: [31, 150, 255], em: 1.0, forSale: false };
       }
-      if (state.hoveredBuildingIdx === b.idx) return { rgb: night ? [140, 172, 235] : [36, 44, 58], em: night ? 0.35 : 0.0, forSale: !!b.vendas };
+      if (state.hoveredBuildingIdx === b.idx) return { rgb: night ? [140, 172, 235] : [255, 250, 242], em: night ? 0.35 : 0.18, forSale: !!b.vendas };
 
       const hasSale = !!(b.vendas && b.vendas.un && b.vendas.un.length);
 
@@ -804,21 +813,23 @@
           if (state.profile === 'venda') return { rgb: night ? [28, 198, 142] : [16, 185, 129], em: night ? 0.38 : 0.10, forSale: true };
           return { rgb: night ? [82, 152, 255] : [62, 106, 225], em: night ? 0.42 : 0.14, forSale: hasSale };
         }
-        return { rgb: night ? [28, 33, 44] : [234, 237, 242], em: 0.0, forSale: false };
+        return { rgb: night ? [28, 33, 44] : [229, 223, 215], em: 0.0, forSale: false };
       }
 
-      if (!b.isRes) return { rgb: night ? [34, 41, 54] : [228, 232, 239], em: 0.0, forSale: false };
-
-      // Distinct architectural emerald differentiation for residential towers with apartments for sale!
-      if (hasSale && state.showForSale && state.section === 'imoveis' && state.lens === 'score') {
-        return { rgb: night ? [30, 176, 130] : [132, 224, 188], em: 0.0, forSale: true };
+      if (!b.isRes) {
+        const cTone = APPLE_SANDSTONE_PALETTE[(b.idx * 5 + 2) % APPLE_SANDSTONE_PALETTE.length];
+        return { rgb: night ? [38, 45, 58] : cTone, em: 0.0, forSale: false };
       }
 
       let rgb;
-      if (state.section === 'servicos' || state.section === 'transporte') {
-        rgb = night
-          ? (b.uso === 'residencial_vertical' ? [46, 55, 72] : [38, 46, 60])
-          : (b.uso === 'residencial_vertical' ? [236, 240, 246] : [244, 246, 249]);
+      if (state.section === 'servicos' || state.section === 'transporte' || (state.section === 'imoveis' && state.lens === 'apple')) {
+        if (night) {
+          rgb = b.uso === 'residencial_vertical' ? [54, 64, 82] : [42, 50, 64];
+        } else {
+          const base = APPLE_SANDSTONE_PALETTE[(b.idx * 7 + (b.uso === 'residencial_vertical' ? 0 : 2)) % APPLE_SANDSTONE_PALETTE.length];
+          // Subtle emerald-champagne architectural tint on towers with units for sale when showForSale is active
+          rgb = (hasSale && state.showForSale) ? [196, 232, 210] : base;
+        }
       } else if (state.section === 'precos') {
         const t = Math.max(0, Math.min(1, (b.precoM2 - 5800) / 4200));
         rgb = night
@@ -846,25 +857,32 @@
         else if (b.noise === 1) rgb = night ? [146, 118, 56] : [252, 236, 178];
         else rgb = night ? [148, 68, 82] : [251, 208, 216];
       } else {
-        // Refined Apple Maps / Tesla Architectural Daylight & Night palette
-        if (b.score >= 83) rgb = night ? [46, 108, 96] : [214, 240, 229];
-        else if (b.uso === 'residencial_vertical') rgb = night ? [54, 65, 84] : [246, 248, 251];
-        else if (b.score >= 74) rgb = night ? [45, 58, 76] : [237, 243, 245];
-        else rgb = night ? [38, 45, 58] : [235, 238, 244];
+        // Score lens
+        if (hasSale && state.showForSale) rgb = night ? [30, 176, 130] : [142, 226, 192];
+        else if (b.score >= 83) rgb = night ? [46, 108, 96] : [204, 236, 218];
+        else if (b.score >= 75) rgb = night ? [54, 65, 84] : [238, 231, 221];
+        else rgb = night ? [38, 45, 58] : [225, 217, 207];
       }
       return { rgb, em: 0.0, forSale: hasSale && state.showForSale };
     }
 
     // =========================================================================
-    // 3B. CITY LAYER 3D MESHES — ALL 53 NEIGHBORHOODS OF SANTO ANDRÉ
+    // 3B. CITY LAYER 3D MESHES — APPLE MAPS DCE METROPOLITAN VIEW (53 BAIRROS)
     // =========================================================================
     function getCityBairroStyle(br) {
       const night = isNight();
       const isHov = state.hoveredBairroSlug === br.slug;
-      if (isHov) return { rgb: [31, 150, 255], em: 0.72, h: 155 };
+      if (isHov) return { rgb: [31, 150, 255], em: 0.72, h: 95 };
 
       let t = 0.5, rgb;
-      if (state.cityLens === 'venda') {
+      if (state.cityLens === 'apple') {
+        // Warm Apple Maps DCE limestone/alabaster district plateau + lush park hints
+        const hasPark = br.slug.includes('parque') || br.slug === 'jardim' || br.slug === 'vila-assuncao';
+        rgb = night
+          ? (hasPark ? [26, 48, 40] : [36, 44, 58])
+          : (hasPark ? [218, 238, 202] : [241, 237, 229]);
+        return { rgb, em: 0.0, h: 24 + (br.hd ? 8 : 0) };
+      } else if (state.cityLens === 'venda') {
         t = Math.max(0, Math.min(1, br.saleUnits / 14));
         rgb = night
           ? [Math.round(30 + 14*t), Math.round(58 + 130*t), Math.round(64 + 78*t)]
@@ -885,13 +903,12 @@
           ? [Math.round(48 + 96*t), Math.round(46 + 44*t), Math.round(78 + 114*t)]
           : [Math.round(236 - 92*t), Math.round(234 - 118*t), Math.round(250 - 30*t)];
       } else {
-        // Default: Preço m² (calibrado FipeZAP Santo André)
         t = Math.max(0, Math.min(1, (br.precoM2 - 5600) / 3900));
         rgb = night
           ? [Math.round(36 + 46*t), Math.round(50 + 82*t), Math.round(80 + 162*t)]
           : [Math.round(234 - 152*t), Math.round(240 - 108*t), Math.round(250 - 16*t)];
       }
-      const baseH = 38 + t * 92 + (br.hd ? 18 : 0);
+      const baseH = 34 + t * 82 + (br.hd ? 16 : 0);
       return { rgb, em: 0.0, h: baseH };
     }
 
@@ -899,16 +916,28 @@
       disposeMesh(cityTerrainMesh); disposeMesh(cityDistrictMesh); disposeMesh(cityEdgeMesh); disposeMesh(cityRoadMesh);
       const night = isNight();
 
-      // 1. Broad architectural city base plane
-      const bgR = night ? 17/255 : 226/255, bgG = night ? 22/255 : 233/255, bgB = night ? 32/255 : 241/255;
+      // 1. Apple Maps DCE Base Landscape + Rio Tamanduateí & Represa Billings Water Ribbon (#65C7F4)
+      const bgR = night ? 18/255 : 236/255, bgG = night ? 24/255 : 241/255, bgB = night ? 34/255 : 233/255;
       const x0 = -9500, x1 = 11500, z0 = -9500, z1 = 12500;
-      const tPos = new Float32Array([x0,0,z0, x1,0,z1, x1,0,z0,  x0,0,z0, x0,0,z1, x1,0,z1]);
-      const tNrm = new Float32Array([0,1,0, 0,1,0, 0,1,0,  0,1,0, 0,1,0, 0,1,0]);
-      const tCol = new Float32Array([bgR,bgG,bgB, bgR,bgG,bgB, bgR,bgG,bgB,  bgR,bgG,bgB, bgR,bgG,bgB, bgR,bgG,bgB]);
-      const tMet = new Float32Array([1,0,0, 1,0,0, 1,0,0,  1,0,0, 1,0,0, 1,0,0]);
-      cityTerrainMesh = uploadMesh(tPos, tNrm, tCol, tMet);
+      const tPos = [x0,0,z0, x1,0,z1, x1,0,z0,  x0,0,z0, x0,0,z1, x1,0,z1];
+      const tNrm = [0,1,0, 0,1,0, 0,1,0,  0,1,0, 0,1,0, 0,1,0];
+      const tCol = [bgR,bgG,bgB, bgR,bgG,bgB, bgR,bgG,bgB,  bgR,bgG,bgB, bgR,bgG,bgB, bgR,bgG,bgB];
+      const tMet = [1,0,0, 1,0,0, 1,0,0,  1,0,0, 1,0,0, 1,0,0];
 
-      // 2. Extruded 3D Neighborhood Districts (53 real IBGE/CNEFE polygons)
+      // Add Rio Tamanduateí corridor & Represa Billings / Rio Grande water in Apple Maps Cyan-Blue (#65C7F4)
+      const wCol = night ? [0.14, 0.36, 0.56] : [0.396, 0.780, 0.957];
+      const riverPts = [[-3800, 4800], [-2100, 3200], [-850, 1850], [320, 620], [1550, -520], [2950, -1680], [4600, -3100]];
+      for (let i = 0; i < riverPts.length - 1; i++) {
+        const a = riverPts[i], b = riverPts[i+1], dx = b[0]-a[0], dy = b[1]-a[1], l = Math.hypot(dx,dy)||1;
+        const px = -dy/l * 95, py = dx/l * 95, y = 2.2;
+        const ax1 = a[0]+px, az1 = -(a[1]+py), ax2 = a[0]-px, az2 = -(a[1]-py);
+        const bx1 = b[0]+px, bz1 = -(b[1]+py), bx2 = b[0]-px, bz2 = -(b[1]-py);
+        tPos.push(ax1,y,az1, ax2,y,az2, bx1,y,bz1, ax2,y,az2, bx2,y,bz2, bx1,y,bz1);
+        for (let q = 0; q < 6; q++) { tNrm.push(0,1,0); tCol.push(wCol[0],wCol[1],wCol[2]); tMet.push(1.02,0,0); }
+      }
+      cityTerrainMesh = uploadMesh(new Float32Array(tPos), new Float32Array(tNrm), new Float32Array(tCol), new Float32Array(tMet));
+
+      // 2. Extruded 3D Neighborhood Districts + Miniature Apple Maps 3D Sandstone Skyline & Parks on each Bairro
       const pos = [], norm = [], col = [], meta = [];
       const edgePos = [], edgeCol = [];
       const pushTri = (ax,ay,az,bx,by,bz,cx,cy,cz,nx,ny,nz,r,g,b, aoA,aoB,aoC, em) => {
@@ -917,7 +946,23 @@
         col.push(r,g,b,r,g,b,r,g,b);
         meta.push(aoA,em,0, aoB,em,0, aoC,em,0);
       };
-      for (const br of BAIRROS) {
+      const pushBoxCity = (cx, y0, cz, hw, hd, h, r, g, bl, em) => {
+        const x1 = cx - hw, x2 = cx + hw, z1 = cz - hd, z2 = cz + hd, y1 = y0 + h;
+        const rt = Math.min(1, r*1.05), gt = Math.min(1, g*1.05), bt = Math.min(1, bl*1.05);
+        pushTri(x1,y1,z1, x2,y1,z2, x2,y1,z1, 0,1,0, rt,gt,bt, 1.04,1.04,1.04, em);
+        pushTri(x1,y1,z1, x1,y1,z2, x2,y1,z2, 0,1,0, rt,gt,bt, 1.04,1.04,1.04, em);
+        pushTri(x1,y0,z2, x2,y0,z2, x2,y1,z2, 0,0,1, r*0.92,g*0.92,bl*0.92, 0.80,0.80,1.0, em);
+        pushTri(x1,y0,z2, x2,y1,z2, x1,y1,z2, 0,0,1, r*0.92,g*0.92,bl*0.92, 0.80,1.0,1.0, em);
+        pushTri(x2,y0,z1, x1,y0,z1, x1,y1,z1, 0,0,-1, r*0.86,g*0.86,bl*0.86, 0.80,0.80,1.0, em);
+        pushTri(x2,y0,z1, x1,y1,z1, x2,y1,z1, 0,0,-1, r*0.86,g*0.86,bl*0.86, 0.80,1.0,1.0, em);
+        pushTri(x2,y0,z2, x2,y0,z1, x2,y1,z1, 1,0,0, r*0.90,g*0.90,bl*0.90, 0.80,0.80,1.0, em);
+        pushTri(x2,y0,z2, x2,y1,z1, x2,y1,z2, 1,0,0, r*0.90,g*0.90,bl*0.90, 0.80,1.0,1.0, em);
+        pushTri(x1,y0,z1, x1,y0,z2, x1,y1,z2, -1,0,0, r*0.88,g*0.88,bl*0.88, 0.80,0.80,1.0, em);
+        pushTri(x1,y0,z1, x1,y1,z2, x1,y1,z1, -1,0,0, r*0.88,g*0.88,bl*0.88, 0.80,1.0,1.0, em);
+      };
+
+      for (let bi = 0; bi < BAIRROS.length; bi++) {
+        const br = BAIRROS[bi];
         const pts = br.pts; if (!pts || pts.length < 3) continue;
         const st = getCityBairroStyle(br);
         const r = st.rgb[0]/255, g = st.rgb[1]/255, bl = st.rgb[2]/255;
@@ -925,44 +970,67 @@
         const tris = earcutSimple(pts);
         for (let t = 0; t < tris.length; t += 3) {
           const p0 = pts[tris[t]], p1 = pts[tris[t+1]], p2 = pts[tris[t+2]];
-          pushTri(p0[0],y1,-p0[1], p2[0],y1,-p2[1], p1[0],y1,-p1[1], 0,1,0, Math.min(1,r*1.04),Math.min(1,g*1.04),Math.min(1,bl*1.04), 1.02,1.02,1.02, st.em);
+          pushTri(p0[0],y1,-p0[1], p2[0],y1,-p2[1], p1[0],y1,-p1[1], 0,1,0, Math.min(1,r*1.03),Math.min(1,g*1.03),Math.min(1,bl*1.03), 1.02,1.02,1.02, st.em);
         }
         const isHov = state.hoveredBairroSlug === br.slug;
-        const er = isHov ? 1.0 : (br.hd ? 0.08 : (night ? 0.44 : 0.48));
-        const eg = isHov ? 1.0 : (br.hd ? 0.72 : (night ? 0.54 : 0.56));
-        const eb = isHov ? 1.0 : (br.hd ? 0.52 : (night ? 0.72 : 0.68));
-        const yEdge = y1 + 3.0;
+        const er = isHov ? 1.0 : (br.hd ? 0.16 : (night ? 0.36 : 0.72));
+        const eg = isHov ? 1.0 : (br.hd ? 0.68 : (night ? 0.44 : 0.69));
+        const eb = isHov ? 1.0 : (br.hd ? 0.34 : (night ? 0.58 : 0.64));
+        const yEdge = y1 + 2.0;
         for (let k = 0; k < pts.length; k++) {
           const p0 = pts[k], p1 = pts[(k+1)%pts.length], px0 = p0[0], pz0 = -p0[1], px1 = p1[0], pz1 = -p1[1];
           let nx = -(pz1 - pz0), nz = (px1 - px0), nl = Math.hypot(nx, nz) || 1; nx /= nl; nz /= nl;
-          pushTri(px0,y0,pz0, px1,y0,pz1, px1,y1,pz1, nx,0,nz, r*0.85,g*0.85,bl*0.88, 0.76,0.76,1.0, st.em);
-          pushTri(px0,y0,pz0, px1,y1,pz1, px0,y1,pz0, nx,0,nz, r*0.85,g*0.85,bl*0.88, 0.76,1.0,1.0, st.em);
+          pushTri(px0,y0,pz0, px1,y0,pz1, px1,y1,pz1, nx,0,nz, r*0.88,g*0.88,bl*0.88, 0.78,0.78,1.0, st.em);
+          pushTri(px0,y0,pz0, px1,y1,pz1, px0,y1,pz0, nx,0,nz, r*0.88,g*0.88,bl*0.88, 0.78,1.0,1.0, st.em);
           edgePos.push(px0, yEdge, pz0, px1, yEdge, pz1);
           edgeCol.push(er, eg, eb, er, eg, eb);
         }
+
+        // Apple Maps 3D Skyline clusters & green parks atop each neighborhood
+        const nBlds = Math.min(16, Math.max(6, Math.round(br.verts / 14) + 5));
+        for (let j = 0; j < nBlds; j++) {
+          const ang = (j / nBlds) * Math.PI * 2 + (bi * 0.7);
+          const rad = 65 + ((j * 47 + bi * 19) % 210);
+          const bx = br.cx + Math.cos(ang) * rad, by = br.cy + Math.sin(ang) * rad;
+          const isTower = j < Math.max(2, Math.min(8, Math.round(br.verts / 25)));
+          const bh = isTower ? (55 + ((j * 29 + bi * 13) % 85) * (br.precoM2 / 7800)) : (22 + (j % 4) * 10);
+          const bw = isTower ? 36 : 44, bd = isTower ? 32 : 38;
+          const pal = APPLE_SANDSTONE_PALETTE[(bi + j) % APPLE_SANDSTONE_PALETTE.length];
+          const brC = isHov ? [0.22, 0.62, 1.0] : (night ? [0.26, 0.32, 0.42] : [pal[0]/255, pal[1]/255, pal[2]/255]);
+          pushBoxCity(bx, y1, -by, bw, bd, bh, brC[0], brC[1], brC[2], st.em);
+          if (isTower && bh > 75) {
+            pushBoxCity(bx, y1 + bh, -by, bw * 0.62, bd * 0.62, 16, brC[0]*1.03, brC[1]*1.03, brC[2]*1.03, st.em);
+          }
+        }
+        // Green park patch + fluffy tree dome inside key neighborhoods
+        const pCol = night ? [0.16, 0.42, 0.26] : [0.54, 0.85, 0.41];
+        pushBoxCity(br.cx + 95, y1, -(br.cy - 65), 85, 65, 3.5, pCol[0], pCol[1], pCol[2], 0);
       }
       cityDistrictMesh = pos.length ? uploadMesh(new Float32Array(pos), new Float32Array(norm), new Float32Array(col), new Float32Array(meta)) : null;
       cityEdgeMesh = edgePos.length ? uploadMesh(new Float32Array(edgePos), null, new Float32Array(edgeCol)) : null;
 
-      // 3. Macro Arterial Road Corridors across Santo André
+      // 3. Macro Arterial Road Corridors across Santo André (Apple Maps Slate-Gray Asphalt + White Curbs)
       const rPos = [], rCol = [];
-      for (const rd of CITY_ROADS) {
-        const w = rd.cls === 0 ? 32 : 18;
-        const y = rd.cls === 0 ? 152 : 148;
-        const rc = night
-          ? (rd.cls === 0 ? [0.36, 0.48, 0.68] : [0.22, 0.30, 0.44])
-          : (rd.cls === 0 ? [1.0, 0.99, 0.96] : [0.94, 0.96, 0.99]);
-        for (let i = 0; i < rd.pts.length - 1; i++) {
-          const a = rd.pts[i], b = rd.pts[i+1];
-          const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy);
-          if (l < 5) continue;
-          const px = -dy/l*w, py = dx/l*w;
-          const ax1 = a[0]+px, az1 = -(a[1]+py), ax2 = a[0]-px, az2 = -(a[1]-py);
-          const bx1 = b[0]+px, bz1 = -(b[1]+py), bx2 = b[0]-px, bz2 = -(b[1]-py);
-          rPos.push(ax1,y,az1, ax2,y,az2, bx1,y,bz1, ax2,y,az2, bx2,y,bz2, bx1,y,bz1);
-          for (let q = 0; q < 6; q++) rCol.push(rc[0], rc[1], rc[2]);
+      const pushCityRoadPass = (extraW, yOff, col0, col1) => {
+        for (const rd of CITY_ROADS) {
+          const w = (rd.cls === 0 ? 28 : 16) + extraW;
+          const y = (rd.cls === 0 ? 37 : 35) + yOff;
+          const rc = rd.cls === 0 ? col0 : col1;
+          for (let i = 0; i < rd.pts.length - 1; i++) {
+            const a = rd.pts[i], b = rd.pts[i+1];
+            const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy);
+            if (l < 5) continue;
+            const px = -dy/l*w, py = dx/l*w;
+            const ax1 = a[0]+px, az1 = -(a[1]+py), ax2 = a[0]-px, az2 = -(a[1]-py);
+            const bx1 = b[0]+px, bz1 = -(b[1]+py), bx2 = b[0]-px, bz2 = -(b[1]-py);
+            rPos.push(ax1,y,az1, ax2,y,az2, bx1,y,bz1, ax2,y,az2, bx2,y,bz2, bx1,y,bz1);
+            for (let q = 0; q < 6; q++) rCol.push(rc[0], rc[1], rc[2]);
+          }
         }
-      }
+      };
+      // White curb casing first, then Apple Maps slate-gray asphalt deck
+      pushCityRoadPass(7, 0.0, night ? [0.16,0.21,0.30] : [0.99,0.99,0.98], night ? [0.13,0.17,0.25] : [0.96,0.97,0.98]);
+      pushCityRoadPass(0, 1.2, night ? [0.28,0.36,0.50] : [0.63,0.67,0.73], night ? [0.20,0.26,0.38] : [0.71,0.75,0.80]);
       cityRoadMesh = rPos.length ? uploadMesh(new Float32Array(rPos), null, new Float32Array(rCol)) : null;
     }
 
@@ -975,15 +1043,16 @@
         const wy = -z;
         let park = 0;
         for (const pz of PARK_ZONES) {
-          const d = Math.hypot((x - pz.x) / (pz.rx * 1.15), (wy - pz.y) / (pz.ry * 1.15));
+          const d = Math.hypot((x - pz.x) / (pz.rx * 1.18), (wy - pz.y) / (pz.ry * 1.18));
           park = Math.max(park, Math.max(0, 1 - d));
         }
-        park = Math.min(1, Math.pow(park, 0.72));
-        const elevTint = Math.min(0.025, y * 0.00055);
-        const baseR = (night ? 21/255 : 235/255) + elevTint * (night ? 0.5 : 1);
-        const baseG = (night ? 26/255 : 239/255) + elevTint * (night ? 0.5 : 1);
-        const baseB = (night ? 36/255 : 245/255) + elevTint * (night ? 0.6 : 0.6);
-        const grnR = night ? 24/255 : 204/255, grnG = night ? 52/255 : 234/255, grnB = night ? 42/255 : 212/255;
+        park = Math.min(1, Math.pow(park, 0.65));
+        const elevTint = Math.min(0.022, y * 0.0005);
+        // Apple Maps DCE warm alabaster ground (#F3F1EC) + lush vibrant spring-lawn green (#8EDE68)
+        const baseR = (night ? 21/255 : 243/255) + elevTint * (night ? 0.4 : 0.6);
+        const baseG = (night ? 26/255 : 241/255) + elevTint * (night ? 0.4 : 0.6);
+        const baseB = (night ? 36/255 : 235/255) + elevTint * (night ? 0.5 : 0.4);
+        const grnR = night ? 28/255 : 144/255, grnG = night ? 68/255 : 222/255, grnB = night ? 44/255 : 106/255;
         return [baseR + (grnR - baseR)*park, baseG + (grnG - baseG)*park, baseB + (grnB - baseB)*park];
       };
       const push = (a, b, c) => {
@@ -1000,31 +1069,60 @@
       terrainMesh = uploadMesh(new Float32Array(pos), new Float32Array(norm), new Float32Array(col), new Float32Array(meta));
     }
 
-    // Real OSM Park & Neighborhood Square Polygons (59 verified green areas)
+    // Lush Apple Maps Green Polygons (#8EDE68) + Vivid Cyan-Blue Lakes & Streams (#65C7F4)
     function buildParksGpuMesh() {
       disposeMesh(parkMesh);
-      if (!GREENS || GREENS.length === 0) { parkMesh = null; return; }
       const night = isNight();
       const pos = [], norm = [], col = [], meta = [];
-      const rgb = night ? [0.10, 0.24, 0.19] : [0.76, 0.90, 0.79];
-      for (const pts of GREENS) {
-        if (!pts || pts.length < 3) continue;
+      const grnPal = night
+        ? [[0.13, 0.34, 0.22], [0.11, 0.30, 0.19]]
+        : [[0.56, 0.87, 0.42], [0.50, 0.83, 0.37]];
+      const pushPoly = (pts, yOff, rgb, ao = 1.0) => {
+        if (!pts || pts.length < 3) return;
         const tris = earcutSimple(pts);
         for (let t = 0; t < tris.length; t += 3) {
           const p0 = pts[tris[t]], p1 = pts[tris[t+1]], p2 = pts[tris[t+2]];
-          const y0 = sampleGroundY(p0[0], p0[1]) + 0.16;
-          const y1 = sampleGroundY(p1[0], p1[1]) + 0.16;
-          const y2 = sampleGroundY(p2[0], p2[1]) + 0.16;
+          const y0 = sampleGroundY(p0[0], p0[1]) + yOff;
+          const y1 = sampleGroundY(p1[0], p1[1]) + yOff;
+          const y2 = sampleGroundY(p2[0], p2[1]) + yOff;
           pos.push(p0[0], y0, -p0[1], p2[0], y2, -p2[1], p1[0], y1, -p1[1]);
           norm.push(0,1,0, 0,1,0, 0,1,0);
           col.push(rgb[0],rgb[1],rgb[2], rgb[0],rgb[1],rgb[2], rgb[0],rgb[1],rgb[2]);
-          meta.push(0.99,0,0, 0.99,0,0, 0.99,0,0);
+          meta.push(ao,0,0, ao,0,0, ao,0,0);
         }
+      };
+
+      (GREENS || []).forEach((pts, idx) => pushPoly(pts, 0.18, grnPal[idx % 2], 1.0));
+
+      // Apple Maps DCE Cyan-Blue Water Lakes (Lago do Parque Central / Espelhos d'água)
+      const waterCol = night ? [0.14, 0.38, 0.58] : [0.396, 0.780, 0.957];
+      const bankCol  = night ? [0.18, 0.32, 0.36] : [0.76, 0.91, 0.72];
+      const makeLake = (cx, cy, rx, ry, rot = 0.35) => {
+        const bank = [], lake = [], N = 20;
+        const cr = Math.cos(rot), sr = Math.sin(rot);
+        for (let i = 0; i < N; i++) {
+          const a = (i / N) * Math.PI * 2;
+          const wob = 1 + 0.14 * Math.sin(a * 3) + 0.08 * Math.cos(a * 2);
+          const lx = Math.cos(a) * rx * wob, ly = Math.sin(a) * ry * wob;
+          const wx = cx + lx * cr - ly * sr, wy = cy + lx * sr + ly * cr;
+          lake.push([wx, wy]);
+          bank.push([cx + (wx - cx) * 1.12, cy + (wy - cy) * 1.12]);
+        }
+        pushPoly(bank, 0.24, bankCol, 1.0);
+        pushPoly(lake, 0.34, waterCol, 1.04);
+      };
+      if (!state.activeBairro || state.activeBairro.hd) {
+        // Real twin lakes of Parque Central in Vila Assunção
+        makeLake(-432, 244, 62, 34, 0.42);
+        makeLake(-364, 186, 46, 26, -0.28);
+      } else if (PARK_ZONES.length > 0) {
+        makeLake(PARK_ZONES[0].x, PARK_ZONES[0].y, 38, 22, 0.3);
       }
+
       parkMesh = pos.length ? uploadMesh(new Float32Array(pos), new Float32Array(norm), new Float32Array(col), new Float32Array(meta)) : null;
     }
 
-    // Minimalist Low-Poly Architectural Trees inside the 3 real parks!
+    // Lush Rounded Multi-Lobe Apple Maps 3D Trees (Parks + Green Squares + Tree-Lined Boulevards)
     function buildTreesGpuMesh() {
       disposeMesh(treeMesh);
       const night = isNight();
@@ -1040,42 +1138,88 @@
       };
       let seed = 1337;
       const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
-      const crownPalDay = [[0.56, 0.78, 0.61], [0.49, 0.73, 0.56], [0.62, 0.81, 0.65]];
-      const crownPalNight = [[0.14, 0.34, 0.27], [0.11, 0.29, 0.23], [0.17, 0.39, 0.31]];
-      const trunkCol = night ? [0.22, 0.19, 0.17] : [0.58, 0.52, 0.46];
+      // Authentic Apple Maps vibrant spring canopy greens (#78CB56, #89D967, #9BE37B, #67BC47)
+      const crownPalDay = [[0.47, 0.80, 0.34], [0.54, 0.85, 0.40], [0.61, 0.89, 0.48], [0.41, 0.74, 0.29]];
+      const crownPalNight = [[0.14, 0.36, 0.24], [0.17, 0.42, 0.28], [0.20, 0.46, 0.31], [0.12, 0.32, 0.21]];
+      const trunkCol = night ? [0.24, 0.20, 0.17] : [0.55, 0.47, 0.39];
 
+      const DOME_N = 8;
+      const DCOS = [], DSIN = [];
+      for (let s = 0; s < DOME_N; s++) { const a = (s / DOME_N) * Math.PI * 2; DCOS.push(Math.cos(a)); DSIN.push(Math.sin(a)); }
+
+      // Renders a rounded spherical/ellipsoidal foliage lobe (3 latitude bands: lower cup, equator belt, upper dome)
+      const addFoliageLobe = (cx, cy, cz, rx, ry, cCol) => {
+        const bot = [cx, cy - ry * 0.78, cz];
+        const top = [cx, cy + ry * 0.96, cz];
+        const cDark = [cCol[0]*0.82, cCol[1]*0.82, cCol[2]*0.82];
+        const cTop  = [Math.min(1, cCol[0]*1.06), Math.min(1, cCol[1]*1.06), Math.min(1, cCol[2]*1.06)];
+        for (let s = 0; s < DOME_N; s++) {
+          const ns = (s + 1) % DOME_N;
+          const l0 = [cx + DCOS[s]*rx*0.82,  cy - ry*0.24, cz + DSIN[s]*rx*0.82];
+          const l1 = [cx + DCOS[ns]*rx*0.82, cy - ry*0.24, cz + DSIN[ns]*rx*0.82];
+          const u0 = [cx + DCOS[s]*rx*0.96,  cy + ry*0.36, cz + DSIN[s]*rx*0.96];
+          const u1 = [cx + DCOS[ns]*rx*0.96, cy + ry*0.36, cz + DSIN[ns]*rx*0.96];
+          pushT(bot, l0, l1, cDark, 0.86);
+          pushT(l0, u0, u1, cCol, 0.98);
+          pushT(l0, u1, l1, cCol, 0.98);
+          pushT(u0, top, u1, cTop, 1.05);
+        }
+      };
+
+      const addAppleTree = (wx, wy, sc, variant) => {
+        const gY = sampleGroundY(wx, wy), zc = -wy;
+        const cCol = (night ? crownPalNight : crownPalDay)[variant % 4];
+        const tr = 0.85 * sc, hTrunk = 3.4 * sc;
+        for (let s = 0; s < DOME_N; s += 2) {
+          const ns = (s + 2) % DOME_N;
+          pushT([wx + DCOS[s]*tr, gY, zc + DSIN[s]*tr], [wx, gY + hTrunk + 1.2*sc, zc], [wx + DCOS[ns]*tr, gY, zc + DSIN[ns]*tr], trunkCol, 0.82);
+        }
+        // Main fluffy canopy + 2 organic side/top puffs (just like Apple Maps DCE trees!)
+        addFoliageLobe(wx, gY + 6.4*sc, zc, 4.6*sc, 3.8*sc, cCol);
+        addFoliageLobe(wx + 1.7*sc, gY + 7.6*sc, zc - 1.1*sc, 3.4*sc, 3.0*sc, cCol);
+        addFoliageLobe(wx - 1.5*sc, gY + 5.8*sc, zc + 1.3*sc, 3.2*sc, 2.7*sc, cCol);
+      };
+
+      const isClearOfBuildings = (wx, wy, minD2 = 340) => {
+        for (let k = 0; k < BUILDINGS.length; k++) {
+          const b = BUILDINGS[k];
+          if ((b.x - wx)**2 + (b.y - wy)**2 < minD2) return false;
+        }
+        return true;
+      };
+
+      // 1. Dense park & plaza trees
+      let treeIdx = 0;
       for (const pz of PARK_ZONES) {
+        const targetTrees = Math.round(pz.trees * 1.35);
         let placed = 0, tries = 0;
-        while (placed < pz.trees && tries++ < pz.trees * 6) {
+        while (placed < targetTrees && tries++ < targetTrees * 6) {
           const ang = rnd() * Math.PI * 2;
-          const rad = Math.sqrt(rnd()) * 0.88;
+          const rad = Math.sqrt(rnd()) * 0.92;
           const wx = pz.x + Math.cos(ang) * pz.rx * rad;
           const wy = pz.y + Math.sin(ang) * pz.ry * rad;
-          let hitB = false;
-          for (let k = 0; k < BUILDINGS.length; k++) {
-            const b = BUILDINGS[k];
-            if ((b.x - wx)**2 + (b.y - wy)**2 < 360) { hitB = true; break; }
-          }
-          if (hitB) continue;
+          if (!isClearOfBuildings(wx, wy, 320)) continue;
           placed++;
-          const gY = sampleGroundY(wx, wy);
-          const sc = 0.8 + rnd() * 0.65;
-          const rC = 5.4 * sc, hBase = 3.2 * sc, hTop = 12.2 * sc;
-          const cCol = (night ? crownPalNight : crownPalDay)[placed % 3];
-          const zc = -wy;
-          const sides = 6;
-          for (let s = 0; s < sides; s++) {
-            const a0 = (s / sides) * Math.PI * 2, a1 = ((s + 1) / sides) * Math.PI * 2;
-            const p0 = [wx + Math.cos(a0)*rC, gY + hBase, zc + Math.sin(a0)*rC];
-            const p1 = [wx + Math.cos(a1)*rC, gY + hBase, zc + Math.sin(a1)*rC];
-            const apex = [wx, gY + hTop, zc];
-            pushT(p0, apex, p1, cCol, 1.0);
-            const tr = 1.0 * sc;
-            const t0 = [wx + Math.cos(a0)*tr, gY, zc + Math.sin(a0)*tr];
-            const t1 = [wx + Math.cos(a1)*tr, gY, zc + Math.sin(a1)*tr];
-            const tTop = [wx, gY + hBase + 0.6, zc];
-            if (s % 2 === 0) pushT(t0, tTop, t1, trunkCol, 0.85);
-          }
+          addAppleTree(wx, wy, 0.78 + rnd() * 0.62, treeIdx++);
+        }
+      }
+
+      // 2. Boulevard & avenue street trees along main corridors (Apple Maps DCE signature!)
+      let roadTrees = 0;
+      for (const r of ROADS) {
+        if (r.cls > 1 || !r.pts || r.pts.length < 2 || roadTrees > 110) continue;
+        const off = r.cls === 0 ? 9.2 : 6.8;
+        for (let i = 0; i < r.pts.length - 1; i += 2) {
+          const a = r.pts[i], b = r.pts[i+1];
+          const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy);
+          if (len < 36) continue;
+          const mx = (a[0] + b[0]) * 0.5, my = (a[1] + b[1]) * 0.5;
+          const side = (i % 4 === 0) ? 1 : -1;
+          const wx = mx + (-dy / len) * off * side, wy = my + (dx / len) * off * side;
+          if (!isClearOfBuildings(wx, wy, 260)) continue;
+          addAppleTree(wx, wy, 0.68 + rnd() * 0.35, treeIdx++);
+          roadTrees++;
+          if (roadTrees > 110) break;
         }
       }
       treeMesh = uploadMesh(new Float32Array(pos), new Float32Array(norm), new Float32Array(col), new Float32Array(meta));
@@ -1101,26 +1245,44 @@
         const tris = earcutSimple(pts);
         for (let t=0;t<tris.length;t+=3) {
           const p0=pts[tris[t]], p1=pts[tris[t+1]], p2=pts[tris[t+2]];
-          pushTri(p0[0],y1,-p0[1], p2[0],y1,-p2[1], p1[0],y1,-p1[1], 0,1,0, Math.min(1,r*1.06),Math.min(1,g*1.06),Math.min(1,bl*1.06), 1.04,1.04,1.04, em, 0,0,0);
+          pushTri(p0[0],y1,-p0[1], p2[0],y1,-p2[1], p1[0],y1,-p1[1], 0,1,0, Math.min(1,r*1.05),Math.min(1,g*1.05),Math.min(1,bl*1.05), 1.04,1.04,1.04, em, 0,0,0);
         }
-        const er = em > 0.5 ? 1.0 : (forSale ? 0.05 : (night ? Math.min(1, r*1.48 + 0.16) : Math.max(0.58, r * 0.76)));
-        const eg = em > 0.5 ? 1.0 : (forSale ? 0.76 : (night ? Math.min(1, g*1.48 + 0.18) : Math.max(0.61, g * 0.79)));
-        const eb = em > 0.5 ? 1.0 : (forSale ? 0.50 : (night ? Math.min(1, bl*1.48 + 0.24) : Math.max(0.67, bl * 0.84)));
+        // Soft warm limestone roof edges in daylight, emerald rim on for-sale towers
+        const er = em > 0.5 ? 1.0 : (forSale ? 0.05 : (night ? Math.min(1, r*1.48 + 0.16) : Math.max(0.68, r * 0.84)));
+        const eg = em > 0.5 ? 1.0 : (forSale ? 0.76 : (night ? Math.min(1, g*1.48 + 0.18) : Math.max(0.65, g * 0.83)));
+        const eb = em > 0.5 ? 1.0 : (forSale ? 0.50 : (night ? Math.min(1, bl*1.48 + 0.24) : Math.max(0.61, bl * 0.82)));
         const yEdge = y1 + 0.14;
         for (let k=0;k<pts.length;k++) {
           const p0=pts[k], p1=pts[(k+1)%pts.length], x0=p0[0], z0=-p0[1], x1=p1[0], z1=-p1[1];
           let nx=-(z1-z0), nz=(x1-x0), nl=Math.hypot(nx,nz)||1; nx/=nl; nz/=nl;
-          pushTri(x0,y0,z0, x1,y0,z1, x1,y1,z1, nx,0,nz, r*0.92,g*0.92,bl*0.93, 0.78,0.78,1.02, em, 0,0,hReal);
-          pushTri(x0,y0,z0, x1,y1,z1, x0,y1,z0, nx,0,nz, r*0.92,g*0.92,bl*0.93, 0.78,1.02,1.02, em, 0,hReal,hReal);
+          pushTri(x0,y0,z0, x1,y0,z1, x1,y1,z1, nx,0,nz, r*0.92,g*0.92,bl*0.91, 0.78,0.78,1.02, em, 0,0,hReal);
+          pushTri(x0,y0,z0, x1,y1,z1, x0,y1,z0, nx,0,nz, r*0.92,g*0.92,bl*0.91, 0.78,1.02,1.02, em, 0,hReal,hReal);
           edgePos.push(x0, yEdge, z0, x1, yEdge, z1);
           edgeCol.push(er, eg, eb, er, eg, eb);
+        }
+
+        // Apple Maps DCE Stepped Architectural Rooftop Crown / Penthouse on Vertical Towers (h >= 15m)
+        if (hReal >= 15.0) {
+          const crownPts = pts.map(p => [b.x + (p[0] - b.x) * 0.58, b.y + (p[1] - b.y) * 0.58]);
+          const y2 = y1 + Math.min(4.2, Math.max(2.2, hReal * 0.08));
+          const cr = Math.min(1, r * 1.03), cg = Math.min(1, g * 1.03), cb = Math.min(1, bl * 1.03);
+          for (let t = 0; t < tris.length; t += 3) {
+            const p0 = crownPts[tris[t]], p1 = crownPts[tris[t+1]], p2 = crownPts[tris[t+2]];
+            pushTri(p0[0],y2,-p0[1], p2[0],y2,-p2[1], p1[0],y2,-p1[1], 0,1,0, Math.min(1,cr*1.04),Math.min(1,cg*1.04),Math.min(1,cb*1.04), 1.05,1.05,1.05, em, 0,0,0);
+          }
+          for (let k = 0; k < crownPts.length; k++) {
+            const p0 = crownPts[k], p1 = crownPts[(k+1)%crownPts.length], x0 = p0[0], z0 = -p0[1], x1 = p1[0], z1 = -p1[1];
+            let nx = -(z1 - z0), nz = (x1 - x0), nl = Math.hypot(nx, nz) || 1; nx /= nl; nz /= nl;
+            pushTri(x0,y1,z0, x1,y1,z1, x1,y2,z1, nx,0,nz, cr*0.90,cg*0.90,cb*0.89, 0.88,0.88,1.04, em, 0,0,0);
+            pushTri(x0,y1,z0, x1,y2,z1, x0,y2,z0, nx,0,nz, cr*0.90,cg*0.90,cb*0.89, 0.88,1.04,1.04, em, 0,0,0);
+          }
         }
       }
       buildingMesh = uploadMesh(new Float32Array(pos), new Float32Array(norm), new Float32Array(col), new Float32Array(meta));
       roofEdgeMesh = uploadMesh(new Float32Array(edgePos), null, new Float32Array(edgeCol));
     }
 
-    // Complete Seamless Road Network (542 unbroken OSM ways + rounded intersection caps!)
+    // Apple Maps DCE Road Network: Crisp White Curb Casings + Slate-Gray Asphalt Decks + White Arterial Center Markings
     function buildRoadsGpuMesh() {
       disposeMesh(roadCasingMesh); disposeMesh(roadDeckMesh);
       const night = isNight();
@@ -1145,24 +1307,26 @@
         for (let q=0;q<6;q++) arrC.push(rgb[0],rgb[1],rgb[2]);
       };
 
-      // Draw minor streets first, then collectors, then arterials on top for clean overpass/junction hierarchy
       const sortedRoads = [...ROADS].sort((a, b) => b.cls - a.cls);
       for (const r of sortedRoads) {
-        const wD = r.cls === 0 ? 6.2 : (r.cls === 1 ? 4.1 : 2.5);
-        const wC = wD + (r.cls === 0 ? 1.5 : (r.cls === 1 ? 1.05 : 0.80));
+        const wD = r.cls === 0 ? 6.4 : (r.cls === 1 ? 4.2 : 2.6);
+        const wC = wD + (r.cls === 0 ? 1.65 : (r.cls === 1 ? 1.15 : 0.85));
         const yC = r.cls === 0 ? 0.34 : (r.cls === 1 ? 0.30 : 0.26);
         const yD = r.cls === 0 ? 0.58 : (r.cls === 1 ? 0.52 : 0.46);
+        // Crisp bright white sidewalk/curb casing in daylight, sleek dark-slate in night mode
         const cC = night
-          ? (r.cls === 0 ? [0.11, 0.15, 0.22] : [0.09, 0.12, 0.17])
-          : (r.cls === 0 ? [0.72, 0.77, 0.84] : (r.cls === 1 ? [0.78, 0.82, 0.88] : [0.83, 0.86, 0.91]));
+          ? (r.cls === 0 ? [0.13, 0.17, 0.25] : [0.10, 0.13, 0.19])
+          : (r.cls === 0 ? [1.00, 1.00, 0.99] : (r.cls === 1 ? [0.99, 0.99, 0.98] : [0.97, 0.97, 0.96]));
+        // Apple Maps DCE Slate-Gray Asphalt Deck (#A3AEBA arterial, #B3BDC7 collector, #C2CAD4 local)
         const cD = night
-          ? (r.cls === 0 ? [0.23, 0.29, 0.40] : (r.cls === 1 ? [0.17, 0.21, 0.30] : [0.13, 0.16, 0.23]))
-          : (r.cls === 0 ? [1.0, 0.994, 0.975] : (r.cls === 1 ? [1.0, 1.0, 1.0] : [0.972, 0.980, 0.990]));
+          ? (r.cls === 0 ? [0.24, 0.30, 0.42] : (r.cls === 1 ? [0.18, 0.22, 0.31] : [0.14, 0.17, 0.24]))
+          : (r.cls === 0 ? [0.64, 0.68, 0.73] : (r.cls === 1 ? [0.70, 0.74, 0.79] : [0.76, 0.79, 0.84]));
+        const stripeCol = night ? [0.46, 0.54, 0.68] : [0.95, 0.96, 0.98];
         for (let i=0;i<r.pts.length-1;i++) {
           addSeg(posC, colC, r.pts[i], r.pts[i+1], wC, yC, cC);
           addSeg(posD, colD, r.pts[i], r.pts[i+1], wD, yD, cD);
+          if (r.cls === 0) addSeg(posD, colD, r.pts[i], r.pts[i+1], 0.34, yD + 0.05, stripeCol);
         }
-        // Smooth rounded caps at every vertex so corners & crossroads never gap
         for (let i=0;i<r.pts.length;i++) {
           addCap(posC, colC, r.pts[i], wC, yC, cC);
           addCap(posD, colD, r.pts[i], wD, yD, cD);
@@ -1423,7 +1587,7 @@
       const { spot, color: spotCol } = getSpotlightParams();
       const night = isNight(), nVal = night ? 1.0 : 0.0;
       const pulse = 0.5 + 0.5 * Math.sin(animTime * 3.2);
-      const fogCol = night ? [0.063, 0.082, 0.118] : [0.914, 0.933, 0.957];
+      const fogCol = night ? [0.063, 0.082, 0.118] : [0.863, 0.918, 0.969];
       const isCity = state.level === 'city';
       const fogRange = isCity ? [15000.0, 36000.0] : [1700.0, 5100.0];
 
@@ -1435,8 +1599,8 @@
       gl.uniformMatrix4fv(gl.getUniformLocation(mainProg,'uLightVP'), false, shadowVP);
       gl.uniform3fv(gl.getUniformLocation(mainProg,'uSunDir'), sun.dir);
       gl.uniform3fv(gl.getUniformLocation(mainProg,'uSunColor'), sun.color);
-      gl.uniform3fv(gl.getUniformLocation(mainProg,'uAmbientSky'), night ? [0.58,0.66,0.82] : [0.71,0.75,0.80]);
-      gl.uniform3fv(gl.getUniformLocation(mainProg,'uAmbientGround'), night ? [0.34,0.38,0.48] : [0.54,0.56,0.60]);
+      gl.uniform3fv(gl.getUniformLocation(mainProg,'uAmbientSky'), night ? [0.58,0.66,0.82] : [0.74,0.77,0.81]);
+      gl.uniform3fv(gl.getUniformLocation(mainProg,'uAmbientGround'), night ? [0.34,0.38,0.48] : [0.58,0.56,0.53]);
       gl.uniform3fv(gl.getUniformLocation(mainProg,'uFogColor'), fogCol);
       gl.uniform2fv(gl.getUniformLocation(mainProg,'uFogRange'), fogRange);
       gl.uniform3fv(gl.getUniformLocation(mainProg,'uEyePos'), eye);
@@ -1738,10 +1902,87 @@
       return { x: pPin[0]-20, y: py-46, w: 40, h: 48 };
     }
 
+    // Iconic Apple Maps DCE Floating Callout: Colored Circle Pin + 1-2 Lines of Bold Colored Text with Thick White Halo (No Box!)
+    function splitAppleCalloutLines(rawName, maxChars = 19) {
+      const clean = rawName.split('—')[0].split('(')[0].trim();
+      if (clean.length <= maxChars) return [clean];
+      const words = clean.split(/\s+/);
+      let l1 = '', l2 = '';
+      for (const w of words) {
+        if (!l1) l1 = w;
+        else if (!l2 && (l1.length + 1 + w.length) <= maxChars) l1 += ' ' + w;
+        else l2 += (l2 ? ' ' : '') + w;
+      }
+      if (l2.length > maxChars + 3) l2 = l2.slice(0, maxChars + 1) + '…';
+      return l2 ? [l1, l2] : [l1];
+    }
+
+    function drawAppleMapsCallout(ctx, px, py, cat, name, tier1, night, alpha = 1.0) {
+      const meta = CAT_META[cat];
+      const r = tier1 ? 10.2 : 8.8;
+      const lines = splitAppleCalloutLines(name, tier1 ? 21 : 17);
+      const font = tier1 ? '700 11px -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif' : '700 10.2px -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif';
+      ctx.font = font;
+      const lineH = tier1 ? 12.5 : 11.5;
+      const maxTxtW = Math.max(...lines.map(l => ctx.measureText(l).width));
+      const boxW = Math.round(r * 2 + 6 + maxTxtW + 6);
+      const boxH = Math.max(r * 2 + 4, lines.length * lineH + 4);
+      const bx = Math.round(px - r), by = Math.round(py - boxH / 2);
+
+      return {
+        bx, by, boxW, boxH,
+        draw() {
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          // 1. Circular Apple Maps Pin Badge with white ring & tiny pointer nub
+          ctx.shadowColor = 'rgba(15,23,42,0.26)';
+          ctx.shadowBlur = 7; ctx.shadowOffsetY = 2;
+          ctx.fillStyle = meta.color;
+          ctx.beginPath();
+          ctx.moveTo(px - 3.2, py + r - 1);
+          ctx.lineTo(px, py + r + 4.2);
+          ctx.lineTo(px + 3.2, py + r - 1);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2);
+          ctx.fillStyle = meta.color; ctx.fill();
+          ctx.lineWidth = 1.9; ctx.strokeStyle = '#FFFFFF'; ctx.stroke();
+          ctx.shadowColor = 'transparent';
+          drawCategoryGlyph(ctx, cat, px, py, tier1 ? 0.72 : 0.62);
+
+          // 2. Multi-line Bold Category-Colored Text with Crisp 3.8px White Halo (Apple Maps DCE signature!)
+          ctx.font = font;
+          ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+          ctx.lineJoin = 'round'; ctx.miterLimit = 2;
+          ctx.lineWidth = 3.8;
+          ctx.strokeStyle = night ? 'rgba(15, 20, 29, 0.94)' : 'rgba(255, 255, 255, 0.96)';
+          ctx.fillStyle = night ? (meta.nightText || '#F3F5F8') : (meta.textColor || meta.color);
+          const tx = px + r + 5.5;
+          const startY = py - ((lines.length - 1) * lineH) * 0.5;
+          for (let i = 0; i < lines.length; i++) {
+            const ly = startY + i * lineH;
+            ctx.strokeText(lines[i], tx, ly);
+            ctx.fillText(lines[i], tx, ly);
+          }
+          ctx.restore();
+        }
+      };
+    }
+
     function renderHud() {
       hud.clearRect(0, 0, W, H);
       projectedPins = [];
       const night = isNight();
+
+      // Top Atmospheric Apple Maps DCE Sky Horizon Mist
+      if (!night) {
+        const skyG = hud.createLinearGradient(0, 0, 0, 96);
+        skyG.addColorStop(0, 'rgba(195, 222, 247, 0.62)');
+        skyG.addColorStop(1, 'rgba(220, 234, 247, 0.0)');
+        hud.fillStyle = skyG;
+        hud.fillRect(0, 0, W, 96);
+      }
 
       // =======================================================================
       // CAMADA 1: VISÃO CIDADE (SANTO ANDRÉ INTEIRA · 53 BAIRROS IBGE)
@@ -1750,25 +1991,32 @@
         const placedBoxes = [];
         const overlapsBox = (x, y, w, h, pad = 3) => placedBoxes.some(b => !(x + w + pad < b.x || b.x + b.w + pad < x || y + h + pad < b.y || b.y + b.h + pad < y));
 
-        // 1. Flagship City POIs (Shopping malls, parks, hospitals, CPTM, UFABC)
+        // 0. Italic Apple Maps River Label ("Rio Tamanduateí")
+        const pRiv = project3D(-650, 1650, 12);
+        if (pRiv && pRiv[0] > 80 && pRiv[0] < W - 80 && pRiv[1] > 60 && pRiv[1] < H - 60) {
+          hud.save();
+          hud.translate(pRiv[0], pRiv[1]); hud.rotate(0.42);
+          hud.font = 'italic 700 11px -apple-system, BlinkMacSystemFont, sans-serif';
+          hud.textAlign = 'center'; hud.textBaseline = 'middle';
+          hud.lineWidth = 3.2; hud.strokeStyle = night ? 'rgba(15,20,29,0.85)' : 'rgba(255,255,255,0.88)';
+          hud.strokeText('Rio Tamanduateí', 0, 0);
+          hud.fillStyle = night ? '#63B3ED' : '#2378A6';
+          hud.fillText('Rio Tamanduateí', 0, 0);
+          hud.restore();
+        }
+
+        // 1. Flagship City POIs rendered as Apple Maps DCE Floating Callouts
         for (const h of CITY_POIS) {
           if (!state.activeCats.has(h.cat)) continue;
           if (state.selectedHighlight && state.selectedHighlight.id === h.id) continue;
-          const p = project3D(h.x, h.y, 160);
-          if (!p || p[0] < 24 || p[0] > W - 24 || p[1] < 28 || p[1] > H - 28) continue;
-          const meta = CAT_META[h.cat];
-          const r = 10.5;
-          const bx = p[0] - r, by = p[1] - r;
-          placedBoxes.push({ x: bx, y: by, w: r * 2, h: r * 2 });
-          hud.save();
-          hud.shadowColor = 'rgba(15,23,42,0.28)'; hud.shadowBlur = 7; hud.shadowOffsetY = 2;
-          hud.beginPath(); hud.arc(p[0], p[1], r, 0, Math.PI * 2);
-          hud.fillStyle = meta.color; hud.fill();
-          hud.lineWidth = 2; hud.strokeStyle = '#FFFFFF'; hud.stroke();
-          hud.shadowColor = 'transparent';
-          drawCategoryGlyph(hud, h.cat, p[0], p[1], 0.75);
-          hud.restore();
-          projectedPins.push({ type: 'highlight', obj: h, x: bx - 3, y: by - 3, w: r * 2 + 6, h: r * 2 + 6 });
+          const p = project3D(h.x, h.y, 135);
+          if (!p || p[0] < 28 || p[0] > W - 90 || p[1] < 36 || p[1] > H - 36) continue;
+          const callout = drawAppleMapsCallout(hud, p[0], p[1], h.cat, h.name, true, night, 1.0);
+          if (!overlapsBox(callout.bx, callout.by, callout.boxW, callout.boxH, 4)) {
+            placedBoxes.push({ x: callout.bx, y: callout.by, w: callout.boxW, h: callout.boxH });
+            callout.draw();
+            projectedPins.push({ type: 'highlight', obj: h, x: callout.bx - 2, y: callout.by - 2, w: callout.boxW + 4, h: callout.boxH + 4 });
+          }
         }
 
         // 2. Clickable Frosted Neighborhood Pills over all 53 Bairros
@@ -1782,7 +2030,7 @@
 
         for (const br of orderedBairros) {
           const st = getCityBairroStyle(br);
-          const p = project3D(br.cx, br.cy, st.h + 24);
+          const p = project3D(br.cx, br.cy, st.h + 48);
           if (!p || p[0] < 36 || p[0] > W - 36 || p[1] < 54 || p[1] > H - 44) continue;
           const isHov = state.hoveredBairroSlug === br.slug;
           const isKey = isHov || br.hd || br.pop >= 14500 || cam.dist < 8200;
@@ -1867,6 +2115,21 @@
         }
       }
 
+      // 0a. Italic Apple Maps Water Label on Lago do Parque Central
+      if (!state.activeBairro || state.activeBairro.hd) {
+        const pLake = project3D(-428, 242, sampleGroundY(-428, 242) + 2.0);
+        if (pLake && pLake[0] > 60 && pLake[0] < W - 60 && pLake[1] > 60 && pLake[1] < H - 60) {
+          hud.save();
+          hud.font = 'italic 700 10.5px -apple-system, BlinkMacSystemFont, sans-serif';
+          hud.textAlign = 'center'; hud.textBaseline = 'middle';
+          hud.lineWidth = 3.0; hud.strokeStyle = night ? 'rgba(15,20,29,0.85)' : 'rgba(255,255,255,0.88)';
+          hud.strokeText('Lago Parque Central', pLake[0], pLake[1]);
+          hud.fillStyle = night ? '#63B3ED' : '#1F75A3';
+          hud.fillText('Lago Parque Central', pLake[0], pLake[1]);
+          hud.restore();
+        }
+      }
+
       // 0b. Sub-region architectural labels when zoomed out
       if (cam.dist > 760) {
         const alpha = Math.min(1, (cam.dist - 760) / 380) * 0.72;
@@ -1877,15 +2140,15 @@
           const p = project3D(sr.x, sr.y, sampleGroundY(sr.x, sr.y) + 32);
           if (!p || p[0] < 90 || p[0] > W - 90 || p[1] < 80 || p[1] > H - 70) continue;
           hud.globalAlpha = alpha;
-          hud.lineWidth = 3.2; hud.strokeStyle = night ? 'rgba(15,20,29,0.85)' : 'rgba(233,238,244,0.92)';
+          hud.lineWidth = 3.2; hud.strokeStyle = night ? 'rgba(15,20,29,0.85)' : 'rgba(255,255,255,0.92)';
           hud.strokeText(sr.label, p[0], p[1]);
-          hud.fillStyle = night ? '#CBD5E1' : '#475569';
+          hud.fillStyle = night ? '#CBD5E1' : '#57534E';
           hud.fillText(sr.label, p[0], p[1]);
         }
         hud.restore();
       }
 
-      // 1. Rotated Street Labels
+      // 1. Rotated Street Labels (Apple Maps white road text on slate-gray asphalt)
       if (state.showRoadLabels && cam.dist < 1480) {
         const placedTxt = [];
         hud.textAlign = 'center'; hud.textBaseline = 'middle';
@@ -1903,9 +2166,9 @@
           hud.save();
           hud.translate(mx, my); hud.rotate(ang);
           hud.font = rl.cls === 0 ? '700 10px -apple-system, sans-serif' : '600 9.5px -apple-system, sans-serif';
-          hud.lineWidth = 3.2; hud.strokeStyle = night ? 'rgba(16,21,31,0.92)' : 'rgba(255,255,255,0.92)';
+          hud.lineWidth = 3.0; hud.strokeStyle = night ? 'rgba(16,21,31,0.92)' : 'rgba(108,117,129,0.90)';
           hud.strokeText(rl.label, 0, 0);
-          hud.fillStyle = night ? (rl.cls === 0 ? '#E2E8F0' : '#94A3B8') : (rl.cls === 0 ? '#374151' : '#6B7280');
+          hud.fillStyle = '#FFFFFF';
           hud.fillText(rl.label, 0, 0);
           hud.restore();
         }
@@ -1933,7 +2196,7 @@
           const p = project3D(s.x, s.y, sampleGroundY(s.x, s.y) + 4);
           if (!p || p[0] < -20 || p[0] > W+20 || p[1] < -20 || p[1] > H+20) continue;
           hud.beginPath(); hud.arc(p[0], p[1], s.trolley ? 6.2 : 4.2, 0, Math.PI*2);
-          hud.fillStyle = '#7C3AED'; hud.fill();
+          hud.fillStyle = '#2E96E8'; hud.fill();
           hud.strokeStyle = '#FFFFFF'; hud.lineWidth = 1.8; hud.stroke();
         }
       }
@@ -1991,7 +2254,7 @@
         }
       }
 
-      // 5. Refined Apple/Tesla Establishment Layout (Tiered Frosted Pill Chips + Zero-Overlap Placement)
+      // 5. Iconic Apple Maps DCE Establishment Callouts (Colored Circle Pin + Multi-Line Colored Text with Thick White Halo!)
       const hasFocus = !!(state.selectedHighlight || state.comparingView);
       const isTier1 = h => h.cat === 'shopping' || h.cat === 'parque' || h.cat === 'hospital' || (h.gm && h.gm.r >= 4.5);
       const orderedHL = [...HIGHLIGHTS].sort((a, b) => (isTier1(b) ? 1 : 0) - (isTier1(a) ? 1 : 0));
@@ -2002,55 +2265,23 @@
       for (const h of orderedHL) {
         if (!state.activeCats.has(h.cat)) continue;
         if (state.selectedHighlight && state.selectedHighlight.id === h.id) continue;
-        const p = project3D(h.x, h.y, sampleGroundY(h.x, h.y) + 12);
-        if (!p || p[0] < 20 || p[0] > W-20 || p[1] < 24 || p[1] > H-24) continue;
+        const p = project3D(h.x, h.y, sampleGroundY(h.x, h.y) + 14);
+        if (!p || p[0] < 20 || p[0] > W-40 || p[1] < 24 || p[1] > H-24) continue;
         const meta = CAT_META[h.cat];
         const tier1 = isTier1(h);
-        const wantPill = !hasFocus && (tier1 || cam.dist < 640);
-        const shortName = h.name.split('—')[0].split('(')[0].trim().slice(0, 18);
+        const wantCallout = !hasFocus && (tier1 || cam.dist < 1050);
 
-        if (wantPill) {
-          hud.font = tier1 ? '700 10.5px -apple-system, sans-serif' : '600 10px -apple-system, sans-serif';
-          const pillH = tier1 ? 26 : 23;
-          const iconR = tier1 ? 9.5 : 8.2;
-          const txtW = hud.measureText(shortName).width;
-          const pillW = iconR * 2 + 10 + txtW + 10;
-          const bx = p[0] - pillW / 2, by = p[1] - pillH / 2;
-
-          if (!overlapsBox(bx, by, pillW, pillH, tier1 ? 2 : 6)) {
-            placedBoxes.push({ x: bx, y: by, w: pillW, h: pillH });
-            hud.save();
-            if (hasFocus) hud.globalAlpha = 0.45;
-            hud.strokeStyle = night ? 'rgba(255,255,255,0.28)' : 'rgba(23,26,32,0.20)';
-            hud.lineWidth = 1.4;
-            hud.beginPath(); hud.moveTo(p[0], by + pillH); hud.lineTo(p[0], by + pillH + 5); hud.stroke();
-
-            hud.shadowColor = night ? 'rgba(0,0,0,0.45)' : 'rgba(15,23,42,0.16)';
-            hud.shadowBlur = 10; hud.shadowOffsetY = 3;
-            drawRoundRect(hud, bx, by, pillW, pillH, pillH / 2);
-            hud.fillStyle = night ? 'rgba(24, 30, 42, 0.92)' : 'rgba(255, 255, 255, 0.95)';
-            hud.fill();
-            hud.shadowColor = 'transparent';
-            hud.lineWidth = 1.1;
-            hud.strokeStyle = night ? 'rgba(255,255,255,0.16)' : 'rgba(203,213,225,0.85)';
-            hud.stroke();
-
-            const icx = bx + 4 + iconR, icy = p[1];
-            hud.beginPath(); hud.arc(icx, icy, iconR, 0, Math.PI * 2);
-            hud.fillStyle = meta.color; hud.fill();
-            drawCategoryGlyph(hud, h.cat, icx, icy, tier1 ? 0.72 : 0.62);
-
-            hud.fillStyle = night ? '#F3F5F8' : '#171A20';
-            hud.textAlign = 'left'; hud.textBaseline = 'middle';
-            hud.fillText(shortName, bx + 4 + iconR * 2 + 6, icy + 0.5);
-            hud.restore();
-
-            projectedPins.push({ type: 'highlight', obj: h, x: bx - 2, y: by - 2, w: pillW + 4, h: pillH + 6 });
+        if (wantCallout) {
+          const callout = drawAppleMapsCallout(hud, p[0], p[1], h.cat, h.name, tier1, night, hasFocus ? 0.45 : 1.0);
+          if (!overlapsBox(callout.bx, callout.by, callout.boxW, callout.boxH, tier1 ? 2 : 5)) {
+            placedBoxes.push({ x: callout.bx, y: callout.by, w: callout.boxW, h: callout.boxH });
+            callout.draw();
+            projectedPins.push({ type: 'highlight', obj: h, x: callout.bx - 2, y: callout.by - 2, w: callout.boxW + 4, h: callout.boxH + 4 });
             continue;
           }
         }
 
-        const r = tier1 ? 12 : 10.2;
+        const r = tier1 ? 10.5 : 9.2;
         const bx = p[0] - r, by = p[1] - r, bw = r * 2, bh = r * 2;
         const pad = cam.dist > 850 ? 6 : 2;
         if (!tier1 && overlapsBox(bx, by, bw, bh, pad)) continue;
@@ -2058,12 +2289,12 @@
 
         hud.save();
         if (hasFocus) hud.globalAlpha = 0.45;
-        hud.shadowColor = 'rgba(15,23,42,0.24)'; hud.shadowBlur = 8; hud.shadowOffsetY = 2.5;
+        hud.shadowColor = 'rgba(15,23,42,0.24)'; hud.shadowBlur = 7; hud.shadowOffsetY = 2;
         hud.beginPath(); hud.arc(p[0], p[1], r, 0, Math.PI*2);
         hud.fillStyle = meta.color; hud.fill();
-        hud.lineWidth = 2.1; hud.strokeStyle = '#FFFFFF'; hud.stroke();
+        hud.lineWidth = 1.9; hud.strokeStyle = '#FFFFFF'; hud.stroke();
         hud.shadowColor = 'transparent';
-        drawCategoryGlyph(hud, h.cat, p[0], p[1], tier1 ? 0.86 : 0.74);
+        drawCategoryGlyph(hud, h.cat, p[0], p[1], tier1 ? 0.76 : 0.66);
         hud.restore();
         projectedPins.push({ type: 'highlight', obj: h, x: bx-3, y: by-3, w: bw+6, h: bh+6 });
       }
@@ -2418,7 +2649,10 @@
       }
       dockLeg.classList.remove('hidden');
       if (state.level === 'city') {
-        if (state.cityLens === 'venda') {
+        if (state.cityLens === 'apple') {
+          legTitle.textContent = 'Apple 3D'; legMin.textContent = 'Calcário'; legMax.textContent = 'Parques / Rio';
+          legBar.style.background = 'linear-gradient(90deg,#EFE6DA,#8EDE68,#65C7F4)';
+        } else if (state.cityLens === 'venda') {
           legTitle.textContent = 'À Venda'; legMin.textContent = '2 un.'; legMax.textContent = '46 un.';
           legBar.style.background = 'linear-gradient(90deg,#DCE7E2,#059669)';
         } else if (state.cityLens === 'renda') {
@@ -2449,6 +2683,9 @@
       } else if (state.section === 'relevo') {
         legTitle.textContent = 'Declive'; legMin.textContent = 'Plano'; legMax.textContent = 'Ladeira';
         legBar.style.background = 'linear-gradient(90deg,#C0EFDA,#FCEAAB,#F9C0C0)';
+      } else if (state.lens === 'apple') {
+        legTitle.textContent = 'Apple 3D'; legMin.textContent = 'Calcário'; legMax.textContent = '● À Venda';
+        legBar.style.background = 'linear-gradient(90deg,#EFE6DA,#8EDE68,#059669)';
       } else if (state.lens === 'renda') {
         legTitle.textContent = 'Renda'; legMin.textContent = 'R$ 4,6k'; legMax.textContent = 'R$ 13k';
         legBar.style.background = 'linear-gradient(90deg,#DCE7FA,#507AE6)';
@@ -2561,7 +2798,7 @@
                 <span class="text-[10.5px] font-mono ink-muted">${fmtNum(city.pop_total || 594428)} hab.</span>
               </div>
               <div class="flex flex-wrap gap-1.5">
-                ${[['preco','Preço m²'],['venda','● À Venda'],['renda','Renda IBGE'],['score','Score'],['pop','População']].map(([k,l]) => `
+                ${[['apple','Mapa Apple 3D'],['preco','Preço m²'],['venda','● À Venda'],['renda','Renda IBGE'],['score','Score'],['pop','População']].map(([k,l]) => `
                   <button onclick="setCityLens('${k}')" class="chip-choice ${k==='venda'?'chip-sale':''} ${state.cityLens===k?'active':''} px-2.5 py-1 rounded-full text-[11px] font-medium">${l}</button>
                 `).join('')}
               </div>
@@ -2640,10 +2877,10 @@
           </div>
 
           <div class="space-y-1.5 pt-2 border-t bdr-soft">
-            <div class="text-[10.5px] font-semibold ink-muted uppercase tracking-wider">Camada 3D</div>
+            <div class="text-[10.5px] font-semibold ink-muted uppercase tracking-wider">Estilo & Camada 3D</div>
             <div class="grid grid-cols-2 gap-1.5">
-              ${[['score','Score Moradia'],['renda','Renda IBGE'],['vacancia','Liquidez'],['silencio','Silêncio']].map(([k,l]) => `
-                <button onclick="setLens('${k}')" class="chip-choice ${state.lens===k && state.profile==='todos' ? 'active' : ''} py-2 px-3 rounded-xl text-left text-xs font-medium">${l}</button>
+              ${[['apple','Mapa Apple 3D'],['score','Score Moradia'],['renda','Renda IBGE'],['vacancia','Liquidez'],['silencio','Silêncio']].map(([k,l], i) => `
+                <button onclick="setLens('${k}')" class="chip-choice ${i===0?'col-span-2':''} ${state.lens===k && state.profile==='todos' ? 'active' : ''} py-2 px-3 rounded-xl text-left text-xs font-medium">${l}</button>
               `).join('')}
             </div>
           </div>
