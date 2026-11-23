@@ -442,6 +442,48 @@ def api_gmaps_solar_building(
         raise HTTPException(status_code=exc.code, detail=f"Erro Google Solar API: {exc.reason}")
 
 
+@app.get("/api/gmaps/sync-status")
+def api_gmaps_sync_status() -> JSONResponse:
+    """Retorna o relatório de qualidade dos estabelecimentos e se GOOGLE_MAPS_API_KEY está ativa."""
+    report_path = BASE_DIR / "dados" / "relatorio_qualidade_pois.json"
+    report = json.loads(report_path.read_text(encoding="utf-8")) if report_path.exists() else {}
+    return JSONResponse({
+        "google_api_key_configured": bool(GOOGLE_API_KEY),
+        "report": report,
+    })
+
+
+@app.post("/api/gmaps/sync-bairro")
+def api_gmaps_sync_bairro(
+    google_only: bool = Query(False),
+    reconcile_existing: int = Query(0, ge=0, le=300),
+) -> JSONResponse:
+    """Dispara a sincronização oficial da Vila Assunção via Google Places API (New) com cache SQLite."""
+    if not GOOGLE_API_KEY:
+        raise HTTPException(
+            status_code=503,
+            detail="GOOGLE_MAPS_API_KEY não configurada no servidor. Informe a chave no `.env` e reinicie o servidor.",
+        )
+    import argparse
+    import etl_google_places
+
+    args = argparse.Namespace(
+        estimate=False,
+        clean_only=False,
+        sync_nearby=True,
+        reconcile_existing=reconcile_existing,
+        google_only=google_only,
+        step_m=340.0,
+        radius_m=235.0,
+        api_key=GOOGLE_API_KEY,
+    )
+    try:
+        report = etl_google_places.run_sync(args)
+        return JSONResponse({"status": "ok", "report": report})
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Falha na sincronização Google Places: {exc}")
+
+
 @app.get("/api/benchmark")
 def api_benchmark_bairros() -> JSONResponse:
     """Retorna benchmark oficial IBGE Censo 2022 (Vila Assunção, Jardim Bela Vista e Bairro Jardim)."""
