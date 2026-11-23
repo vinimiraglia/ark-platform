@@ -209,8 +209,16 @@
 
         <div class="w-px h-5 div-v shrink-0"></div>
 
-        <!-- Integrated View & Day/Night Controls -->
+        <!-- Integrated View, Flyover Tour, Favorites & Day/Night Controls -->
         <div class="flex items-center gap-0.5 shrink-0 pr-0.5">
+          <button id="btnFlyover" onclick="toggleFlyoverTour()" class="h-8 px-2.5 rounded-full soft-box hover:bg-[#3E6AE1]/15 flex items-center gap-1 text-[11px] font-semibold ink-main transition" title="Modo Apple Maps Flyover (Tour 3D Cinematográfico)">
+            <span id="flyoverIcon">▶</span>
+            <span class="hidden xl:inline" id="flyoverLabel">Flyover</span>
+          </button>
+          <button id="btnFavTop" onclick="openFavoritesView()" class="h-8 px-2.5 rounded-full soft-box hover:bg-rose-500/15 flex items-center gap-1 text-[11px] font-semibold ink-main transition" title="Sacola de Imóveis Favoritos">
+            <span class="text-rose-500">♥</span>
+            <span id="favTopCount" class="font-mono text-[10.5px]">0</span>
+          </button>
           <button id="btnTilt" class="top-mini-btn" title="Alternar visão 3D / 2D">3D</button>
           <button id="btnNorth" class="top-mini-btn" title="Alinhar ao Norte">
             <svg id="compassNeedle" class="w-4 h-4 transition-transform duration-75" viewBox="0 0 24 24">
@@ -482,6 +490,25 @@
       finUnitIdx: 0,           // Unidade selecionada no simulador de financiamento
       finDownPct: 30,          // % de entrada no simulador
       finYears: 30,            // Prazo (anos) no simulador
+      // 1. Filtro Avançado de Imóveis à Venda
+      saleMaxPrice: 0,         // 0=Qualquer | 650000 | 950000 | 1400000
+      saleMinDorms: 0,         // 0=Todos | 2 | 3 | 4
+      saleMinArea: 0,          // 0=Qualquer | 70 | 100 | 140
+      saleMinVagas: 0,         // 0=Qualquer | 1 | 2
+      // 2. Rota a Pé 3D Animada (Prédio <-> Estabelecimento)
+      activeWalkRoute: null,   // { fromBld, toHl, pts, distM, min, dElev }
+      // 3. Favoritos / Shortlist de Imóveis
+      favorites: [],           // [{ key, slug, bairroName, idx, ui, title, addr, m2, dorms, vagas, preco, precoM2, score }]
+      favoritesView: false,    // Exibe Sacola de Favoritos no #infoCard
+      // 4. Comparador Lado a Lado entre Bairros (Visão Cidade)
+      cityCompareA: null,      // bairro objeto A
+      cityCompareB: null,      // bairro objeto B
+      cityComparingView: false,
+      // 5. Modo Apple Maps Flyover (Tour 3D Cinematográfico)
+      flyoverActive: false,
+      flyoverIdx: 0,
+      flyoverTimer: 0,
+      flyoverStops: [],
       showRelief: true,
       showShadows: true,
       showAllStops: false,
@@ -524,6 +551,53 @@
     function fmtSunClock(hr) { const tot = Math.round(hr * 60), h = Math.floor(tot / 60), m = tot % 60; return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`; }
     let toastTimer = null;
     function showToast(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.classList.remove('hidden'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.add('hidden'), 2800); }
+
+    // Advanced Sale Filter Helpers
+    function hasActiveSaleFilters() {
+      return !!(state.saleMaxPrice || state.saleMinDorms || state.saleMinArea || state.saleMinVagas);
+    }
+    function unitMatchesSaleFilter(u) {
+      if (!u) return false;
+      const [m2, dorms, , vagas, preco] = u;
+      if (state.saleMaxPrice && preco > state.saleMaxPrice) return false;
+      if (state.saleMinDorms && dorms < state.saleMinDorms) return false;
+      if (state.saleMinArea && m2 < state.saleMinArea) return false;
+      if (state.saleMinVagas && vagas < state.saleMinVagas) return false;
+      return true;
+    }
+    function getMatchingSaleUnits(b) {
+      if (!b || !b.vendas || !b.vendas.un || !b.vendas.un.length) return [];
+      return hasActiveSaleFilters() ? b.vendas.un.filter(unitMatchesSaleFilter) : b.vendas.un;
+    }
+
+    // Favorites Shortlist Persistence
+    const FAV_STORAGE_KEY = 'sa3d_favs_v1';
+    function loadFavoritesFromStorage() {
+      try {
+        const raw = localStorage.getItem(FAV_STORAGE_KEY);
+        if (raw) {
+          const arr = JSON.parse(raw);
+          if (Array.isArray(arr)) state.favorites = arr;
+        }
+      } catch (e) {}
+      updateFavBadgeDOM();
+    }
+    function saveFavoritesToStorage() {
+      try { localStorage.setItem(FAV_STORAGE_KEY, JSON.stringify(state.favorites)); } catch (e) {}
+      updateFavBadgeDOM();
+    }
+    function updateFavBadgeDOM() {
+      const el = document.getElementById('favTopCount');
+      if (el) el.textContent = String(state.favorites.length);
+      const btn = document.getElementById('btnFavTop');
+      if (btn) btn.classList.toggle('!border-rose-500/50', state.favorites.length > 0);
+    }
+    function isFavKey(key) {
+      return state.favorites.some(f => f.key === key);
+    }
+    function isBuildingFavorited(slug, idx) {
+      return state.favorites.some(f => f.slug === slug && f.idx === idx);
+    }
 
     // =========================================================================
     // 2. MAT4 & PROJECTION
@@ -806,6 +880,9 @@
     }
 
     function buildingMatchesProfile(b) {
+      if (state.profile === 'venda' || hasActiveSaleFilters()) {
+        return b.isRes && getMatchingSaleUnits(b).length > 0;
+      }
       if (state.profile === 'todos') return true;
       return b.isRes && PROFILES[state.profile].fn(b);
     }
@@ -824,17 +901,21 @@
       if (state.compareA && state.compareA.idx === b.idx) return { rgb: [62, 106, 225], em: 1.0, forSale: false };
       if (state.compareB && state.compareB.idx === b.idx) return { rgb: [16, 185, 129], em: 1.0, forSale: false };
       if (state.selectedBuilding && state.selectedBuilding.idx === b.idx) return { rgb: [62, 106, 225], em: 1.0, forSale: !!b.vendas };
+      if (state.activeWalkRoute && state.activeWalkRoute.fromBld && state.activeWalkRoute.fromBld.idx === b.idx) {
+        return { rgb: [62, 106, 225], em: 1.0, forSale: !!b.vendas };
+      }
       if (state.selectedHighlight && state.highlightBuildingIdx === b.idx) {
         return { rgb: [31, 150, 255], em: 1.0, forSale: false };
       }
       if (state.hoveredBuildingIdx === b.idx) return { rgb: night ? [140, 172, 235] : [255, 250, 242], em: night ? 0.35 : 0.18, forSale: !!b.vendas };
 
-      const hasSale = !!(b.vendas && b.vendas.un && b.vendas.un.length);
+      const matchUnits = getMatchingSaleUnits(b);
+      const hasSale = matchUnits.length > 0;
 
-      // Active resident profile filter highlights matching buildings & quiets the rest
-      if (state.profile !== 'todos' && state.section === 'imoveis') {
+      // Active resident profile filter or Advanced Sale filter highlights matching buildings & quiets the rest
+      if ((state.profile !== 'todos' || hasActiveSaleFilters()) && state.section === 'imoveis') {
         if (buildingMatchesProfile(b)) {
-          if (state.profile === 'venda') return { rgb: night ? [28, 198, 142] : [16, 185, 129], em: night ? 0.38 : 0.10, forSale: true };
+          if (state.profile === 'venda' || hasActiveSaleFilters()) return { rgb: night ? [28, 198, 142] : [16, 185, 129], em: night ? 0.38 : 0.10, forSale: true };
           return { rgb: night ? [82, 152, 255] : [62, 106, 225], em: night ? 0.42 : 0.14, forSale: hasSale };
         }
         return { rgb: night ? [28, 33, 44] : [229, 223, 215], em: 0.0, forSale: false };
@@ -895,6 +976,8 @@
     // =========================================================================
     function getCityBairroStyle(br) {
       const night = isNight();
+      if (state.cityCompareA && state.cityCompareA.slug === br.slug) return { rgb: [31, 150, 255], em: 0.85, h: 102 };
+      if (state.cityCompareB && state.cityCompareB.slug === br.slug) return { rgb: [16, 185, 129], em: 0.85, h: 102 };
       const isHov = state.hoveredBairroSlug === br.slug;
       if (isHov) return { rgb: [31, 150, 255], em: 0.72, h: 95 };
 
@@ -2101,7 +2184,29 @@
           projectedPins.push({ type: 'bairro', obj: br, x: bx - 2, y: by - 2, w: pillW + 4, h: pillH + 4 });
         }
 
-        if (state.selectedHighlight) {
+        if (state.cityCompareA && state.cityCompareB) {
+          const a = state.cityCompareA, b = state.cityCompareB;
+          const pA = project3D(a.cx, a.cy, 118), pB = project3D(b.cx, b.cy, 118);
+          if (pA && pB) {
+            const cx = (pA[0] + pB[0]) / 2, cy = Math.min(pA[1], pB[1]) - 44;
+            hud.save();
+            hud.setLineDash([8, 6]); hud.lineWidth = 2.8; hud.strokeStyle = '#1F96FF';
+            hud.beginPath(); hud.moveTo(pA[0], pA[1]); hud.quadraticCurveTo(cx, cy, pB[0], pB[1]); hud.stroke();
+            hud.restore();
+            const distKm = (Math.hypot(a.cx - b.cx, a.cy - b.cy) / 1000).toFixed(1).replace('.', ',');
+            const mx = 0.25*pA[0] + 0.5*cx + 0.25*pB[0], my = 0.25*pA[1] + 0.5*cy + 0.25*pB[1];
+            const txt = `${distKm} km entre ${a.name} e ${b.name}`;
+            hud.font = '700 10.5px -apple-system, sans-serif';
+            const tw = hud.measureText(txt).width + 16;
+            drawRoundRect(hud, mx - tw/2, my - 10, tw, 20, 10);
+            hud.fillStyle = night ? '#181E2A' : '#FFFFFF'; hud.fill();
+            hud.strokeStyle = '#1F96FF'; hud.lineWidth = 1.4; hud.stroke();
+            hud.fillStyle = night ? '#F3F5F8' : '#171A20'; hud.textAlign = 'center'; hud.textBaseline = 'middle';
+            hud.fillText(txt, mx, my + 0.5);
+          }
+          drawIlluminatedBeacon(hud, a.cx, a.cy, 108, '#1F96FF', [0.122, 0.588, 1.0], `A · ${a.name}`, a.score, false);
+          drawIlluminatedBeacon(hud, b.cx, b.cy, 108, '#059669', [0.02, 0.59, 0.41], `B · ${b.name}`, b.score, false);
+        } else if (state.selectedHighlight) {
           const h = state.selectedHighlight;
           const box = drawIlluminatedBeacon(hud, h.x, h.y, 175, '#1F96FF', [0.122, 0.588, 1.0], h.name, h.cat, true);
           if (box) projectedPins.push({ type: 'highlight', obj: h, ...box });
@@ -2225,6 +2330,57 @@
         }
       }
 
+      // 3b. Active Apple Maps 3D Animated Street Walking Route (Prédio <-> Estabelecimento)
+      if (state.activeWalkRoute && state.activeWalkRoute.pts && state.activeWalkRoute.pts.length >= 2) {
+        const wr = state.activeWalkRoute;
+        const projPts = [];
+        for (const pt of wr.pts) {
+          const p = project3D(pt[0], pt[1], sampleGroundY(pt[0], pt[1]) + 2.8);
+          if (p) projPts.push(p);
+        }
+        if (projPts.length >= 2) {
+          hud.save();
+          hud.lineCap = 'round'; hud.lineJoin = 'round';
+          // Outer white/dark halo casing
+          hud.strokeStyle = night ? 'rgba(15, 23, 42, 0.9)' : 'rgba(255, 255, 255, 0.95)';
+          hud.lineWidth = 8.5;
+          hud.beginPath();
+          projPts.forEach((p, i) => i === 0 ? hud.moveTo(p[0], p[1]) : hud.lineTo(p[0], p[1]));
+          hud.stroke();
+          // Apple Maps Blue route ribbon
+          hud.strokeStyle = '#1F96FF';
+          hud.lineWidth = 5.2;
+          hud.stroke();
+          // Animated marching white walking dots along the route
+          hud.strokeStyle = '#FFFFFF';
+          hud.lineWidth = 2.6;
+          hud.setLineDash([2, 10]);
+          hud.lineDashOffset = -animTime * 36;
+          hud.stroke();
+          hud.restore();
+
+          // Midpoint floating Apple Maps route callout pill
+          const mid = projPts[Math.floor(projPts.length / 2)];
+          if (mid) {
+            const dEl = wr.dElev || 0;
+            const txt = `🚶 ${wr.min} min a pé · ${wr.distM} m${dEl ? ` · Δ ${dEl > 0 ? '+' : ''}${dEl}m` : ''}`;
+            hud.save();
+            hud.font = '700 10.5px -apple-system, sans-serif';
+            const tw = Math.round(hud.measureText(txt).width + 18);
+            const th = 22;
+            const bx = mid[0] - tw / 2, by = mid[1] - 24;
+            hud.shadowColor = 'rgba(15, 23, 42, 0.28)'; hud.shadowBlur = 10; hud.shadowOffsetY = 2;
+            drawRoundRect(hud, bx, by, tw, th, 11);
+            hud.fillStyle = '#1F96FF'; hud.fill();
+            hud.shadowColor = 'transparent';
+            hud.lineWidth = 1.5; hud.strokeStyle = '#FFFFFF'; hud.stroke();
+            hud.fillStyle = '#FFFFFF'; hud.textAlign = 'center'; hud.textBaseline = 'middle';
+            hud.fillText(txt, mid[0], by + th / 2 + 0.5);
+            hud.restore();
+          }
+        }
+      }
+
       // 4. Curved Walking Routes (single residence) OR Comparison Arc (A vs B)
       if (state.comparingView && state.compareA && state.compareB) {
         const a = state.compareA, b = state.compareB;
@@ -2247,7 +2403,7 @@
           hud.fillStyle = night ? '#F3F5F8' : '#171A20'; hud.textAlign = 'center'; hud.textBaseline = 'middle';
           hud.fillText(txt, mx, my + 0.5);
         }
-      } else if (state.selectedBuilding) {
+      } else if (state.selectedBuilding && !state.activeWalkRoute) {
         const sb = state.selectedBuilding;
         const p0 = project3D(sb.x, sb.y, sampleGroundY(sb.x, sb.y) + sb.h + 5);
         if (p0) {
@@ -2325,13 +2481,16 @@
 
       // 5b. Clickable Floating Rooftop Emerald Badges for Residential Buildings with Apartments For Sale ("À Venda")
       if (state.showForSale && state.section === 'imoveis' && cam.dist < 1650) {
+        const curSlug = state.activeBairro ? state.activeBairro.slug : 'vila-assuncao';
         for (const b of RES_BUILDINGS) {
-          if (!b.vendas || !b.vendas.un || !b.vendas.un.length) continue;
+          const matchUnits = getMatchingSaleUnits(b);
+          if (!matchUnits.length) continue;
           if (state.selectedBuilding && state.selectedBuilding.idx === b.idx) continue;
           const p = project3D(b.x, b.y, sampleGroundY(b.x, b.y) + b.h + 10);
           if (!p || p[0] < 32 || p[0] > W - 32 || p[1] < 32 || p[1] > H - 32) continue;
-          const minPrice = Math.min(...b.vendas.un.map(u => u[4]));
-          const txt = `● ${fmtCompactBRL(minPrice)} · ${b.vendas.un.length}`;
+          const minPrice = Math.min(...matchUnits.map(u => u[4]));
+          const isFav = isBuildingFavorited(curSlug, b.idx);
+          const txt = `${isFav ? '♥ ' : '● '}${fmtCompactBRL(minPrice)} · ${matchUnits.length}`;
           hud.font = '700 10px -apple-system, sans-serif';
           const pillW = Math.round(hud.measureText(txt).width + 14);
           const pillH = 21;
@@ -2341,11 +2500,11 @@
 
           hud.save();
           if (hasFocus) hud.globalAlpha = 0.55;
-          hud.strokeStyle = '#059669'; hud.lineWidth = 1.4;
+          hud.strokeStyle = isFav ? '#E11D48' : '#059669'; hud.lineWidth = 1.4;
           hud.beginPath(); hud.moveTo(p[0], by + pillH); hud.lineTo(p[0], by + pillH + 5); hud.stroke();
-          hud.shadowColor = 'rgba(5,150,105,0.32)'; hud.shadowBlur = 8; hud.shadowOffsetY = 2;
+          hud.shadowColor = isFav ? 'rgba(225,29,72,0.34)' : 'rgba(5,150,105,0.32)'; hud.shadowBlur = 8; hud.shadowOffsetY = 2;
           drawRoundRect(hud, bx, by, pillW, pillH, pillH / 2);
-          hud.fillStyle = '#059669'; hud.fill();
+          hud.fillStyle = isFav ? '#E11D48' : '#059669'; hud.fill();
           hud.shadowColor = 'transparent';
           hud.lineWidth = 1.2; hud.strokeStyle = '#FFFFFF'; hud.stroke();
           hud.fillStyle = '#FFFFFF'; hud.textAlign = 'center'; hud.textBaseline = 'middle';
@@ -2356,11 +2515,16 @@
         }
       }
 
-      // 6. Illuminated Beacons (Highlight in Tesla FSD Electric Blue, Residence, or Comparison A & B)
+      // 6. Illuminated Beacons (Highlight in Tesla FSD Electric Blue, Residence, Walking Route Destination, or Comparison A & B)
       if (state.comparingView && state.compareA && state.compareB) {
         const a = state.compareA, b = state.compareB;
         drawIlluminatedBeacon(hud, a.x, a.y, sampleGroundY(a.x, a.y) + a.h + 4, '#1F96FF', [0.122, 0.588, 1.0], `A · ${a.addr}`, 'A', false);
         drawIlluminatedBeacon(hud, b.x, b.y, sampleGroundY(b.x, b.y) + b.h + 4, '#059669', [0.02, 0.59, 0.41], `B · ${b.addr}`, 'B', false);
+      } else if (state.activeWalkRoute && state.activeWalkRoute.fromBld && state.activeWalkRoute.toHl) {
+        const fb = state.activeWalkRoute.fromBld, th = state.activeWalkRoute.toHl;
+        drawIlluminatedBeacon(hud, fb.x, fb.y, sampleGroundY(fb.x, fb.y) + fb.h + 4, '#059669', [0.02, 0.59, 0.41], fb.vendas ? fb.vendas.nome : fb.addr, fb.score, false);
+        const box = drawIlluminatedBeacon(hud, th.x, th.y, sampleGroundY(th.x, th.y) + 15, '#1F96FF', [0.122, 0.588, 1.0], th.name, th.cat, true);
+        if (box) projectedPins.push({ type: 'highlight', obj: th, ...box });
       } else if (state.selectedHighlight) {
         const h = state.selectedHighlight;
         const bldg = state.highlightBuildingIdx != null ? BUILDINGS[state.highlightBuildingIdx] : null;
@@ -2493,6 +2657,7 @@
 
     window.enterCityView = (opts = {}) => {
       const prevBairro = state.activeBairro;
+      if (!opts.keepFlyover && state.flyoverActive) stopFlyoverTour(true);
       if (!opts.instant) flashLayerVeil();
       state.level = 'city';
       state.activeBairro = null;
@@ -2502,6 +2667,8 @@
       state.selectedHighlight = null;
       state.highlightBuildingIdx = null;
       state.comparingView = false;
+      state.activeWalkRoute = null;
+      state.favoritesView = false;
       updateLayerBreadcrumbs();
       if (prevBairro && !opts.instant) {
         // Start camera right above the neighborhood we just left and smoothly zoom out to full city!
@@ -2513,7 +2680,8 @@
       rebuildAllGpuMeshes();
       updateDockLegend();
       renderQuickFilterBar();
-      renderSectionOverview();
+      if (state.cityComparingView && state.cityCompareA && state.cityCompareB) renderCityCompareView();
+      else renderSectionOverview();
       needsRender = true;
     };
 
@@ -2521,6 +2689,7 @@
       const br = BAIRROS.find(b => b.slug === slug);
       const det = DATA.details && DATA.details[slug];
       if (!br || !det) return;
+      if (!fromFly && state.flyoverActive) stopFlyoverTour(true);
       if (!fromFly) flashLayerVeil();
       state.level = 'bairro';
       state.activeBairro = br;
@@ -2530,6 +2699,9 @@
       state.selectedHighlight = null;
       state.highlightBuildingIdx = null;
       state.comparingView = false;
+      state.cityComparingView = false;
+      state.activeWalkRoute = null;
+      state.favoritesView = false;
       const cats = DATA.cats;
 
       HIGHLIGHTS = (det.h || []).map((r, id) => ({
@@ -2712,6 +2884,177 @@
       return bestIdx;
     }
 
+    // Street-Snapped 3D Walking Route Builder (Prédio <-> Estabelecimento)
+    function computeWalkingRoute(b, h) {
+      const sx = b.x, sy = b.y, tx = h.x, ty = h.y;
+      const minX = Math.min(sx, tx) - 110, maxX = Math.max(sx, tx) + 110;
+      const minY = Math.min(sy, ty) - 110, maxY = Math.max(sy, ty) + 110;
+      const nodes = [];
+      for (const r of ROADS) {
+        for (const pt of r.pts) {
+          if (pt[0] >= minX && pt[0] <= maxX && pt[1] >= minY && pt[1] <= maxY) nodes.push(pt);
+        }
+      }
+      const waypoints = [[sx, sy]];
+      let cx = sx, cy = sy;
+      let rem = Math.hypot(tx - cx, ty - cy);
+      for (let step = 0; step < 8 && rem > 65; step++) {
+        let best = null, bestScore = Infinity;
+        for (const nd of nodes) {
+          const dCur = Math.hypot(nd[0] - cx, nd[1] - cy);
+          if (dCur < 22 || dCur > 210) continue;
+          const dTgt = Math.hypot(tx - nd[0], ty - nd[1]);
+          if (dTgt >= rem - 12) continue;
+          const score = dCur * 0.85 + dTgt;
+          if (score < bestScore) { bestScore = score; best = nd; }
+        }
+        if (!best) break;
+        waypoints.push([best[0], best[1]]);
+        cx = best[0]; cy = best[1];
+        rem = Math.hypot(tx - cx, ty - cy);
+      }
+      waypoints.push([tx, ty]);
+
+      // Subdivide waypoints into smooth ~20m 3D terrain steps
+      const pts = [waypoints[0]];
+      let totalDist = 0;
+      for (let i = 0; i < waypoints.length - 1; i++) {
+        const a = waypoints[i], c = waypoints[i + 1];
+        const segLen = Math.hypot(c[0] - a[0], c[1] - a[1]);
+        totalDist += segLen;
+        const divs = Math.max(1, Math.min(18, Math.ceil(segLen / 20)));
+        for (let s = 1; s <= divs; s++) {
+          const f = s / divs;
+          pts.push([a[0] + (c[0] - a[0]) * f, a[1] + (c[1] - a[1]) * f]);
+        }
+      }
+      const distM = Math.max(20, Math.round(totalDist));
+      const min = walkMinTobler(distM, b.slope || 3.5);
+      const dElev = Math.round(sampleGroundY(tx, ty) - sampleGroundY(sx, sy));
+      return { fromBld: b, toHl: h, pts, distM, min, dElev };
+    }
+
+    window.startWalkRoute = (bIdx, hId, evt) => {
+      if (evt) evt.stopPropagation();
+      const b = BUILDINGS[bIdx] || state.selectedBuilding;
+      const h = HIGHLIGHTS.find(x => x.id === hId);
+      if (!b || !h) return;
+      state.activeWalkRoute = computeWalkingRoute(b, h);
+      state.activeCats.add(h.cat);
+      cam.targetX = (b.x + h.x) * 0.5;
+      cam.targetY = (b.y + h.y) * 0.5;
+      cam.targetDist = Math.max(360, Math.min(980, Math.hypot(b.x - h.x, b.y - h.y) * 1.65 + 220));
+      cam.targetPitch = 0.64;
+      if (state.selectedBuilding && state.selectedBuilding.idx === b.idx) {
+        renderResidenceCard(b);
+      } else {
+        state.selectedBuilding = b; state.selectedHighlight = null;
+        renderResidenceCard(b);
+      }
+      buildBuildingsGpuMesh();
+      showToast(`🚶 Rota a pé 3D: ${state.activeWalkRoute.min} min (${state.activeWalkRoute.distM} m) até ${h.name}`);
+      needsRender = true;
+    };
+
+    window.clearWalkRoute = evt => {
+      if (evt) evt.stopPropagation();
+      state.activeWalkRoute = null;
+      if (state.selectedBuilding) renderResidenceCard(state.selectedBuilding);
+      else if (state.selectedHighlight) selectHighlight(state.selectedHighlight.id, true);
+      buildBuildingsGpuMesh();
+      needsRender = true;
+    };
+
+    // Apple Maps Flyover 3D Cinematic Guided Tour
+    function syncFlyoverButtonDOM() {
+      const btn = document.getElementById('btnFlyover');
+      const ic = document.getElementById('flyoverIcon');
+      const lb = document.getElementById('flyoverLabel');
+      if (!btn || !ic) return;
+      if (state.flyoverActive) {
+        btn.classList.add('!bg-[#1F96FF]', '!text-white');
+        ic.textContent = '⏸';
+        if (lb) lb.textContent = 'Parar';
+      } else {
+        btn.classList.remove('!bg-[#1F96FF]', '!text-white');
+        ic.textContent = '▶';
+        if (lb) lb.textContent = 'Flyover';
+      }
+    }
+
+    function stopFlyoverTour(silent = false) {
+      if (!state.flyoverActive) return;
+      state.flyoverActive = false;
+      syncFlyoverButtonDOM();
+      renderQuickFilterBar();
+      if (!silent) showToast('Tour Flyover 3D pausado');
+    }
+
+    function applyFlyoverStop() {
+      if (!state.flyoverActive || !state.flyoverStops.length) return;
+      const st = state.flyoverStops[state.flyoverIdx % state.flyoverStops.length];
+      if (state.level === 'city') {
+        if (st.type === 'bairro') {
+          state.hoveredBairroSlug = st.obj.slug;
+          buildCityGpuMeshes();
+          cam.targetX = st.obj.cx; cam.targetY = st.obj.cy;
+          cam.targetDist = 4200; cam.targetPitch = 0.64;
+          showToast(`Flyover 3D · ${st.obj.name} (${fmtBRL(st.obj.precoM2)}/m² · ${st.obj.saleUnits} aptos à venda)`);
+        } else if (st.type === 'cpoi') {
+          selectHighlight(st.obj.id, true);
+          cam.targetX = st.obj.x; cam.targetY = st.obj.y;
+          cam.targetDist = 3900; cam.targetPitch = 0.62;
+        }
+      } else {
+        if (st.type === 'b') {
+          selectResidence(st.obj.idx);
+          cam.targetDist = 370; cam.targetPitch = 0.58;
+        } else if (st.type === 'h') {
+          selectHighlight(st.obj.id, true);
+          cam.targetX = st.obj.x; cam.targetY = st.obj.y;
+          cam.targetDist = 410; cam.targetPitch = 0.60;
+        }
+      }
+      needsRender = true;
+    }
+
+    window.toggleFlyoverTour = () => {
+      if (state.flyoverActive) {
+        stopFlyoverTour(false);
+        return;
+      }
+      const stops = [];
+      if (state.level === 'city') {
+        const topB = [...BAIRROS].sort((a,b) => (b.hd?1:0)-(a.hd?1:0) || b.saleUnits - a.saleUnits || b.precoM2 - a.precoM2).slice(0, 6);
+        topB.forEach(b => stops.push({ type: 'bairro', obj: b }));
+        CITY_POIS.slice(0, 4).forEach(p => stops.push({ type: 'cpoi', obj: p }));
+      } else {
+        const saleB = RES_BUILDINGS.filter(b => getMatchingSaleUnits(b).length > 0).sort((a,b) => b.score - a.score).slice(0, 5);
+        saleB.forEach(b => stops.push({ type: 'b', obj: b }));
+        HIGHLIGHTS.filter(h => ['parque','shopping','hospital','escola'].includes(h.cat)).slice(0, 4).forEach(h => stops.push({ type: 'h', obj: h }));
+      }
+      if (!stops.length) return;
+      state.flyoverStops = stops;
+      state.flyoverIdx = 0;
+      state.flyoverTimer = 0;
+      state.flyoverActive = true;
+      syncFlyoverButtonDOM();
+      renderQuickFilterBar();
+      applyFlyoverStop();
+    };
+
+    function stepFlyoverTour(dt) {
+      if (!state.flyoverActive) return;
+      cam.targetYaw += dt * 0.20;
+      state.flyoverTimer += dt;
+      if (state.flyoverTimer >= 4.4) {
+        state.flyoverTimer = 0;
+        state.flyoverIdx = (state.flyoverIdx + 1) % Math.max(1, state.flyoverStops.length);
+        applyFlyoverStop();
+      }
+      needsRender = true;
+    }
+
     function buildPriceChartSvg(points, strokeColor, heightPx = 108) {
       if (!points || points.length < 2) return '';
       const night = isNight();
@@ -2847,13 +3190,23 @@
       const order = ['shopping', 'parque', 'hospital', 'mercado', 'escola', 'farmacia', 'academia', 'transporte'];
       const allOn = state.activeCats.size === order.length;
       const isCity = state.level === 'city';
-      const saleActive = isCity ? (state.cityLens === 'venda') : (state.profile === 'venda');
-      const saleCount = isCity ? (DATA.city ? DATA.city.sale_units_total : 419) : RES_BUILDINGS.filter(b => b.vendas && b.vendas.un && b.vendas.un.length).length;
+      const saleActive = isCity ? (state.cityLens === 'venda') : (state.profile === 'venda' || hasActiveSaleFilters());
+      const saleCount = isCity
+        ? (DATA.city ? DATA.city.sale_units_total : 419)
+        : RES_BUILDINGS.reduce((acc, b) => acc + getMatchingSaleUnits(b).length, 0);
 
       bar.innerHTML = `
         <button onclick="quickFilterSale()" class="tesla-glass px-2.5 py-1 rounded-full text-[11px] font-semibold flex items-center gap-1.5 whitespace-nowrap transition ${saleActive ? '!bg-[#059669] !text-white !border-[#059669]' : 'hover:border-emerald-500/50'}">
           <span class="w-2 h-2 rounded-full ${saleActive ? 'bg-white' : 'bg-emerald-500'}"></span>
           <span>À Venda (${saleCount})</span>
+        </button>
+        <button onclick="openFavoritesView()" class="tesla-glass px-2.5 py-1 rounded-full text-[11px] font-semibold flex items-center gap-1 whitespace-nowrap transition ${state.favoritesView ? '!bg-rose-600 !text-white !border-rose-600' : 'hover:border-rose-500/50'}">
+          <span class="${state.favoritesView ? 'text-white' : 'text-rose-500'}">♥</span>
+          <span>Favoritos (${state.favorites.length})</span>
+        </button>
+        <button onclick="toggleFlyoverTour()" class="tesla-glass px-2.5 py-1 rounded-full text-[11px] font-semibold flex items-center gap-1 whitespace-nowrap transition ${state.flyoverActive ? '!bg-[#1F96FF] !text-white !border-[#1F96FF]' : ''}">
+          <span>${state.flyoverActive ? '⏸' : '▶'}</span>
+          <span>Flyover 3D</span>
         </button>
         <button onclick="quickFilterAllCats()" class="tesla-glass px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap transition ${allOn ? '!bg-[#171A20] !text-white' : ''}">
           Todos Locais
@@ -2869,6 +3222,7 @@
         }).join('')}`;
     }
     window.quickFilterSale = () => {
+      state.favoritesView = false;
       if (state.level === 'city') {
         setCityLens(state.cityLens === 'venda' ? 'apple' : 'venda');
       } else {
@@ -2898,6 +3252,78 @@
       needsRender = true;
     };
 
+    // Advanced Sale Filter Handlers
+    window.setSaleMaxPrice = v => {
+      const n = Number(v) || 0;
+      state.saleMaxPrice = state.saleMaxPrice === n ? 0 : n;
+      if (hasActiveSaleFilters()) state.showForSale = true;
+      buildBuildingsGpuMesh(); renderSectionOverview(); renderQuickFilterBar(); needsRender = true;
+    };
+    window.setSaleMinDorms = v => {
+      const n = Number(v) || 0;
+      state.saleMinDorms = state.saleMinDorms === n ? 0 : n;
+      if (hasActiveSaleFilters()) state.showForSale = true;
+      buildBuildingsGpuMesh(); renderSectionOverview(); renderQuickFilterBar(); needsRender = true;
+    };
+    window.setSaleMinArea = v => {
+      const n = Number(v) || 0;
+      state.saleMinArea = state.saleMinArea === n ? 0 : n;
+      if (hasActiveSaleFilters()) state.showForSale = true;
+      buildBuildingsGpuMesh(); renderSectionOverview(); renderQuickFilterBar(); needsRender = true;
+    };
+    window.setSaleMinVagas = v => {
+      const n = Number(v) || 0;
+      state.saleMinVagas = state.saleMinVagas === n ? 0 : n;
+      if (hasActiveSaleFilters()) state.showForSale = true;
+      buildBuildingsGpuMesh(); renderSectionOverview(); renderQuickFilterBar(); needsRender = true;
+    };
+    window.resetSaleFilters = () => {
+      state.saleMaxPrice = 0; state.saleMinDorms = 0; state.saleMinArea = 0; state.saleMinVagas = 0;
+      buildBuildingsGpuMesh(); renderSectionOverview(); renderQuickFilterBar(); needsRender = true;
+    };
+
+    function renderAdvancedSaleFilterBlock(matchBldsCount, matchUnitsCount) {
+      const hasF = hasActiveSaleFilters();
+      return `
+        <div class="p-3 rounded-xl soft-box-border space-y-2 text-xs">
+          <div class="flex items-center justify-between">
+            <span class="text-[10.5px] font-bold uppercase tracking-wider text-emerald-600 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>Filtro de Apartamentos à Venda
+            </span>
+            <div class="flex items-center gap-1.5">
+              <span class="font-mono text-[10.5px] font-bold text-emerald-600">${matchUnitsCount} aptos · ${matchBldsCount} prédios</span>
+              ${hasF ? `<button onclick="resetSaleFilters()" class="px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-500 text-[9.5px] font-bold">Limpar</button>` : ''}
+            </div>
+          </div>
+          <div class="space-y-1">
+            <div class="text-[10px] ink-muted font-medium">Faixa de preço máxima</div>
+            <div class="grid grid-cols-4 gap-1">
+              ${[[0,'Todos'],[650000,'≤ 650k'],[950000,'≤ 950k'],[1400000,'≤ 1,4M']].map(([v,lbl]) => `
+                <button onclick="setSaleMaxPrice(${v})" class="chip-choice chip-sale ${state.saleMaxPrice===v?'active':''} py-1 rounded-lg text-[10.5px] font-semibold text-center">${lbl}</button>
+              `).join('')}
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="space-y-1">
+              <div class="text-[10px] ink-muted font-medium">Dormitórios</div>
+              <div class="grid grid-cols-4 gap-1">
+                ${[[0,'Todos'],[2,'2+'],[3,'3+'],[4,'4+']].map(([v,lbl]) => `
+                  <button onclick="setSaleMinDorms(${v})" class="chip-choice chip-sale ${state.saleMinDorms===v?'active':''} py-1 rounded-lg text-[10.5px] font-semibold text-center">${lbl}</button>
+                `).join('')}
+              </div>
+            </div>
+            <div class="space-y-1">
+              <div class="text-[10px] ink-muted font-medium">Área & Vagas</div>
+              <div class="grid grid-cols-3 gap-1">
+                <button onclick="setSaleMinArea(70)" class="chip-choice chip-sale ${state.saleMinArea===70?'active':''} py-1 rounded-lg text-[10px] font-semibold text-center">70+m²</button>
+                <button onclick="setSaleMinArea(110)" class="chip-choice chip-sale ${state.saleMinArea===110?'active':''} py-1 rounded-lg text-[10px] font-semibold text-center">110+m²</button>
+                <button onclick="setSaleMinVagas(2)" class="chip-choice chip-sale ${state.saleMinVagas===2?'active':''} py-1 rounded-lg text-[10px] font-semibold text-center">2+ vag</button>
+              </div>
+            </div>
+          </div>
+        </div>`;
+    }
+
     function syncTopCapsules() {
       document.querySelectorAll('#topCapsule .seg-pill, #mobileCapsule .seg-pill').forEach(b => b.classList.toggle('active', b.dataset.section === state.section));
       updateDockLegend();
@@ -2915,14 +3341,17 @@
       document.getElementById('btnThemeMobile').textContent = night ? '☀' : '☾';
       geomDirty = true;
       // Refresh active card so SVG charts re-tint cleanly
-      if (state.comparingView && state.compareA && state.compareB) renderCompareView();
+      if (state.favoritesView) renderFavoritesView();
+      else if (state.cityComparingView && state.cityCompareA && state.cityCompareB) renderCityCompareView();
+      else if (state.comparingView && state.compareA && state.compareB) renderCompareView();
       else if (state.selectedBuilding) renderResidenceCard(state.selectedBuilding);
       else if (state.selectedHighlight) selectHighlight(state.selectedHighlight.id, true);
       else renderSectionOverview();
     }
 
     window.switchTopSection = sec => {
-      state.section = sec; state.selectedBuilding = null; state.selectedHighlight = null; state.highlightBuildingIdx = null; state.comparingView = false;
+      state.section = sec; state.selectedBuilding = null; state.selectedHighlight = null; state.highlightBuildingIdx = null;
+      state.comparingView = false; state.cityComparingView = false; state.favoritesView = false; state.activeWalkRoute = null;
       syncTopCapsules();
       renderSectionOverview();
       refreshLayerMeshes(); needsRender = true;
@@ -2947,6 +3376,7 @@
     }
 
     function renderSectionOverview() {
+      state.favoritesView = false;
       openCard();
       setCardHeaderIcon(null, null);
       const city = DATA.city || {}, m = DATA.market || {}, saf = DATA.safety || {}, fz = DATA.fipezap || {};
@@ -2972,8 +3402,24 @@
           document.getElementById('cardTitle').textContent = 'Santo André';
           document.getElementById('cardBody').innerHTML = `
             <div class="p-2.5 rounded-xl bg-[#1F96FF]/10 border border-[#1F96FF]/30 text-[11.5px] leading-snug">
-              <strong class="text-[#1F96FF]">Navegação em camadas:</strong> clique em qualquer bairro no mapa 3D ou na lista abaixo para descer à visão 3D de ruas, prédios e comércios.
+              <strong class="text-[#1F96FF]">Navegação em camadas:</strong> clique em qualquer bairro para descer ao mapa 3D de ruas e prédios, ou use <strong class="text-[#3E6AE1]">⇄</strong> para comparar 2 bairros lado a lado.
             </div>
+
+            ${state.cityCompareA ? `
+              <div class="p-2.5 rounded-xl bg-[#3E6AE1]/10 border border-[#3E6AE1]/35 flex items-center justify-between gap-2 text-xs">
+                <div class="min-w-0">
+                  <div class="text-[10px] font-bold text-[#3E6AE1] uppercase">Comparador de Bairros</div>
+                  <div class="font-semibold truncate">A: ${escapeHtml(state.cityCompareA.name)}${state.cityCompareB ? ` × B: ${escapeHtml(state.cityCompareB.name)}` : ' (escolha o Bairro B em ⇄)'}</div>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  ${state.cityCompareB ? `<button onclick="openCityCompareView()" class="px-2.5 py-1 rounded-lg btn-primary text-[11px]">Ver A×B</button>` : ''}
+                  <button onclick="clearCityCompare()" class="w-6 h-6 rounded-md soft-hover text-xs">✕</button>
+                </div>
+              </div>` : `
+              <button onclick="startQuickCityCompare()" class="w-full py-2 px-3 rounded-xl soft-box hover:bg-[#3E6AE1]/15 flex items-center justify-between text-xs font-semibold transition">
+                <span class="flex items-center gap-1.5"><span class="text-[#3E6AE1]">⇄</span> Comparar Bairros Lado a Lado</span>
+                <span class="text-[10.5px] ink-muted">Vila Assunção × Jardim →</span>
+              </button>`}
 
             <div class="grid grid-cols-2 gap-2.5">
               <div class="p-3 rounded-xl soft-box"><div class="text-[10.5px] ink-muted">FipeZAP Santo André</div><div class="text-[15px] font-bold mt-0.5">${fmtBRL(ult.venda_m2 || 7988)}/m²</div><div class="text-[10px] text-emerald-500 font-semibold">+${String(ult.venda_12m_pct || 5.72).replace('.',',')}% (12m)</div></div>
@@ -2994,34 +3440,40 @@
 
             <div class="pt-2 border-t bdr-soft space-y-1">
               <div class="flex items-center justify-between">
-                <span class="text-[10.5px] font-semibold ink-muted uppercase tracking-wider">53 Bairros · Clique para entrar</span>
+                <span class="text-[10.5px] font-semibold ink-muted uppercase tracking-wider">53 Bairros · Clique ou Compare (⇄)</span>
                 <span class="text-[10px] text-[#1F96FF] font-semibold">Descer camada ↓</span>
               </div>
-              <div class="space-y-1 max-h-[250px] overflow-y-auto scroll-thin pr-0.5">
-                ${sortedBairros.map(b => `
-                  <button onclick="drillIntoBairro('${b.slug}')" class="w-full py-2 px-2.5 rounded-xl soft-hover flex items-center justify-between text-left transition">
-                    <div class="min-w-0">
+              <div class="space-y-1 max-h-[245px] overflow-y-auto scroll-thin pr-0.5">
+                ${sortedBairros.map(b => {
+                  const isA = state.cityCompareA && state.cityCompareA.slug === b.slug;
+                  const isB = state.cityCompareB && state.cityCompareB.slug === b.slug;
+                  return `
+                  <div class="w-full py-1.5 px-2 rounded-xl soft-hover flex items-center justify-between gap-1.5 transition">
+                    <button onclick="drillIntoBairro('${b.slug}')" class="min-w-0 flex-1 text-left">
                       <div class="text-xs font-semibold truncate flex items-center gap-1.5">
                         <span>${escapeHtml(b.name)}</span>
                         ${b.hd ? '<span class="px-1.5 py-[1px] rounded bg-[#1F96FF] text-white text-[9px] font-bold shrink-0">3D HD</span>' : ''}
                       </div>
                       <div class="text-[10.5px] ink-muted">${fmtNum(b.pop)} hab. · ${fmtBRL(b.precoM2)}/m² · Renda ${fmtBRL(b.renda)}</div>
-                    </div>
-                    <div class="flex items-center gap-1.5 shrink-0 ml-2">
+                    </button>
+                    <div class="flex items-center gap-1 shrink-0">
                       ${b.saleUnits ? `<span class="px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 text-[10px] font-bold">● ${b.saleUnits}</span>` : ''}
-                      <span class="px-2 py-0.5 rounded-full soft-box text-[11px] font-bold">${b.score}</span>
+                      <span class="px-1.5 py-0.5 rounded-full soft-box text-[10.5px] font-bold">${b.score}</span>
+                      <button onclick="toggleCityCompare('${b.slug}', event)" class="w-7 h-7 rounded-lg ${isA ? 'bg-[#3E6AE1] text-white font-bold' : (isB ? 'bg-emerald-600 text-white font-bold' : 'soft-box hover:bg-[#3E6AE1]/15')} flex items-center justify-center text-[11px] transition" title="Comparar bairro">${isA ? 'A' : (isB ? 'B' : '⇄')}</button>
                     </div>
-                  </button>`).join('')}
+                  </div>`;
+                }).join('')}
               </div>
             </div>`;
           return;
         }
 
         // BAIRRO LAYER
-        const saleBlds = RES_BUILDINGS.filter(b => b.vendas && b.vendas.un && b.vendas.un.length);
-        const saleUnitsCount = saleBlds.reduce((s,b) => s + b.vendas.un.length, 0);
-        const pool = state.profile === 'todos' ? RES_BUILDINGS : RES_BUILDINGS.filter(buildingMatchesProfile);
-        const topRes = [...pool].sort((a,b) => (b.vendas ? 1 : 0) - (a.vendas ? 1 : 0) || b.score - a.score).slice(0, 6);
+        const matchBlds = RES_BUILDINGS.filter(b => getMatchingSaleUnits(b).length > 0);
+        const matchUnitsCount = matchBlds.reduce((s,b) => s + getMatchingSaleUnits(b).length, 0);
+        const pool = (state.profile === 'todos' && !hasActiveSaleFilters()) ? RES_BUILDINGS : RES_BUILDINGS.filter(buildingMatchesProfile);
+        const topRes = [...pool].sort((a,b) => (getMatchingSaleUnits(b).length ? 1 : 0) - (getMatchingSaleUnits(a).length ? 1 : 0) || b.score - a.score).slice(0, 6);
+        const curSlug = br ? br.slug : 'vila-assuncao';
 
         document.getElementById('cardEyebrow').textContent = `Camada 2 · Bairro 3D · ${br ? fmtNum(br.pop) + ' hab.' : 'IBGE 2022'}`;
         document.getElementById('cardTitle').textContent = br ? br.name : 'Vila Assunção';
@@ -3042,8 +3494,11 @@
 
           <div class="grid grid-cols-2 gap-2.5">
             <div class="p-3 rounded-xl soft-box"><div class="text-[10.5px] ink-muted">Venda no bairro</div><div class="text-[15px] font-bold mt-0.5">${fmtBRL(br ? br.precoM2 : m.venda_m2_medio_brl)}/m²</div><div class="text-[10px] ink-muted">Renda ${fmtBRL(br ? br.renda : 8153)}</div></div>
-            <div class="p-3 rounded-xl soft-box"><div class="text-[10.5px] ink-muted">Prédios À Venda</div><div class="text-[15px] font-bold mt-0.5 text-emerald-600">${saleUnitsCount} aptos</div><div class="text-[10px] text-emerald-600 font-semibold">em ${saleBlds.length} condomínios</div></div>
+            <div class="p-3 rounded-xl soft-box"><div class="text-[10.5px] ink-muted">${hasActiveSaleFilters() ? 'Unidades Filtradas' : 'Prédios À Venda'}</div><div class="text-[15px] font-bold mt-0.5 text-emerald-600">${matchUnitsCount} aptos</div><div class="text-[10px] text-emerald-600 font-semibold">em ${matchBlds.length} condomínios</div></div>
           </div>
+
+          <!-- Advanced Sale Filter Block (Price, Dorms, Area m2, Vagas) -->
+          ${renderAdvancedSaleFilterBlock(matchBlds.length, matchUnitsCount)}
 
           <div class="p-2.5 rounded-xl soft-box flex items-center justify-between text-xs">
             <span class="font-semibold flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Destacar prédios à venda no mapa</span>
@@ -3058,7 +3513,7 @@
             </div>
             <div class="flex flex-wrap gap-1.5">
               ${Object.entries(PROFILES).map(([k, p]) => `
-                <button onclick="setProfile('${k}')" class="chip-choice ${k==='venda'?'chip-sale':''} ${state.profile===k?'active':''} px-2.5 py-1 rounded-full text-[11px] font-medium">${k==='venda' ? `● À Venda (${saleBlds.length})` : p.label}</button>
+                <button onclick="setProfile('${k}')" class="chip-choice ${k==='venda'?'chip-sale':''} ${state.profile===k?'active':''} px-2.5 py-1 rounded-full text-[11px] font-medium">${k==='venda' ? `● À Venda (${matchBlds.length})` : p.label}</button>
               `).join('')}
             </div>
             ${state.profile !== 'todos' ? `<div class="text-[11px] ink-muted leading-snug">${PROFILES[state.profile].desc}</div>` : ''}
@@ -3081,19 +3536,21 @@
           </div>
 
           <div class="pt-2.5 border-t bdr-soft space-y-1">
-            <div class="text-[10.5px] font-semibold ink-muted uppercase tracking-wider">${state.profile==='todos' ? 'Condomínios à Venda & Destaques' : `Destaques · ${PROFILES[state.profile].label}`}</div>
-            ${topRes.map(b => {
-              const v = b.vendas && b.vendas.un && b.vendas.un.length ? b.vendas : null;
-              const minP = v ? Math.min(...v.un.map(u => u[4])) : 0;
+            <div class="text-[10.5px] font-semibold ink-muted uppercase tracking-wider">${state.profile==='todos' && !hasActiveSaleFilters() ? 'Condomínios à Venda & Destaques' : 'Imóveis Filtrados no Bairro'}</div>
+            ${topRes.length ? topRes.map(b => {
+              const mUnits = getMatchingSaleUnits(b);
+              const v = b.vendas && mUnits.length ? b.vendas : null;
+              const minP = mUnits.length ? Math.min(...mUnits.map(u => u[4])) : 0;
+              const isFav = isBuildingFavorited(curSlug, b.idx);
               return `
               <button onclick="selectResidence(${b.idx})" class="w-full py-2 px-2.5 rounded-xl soft-hover flex items-center justify-between text-left transition">
                 <div class="min-w-0">
-                  <div class="text-xs font-semibold truncate">${escapeHtml(v ? v.nome : b.addr)}</div>
-                  <div class="text-[11px] ink-muted">${v ? `<span class="text-emerald-600 font-semibold">● ${v.un.length} à venda · a partir de ${fmtCompactBRL(minP)}</span>` : `${b.tipo} · ${fmtBRL(b.precoM2)}/m²`}</div>
+                  <div class="text-xs font-semibold truncate flex items-center gap-1">${isFav ? '<span class="text-rose-500">♥</span>' : ''}<span>${escapeHtml(v ? v.nome : b.addr)}</span></div>
+                  <div class="text-[11px] ink-muted">${v ? `<span class="text-emerald-600 font-semibold">● ${mUnits.length} à venda · a partir de ${fmtCompactBRL(minP)}</span>` : `${b.tipo} · ${fmtBRL(b.precoM2)}/m²`}</div>
                 </div>
                 <span class="px-2 py-0.5 rounded-full ${v ? 'bg-emerald-500/15 text-emerald-600' : 'soft-box'} text-[11px] font-bold shrink-0 ml-2">${b.score}</span>
               </button>`;
-            }).join('')}
+            }).join('') : `<div class="p-3 rounded-xl soft-box text-xs ink-muted">Nenhum imóvel neste bairro atende ao filtro atual. Clique em <b>Limpar</b> acima para ver todos.</div>`}
           </div>`;
       } else if (state.section === 'precos') {
         const isAlug = state.priceMode === 'aluguel';
@@ -3286,21 +3743,42 @@
     window.selectResidence = idx => {
       const b = BUILDINGS[idx]; if (!b) return;
       state.selectedBuilding = b; state.selectedHighlight = null; state.highlightBuildingIdx = null;
-      state.comparingView = false;
+      state.comparingView = false; state.favoritesView = false;
+      if (state.activeWalkRoute && (!state.activeWalkRoute.fromBld || state.activeWalkRoute.fromBld.idx !== b.idx)) {
+        state.activeWalkRoute = null;
+      }
       state.finUnitIdx = 0;
       state.cardTab = (b.vendas && b.vendas.un && b.vendas.un.length) ? 'vendas' : 'info';
       state.resSunOpen = false; focusAnim = 0.05;
       cam.targetX = b.x; cam.targetY = b.y; cam.targetDist = Math.min(cam.targetDist, 440);
-      openCard(true); renderResidenceCard(b); buildBuildingsGpuMesh(); needsRender = true;
+      openCard(true); renderResidenceCard(b); buildBuildingsGpuMesh(); renderQuickFilterBar(); needsRender = true;
     };
+
+    function renderActiveWalkBanner() {
+      const wr = state.activeWalkRoute;
+      if (!wr || !wr.toHl) return '';
+      const dEl = wr.dElev || 0;
+      return `
+        <div class="p-2.5 rounded-xl bg-[#1F96FF]/12 border border-[#1F96FF]/35 flex items-center justify-between gap-2 text-xs">
+          <div class="min-w-0">
+            <div class="text-[10px] font-bold text-[#1F96FF] uppercase flex items-center gap-1"><span>🚶 Rota a Pé 3D Ativa</span></div>
+            <div class="font-semibold truncate">${escapeHtml(wr.toHl.name)} · ${wr.min} min (${wr.distM} m${dEl ? ` · Δ ${dEl > 0 ? '+' : ''}${dEl}m` : ''})</div>
+          </div>
+          <button onclick="clearWalkRoute(event)" class="px-2 py-1 rounded-lg soft-box hover:bg-rose-500/15 text-[10.5px] font-bold shrink-0">✕</button>
+        </div>`;
+    }
 
     function renderResidenceCard(b) {
       const pavs = Math.max(1, Math.round(b.h / 3.2)), nearest = getNearestHighlightsFor(b);
       const bName = state.activeBairro ? state.activeBairro.name : 'Vila Assunção';
+      const curSlug = state.activeBairro ? state.activeBairro.slug : 'vila-assuncao';
       const v = (b.vendas && b.vendas.un && b.vendas.un.length) ? b.vendas : null;
       const { lat: bLat, lon: bLon } = getBuildingLatLon(b);
       const svUrl = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${bLat.toFixed(6)},${bLon.toFixed(6)}`;
       const gmUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((v ? v.nome + ' ' : '') + b.addr + ' ' + bName + ' Santo André SP')}`;
+      const bldFavKey = `${curSlug}:${b.idx}:bld`;
+      const isBldFav = isFavKey(bldFavKey) || isBuildingFavorited(curSlug, b.idx);
+
       setCardHeaderIcon(v ? '#059669' : '#3E6AE1', `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V7l7-4 7 4v14"/><path d="M9 9h1M14 9h1M9 13h1M14 13h1M10 21v-4h4v4"/></svg>`);
       document.getElementById('cardEyebrow').textContent = `${v ? `${v.padrao} Padrão · ${v.ano} · ` : `${b.tipo} · `}${pavs} pav. · ${bName}`;
       document.getElementById('cardTitle').textContent = v ? v.nome : b.addr;
@@ -3323,6 +3801,7 @@
         const vrUrl = `https://www.vivareal.com.br/venda/sp/santo-andre/?q=${encodeURIComponent(streetClean + ' ' + bName)}`;
         const qaUrl = `https://www.quintoandar.com.br/comprar/imovel/santo-andre-sp-brasil`;
         document.getElementById('cardBody').innerHTML = `
+          ${renderActiveWalkBanner()}
           <div class="p-3 rounded-xl soft-box space-y-1.5 text-xs">
             <div class="flex items-center justify-between gap-2">
               <div class="font-semibold truncate">${escapeHtml(b.addr)}</div>
@@ -3338,9 +3817,12 @@
               const pm2 = Math.round(preco / Math.max(1, m2));
               const diff = ((pm2 - b.precoM2) / Math.max(1, b.precoM2)) * 100;
               const isSim = state.finUnitIdx === ui;
+              const uKey = `${curSlug}:${b.idx}:${ui}`;
+              const isUFav = isFavKey(uKey);
+              const matchesFilter = unitMatchesSaleFilter(u);
               const badge = diff <= -2 ? `<span class="text-emerald-600 font-semibold">${diff.toFixed(1).replace('.',',')}% vs quadra</span>` : `<span class="ink-muted">${diff >= 0 ? '+' : ''}${diff.toFixed(1).replace('.',',')}% vs quadra</span>`;
               return `
-                <div class="p-3 rounded-xl soft-box-border ${isSim ? '!border-emerald-500/50' : ''} space-y-1.5">
+                <div class="p-3 rounded-xl soft-box-border ${isSim ? '!border-emerald-500/50' : ''} ${!matchesFilter ? 'opacity-50' : ''} space-y-1.5">
                   <div class="flex items-baseline justify-between gap-2">
                     <div class="text-sm font-bold text-emerald-600">${fmtBRL(preco)}</div>
                     <div class="text-[11px] font-mono">${fmtBRL(pm2)}/m² · ${badge}</div>
@@ -3350,8 +3832,9 @@
                     <span>Cond. ${fmtBRL(cond)}/mês · ${escapeHtml(dest)}</span>
                     <span class="px-1.5 py-0.5 rounded soft-box text-[10px] font-medium">${escapeHtml(fonte)}</span>
                   </div>
-                  <div class="grid grid-cols-2 gap-1.5 pt-0.5">
-                    <button onclick="setFinUnit(${ui})" class="py-1.5 rounded-lg ${isSim ? 'btn-emerald' : 'btn-secondary'} text-[10.5px]">${isSim ? '✓ Simulando abaixo' : 'Simular Parcela'}</button>
+                  <div class="grid grid-cols-3 gap-1.5 pt-0.5">
+                    <button onclick="setFinUnit(${ui})" class="py-1.5 rounded-lg ${isSim ? 'btn-emerald' : 'btn-secondary'} text-[10.5px]">${isSim ? '✓ Simulando' : 'Simular'}</button>
+                    <button onclick="toggleFavUnit(${b.idx}, ${ui}, event)" class="py-1.5 rounded-lg ${isUFav ? 'bg-rose-600 text-white font-semibold' : 'btn-secondary'} text-[10.5px]">${isUFav ? '♥ Salvo' : '♡ Favoritar'}</button>
                     <button onclick="openDossierWithUnit(${b.idx}, ${ui})" class="py-1.5 rounded-lg btn-secondary text-[10.5px]">Dossiê PDF</button>
                   </div>
                 </div>`;
@@ -3375,12 +3858,16 @@
         const var5y = ((DATA.fipezap && DATA.fipezap.acum_venda && DATA.fipezap.acum_venda['60m']) || 39.1);
 
         document.getElementById('cardBody').innerHTML = `
+          ${renderActiveWalkBanner()}
           <div class="flex items-center justify-between gap-2">
             <div class="text-xs ink-muted leading-relaxed min-w-0">
               <div class="ink-main font-medium truncate">${escapeHtml(b.addr)}</div>
               <div>Setor IBGE ${String(b.setor).slice(-4)} · ${escapeHtml(bName)} · ${fmtNum(b.units)} domicílios</div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="toggleFavBuilding(${b.idx}, event)" class="px-2.5 h-8 rounded-xl ${isBldFav ? 'bg-rose-600 text-white font-semibold' : 'btn-secondary'} flex items-center gap-1 text-[11px]" title="Salvar nos Favoritos">
+                <span>${isBldFav ? '♥' : '♡'}</span>
+              </button>
               <a href="${svUrl}" target="_blank" rel="noopener" class="px-2.5 h-8 rounded-xl btn-secondary flex items-center gap-1 text-[11px] font-semibold" title="Abrir Google Street View 360°">
                 <span>360°</span>
               </a>
@@ -3424,17 +3911,19 @@
           </div>`;
       } else {
         document.getElementById('cardBody').innerHTML = `
-          <div class="text-xs ink-muted">Rotas traçadas no mapa com raios de 5 e 10 min a pé:</div>
+          ${renderActiveWalkBanner()}
+          <div class="text-xs ink-muted">Clique em <b>🚶 Rota 3D</b> para desenhar o caminho animado a pé pelas ruas do bairro:</div>
           <div class="divide-y bdr-soft">
             ${nearest.map(({ h, distM, min }) => {
               const m = CAT_META[h.cat];
-              return `<button onclick="selectHighlight(${h.id})" class="w-full py-2 flex items-center justify-between gap-2 text-left soft-hover rounded-lg px-1.5 transition">
-                <div class="flex items-center gap-2.5 min-w-0">
+              const isAct = state.activeWalkRoute && state.activeWalkRoute.toHl && state.activeWalkRoute.toHl.id === h.id;
+              return `<div class="py-2 flex items-center justify-between gap-2 px-1">
+                <button onclick="selectHighlight(${h.id})" class="flex items-center gap-2.5 min-w-0 flex-1 text-left soft-hover rounded-lg p-1 transition">
                   <span class="w-7 h-7 rounded-full text-white flex items-center justify-center shrink-0 shadow-sm" style="background:${m.color}">${catSvg(h.cat, 13)}</span>
                   <div class="min-w-0"><div class="text-xs font-semibold truncate">${escapeHtml(h.name.split('—')[0].trim())}</div><div class="text-[10.5px] ink-muted">${m.short} · ${distM} m</div></div>
-                </div>
-                <span class="text-xs font-bold text-[#3E6AE1] shrink-0">${min} min</span>
-              </button>`;
+                </button>
+                <button onclick="startWalkRoute(${b.idx}, ${h.id}, event)" class="px-2.5 py-1 rounded-lg ${isAct ? 'bg-[#1F96FF] text-white' : 'soft-box hover:bg-[#3E6AE1]/15 text-[#3E6AE1]'} text-[11px] font-bold shrink-0 transition">🚶 ${min} min</button>
+              </div>`;
             }).join('')}
           </div>
           <button onclick="openDossierModal(${b.idx})" class="w-full py-2.5 rounded-xl btn-primary text-xs">Dossiê do Corretor (PDF)</button>`;
@@ -3442,7 +3931,257 @@
       syncCardCollapse();
     }
 
-    // Side-by-Side A vs B Comparator
+    // =========================================================================
+    // 6B. FAVORITES SHORTLIST (SACOLA DE IMÓVEIS) & CITY BAIRRO COMPARATOR
+    // =========================================================================
+    window.toggleFavUnit = (bIdx, ui, evt) => {
+      if (evt) evt.stopPropagation();
+      const b = BUILDINGS[bIdx]; if (!b || !b.vendas || !b.vendas.un[ui]) return;
+      const slug = state.activeBairro ? state.activeBairro.slug : 'vila-assuncao';
+      const bairroName = state.activeBairro ? state.activeBairro.name : 'Vila Assunção';
+      const u = b.vendas.un[ui];
+      const key = `${slug}:${b.idx}:${ui}`;
+      const existingIdx = state.favorites.findIndex(f => f.key === key);
+      if (existingIdx >= 0) {
+        state.favorites.splice(existingIdx, 1);
+        showToast('Imóvel removido dos Favoritos');
+      } else {
+        state.favorites.push({
+          key, slug, bairroName, idx: b.idx, ui,
+          title: `${b.vendas.nome} · ${u[0]}m² (${u[1]} dorms)`,
+          addr: b.addr, m2: u[0], dorms: u[1], vagas: u[3], preco: u[4],
+          precoM2: Math.round(u[4] / Math.max(1, u[0])), score: b.score
+        });
+        showToast('♥ Unidade salva na Sacola de Favoritos');
+      }
+      saveFavoritesToStorage();
+      renderQuickFilterBar();
+      if (state.selectedBuilding && state.selectedBuilding.idx === b.idx) renderResidenceCard(b);
+      needsRender = true;
+    };
+
+    window.toggleFavBuilding = (bIdx, evt) => {
+      if (evt) evt.stopPropagation();
+      const b = BUILDINGS[bIdx]; if (!b) return;
+      const slug = state.activeBairro ? state.activeBairro.slug : 'vila-assuncao';
+      const bairroName = state.activeBairro ? state.activeBairro.name : 'Vila Assunção';
+      const key = `${slug}:${b.idx}:bld`;
+      const existingIdx = state.favorites.findIndex(f => f.key === key || (f.slug === slug && f.idx === b.idx));
+      if (existingIdx >= 0) {
+        state.favorites.splice(existingIdx, 1);
+        showToast('Imóvel removido dos Favoritos');
+      } else {
+        const v = b.vendas && b.vendas.un && b.vendas.un.length ? b.vendas : null;
+        const u = v ? v.un[0] : null;
+        const m2 = u ? u[0] : (b.uso === 'residencial_vertical' ? 88 : 145);
+        const preco = u ? u[4] : Math.round(m2 * b.precoM2);
+        state.favorites.push({
+          key, slug, bairroName, idx: b.idx, ui: u ? 0 : null,
+          title: v ? v.nome : b.addr,
+          addr: b.addr, m2, dorms: u ? u[1] : 3, vagas: u ? u[3] : 2, preco,
+          precoM2: b.precoM2, score: b.score
+        });
+        showToast('♥ Imóvel salvo na Sacola de Favoritos');
+      }
+      saveFavoritesToStorage();
+      renderQuickFilterBar();
+      if (state.selectedBuilding && state.selectedBuilding.idx === b.idx) renderResidenceCard(b);
+      needsRender = true;
+    };
+
+    window.removeFavoriteByKey = (key, evt) => {
+      if (evt) evt.stopPropagation();
+      state.favorites = state.favorites.filter(f => f.key !== key);
+      saveFavoritesToStorage();
+      renderQuickFilterBar();
+      if (state.favoritesView) renderFavoritesView();
+      needsRender = true;
+    };
+
+    window.goToFavoriteItem = key => {
+      const fav = state.favorites.find(f => f.key === key);
+      if (!fav) return;
+      state.favoritesView = false;
+      if (state.level !== 'bairro' || !state.activeBairro || state.activeBairro.slug !== fav.slug) {
+        enterBairroView(fav.slug, false);
+      }
+      selectResidence(fav.idx);
+      if (fav.ui != null) setFinUnit(fav.ui);
+    };
+
+    window.openFavoritesView = () => {
+      if (state.favoritesView) {
+        state.favoritesView = false;
+        renderSectionOverview();
+        return;
+      }
+      state.favoritesView = true;
+      renderFavoritesView();
+      renderQuickFilterBar();
+    };
+
+    function renderFavoritesView() {
+      openCard(true);
+      setCardHeaderIcon('#E11D48', `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`);
+      document.getElementById('cardTabsRow').classList.add('hidden');
+      document.getElementById('cardEyebrow').textContent = `Shortlist Imobiliária · ${state.favorites.length} ${state.favorites.length === 1 ? 'imóvel salvo' : 'imóveis salvos'}`;
+      document.getElementById('cardTitle').textContent = 'Sacola de Favoritos';
+
+      if (!state.favorites.length) {
+        document.getElementById('cardBody').innerHTML = `
+          <div class="p-4 rounded-xl soft-box text-center space-y-2 text-xs">
+            <div class="text-2xl text-rose-500">♡</div>
+            <div class="font-semibold">Sua sacola de favoritos está vazia</div>
+            <div class="ink-muted leading-relaxed">Ao explorar qualquer prédio residencial ou apartamento à venda nos 53 bairros de Santo André, clique em <b>♡ Favoritar</b> para salvar e comparar suas opções.</div>
+            <button onclick="state.favoritesView=false; renderSectionOverview()" class="mt-2 px-4 py-2 rounded-xl btn-primary text-xs">Explorar Imóveis no Mapa</button>
+          </div>`;
+        return;
+      }
+
+      const avgM2 = Math.round(state.favorites.reduce((s, f) => s + f.precoM2, 0) / state.favorites.length);
+      const minP = Math.min(...state.favorites.map(f => f.preco));
+      document.getElementById('cardBody').innerHTML = `
+        <div class="grid grid-cols-2 gap-2">
+          <div class="p-2.5 rounded-xl soft-box"><div class="text-[10px] ink-muted">A partir de</div><div class="text-sm font-bold text-emerald-600 mt-0.5">${fmtBRL(minP)}</div></div>
+          <div class="p-2.5 rounded-xl soft-box"><div class="text-[10px] ink-muted">Média m² salvos</div><div class="text-sm font-bold mt-0.5">${fmtBRL(avgM2)}/m²</div></div>
+        </div>
+        <div class="space-y-1.5 max-h-[270px] overflow-y-auto scroll-thin pr-0.5">
+          ${state.favorites.map(f => `
+            <div onclick="goToFavoriteItem('${f.key}')" class="p-2.5 rounded-xl soft-box-border soft-hover cursor-pointer flex items-start justify-between gap-2 transition">
+              <div class="min-w-0">
+                <div class="text-xs font-bold truncate flex items-center gap-1"><span class="text-rose-500">♥</span><span>${escapeHtml(f.title)}</span></div>
+                <div class="text-[10.5px] ink-muted truncate">${escapeHtml(f.addr)} · ${escapeHtml(f.bairroName)}</div>
+                <div class="text-[11px] font-mono font-semibold text-emerald-600 mt-0.5">${fmtBRL(f.preco)} · ${f.m2}m² · ${fmtBRL(f.precoM2)}/m²</div>
+              </div>
+              <button onclick="removeFavoriteByKey('${f.key}', event)" class="w-6 h-6 rounded-md soft-hover ink-muted text-xs shrink-0">✕</button>
+            </div>`).join('')}
+        </div>
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button onclick="copyFavoritesSummary()" class="py-2 rounded-xl btn-secondary text-xs">Copiar Resumo</button>
+          <button onclick="downloadFavoritesHtml()" class="py-2 rounded-xl btn-primary text-xs">Exportar PDF/HTML</button>
+        </div>
+        <button onclick="state.favoritesView=false; renderSectionOverview()" class="w-full py-1.5 rounded-xl text-[11.5px] ink-muted soft-hover">← Voltar ao painel do mapa</button>`;
+    }
+
+    window.copyFavoritesSummary = () => {
+      if (!state.favorites.length) return;
+      const lines = ['*Meus Imóveis Favoritos — Santo André 3D:*', ''];
+      state.favorites.forEach((f, i) => {
+        lines.push(`${i + 1}. *${f.title}* (${f.bairroName})`);
+        lines.push(`   ${f.addr} — ${fmtBRL(f.preco)} (${f.m2} m² · ${fmtBRL(f.precoM2)}/m² · Score ${f.score})`);
+      });
+      const txt = lines.join('\n');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast('Resumo copiado para a área de transferência!'));
+      } else {
+        showToast('Resumo gerado (' + state.favorites.length + ' imóveis)');
+      }
+    };
+
+    window.downloadFavoritesHtml = () => {
+      if (!state.favorites.length) return;
+      const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Favoritos — Santo André 3D</title>
+        <style>body{font-family:-apple-system,sans-serif;margin:32px;color:#171A20;max-width:820px}h1{font-size:22px;margin-bottom:6px}table{width:100%;border-collapse:collapse;margin-top:16px;font-size:12.5px}th,td{border:1px solid #e5e7eb;padding:8px 10px;text-align:left}th{background:#f8fafc}</style></head><body>
+        <h1>Shortlist de Imóveis Favoritos — Santo André 3D</h1>
+        <p style="color:#64748b;font-size:13px">${state.favorites.length} imóveis selecionados com referência FipeZAP e Censo IBGE.</p>
+        <table><tr><th>Imóvel</th><th>Bairro</th><th>Endereço</th><th>Área</th><th>Valor</th><th>R$/m²</th><th>Score</th></tr>
+        ${state.favorites.map(f => `<tr><td><b>${escapeHtml(f.title)}</b></td><td>${escapeHtml(f.bairroName)}</td><td>${escapeHtml(f.addr)}</td><td>${f.m2} m²</td><td><b>${fmtBRL(f.preco)}</b></td><td>${fmtBRL(f.precoM2)}/m²</td><td>${f.score}/100</td></tr>`).join('')}
+        </table></body></html>`;
+      const url = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' })), a = document.createElement('a');
+      a.href = url; a.download = 'favoritos_santo_andre_3d.html'; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      showToast('Relatório de Favoritos exportado!');
+    };
+
+    // Side-by-Side Neighborhood Comparator in City View (Bairro A vs Bairro B)
+    window.startQuickCityCompare = () => {
+      const bA = BAIRROS.find(b => b.slug === 'vila-assuncao') || BAIRROS[0];
+      const bB = BAIRROS.find(b => b.slug === 'jardim') || BAIRROS[1];
+      if (!bA || !bB) return;
+      state.cityCompareA = bA; state.cityCompareB = bB;
+      openCityCompareView();
+    };
+
+    window.toggleCityCompare = (slug, evt) => {
+      if (evt) evt.stopPropagation();
+      const br = BAIRROS.find(b => b.slug === slug);
+      if (!br) return;
+      if (!state.cityCompareA || (state.cityCompareA.slug === slug && !state.cityCompareB)) {
+        state.cityCompareA = br; state.cityCompareB = null;
+        showToast(`Bairro A definido: ${br.name} — clique em ⇄ em outro bairro para comparar`);
+        buildCityGpuMeshes(); renderSectionOverview(); needsRender = true;
+        return;
+      }
+      if (state.cityCompareA.slug === slug) {
+        state.cityCompareA = state.cityCompareB; state.cityCompareB = null;
+        buildCityGpuMeshes(); renderSectionOverview(); needsRender = true;
+        return;
+      }
+      state.cityCompareB = br;
+      openCityCompareView();
+    };
+
+    window.openCityCompareView = () => {
+      if (!state.cityCompareA || !state.cityCompareB) return;
+      state.cityComparingView = true; state.favoritesView = false;
+      const a = state.cityCompareA, b = state.cityCompareB;
+      cam.targetX = (a.cx + b.cx) * 0.5;
+      cam.targetY = (a.cy + b.cy) * 0.5;
+      cam.targetDist = Math.max(4600, Math.min(13500, Math.hypot(a.cx - b.cx, a.cy - b.cy) * 2.1 + 3200));
+      buildCityGpuMeshes();
+      renderCityCompareView();
+      needsRender = true;
+    };
+
+    window.clearCityCompare = () => {
+      state.cityCompareA = null; state.cityCompareB = null; state.cityComparingView = false;
+      buildCityGpuMeshes(); renderSectionOverview(); needsRender = true;
+    };
+
+    function renderCityCompareView() {
+      openCard(true);
+      const a = state.cityCompareA, b = state.cityCompareB;
+      if (!a || !b) return;
+      const distKm = (Math.hypot(a.cx - b.cx, a.cy - b.cy) / 1000).toFixed(1).replace('.', ',');
+      setCardHeaderIcon('#1F96FF', `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>`);
+      document.getElementById('cardTabsRow').classList.add('hidden');
+      document.getElementById('cardEyebrow').textContent = `Comparativo de Bairros · ${distKm} km de distância`;
+      document.getElementById('cardTitle').textContent = `${a.name} × ${b.name}`;
+      const yA = ((a.alugM2 * 12 / Math.max(1, a.precoM2)) * 100), yB = ((b.alugM2 * 12 / Math.max(1, b.precoM2)) * 100);
+      const row = (lbl, vA, vB, winA, winB) => `
+        <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2 py-1.5 text-xs">
+          <div class="font-mono ${winA ? 'font-bold text-[#1F96FF]' : 'ink-muted'}">${vA}</div>
+          <div class="text-[10.5px] ink-muted text-center px-1">${lbl}</div>
+          <div class="font-mono text-right ${winB ? 'font-bold text-emerald-500' : 'ink-muted'}">${vB}</div>
+        </div>`;
+      document.getElementById('cardBody').innerHTML = `
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="drillIntoBairro('${a.slug}')" class="p-2.5 rounded-xl bg-[#1F96FF]/10 border border-[#1F96FF]/35 text-left">
+            <div class="text-[10px] font-bold text-[#1F96FF]">BAIRRO A</div>
+            <div class="text-xs font-semibold truncate mt-0.5">${escapeHtml(a.name)}</div>
+            <div class="text-[10px] text-[#1F96FF] font-semibold mt-0.5">Entrar em 3D →</div>
+          </button>
+          <button onclick="drillIntoBairro('${b.slug}')" class="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/35 text-left">
+            <div class="text-[10px] font-bold text-emerald-500">BAIRRO B</div>
+            <div class="text-xs font-semibold truncate mt-0.5">${escapeHtml(b.name)}</div>
+            <div class="text-[10px] text-emerald-600 font-semibold mt-0.5">Entrar em 3D →</div>
+          </button>
+        </div>
+        <div class="divide-y bdr-soft">
+          ${row('Score Moradia', `${a.score}/100`, `${b.score}/100`, a.score >= b.score, b.score >= a.score)}
+          ${row('Venda /m²', fmtBRL(a.precoM2), fmtBRL(b.precoM2), a.precoM2 <= b.precoM2, b.precoM2 <= a.precoM2)}
+          ${row('Aluguel /m²', `R$ ${String(a.alugM2).replace('.',',')}`, `R$ ${String(b.alugM2).replace('.',',')}`, a.alugM2 >= b.alugM2, b.alugM2 >= a.alugM2)}
+          ${row('Yield Bruto', `${yA.toFixed(1).replace('.',',')}%`, `${yB.toFixed(1).replace('.',',')}%`, yA >= yB, yB >= yA)}
+          ${row('Renda IBGE', fmtBRL(a.renda), fmtBRL(b.renda), a.renda >= b.renda, b.renda >= a.renda)}
+          ${row('População', fmtNum(a.pop), fmtNum(b.pop), a.pop >= b.pop, b.pop >= a.pop)}
+          ${row('Domicílios', fmtNum(a.dom), fmtNum(b.dom), a.dom >= b.dom, b.dom >= a.dom)}
+          ${row('● À Venda', `${a.saleUnits} aptos`, `${b.saleUnits} aptos`, a.saleUnits >= b.saleUnits, b.saleUnits >= a.saleUnits)}
+          ${row('Condomínios', `${a.verts} torres`, `${b.verts} torres`, a.verts >= b.verts, b.verts >= a.verts)}
+        </div>
+        <button onclick="clearCityCompare()" class="w-full py-2 rounded-xl text-[11.5px] ink-muted soft-hover transition">← Voltar à lista dos 53 bairros</button>`;
+    }
+
+    // Side-by-Side A vs B Comparator (Buildings inside Bairro)
     window.addToCompare = idx => {
       const b = BUILDINGS[idx]; if (!b) return;
       if (!state.compareA || state.compareA.idx === b.idx) {
@@ -3533,7 +4272,7 @@
     window.selectHighlight = (id, keepCam = false) => {
       const pool = state.level === 'city' ? CITY_POIS : HIGHLIGHTS;
       const h = pool.find(x => x.id === id); if (!h) return;
-      state.selectedHighlight = h; state.selectedBuilding = null; state.comparingView = false;
+      state.selectedHighlight = h; state.selectedBuilding = null; state.comparingView = false; state.favoritesView = false;
       state.highlightBuildingIdx = state.level === 'bairro' ? findBuildingForHighlight(h) : null;
       state.activeCats.add(h.cat);
       if (!keepCam) {
@@ -3545,7 +4284,9 @@
       const m = CAT_META[h.cat], gm = h.gm || {};
       const brAt = state.level === 'city' ? findBairroAtCity(h.x, h.y) : state.activeBairro;
       const bName = brAt ? brAt.name : 'Santo André';
-      const nearRes = state.level === 'bairro' ? RES_BUILDINGS.filter(b => Math.hypot(b.x - h.x, b.y - h.y) <= 350) : [];
+      const nearRes = state.level === 'bairro'
+        ? [...RES_BUILDINGS].sort((a,b) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y)).filter(b => Math.hypot(b.x - h.x, b.y - h.y) <= 380)
+        : [];
       const avgRenda = nearRes.length ? nearRes.reduce((s,b)=>s+b.renda,0)/nearRes.length : (brAt ? brAt.renda : 7961);
       const avgPreco = nearRes.length ? nearRes.reduce((s,b)=>s+b.precoM2,0)/nearRes.length : (brAt ? brAt.precoM2 : 7988);
       const gmUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(h.name + ' ' + h.addr + ' Santo André SP')}`;
@@ -3584,16 +4325,16 @@
         </div>
 
         <div class="pt-1 border-t bdr-soft text-xs space-y-1.5">
-          ${state.level === 'bairro' ? `<div class="flex justify-between"><span class="ink-muted">Imóveis em 5 min (350m)</span><span class="font-medium">${fmtNum(nearRes.length)}</span></div>` : `<div class="flex justify-between"><span class="ink-muted">Bairro</span><span class="font-semibold">${escapeHtml(bName)}</span></div>`}
+          ${state.level === 'bairro' ? `<div class="flex justify-between"><span class="ink-muted">Imóveis em 5 min (380m)</span><span class="font-medium">${fmtNum(nearRes.length)}</span></div>` : `<div class="flex justify-between"><span class="ink-muted">Bairro</span><span class="font-semibold">${escapeHtml(bName)}</span></div>`}
           <div class="flex justify-between"><span class="ink-muted">Média m² no entorno</span><span class="font-medium">${fmtBRL(avgPreco)}/m²</span></div>
           <div class="flex justify-between"><span class="ink-muted">Renda média (IBGE)</span><span class="font-medium">${fmtBRL(avgRenda)}/mês</span></div>
         </div>
 
         <div class="space-y-2 pt-1">
           ${state.level === 'city' && brAt ? `<button onclick="drillIntoBairro('${brAt.slug}')" class="w-full py-2.5 rounded-xl btn-primary text-xs">Entrar no bairro ${escapeHtml(brAt.name)} 3D →</button>` : ''}
-          ${state.level === 'bairro' && nearRes[0] ? `<button onclick="selectResidence(${nearRes[0].idx})" class="w-full py-2.5 rounded-xl btn-secondary text-xs">Ver imóvel mais próximo</button>` : ''}
+          ${state.level === 'bairro' && nearRes[0] ? `<button onclick="startWalkRoute(${nearRes[0].idx}, ${h.id}, event)" class="w-full py-2.5 rounded-xl btn-primary text-xs">🚶 Traçar Rota a Pé 3D até Imóvel Próximo</button>` : ''}
           <div class="grid grid-cols-2 gap-2">
-            <a href="${gmUrl}" target="_blank" rel="noopener" class="text-center py-2.5 rounded-xl ${state.level === 'city' ? 'btn-secondary' : 'btn-primary'} text-xs">Fotos & Avaliações ↗</a>
+            <a href="${gmUrl}" target="_blank" rel="noopener" class="text-center py-2.5 rounded-xl btn-secondary text-xs">Fotos & Avaliações ↗</a>
             <a href="${gmDir}" target="_blank" rel="noopener" class="text-center py-2.5 rounded-xl btn-secondary text-xs">Como Chegar ↗</a>
           </div>
         </div>`;
@@ -3861,7 +4602,10 @@
 
       let dragging = false, rotating = false, movedPx = 0, lx = 0, ly = 0;
       glCanvas.addEventListener('contextmenu', e => e.preventDefault());
-      glCanvas.addEventListener('pointerdown', e => { dragging = true; rotating = e.button === 2 || e.shiftKey; movedPx = 0; lx = e.clientX; ly = e.clientY; glCanvas.setPointerCapture(e.pointerId); });
+      glCanvas.addEventListener('pointerdown', e => {
+        if (state.flyoverActive) stopFlyoverTour(false);
+        dragging = true; rotating = e.button === 2 || e.shiftKey; movedPx = 0; lx = e.clientX; ly = e.clientY; glCanvas.setPointerCapture(e.pointerId);
+      });
       glCanvas.addEventListener('pointermove', e => {
         const rect = glCanvas.getBoundingClientRect(), mx = e.clientX - rect.left, my = e.clientY - rect.top;
         if (dragging) {
@@ -3942,7 +4686,8 @@
       });
       glCanvas.addEventListener('pointerleave', () => { document.getElementById('tooltip').classList.add('hidden'); });
       const clearSelection = () => {
-        state.selectedBuilding = null; state.selectedHighlight = null; state.highlightBuildingIdx = null; state.comparingView = false;
+        state.selectedBuilding = null; state.selectedHighlight = null; state.highlightBuildingIdx = null;
+        state.comparingView = false; state.activeWalkRoute = null; state.favoritesView = false;
         renderSectionOverview(); refreshLayerMeshes(); needsRender = true;
       };
       glCanvas.addEventListener('pointerup', e => {
@@ -3955,15 +4700,18 @@
             else if (hit.type === 'highlight') selectHighlight(hit.obj.id);
             else selectResidence(hit.obj.idx);
           }
-          else if (state.selectedBuilding || state.selectedHighlight || state.comparingView) clearSelection();
+          else if (state.selectedBuilding || state.selectedHighlight || state.comparingView || state.activeWalkRoute) clearSelection();
         }
       });
       window.addEventListener('keydown', e => {
         if (e.key === 'Escape') {
+          if (state.flyoverActive) { stopFlyoverTour(false); return; }
           const bMenu = document.getElementById('bairroQuickMenu');
           if (bMenu && !bMenu.classList.contains('hidden')) { bMenu.classList.add('hidden'); return; }
           if (!document.getElementById('dossierModal').classList.contains('hidden')) { closeDossierModal(); return; }
-          if (state.selectedBuilding || state.selectedHighlight || state.comparingView) { clearSelection(); return; }
+          if (state.activeWalkRoute) { clearWalkRoute(); return; }
+          if (state.selectedBuilding || state.selectedHighlight || state.comparingView || state.favoritesView) { clearSelection(); return; }
+          if (state.cityComparingView) { clearCityCompare(); return; }
           if (state.level === 'bairro') enterCityView();
         }
       });
@@ -3973,7 +4721,8 @@
 
     function frame(ts) {
       const dt = Math.min(0.05, Math.max(0.004, (ts - lastFrameTs) / 1000)); lastFrameTs = ts; animTime += dt;
-      const hasFocus = !!(state.selectedBuilding || state.selectedHighlight || state.comparingView);
+      if (state.flyoverActive) stepFlyoverTour(dt);
+      const hasFocus = !!(state.selectedBuilding || state.selectedHighlight || state.comparingView || state.activeWalkRoute);
       const targetFocus = hasFocus ? 1.0 : 0.0;
       if (Math.abs(focusAnim - targetFocus) > 0.004) {
         focusAnim += (targetFocus - focusAnim) * Math.min(1, dt * 7.5);
@@ -3995,8 +4744,8 @@
       if (geomDirty && DATA) rebuildAllGpuMeshes();
       const lifeOn = state.showLife && state.level === 'bairro';
       if (lifeOn && DATA && gl) updateTrafficGpuMesh(dt);
-      if ((needsRender || hasFocus || lifeOn) && DATA && gl) {
-        needsRender = moved || state.sunPlaying;
+      if ((needsRender || hasFocus || lifeOn || state.flyoverActive || state.activeWalkRoute) && DATA && gl) {
+        needsRender = moved || state.sunPlaying || state.flyoverActive || !!state.activeWalkRoute;
         const sun = getSunState(state.sunHour);
         renderWebGL(sun); renderHud();
       }
@@ -4018,6 +4767,7 @@
       try {
         initWebGL2();
         unpackData(await loadEmbeddedData());
+        loadFavoritesFromStorage();
         setupUI();
         enterCityView({ instant: true });
         document.getElementById('loadingOverlay').classList.add('hidden');
