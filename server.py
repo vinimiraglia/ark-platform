@@ -19,6 +19,7 @@ Execução:
 
 from __future__ import annotations
 
+import base64
 import json
 import math
 import os
@@ -35,15 +36,18 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 
+import etl_ocr_prefeitura as ocr_engine
+
 BASE_DIR = Path(__file__).resolve().parent
 CACHE_DB = BASE_DIR / ".api_cache.sqlite3"
+SRTM_CACHE_PATH = BASE_DIR / "dados" / "cache_srtm_vila_assuncao.json"
 GOOGLE_API_KEY = os.getenv("GOOGLE_MAPS_API_KEY", "").strip()
 ORS_API_KEY = os.getenv("ORS_API_KEY", "").strip()
 DEFAULT_CACHE_TTL_S = 30 * 24 * 3600  # 30 dias
 
 
 # ---------------------------------------------------------------------------
-# CACHE SQLITE PERSISTENTE (CONTROLE DE CUSTOS GOOGLE MAPS / ORS)
+# CACHE SQLITE PERSISTENTE + VISTORIA DE CAMPO OCR
 # ---------------------------------------------------------------------------
 
 def _init_db() -> None:
@@ -55,6 +59,15 @@ def _init_db() -> None:
                 payload TEXT NOT NULL,
                 created_at REAL NOT NULL,
                 ttl_s INTEGER NOT NULL
+            )
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS vistoria_campo (
+                id_vistoria TEXT PRIMARY KEY,
+                feature_json TEXT NOT NULL,
+                created_at REAL NOT NULL
             )
             """
         )
@@ -90,23 +103,74 @@ def cache_set(key: str, data: Any, ttl_s: int = DEFAULT_CACHE_TTL_S) -> None:
         conn.commit()
 
 
+def save_vistoria_feature(feature: Dict[str, Any]) -> None:
+    vid = feature.get("properties", {}).get("id_vistoria", f"VIS-{int(time.time()*1000)}")
+    with sqlite3.connect(CACHE_DB) as conn:
+        conn.execute(
+            "INSERT OR REPLACE INTO vistoria_campo (id_vistoria, feature_json, created_at) VALUES (?, ?, ?)",
+            (vid, json.dumps(feature, ensure_ascii=False), time.time()),
+        )
+        conn.commit()
+
+
+def list_vistoria_features() -> List[Dict[str, Any]]:
+    with sqlite3.connect(CACHE_DB) as conn:
+        rows = conn.execute("SELECT feature_json FROM vistoria_campo ORDER BY created_at DESC LIMIT 300").fetchall()
+    return [json.loads(r[0]) for r in rows]
+
+
 def cache_stats() -> Dict[str, int]:
     with sqlite3.connect(CACHE_DB) as conn:
         total = conn.execute("SELECT COUNT(*) FROM api_cache").fetchone()[0]
-    return {"cached_entries": int(total)}
+        v_cnt = conn.execute("SELECT COUNT(*) FROM vistoria_campo").fetchone()[0]
+    return {"cached_entries": int(total), "vistoria_count": int(v_cnt)}
 
 
 # ---------------------------------------------------------------------------
-# MODELO TOPOGRÁFICO DE TOBLER (ISÓCRONAS COM PENALIDADE DE LADEIRA)
+# MODELO TOPOGRÁFICO DE TOBLER (SRTM 30m REAL + FALLBACK ANALÍTICO)
 # ---------------------------------------------------------------------------
+
+def _load_srtm_points() -> List[tuple]:
+    if not SRTM_CACHE_PATH.exists():
+        return []
+    try:
+        raw = json.loads(SRTM_CACHE_PATH.read_text(encoding="utf-8"))
+        pts = []
+        if isinstance(raw, dict) and "results" in raw:
+            for item in raw["results"]:
+                loc = item.get("location", {})
+                el = item.get("elevation")
+                if el is not None and "lat" in loc and "lng" in loc:
+                    pts.append((float(loc["lat"]), float(loc["lng"]), float(el)))
+        elif isinstance(raw, list):
+            for item in raw:
+                if isinstance(item, dict) and "lat" in item and "lon" in item and "elev" in item:
+                    pts.append((float(item["lat"]), float(item["lon"]), float(item["elev"])))
+        return pts
+    except Exception:
+        return []
+
+
+_SRTM_POINTS = _load_srtm_points()
+
 
 def estimar_altitude_santo_andre(lat: float, lon: float) -> float:
     """
-    Superfície altimétrica contínua calibrada para Vila Assunção & Jardim Bela Vista:
-      - Vale do Parque Central / Av. Dr. Alberto Benedetti (~756–765m)
-      - Espigão do Jardim Bela Vista / Rua Galeão Carvalhal / Av. Portugal (~790–804m)
+    Retorna altitude em metros usando interpolação IDW na grade real NASA SRTM 30m
+    da Vila Assunção quando disponível, ou superfície calibrada de fallback.
     """
-    # Componente linear principal (subida para noroeste) + ondulação suave de colina
+    if _SRTM_POINTS:
+        num = 0.0
+        den = 0.0
+        for plat, plon, pelev in _SRTM_POINTS:
+            d2 = (plat - lat) ** 2 + (plon - lon) ** 2
+            if d2 < 1e-11:
+                return pelev
+            w = 1.0 / d2
+            num += w * pelev
+            den += w
+        if den > 0:
+            return num / den
     base = 772.0 + (lat + 23.668) * 1450.0 - (lon + 46.535) * 1250.0
     colina = 7.5 * math.sin((lon + 46.544) * 320.0) * math.cos((lat + 23.676) * 280.0)
     return base + colina
@@ -213,13 +277,27 @@ class IsochroneRequest(BaseModel):
     minutes: List[int] = Field(default=[5, 10, 15])
 
 
+class OcrUploadRequest(BaseModel):
+    filename: str = Field(default="fachada.png", max_length=180)
+    content_base64: str = Field(..., min_length=16)
+    lat: Optional[float] = Field(default=None, ge=-23.75, le=-23.60)
+    lon: Optional[float] = Field(default=None, ge=-46.60, le=-46.45)
+    save: bool = Field(default=True)
+
+
 @app.get("/api/health")
 def api_health() -> Dict[str, Any]:
+    tess = ocr_engine.tesseract_info()
     return {
         "status": "ok",
-        "version": "2.0.0",
+        "version": "3.0.0",
         "google_maps_proxy_enabled": bool(GOOGLE_API_KEY),
         "ors_isochrone_enabled": bool(ORS_API_KEY),
+        "tesseract_ocr_enabled": bool(tess.get("installed")),
+        "tesseract_version": tess.get("version"),
+        "tesseract_por": bool(tess.get("has_por")),
+        "pdf_ocr_enabled": bool(tess.get("has_pdftoppm")),
+        "srtm_grid_points": len(_SRTM_POINTS),
         "lgpd_protection": True,
         **cache_stats(),
     }
@@ -328,7 +406,59 @@ def api_gmaps_nearby(
 
 
 # ---------------------------------------------------------------------------
-# SERVE ARQUIVOS ESTÁTICOS (index.html, GeoJSONs, PMTiles)
+# OCR TESSERACT 5 (VISTORIA DE FACHADAS / ALUGA-SE & PDFs DA PREFEITURA)
+# ---------------------------------------------------------------------------
+
+def _decode_b64_payload(raw_b64: str) -> bytes:
+    cleaned = raw_b64.split(",", 1)[1] if "," in raw_b64 and raw_b64.startswith("data:") else raw_b64
+    try:
+        blob = base64.b64decode(cleaned, validate=False)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Base64 inválido: {exc}")
+    if len(blob) > 15 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Arquivo excede limite de 15 MB.")
+    return blob
+
+
+@app.post("/api/ocr/fachada")
+def api_ocr_fachada(req: OcrUploadRequest) -> JSONResponse:
+    """
+    Recebe foto de fachada/placa ("Aluga-se / Vende-se"), lê GPS EXIF + Tesseract 5 (por),
+    extrai área (m²), valor (R$ e R$/m²), telefone, logradouro da Vila Assunção e persiste pin.
+    """
+    blob = _decode_b64_payload(req.content_base64)
+    try:
+        res = ocr_engine.analyze_fachada_bytes(blob, req.filename, lat=req.lat, lon=req.lon)
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Erro OCR fachada: {exc}")
+    if req.save:
+        save_vistoria_feature(res["feature"])
+    return JSONResponse(res)
+
+
+@app.post("/api/ocr/documento")
+def api_ocr_documento(req: OcrUploadRequest) -> JSONResponse:
+    """
+    Recebe PDF escaneado ou print (PGV, Zoneamento, Diário Oficial ou anúncio imobiliário),
+    roda Tesseract 5 (por) e extrai registros estruturados geolocalizados na Vila Assunção.
+    """
+    blob = _decode_b64_payload(req.content_base64)
+    try:
+        res = ocr_engine.analyze_documento_bytes(blob, req.filename)
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Erro OCR documento: {exc}")
+    return JSONResponse(res)
+
+
+@app.get("/api/vistoria")
+def api_vistoria_list() -> Dict[str, Any]:
+    """Lista todos os pins de vistoria de campo / placas Aluga-se salvos via OCR."""
+    feats = list_vistoria_features()
+    return {"type": "FeatureCollection", "count": len(feats), "features": feats}
+
+
+# ---------------------------------------------------------------------------
+# SERVE ARQUIVOS ESTÁTICOS (index.html, GeoJSONs, GLB, PMTiles)
 # ---------------------------------------------------------------------------
 
 ALLOWED_STATIC = {
@@ -337,6 +467,7 @@ ALLOWED_STATIC = {
     "comercios_ativos.geojson",
     "atratores_mobilidade.geojson",
     "rede_viaria_relevo.geojson",
+    "vila_assuncao_3d.glb",
     "santo_andre_3d.pmtiles",
 }
 

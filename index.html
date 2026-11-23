@@ -996,7 +996,9 @@
     </div>
 
     <div class="capsule">
+      <button id="ocrUploadBtn" class="cap-btn" type="button" title="Subir foto de fachada (Aluga-se) ou PDF escaneado — Tesseract 5 OCR">📷 OCR Campo</button>
       <button id="loadGeojsonBtn" class="cap-btn" type="button" title="Importar GeoJSONs locais">↑ GeoJSON</button>
+      <input id="ocrFileInput" type="file" accept="image/*,.pdf" style="display:none" />
     </div>
   </div>
 
@@ -1455,7 +1457,7 @@
       activeSlot: "A", armedSlot: null, pins: { A: null, B: null, C: null },
       wDemand: 1.0, wComp: 1.0, rentBaseM2: 64,
       mapStyle: "apple-day", is3D: true, sunHour: 10.5, roamMode: false,
-      filteredBuildings: [], filteredCommerces: [], hexCells: [], proxyOnline: false,
+      filteredBuildings: [], filteredCommerces: [], hexCells: [], vistoriaPins: [], proxyOnline: false,
     };
 
     // =========================================================================
@@ -2251,6 +2253,21 @@
         }));
       }
 
+      if (state.vistoriaPins && state.vistoriaPins.length) {
+        layers.push(new deck.ScatterplotLayer({
+          id: "vistoria-ocr-pins",
+          data: state.vistoriaPins,
+          pickable: true,
+          radiusUnits: "pixels",
+          getRadius: 11,
+          stroked: true,
+          lineWidthMinPixels: 2.5,
+          getLineColor: [255, 255, 255, 255],
+          getPosition: f => [f.geometry.coordinates[0], f.geometry.coordinates[1], 18],
+          getFillColor: f => f.properties.tipo_registro === "PONTO_VAGO_ALUGUEL" ? [16, 185, 129, 240] : f.properties.tipo_registro === "IMOVEL_VENDA" ? [245, 158, 11, 240] : [6, 182, 212, 240],
+        }));
+      }
+
       deckOverlay.setProps({ layers, effects: [getLightingEffect()] });
     }
 
@@ -2260,6 +2277,19 @@
     function handleDeckHover(info) {
       const tt = document.getElementById("tooltip");
       if (!info || !info.object) { tt.style.display = "none"; return; }
+
+      if (info.layer.id === "vistoria-ocr-pins") {
+        const p = info.object.properties;
+        tt.innerHTML = `
+          <div class="tt-title">OCR · ${escapeHtml(p.status_label || "Vistoria")}</div>
+          <div class="tt-sub">${escapeHtml(p.logradouro_detectado || p.titulo || "Vila Assunção")} (Conf. ${p.ocr_confianca_pct || 0}%)</div>
+          <div class="tt-sub">${p.area_m2 ? `Área: <b>${p.area_m2} m²</b> · ` : ""}${p.valor_m2_brl ? `<b>R$ ${p.valor_m2_brl}/m²</b>` : ""}</div>
+          ${p.telefones && p.telefones.length ? `<div class="tt-sub">Tel: ${escapeHtml(p.telefones[0])}</div>` : ""}`;
+        tt.style.display = "block";
+        tt.style.left = `${info.x + 14}px`;
+        tt.style.top = `${info.y + 14}px`;
+        return;
+      }
 
       if (info.layer.id === "oportunidade-hex") {
         const h = info.object;
@@ -2839,6 +2869,49 @@
       fileInput.value = "";
     });
 
+    // Upload OCR Tesseract 5 (Foto de fachada / Aluga-se ou PDF escaneado) -> FastAPI /api/ocr/*
+    const ocrFileInput = document.getElementById("ocrFileInput");
+    document.getElementById("ocrUploadBtn").addEventListener("click", () => ocrFileInput.click());
+    ocrFileInput.addEventListener("change", async (e) => {
+      const file = (e.target.files || [])[0];
+      if (!file) return;
+      showToast(`Executando Tesseract 5 OCR (por) em ${file.name}…`);
+      try {
+        const b64 = await new Promise((resolve, reject) => {
+          const r = new FileReader();
+          r.onload = () => resolve(String(r.result || ""));
+          r.onerror = reject;
+          r.readAsDataURL(file);
+        });
+        const isPdf = file.name.toLowerCase().endsWith(".pdf");
+        const endpoint = isPdf ? "/api/ocr/documento" : "/api/ocr/fachada";
+        const resp = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ filename: file.name, content_base64: b64, save: true }),
+        });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const data = await resp.json();
+        if (!isPdf && data.feature) {
+          state.vistoriaPins = [data.feature, ...state.vistoriaPins];
+          const p = data.feature.properties;
+          map.flyTo({ center: [p.lon, p.lat], zoom: 17.0, pitch: 58, duration: 900 });
+          if (p.valor_m2_brl && p.valor_m2_brl >= 35 && p.valor_m2_brl <= 150) {
+            state.rentBaseM2 = Math.round(p.valor_m2_brl);
+            const rSl = document.getElementById("rentBaseSlider");
+            if (rSl) { rSl.value = state.rentBaseM2; document.getElementById("rentBaseVal").textContent = `R$ ${state.rentBaseM2}/m²`; }
+          }
+          renderDeckLayers();
+          showToast(`OCR ${p.ocr_confianca_pct}%: ${p.status_label} (${p.logradouro_detectado || "Vila Assunção"})${p.valor_m2_brl ? " · R$ " + p.valor_m2_brl + "/m²" : ""}`);
+        } else {
+          showToast(`OCR PDF concluído: ${data.total_registros || 0} registros Vila Assunção extraídos (conf. ${data.ocr?.mean_confidence || 0}%)`);
+        }
+      } catch (err) {
+        showToast(`OCR indisponível (inicie server.py com Tesseract): ${err.message}`);
+      }
+      ocrFileInput.value = "";
+    });
+
     // =========================================================================
     // 13. BOOTSTRAP
     // =========================================================================
@@ -2850,7 +2923,17 @@
         state.proxyOnline = true;
         const el = document.getElementById("proxyStatusBadge");
         el.style.display = "inline-flex";
-        document.getElementById("proxyStatusLabel").textContent = h.google_maps_proxy_enabled ? `Proxy Maps (${h.cached_entries} cache)` : "FastAPI Tobler";
+        document.getElementById("proxyStatusLabel").textContent = h.tesseract_ocr_enabled
+          ? `FastAPI · SRTM + Tesseract OCR`
+          : (h.google_maps_proxy_enabled ? `Proxy Maps (${h.cached_entries} cache)` : "FastAPI Tobler");
+        const vr = await fetch("/api/vistoria");
+        if (vr.ok) {
+          const vj = await vr.json();
+          if (vj.features && vj.features.length) {
+            state.vistoriaPins = vj.features;
+            if (state.buildingsRaw.length) renderDeckLayers();
+          }
+        }
       } catch (_e) {}
     }
 
