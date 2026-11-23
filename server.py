@@ -136,7 +136,14 @@ def _load_srtm_points() -> List[tuple]:
     try:
         raw = json.loads(SRTM_CACHE_PATH.read_text(encoding="utf-8"))
         pts = []
-        if isinstance(raw, dict) and "results" in raw:
+        if isinstance(raw, dict) and "grid" in raw and "lats" in raw and "lons" in raw:
+            lats, lons, grid = raw["lats"], raw["lons"], raw["grid"]
+            for i, lat in enumerate(lats):
+                row = grid[i] if i < len(grid) else []
+                for j, lon in enumerate(lons):
+                    if j < len(row) and row[j] is not None:
+                        pts.append((float(lat), float(lon), float(row[j])))
+        elif isinstance(raw, dict) and "results" in raw:
             for item in raw["results"]:
                 loc = item.get("location", {})
                 el = item.get("elevation")
