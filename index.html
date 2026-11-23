@@ -209,8 +209,12 @@
 
         <div class="w-px h-5 div-v shrink-0"></div>
 
-        <!-- Integrated View, Flyover Tour, Favorites & Day/Night Controls -->
+        <!-- Integrated View, Onde Morar Advisor, Flyover Tour, Favorites & Day/Night Controls -->
         <div class="flex items-center gap-0.5 shrink-0 pr-0.5">
+          <button id="btnAdvisor" onclick="openAdvisorView()" class="h-8 px-2.5 rounded-full soft-box hover:bg-emerald-500/15 flex items-center gap-1 text-[11px] font-semibold ink-main transition" title="Assistente Onde Morar em Santo André (Top 5 Bairros e Imóveis por Orçamento)">
+            <span>🎯</span>
+            <span class="hidden xl:inline">Onde Morar</span>
+          </button>
           <button id="btnFlyover" onclick="toggleFlyoverTour()" class="h-8 px-2.5 rounded-full soft-box hover:bg-[#3E6AE1]/15 flex items-center gap-1 text-[11px] font-semibold ink-main transition" title="Modo Apple Maps Flyover (Tour 3D Cinematográfico)">
             <span id="flyoverIcon">▶</span>
             <span class="hidden xl:inline" id="flyoverLabel">Flyover</span>
@@ -509,6 +513,18 @@
       flyoverIdx: 0,
       flyoverTimer: 0,
       flyoverStops: [],
+      // 6. Assistente "Onde Morar em Santo André?"
+      advisorView: false,
+      advisorBudget: 850000,
+      advisorPriority: 'equilibrado', // equilibrado | parques | mobilidade | investimento | familia
+      advisorMinDorms: 2,
+      advisorTopSlugs: [],
+      // 7. Camada 3: Seletor de Andar & Sol na Torre 3D
+      selectedFloor: 6,
+      floorFace: 'norte',      // norte (Sol da Manhã) | oeste (Sol da Tarde)
+      // 8. Simulador de Investimento & Patrimônio 5 Anos
+      invYears: 5,
+      invRateMode: 'base',     // cons (5.5% a.a.) | base (6.8% a.a. FipeZAP) | otim (8.5% a.a.)
       showRelief: true,
       showShadows: true,
       showAllStops: false,
@@ -978,6 +994,11 @@
       const night = isNight();
       if (state.cityCompareA && state.cityCompareA.slug === br.slug) return { rgb: [31, 150, 255], em: 0.85, h: 102 };
       if (state.cityCompareB && state.cityCompareB.slug === br.slug) return { rgb: [16, 185, 129], em: 0.85, h: 102 };
+      if (state.advisorView && state.advisorTopSlugs && state.advisorTopSlugs.length) {
+        const rank = state.advisorTopSlugs.indexOf(br.slug);
+        if (rank === 0) return { rgb: [16, 185, 129], em: 0.90, h: 112 };
+        if (rank > 0 && rank < 5) return { rgb: [31, 150, 255], em: 0.72, h: 98 - rank * 4 };
+      }
       const isHov = state.hoveredBairroSlug === br.slug;
       if (isHov) return { rgb: [31, 150, 255], em: 0.72, h: 95 };
 
@@ -2140,44 +2161,47 @@
           const p = project3D(br.cx, br.cy, st.h + 48);
           if (!p || p[0] < 36 || p[0] > W - 36 || p[1] < 54 || p[1] > H - 44) continue;
           const isHov = state.hoveredBairroSlug === br.slug;
-          const isKey = isHov || br.hd || br.pop >= 14500 || cam.dist < 8200;
+          const advRank = (state.advisorView && state.advisorTopSlugs) ? state.advisorTopSlugs.indexOf(br.slug) : -1;
+          const isAdvTop = advRank >= 0 && advRank < 5;
+          const isKey = isHov || isAdvTop || br.hd || br.pop >= 14500 || cam.dist < 8200;
 
           let sub = `${(br.precoM2 / 1000).toFixed(1).replace('.', ',')}k/m²`;
-          if (state.cityLens === 'venda') sub = `● ${br.saleUnits} à venda`;
+          if (state.cityLens === 'venda' || isAdvTop) sub = `● ${br.saleUnits} à venda`;
           else if (state.cityLens === 'renda') sub = `R$ ${(br.renda / 1000).toFixed(1).replace('.', ',')}k`;
           else if (state.cityLens === 'score') sub = `Score ${br.score}`;
           else if (state.cityLens === 'pop') sub = `${(br.pop / 1000).toFixed(1).replace('.', ',')}k hab`;
 
-          const lbl = br.hd ? `★ ${br.name}` : br.name;
-          hud.font = (isHov || br.hd) ? '700 11px -apple-system, sans-serif' : '600 10px -apple-system, sans-serif';
+          const lbl = isAdvTop ? `🎯 #${advRank + 1} ${br.name}` : (br.hd ? `★ ${br.name}` : br.name);
+          const hiPill = isHov || isAdvTop || br.hd;
+          hud.font = hiPill ? '700 11px -apple-system, sans-serif' : '600 10px -apple-system, sans-serif';
           const w1 = hud.measureText(lbl).width;
           hud.font = '700 9.5px -apple-system, sans-serif';
           const w2 = hud.measureText(sub).width;
           const pillW = Math.round(w1 + w2 + 24);
-          const pillH = (isHov || br.hd) ? 24 : 21;
+          const pillH = hiPill ? 24 : 21;
           const bx = p[0] - pillW / 2, by = p[1] - pillH / 2;
 
-          if (!isHov && !br.hd && overlapsBox(bx, by, pillW, pillH, isKey ? 3 : 8)) continue;
+          if (!hiPill && overlapsBox(bx, by, pillW, pillH, isKey ? 3 : 8)) continue;
           placedBoxes.push({ x: bx, y: by, w: pillW, h: pillH });
 
           hud.save();
           hud.shadowColor = night ? 'rgba(0,0,0,0.5)' : 'rgba(15,23,42,0.18)';
           hud.shadowBlur = 9; hud.shadowOffsetY = 2.5;
           drawRoundRect(hud, bx, by, pillW, pillH, pillH / 2);
-          hud.fillStyle = isHov ? '#1F96FF' : (br.hd ? '#059669' : (night ? 'rgba(22, 28, 40, 0.92)' : 'rgba(255, 255, 255, 0.94)'));
+          hud.fillStyle = isHov ? '#1F96FF' : (advRank === 0 ? '#059669' : (isAdvTop ? '#1F96FF' : (br.hd ? '#059669' : (night ? 'rgba(22, 28, 40, 0.92)' : 'rgba(255, 255, 255, 0.94)'))));
           hud.fill();
           hud.shadowColor = 'transparent';
-          hud.lineWidth = (isHov || br.hd) ? 1.5 : 1.0;
-          hud.strokeStyle = (isHov || br.hd) ? '#FFFFFF' : (night ? 'rgba(255,255,255,0.18)' : 'rgba(203,213,225,0.9)');
+          hud.lineWidth = hiPill ? 1.5 : 1.0;
+          hud.strokeStyle = hiPill ? '#FFFFFF' : (night ? 'rgba(255,255,255,0.18)' : 'rgba(203,213,225,0.9)');
           hud.stroke();
 
           hud.textAlign = 'left'; hud.textBaseline = 'middle';
-          hud.font = (isHov || br.hd) ? '700 11px -apple-system, sans-serif' : '600 10px -apple-system, sans-serif';
-          hud.fillStyle = (isHov || br.hd) ? '#FFFFFF' : (night ? '#F3F5F8' : '#171A20');
+          hud.font = hiPill ? '700 11px -apple-system, sans-serif' : '600 10px -apple-system, sans-serif';
+          hud.fillStyle = hiPill ? '#FFFFFF' : (night ? '#F3F5F8' : '#171A20');
           hud.fillText(lbl, bx + 8, p[1] + 0.5);
 
           hud.font = '700 9.5px -apple-system, sans-serif';
-          hud.fillStyle = (isHov || br.hd) ? 'rgba(255,255,255,0.92)' : (state.cityLens === 'venda' ? '#059669' : '#3E6AE1');
+          hud.fillStyle = hiPill ? 'rgba(255,255,255,0.92)' : (state.cityLens === 'venda' ? '#059669' : '#3E6AE1');
           hud.fillText(sub, bx + 13 + w1, p[1] + 0.5);
           hud.restore();
 
@@ -2533,7 +2557,68 @@
         if (box) projectedPins.push({ type: 'highlight', obj: h, ...box });
       } else if (state.selectedBuilding) {
         const sb = state.selectedBuilding;
-        const wz = sampleGroundY(sb.x, sb.y) + sb.h + 4;
+        const gY = sampleGroundY(sb.x, sb.y);
+        const pavs = Math.max(1, Math.round(sb.h / 3.2));
+        // Camada 3: 3D Floor Slice Ring on Vertical Towers
+        if (pavs >= 2 && sb.pts && sb.pts.length >= 3) {
+          const fl = Math.max(1, Math.min(pavs, state.selectedFloor || Math.ceil(pavs * 0.65)));
+          const stepH = sb.h / pavs;
+          const yBot = gY + (fl - 1) * stepH;
+          const yTop = yBot + Math.max(2.4, stepH * 0.92);
+          const pBot = [], pTop = [];
+          for (const pt of sb.pts) {
+            const pb = project3D(pt[0], pt[1], yBot);
+            const pt2 = project3D(pt[0], pt[1], yTop);
+            if (pb && pt2) { pBot.push(pb); pTop.push(pt2); }
+          }
+          if (pBot.length >= 3) {
+            hud.save();
+            // Illuminated translucent amber-gold 3D floor band
+            hud.fillStyle = 'rgba(245, 158, 11, 0.28)';
+            for (let i = 0; i < pBot.length; i++) {
+              const ni = (i + 1) % pBot.length;
+              hud.beginPath();
+              hud.moveTo(pBot[i][0], pBot[i][1]);
+              hud.lineTo(pBot[ni][0], pBot[ni][1]);
+              hud.lineTo(pTop[ni][0], pTop[ni][1]);
+              hud.lineTo(pTop[i][0], pTop[i][1]);
+              hud.closePath();
+              hud.fill();
+            }
+            hud.strokeStyle = '#F59E0B';
+            hud.lineWidth = 2.2;
+            hud.beginPath();
+            pTop.forEach((p, i) => i === 0 ? hud.moveTo(p[0], p[1]) : hud.lineTo(p[0], p[1]));
+            hud.closePath();
+            hud.stroke();
+            hud.beginPath();
+            pBot.forEach((p, i) => i === 0 ? hud.moveTo(p[0], p[1]) : hud.lineTo(p[0], p[1]));
+            hud.closePath();
+            hud.stroke();
+
+            // Floating 3D Floor Altitude & Sun Callout attached to the rightmost projected vertex of that floor
+            let rightPt = pTop[0];
+            for (const p of pTop) if (p[0] > rightPt[0]) rightPt = p;
+            const altM = Math.round(fl * 3.15);
+            const sunTag = state.floorFace === 'oeste' ? '🌇 Sol Tarde' : '☀ Sol Manhã';
+            const flTxt = `Camada 3 · ${fl}º Andar (+${altM}m) · ${sunTag}`;
+            hud.font = '700 10px -apple-system, sans-serif';
+            const tw = Math.round(hud.measureText(flTxt).width + 16);
+            const th = 20;
+            const bx = Math.min(W - tw - 12, rightPt[0] + 12), by = rightPt[1] - th / 2;
+            hud.strokeStyle = '#F59E0B'; hud.lineWidth = 1.5;
+            hud.beginPath(); hud.moveTo(rightPt[0], rightPt[1]); hud.lineTo(bx, rightPt[1]); hud.stroke();
+            hud.shadowColor = 'rgba(15, 23, 42, 0.28)'; hud.shadowBlur = 8; hud.shadowOffsetY = 2;
+            drawRoundRect(hud, bx, by, tw, th, 10);
+            hud.fillStyle = '#F59E0B'; hud.fill();
+            hud.shadowColor = 'transparent';
+            hud.strokeStyle = '#FFFFFF'; hud.lineWidth = 1.2; hud.stroke();
+            hud.fillStyle = '#FFFFFF'; hud.textAlign = 'center'; hud.textBaseline = 'middle';
+            hud.fillText(flTxt, bx + tw / 2, by + th / 2 + 0.5);
+            hud.restore();
+          }
+        }
+        const wz = gY + sb.h + 4;
         const lbl = sb.vendas ? sb.vendas.nome : sb.addr;
         const col = sb.vendas ? '#059669' : '#1F96FF';
         const rgb = sb.vendas ? [0.02, 0.59, 0.41] : [0.122, 0.588, 1.0];
@@ -3196,6 +3281,10 @@
         : RES_BUILDINGS.reduce((acc, b) => acc + getMatchingSaleUnits(b).length, 0);
 
       bar.innerHTML = `
+        <button onclick="openAdvisorView()" class="tesla-glass px-2.5 py-1 rounded-full text-[11px] font-semibold flex items-center gap-1 whitespace-nowrap transition ${state.advisorView ? '!bg-[#059669] !text-white !border-[#059669]' : 'hover:border-emerald-500/50'}">
+          <span>🎯</span>
+          <span>Onde Morar</span>
+        </button>
         <button onclick="quickFilterSale()" class="tesla-glass px-2.5 py-1 rounded-full text-[11px] font-semibold flex items-center gap-1.5 whitespace-nowrap transition ${saleActive ? '!bg-[#059669] !text-white !border-[#059669]' : 'hover:border-emerald-500/50'}">
           <span class="w-2 h-2 rounded-full ${saleActive ? 'bg-white' : 'bg-emerald-500'}"></span>
           <span>À Venda (${saleCount})</span>
@@ -3222,7 +3311,7 @@
         }).join('')}`;
     }
     window.quickFilterSale = () => {
-      state.favoritesView = false;
+      state.favoritesView = false; state.advisorView = false;
       if (state.level === 'city') {
         setCityLens(state.cityLens === 'venda' ? 'apple' : 'venda');
       } else {
@@ -3341,7 +3430,8 @@
       document.getElementById('btnThemeMobile').textContent = night ? '☀' : '☾';
       geomDirty = true;
       // Refresh active card so SVG charts re-tint cleanly
-      if (state.favoritesView) renderFavoritesView();
+      if (state.advisorView) renderAdvisorView();
+      else if (state.favoritesView) renderFavoritesView();
       else if (state.cityComparingView && state.cityCompareA && state.cityCompareB) renderCityCompareView();
       else if (state.comparingView && state.compareA && state.compareB) renderCompareView();
       else if (state.selectedBuilding) renderResidenceCard(state.selectedBuilding);
@@ -3351,7 +3441,7 @@
 
     window.switchTopSection = sec => {
       state.section = sec; state.selectedBuilding = null; state.selectedHighlight = null; state.highlightBuildingIdx = null;
-      state.comparingView = false; state.cityComparingView = false; state.favoritesView = false; state.activeWalkRoute = null;
+      state.comparingView = false; state.cityComparingView = false; state.favoritesView = false; state.advisorView = false; state.activeWalkRoute = null;
       syncTopCapsules();
       renderSectionOverview();
       refreshLayerMeshes(); needsRender = true;
@@ -3376,7 +3466,7 @@
     }
 
     function renderSectionOverview() {
-      state.favoritesView = false;
+      state.favoritesView = false; state.advisorView = false;
       openCard();
       setCardHeaderIcon(null, null);
       const city = DATA.city || {}, m = DATA.market || {}, saf = DATA.safety || {}, fz = DATA.fipezap || {};
@@ -3401,9 +3491,13 @@
           document.getElementById('cardEyebrow').textContent = `Camada 1 · Visão Cidade · ${city.bairros_total || 53} Bairros IBGE`;
           document.getElementById('cardTitle').textContent = 'Santo André';
           document.getElementById('cardBody').innerHTML = `
-            <div class="p-2.5 rounded-xl bg-[#1F96FF]/10 border border-[#1F96FF]/30 text-[11.5px] leading-snug">
-              <strong class="text-[#1F96FF]">Navegação em camadas:</strong> clique em qualquer bairro para descer ao mapa 3D de ruas e prédios, ou use <strong class="text-[#3E6AE1]">⇄</strong> para comparar 2 bairros lado a lado.
-            </div>
+            <button onclick="openAdvisorView()" class="w-full p-2.5 rounded-xl bg-emerald-500/12 border border-emerald-500/35 hover:bg-emerald-500/20 flex items-center justify-between text-left transition">
+              <div>
+                <div class="text-xs font-bold text-emerald-600 flex items-center gap-1.5"><span>🎯</span><span>Onde Morar em Santo André?</span></div>
+                <div class="text-[10.5px] ink-muted">Informe seu orçamento e descubra o Top 5 bairros e aptos</div>
+              </div>
+              <span class="text-xs font-bold text-emerald-600 shrink-0">Abrir →</span>
+            </button>
 
             ${state.cityCompareA ? `
               <div class="p-2.5 rounded-xl bg-[#3E6AE1]/10 border border-[#3E6AE1]/35 flex items-center justify-between gap-2 text-xs">
@@ -3478,10 +3572,16 @@
         document.getElementById('cardEyebrow').textContent = `Camada 2 · Bairro 3D · ${br ? fmtNum(br.pop) + ' hab.' : 'IBGE 2022'}`;
         document.getElementById('cardTitle').textContent = br ? br.name : 'Vila Assunção';
         document.getElementById('cardBody').innerHTML = `
-          <button onclick="enterCityView()" class="w-full py-2 px-3 rounded-xl soft-box hover:bg-[#3E6AE1]/15 flex items-center justify-between text-xs font-semibold transition">
-            <span class="flex items-center gap-1.5"><span class="text-[#3E6AE1]">←</span> Santo André (53 bairros)</span>
-            <span class="text-[10.5px] ink-muted">Subir camada ↑</span>
-          </button>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button onclick="enterCityView()" class="py-2 px-2.5 rounded-xl soft-box hover:bg-[#3E6AE1]/15 flex items-center justify-between text-xs font-semibold transition">
+              <span><span class="text-[#3E6AE1]">←</span> 53 Bairros</span>
+              <span class="text-[10px] ink-muted">↑</span>
+            </button>
+            <button onclick="openAdvisorView()" class="py-2 px-2.5 rounded-xl bg-emerald-500/12 border border-emerald-500/30 hover:bg-emerald-500/20 flex items-center justify-between text-xs font-semibold text-emerald-600 transition">
+              <span>🎯 Onde Morar</span>
+              <span class="text-[10px]">Top 5</span>
+            </button>
+          </div>
 
           ${state.compareA ? `
             <div class="p-2.5 rounded-xl bg-[#3E6AE1]/10 border border-[#3E6AE1]/30 flex items-center justify-between gap-2 text-xs">
@@ -3554,36 +3654,47 @@
           </div>`;
       } else if (state.section === 'precos') {
         const isAlug = state.priceMode === 'aluguel';
+        const isSim5 = state.priceMode === 'sim5a';
         const pts = (fz.serie || []).map(r => ({ ym: r[0], v: isAlug ? r[2] : r[1] })).filter(x => x.v != null);
         const firstP = pts[0], lastP = pts[pts.length - 1];
         const acum = isAlug ? (fz.acum_aluguel || {}) : (fz.acum_venda || {});
         const fmtVal = v => isAlug ? `R$ ${Number(v).toFixed(2).replace('.',',')}/m²` : `${fmtBRL(v)}/m²`;
 
         document.getElementById('cardEyebrow').textContent = `FipeZAP Oficial · até ${fz.ultimo_mes || '2026-10'}`;
-        document.getElementById('cardTitle').textContent = 'Histórico de Preços';
+        document.getElementById('cardTitle').textContent = isSim5 ? 'Simulador Patrimonial 5 Anos' : 'Histórico de Preços';
         tabsRow.classList.remove('hidden');
         tabsRow.innerHTML = `
-          <button onclick="setPriceMode('venda')" class="card-tab ${!isAlug?'active':''}">Venda (R$/m²)</button>
-          <button onclick="setPriceMode('aluguel')" class="card-tab ${isAlug?'active':''}">Aluguel (R$/m²)</button>`;
+          <button onclick="setPriceMode('venda')" class="card-tab ${state.priceMode==='venda'?'active':''}">Venda (/m²)</button>
+          <button onclick="setPriceMode('aluguel')" class="card-tab ${isAlug?'active':''}">Aluguel (/m²)</button>
+          <button onclick="setPriceMode('sim5a')" class="card-tab ${isSim5?'active':''}">📈 Patrimônio 5a</button>`;
 
-        document.getElementById('cardBody').innerHTML = `
-          <div class="flex items-baseline justify-between">
-            <div><div class="text-[11px] ink-muted">Santo André (${lastP ? lastP.ym : '2026-10'})</div><div class="text-xl font-bold">${lastP ? fmtVal(lastP.v) : '—'}</div></div>
-            <div class="text-right"><div class="text-[11px] ink-muted">Em ${firstP ? firstP.ym.slice(0,4) : '2018'}</div><div class="text-xs font-medium ink-muted">${firstP ? fmtVal(firstP.v) : '—'}</div></div>
-          </div>
-          <div class="p-3 rounded-xl soft-box-border">${buildPriceChartSvg(pts, isAlug ? '#3E6AE1' : '#171A20', 108)}</div>
-          <div class="grid grid-cols-3 gap-2 text-center">
-            <div class="p-2 rounded-xl soft-box"><div class="text-[10px] ink-muted">12 meses</div><div class="text-xs font-bold text-emerald-500">+${String(acum['12m'] ?? '—').replace('.',',')}%</div></div>
-            <div class="p-2 rounded-xl soft-box"><div class="text-[10px] ink-muted">3 anos</div><div class="text-xs font-bold text-emerald-500">+${String(acum['36m'] ?? '—').replace('.',',')}%</div></div>
-            <div class="p-2 rounded-xl soft-box"><div class="text-[10px] ink-muted">5 anos</div><div class="text-xs font-bold text-emerald-500">+${String(acum['60m'] ?? '—').replace('.',',')}%</div></div>
-          </div>
-          <div class="pt-3 border-t bdr-soft divide-y bdr-soft text-xs">
-            ${(fz.abc || []).map(c => `
-              <div class="py-2 flex items-center justify-between">
-                <div><div class="font-semibold ${c.cidade==='Santo André'?'text-[#3E6AE1]':''}">${escapeHtml(c.cidade)}</div><div class="text-[10.5px] ink-muted">${c.yield_aa_pct ? `Yield ${String(c.yield_aa_pct).replace('.',',')}% a.a.` : 'Apenas venda'}</div></div>
-                <div class="text-right font-mono"><div class="font-semibold">${fmtBRL(c.venda_m2)}/m²</div><div class="text-[10.5px] ink-muted">${c.aluguel_m2 ? `R$ ${String(c.aluguel_m2.toFixed(2)).replace('.',',')}/m²` : '—'}</div></div>
-              </div>`).join('')}
-          </div>`;
+        if (isSim5) {
+          const refBld = state.selectedBuilding || (br ? { precoM2: br.precoM2, alugM2: br.alugM2, addr: br.name, uso: 'residencial_vertical' } : { precoM2: 7988, alugM2: 44.3, addr: 'Santo André', uso: 'residencial_vertical' });
+          document.getElementById('cardBody').innerHTML = renderInvestmentSimulatorBlock(refBld, null);
+        } else {
+          document.getElementById('cardBody').innerHTML = `
+            <div class="flex items-baseline justify-between">
+              <div><div class="text-[11px] ink-muted">Santo André (${lastP ? lastP.ym : '2026-10'})</div><div class="text-xl font-bold">${lastP ? fmtVal(lastP.v) : '—'}</div></div>
+              <div class="text-right"><div class="text-[11px] ink-muted">Em ${firstP ? firstP.ym.slice(0,4) : '2018'}</div><div class="text-xs font-medium ink-muted">${firstP ? fmtVal(firstP.v) : '—'}</div></div>
+            </div>
+            <div class="p-3 rounded-xl soft-box-border">${buildPriceChartSvg(pts, isAlug ? '#3E6AE1' : '#171A20', 108)}</div>
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="p-2 rounded-xl soft-box"><div class="text-[10px] ink-muted">12 meses</div><div class="text-xs font-bold text-emerald-500">+${String(acum['12m'] ?? '—').replace('.',',')}%</div></div>
+              <div class="p-2 rounded-xl soft-box"><div class="text-[10px] ink-muted">3 anos</div><div class="text-xs font-bold text-emerald-500">+${String(acum['36m'] ?? '—').replace('.',',')}%</div></div>
+              <div class="p-2 rounded-xl soft-box"><div class="text-[10px] ink-muted">5 anos</div><div class="text-xs font-bold text-emerald-500">+${String(acum['60m'] ?? '—').replace('.',',')}%</div></div>
+            </div>
+            <button onclick="setPriceMode('sim5a')" class="w-full py-2 px-3 rounded-xl bg-emerald-500/12 border border-emerald-500/30 text-emerald-600 text-xs font-bold flex items-center justify-between">
+              <span>📈 Simular Patrimônio & Aluguel em 5 Anos</span>
+              <span>Abrir →</span>
+            </button>
+            <div class="pt-2 border-t bdr-soft divide-y bdr-soft text-xs">
+              ${(fz.abc || []).map(c => `
+                <div class="py-2 flex items-center justify-between">
+                  <div><div class="font-semibold ${c.cidade==='Santo André'?'text-[#3E6AE1]':''}">${escapeHtml(c.cidade)}</div><div class="text-[10.5px] ink-muted">${c.yield_aa_pct ? `Yield ${String(c.yield_aa_pct).replace('.',',')}% a.a.` : 'Apenas venda'}</div></div>
+                  <div class="text-right font-mono"><div class="font-semibold">${fmtBRL(c.venda_m2)}/m²</div><div class="text-[10.5px] ink-muted">${c.aluguel_m2 ? `R$ ${String(c.aluguel_m2.toFixed(2)).replace('.',',')}/m²` : '—'}</div></div>
+                </div>`).join('')}
+            </div>`;
+        }
       } else if (state.section === 'seguranca') {
         document.getElementById('cardEyebrow').textContent = 'SSP-SP · Balanço 2024 vs. 2025';
         document.getElementById('cardTitle').textContent = 'Segurança Pública';
@@ -3740,13 +3851,224 @@
         </div>`;
     }
 
+    // =========================================================================
+    // 6A-1. CAMADA 3: SELETOR DE ANDAR & SOL NA TORRE 3D
+    // =========================================================================
+    window.setBuildingFloor = fl => {
+      state.selectedFloor = Math.max(1, Number(fl) || 1);
+      if (state.selectedBuilding) renderResidenceCard(state.selectedBuilding);
+      needsRender = true;
+    };
+    window.setFloorFace = face => {
+      state.floorFace = face === 'oeste' ? 'oeste' : 'norte';
+      // Sync 3D sun hour to morning (09:30) or afternoon (16:15) so 3D shadows reflect the chosen face!
+      state.sunHour = state.floorFace === 'norte' ? 9.5 : 16.25;
+      if (state.theme === 'night') applyTheme('day');
+      shadowDirty = true;
+      if (state.selectedBuilding) renderResidenceCard(state.selectedBuilding);
+      needsRender = true;
+    };
+
+    function renderFloorSelectorBlock(b, pavs, v) {
+      if (pavs < 2) return '';
+      const fl = Math.max(1, Math.min(pavs, state.selectedFloor || Math.ceil(pavs * 0.65)));
+      const midFl = Math.max(2, Math.round(pavs * 0.5));
+      const highFl = Math.max(2, pavs - 2);
+      const u = (v && v.un && v.un.length) ? (v.un[state.finUnitIdx] || v.un[0]) : null;
+      const basePrice = u ? u[4] : Math.round((b.uso === 'residencial_vertical' ? 88 : 140) * b.precoM2);
+      // Realistic market floor premium curve: -4.5% on floor 1 up to +8.5% on top floor/penthouse
+      const rel = pavs > 1 ? (fl - 1) / (pavs - 1) : 0.5;
+      const flDiffPct = -4.5 + rel * 13.0;
+      const flPrice = Math.round(basePrice * (1 + flDiffPct / 100));
+      const altRua = Math.round(fl * 3.15);
+      const altMar = Math.round((b.elev || 775) + altRua);
+      const vistaLbl = fl >= pavs - 1 ? 'Vista Panorâmica 360°' : (fl >= Math.ceil(pavs * 0.55) ? 'Vista Livre Horizonte' : 'Vista Copa das Árvores');
+      const dbEst = Math.max(38, (b.noise === 2 ? 66 : (b.noise === 1 ? 61 : 56)) - Math.round(fl * 1.15));
+      const isManha = state.floorFace !== 'oeste';
+
+      return `
+        <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 space-y-2 text-xs">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-[10.5px] uppercase tracking-wider text-amber-600 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-amber-500"></span>Camada 3 · Andar & Sol na Torre 3D
+            </span>
+            <span class="font-mono font-bold text-amber-600">${fl}º / ${pavs} andares (+${altRua}m)</span>
+          </div>
+          <div class="grid grid-cols-4 gap-1">
+            ${[[1,'1º Baixo'],[midFl,`${midFl}º Médio`],[highFl,`${highFl}º Alto`],[pavs,`${pavs}º Topo`]].map(([fNum, lbl]) => `
+              <button onclick="setBuildingFloor(${fNum})" class="py-1 px-1.5 rounded-lg text-[10px] font-semibold transition ${fl===fNum ? 'bg-amber-500 text-white font-bold' : 'soft-box'}">${lbl}</button>
+            `).join('')}
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-[10px] ink-muted font-mono">1º</span>
+            <input type="range" min="1" max="${pavs}" step="1" value="${fl}" oninput="setBuildingFloor(this.value)" class="flex-1 accent-amber-500 cursor-pointer" />
+            <span class="text-[10px] ink-muted font-mono">${pavs}º</span>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button onclick="setFloorFace('norte')" class="py-1.5 px-2 rounded-lg text-[10.5px] font-semibold flex items-center justify-center gap-1 transition ${isManha ? 'bg-amber-500 text-white' : 'soft-box'}">
+              <span>☀ Face Norte/Leste</span>
+            </button>
+            <button onclick="setFloorFace('oeste')" class="py-1.5 px-2 rounded-lg text-[10.5px] font-semibold flex items-center justify-center gap-1 transition ${!isManha ? 'bg-amber-500 text-white' : 'soft-box'}">
+              <span>🌇 Face Sul/Oeste</span>
+            </button>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5 pt-0.5">
+            <div class="p-2 rounded-lg soft-box">
+              <div class="text-[9.5px] ink-muted">Valor est. no ${fl}º andar</div>
+              <div class="font-mono font-bold text-xs mt-0.5">${fmtBRL(flPrice)} <span class="text-[9.5px] ${flDiffPct>=0?'text-amber-600':'text-emerald-600'}">(${flDiffPct>=0?'+':''}${flDiffPct.toFixed(1).replace('.',',')}%)</span></div>
+            </div>
+            <div class="p-2 rounded-lg soft-box">
+              <div class="text-[9.5px] ink-muted">Vista & Altitude</div>
+              <div class="font-semibold text-[11px] truncate mt-0.5">${vistaLbl}</div>
+            </div>
+            <div class="p-2 rounded-lg soft-box">
+              <div class="text-[9.5px] ink-muted">Insolação Direta</div>
+              <div class="font-semibold text-[10.5px] mt-0.5">${isManha ? 'Sol da Manhã (07h–12h)' : 'Sol da Tarde (13h30–18h)'}</div>
+            </div>
+            <div class="p-2 rounded-lg soft-box">
+              <div class="text-[9.5px] ink-muted">Acústica no ${fl}º andar</div>
+              <div class="font-mono font-semibold text-[10.5px] mt-0.5">~${dbEst} dB · ${altMar}m s.n.m.</div>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    // =========================================================================
+    // 6A-2. SIMULADOR DE INVESTIMENTO & PATRIMÔNIO 5 ANOS (IMÓVEL + ALUGUEL)
+    // =========================================================================
+    window.setInvYears = y => {
+      state.invYears = Number(y) || 5;
+      if (state.selectedBuilding && state.cardTab === 'invest') renderResidenceCard(state.selectedBuilding);
+      else if (state.section === 'precos') renderSectionOverview();
+    };
+    window.setInvRateMode = m => {
+      state.invRateMode = m || 'base';
+      if (state.selectedBuilding && state.cardTab === 'invest') renderResidenceCard(state.selectedBuilding);
+      else if (state.section === 'precos') renderSectionOverview();
+    };
+
+    function buildInvestmentChartSvg(equityPts, propPts, yrs) {
+      const night = isNight();
+      const Wc = 300, Hc = 98, padL = 6, padR = 6, padT = 10, padB = 20;
+      const allV = [...equityPts, ...propPts];
+      const minV = Math.min(...allV) * 0.96, maxV = Math.max(...allV) * 1.02, span = Math.max(1, maxV - minV);
+      const toXY = (arr) => arr.map((v, i) => [padL + (i / (arr.length - 1)) * (Wc - padL - padR), padT + (1 - (v - minV) / span) * (Hc - padT - padB)]);
+      const cEq = toXY(equityPts), cPr = toXY(propPts);
+      const pathOf = coords => coords.map((c, i) => `${i === 0 ? 'M' : 'L'}${c[0].toFixed(1)},${c[1].toFixed(1)}`).join(' ');
+      const lineEq = pathOf(cEq), linePr = pathOf(cPr);
+      const areaEq = `${lineEq} L${cEq[cEq.length-1][0].toFixed(1)},${(Hc-padB).toFixed(1)} L${cEq[0][0].toFixed(1)} ,${(Hc-padB).toFixed(1)} Z`;
+      const mutC = night ? '#9BA5B4' : '#5C5E62';
+      const axisC = night ? 'rgba(255,255,255,0.14)' : '#E5E7EB';
+      return `
+        <svg viewBox="0 0 ${Wc} ${Hc}" class="w-full overflow-visible">
+          <defs><linearGradient id="invEqG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#059669" stop-opacity="0.25"/><stop offset="100%" stop-color="#059669" stop-opacity="0"/></linearGradient></defs>
+          <line x1="${padL}" y1="${Hc-padB}" x2="${Wc-padR}" y2="${Hc-padB}" stroke="${axisC}" stroke-width="1"/>
+          <path d="${areaEq}" fill="url(#invEqG)"/>
+          <path d="${linePr}" fill="none" stroke="#3E6AE1" stroke-width="1.8" stroke-dasharray="4 3"/>
+          <path d="${lineEq}" fill="none" stroke="#059669" stroke-width="2.3" stroke-linecap="round"/>
+          <circle cx="${cEq[cEq.length-1][0].toFixed(1)}" cy="${cEq[cEq.length-1][1].toFixed(1)}" r="3.5" fill="#059669" stroke="#FFFFFF" stroke-width="1.4"/>
+          <text x="${padL}" y="${Hc-4}" font-size="9.5" fill="${mutC}">Hoje (Ano 0)</text>
+          <text x="${Wc/2}" y="${Hc-4}" font-size="9.5" fill="${mutC}" text-anchor="middle">Ano ${Math.round(yrs/2)}</text>
+          <text x="${Wc-padR}" y="${Hc-4}" font-size="9.5" fill="#059669" font-weight="700" text-anchor="end">Ano ${yrs}</text>
+        </svg>`;
+    }
+
+    function renderInvestmentSimulatorBlock(b, v) {
+      const u = (v && v.un && v.un.length) ? (v.un[state.finUnitIdx] || v.un[0]) : null;
+      const m2 = u ? u[0] : (b.uso === 'residencial_vertical' ? 92 : 140);
+      const preco0 = u ? u[4] : Math.round(m2 * (b.precoM2 || 7988));
+      const alugM2 = b.alugM2 || 44.3;
+      const rentMonth0 = m2 * alugM2;
+      const yieldPct0 = ((rentMonth0 * 12) / Math.max(1, preco0)) * 100;
+      const yrs = state.invYears || 5;
+      const rateMap = { cons: 0.055, base: 0.0682, otim: 0.085 };
+      const apprRate = rateMap[state.invRateMode] || 0.0682;
+
+      const propPts = [preco0], equityPts = [preco0];
+      let curProp = preco0, curAnnualRent = rentMonth0 * 12, rentAcc = 0;
+      for (let y = 1; y <= yrs; y++) {
+        curProp = curProp * (1 + apprRate);
+        // Reinvested rent grows with property inflation + net yield compounding
+        rentAcc = rentAcc * 1.075 + curAnnualRent;
+        curAnnualRent = curAnnualRent * (1 + apprRate * 0.85);
+        propPts.push(Math.round(curProp));
+        equityPts.push(Math.round(curProp + rentAcc));
+      }
+      const finalProp = propPts[propPts.length - 1];
+      const finalEquity = equityPts[equityPts.length - 1];
+      const capGain = finalProp - preco0;
+      const totalGain = finalEquity - preco0;
+      const totalRoiPct = ((totalGain / Math.max(1, preco0)) * 100).toFixed(1).replace('.', ',');
+      const capGainPct = ((capGain / Math.max(1, preco0)) * 100).toFixed(1).replace('.', ',');
+      const cagrPct = ((Math.pow(finalEquity / Math.max(1, preco0), 1 / yrs) - 1) * 100).toFixed(2).replace('.', ',');
+      const cdiFinal = Math.round(preco0 * Math.pow(1.092, yrs)); // Benchmark líquido ref.
+
+      return `
+        <div class="space-y-2.5 text-xs">
+          <div class="p-3 rounded-xl soft-box-border space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-[10.5px] uppercase tracking-wider text-emerald-600">Projeção Patrimonial (${m2} m²)</span>
+              <span class="font-mono font-bold">${fmtBRL(preco0)}</span>
+            </div>
+            <div class="flex items-center justify-between gap-1.5 text-[11px]">
+              <span class="ink-muted">Horizonte</span>
+              <div class="flex items-center gap-1">
+                ${[3, 5, 10].map(yr => `<button onclick="setInvYears(${yr})" class="px-2.5 py-0.5 rounded-md text-[10.5px] font-semibold ${yrs===yr ? 'bg-[#171A20] text-white' : 'soft-box'}">${yr} anos</button>`).join('')}
+              </div>
+            </div>
+            <div class="space-y-1">
+              <div class="text-[10px] ink-muted">Cenário de Valorização Anual (Ref. FipeZAP +39,1% / 5a)</div>
+              <div class="grid grid-cols-3 gap-1">
+                ${[['cons','Conserv. 5,5%'],['base','FipeZAP 6,8%'],['otim','Otimista 8,5%']].map(([k,lbl]) => `
+                  <button onclick="setInvRateMode('${k}')" class="chip-choice chip-sale ${state.invRateMode===k?'active':''} py-1 rounded-lg text-[10px] font-semibold text-center">${lbl}</button>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-xl soft-box-border space-y-1">
+            <div class="flex items-center justify-between text-[10.5px]">
+              <span class="font-semibold text-emerald-600">● Imóvel + Aluguéis</span>
+              <span class="font-semibold text-[#3E6AE1]">--- Apenas Valor do Imóvel</span>
+            </div>
+            ${buildInvestmentChartSvg(equityPts, propPts, yrs)}
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div class="p-2.5 rounded-xl soft-box">
+              <div class="text-[10px] ink-muted">Imóvel em ${yrs} anos</div>
+              <div class="font-mono font-bold text-xs mt-0.5 text-[#3E6AE1]">${fmtBRL(finalProp)}</div>
+              <div class="text-[10px] text-emerald-600 font-semibold">+${capGainPct}% (+${fmtCompactBRL(capGain)})</div>
+            </div>
+            <div class="p-2.5 rounded-xl soft-box">
+              <div class="text-[10px] ink-muted">Aluguéis Acumulados</div>
+              <div class="font-mono font-bold text-xs mt-0.5 text-emerald-600">+${fmtBRL(Math.round(rentAcc))}</div>
+              <div class="text-[10px] ink-muted">Yield inicial ${yieldPct0.toFixed(1).replace('.',',')}% a.a.</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-emerald-500/12 border border-emerald-500/30 col-span-2 flex items-center justify-between">
+              <div>
+                <div class="text-[10px] font-bold text-emerald-600 uppercase">Patrimônio Total em ${yrs} Anos</div>
+                <div class="font-mono font-bold text-base text-emerald-600">${fmtBRL(finalEquity)}</div>
+                <div class="text-[10px] ink-muted">Lucro líquido +${fmtBRL(totalGain)} vs. Renda Fixa ~${fmtCompactBRL(cdiFinal)}</div>
+              </div>
+              <div class="text-right">
+                <div class="px-2 py-1 rounded-lg bg-emerald-600 text-white font-mono font-bold text-xs">+${totalRoiPct}%</div>
+                <div class="text-[10px] font-mono font-semibold text-emerald-600 mt-0.5">${cagrPct}% a.a.</div>
+              </div>
+            </div>
+          </div>
+        </div>`;
+    }
+
     window.selectResidence = idx => {
       const b = BUILDINGS[idx]; if (!b) return;
       state.selectedBuilding = b; state.selectedHighlight = null; state.highlightBuildingIdx = null;
-      state.comparingView = false; state.favoritesView = false;
+      state.comparingView = false; state.favoritesView = false; state.advisorView = false;
       if (state.activeWalkRoute && (!state.activeWalkRoute.fromBld || state.activeWalkRoute.fromBld.idx !== b.idx)) {
         state.activeWalkRoute = null;
       }
+      const pavs = Math.max(1, Math.round(b.h / 3.2));
+      state.selectedFloor = Math.max(1, Math.min(pavs, Math.ceil(pavs * 0.65)));
       state.finUnitIdx = 0;
       state.cardTab = (b.vendas && b.vendas.un && b.vendas.un.length) ? 'vendas' : 'info';
       state.resSunOpen = false; focusAnim = 0.05;
@@ -3786,9 +4108,10 @@
       const tabsRow = document.getElementById('cardTabsRow');
       if (!state.cardCollapsed) tabsRow.classList.remove('hidden');
       tabsRow.innerHTML = `
-        ${v ? `<button onclick="switchResTab('vendas')" class="card-tab ${state.cardTab==='vendas'?'active':''}">● À Venda (${v.un.length})</button>` : ''}
+        ${v ? `<button onclick="switchResTab('vendas')" class="card-tab ${state.cardTab==='vendas'?'active':''}">● Venda (${v.un.length})</button>` : ''}
         <button onclick="switchResTab('info')" class="card-tab ${state.cardTab==='info'?'active':''}">Imóvel</button>
-        <button onclick="switchResTab('entorno')" class="card-tab ${state.cardTab==='entorno'?'active':''}">Entorno a Pé</button>`;
+        <button onclick="switchResTab('invest')" class="card-tab ${state.cardTab==='invest'?'active':''}">📈 5 Anos</button>
+        <button onclick="switchResTab('entorno')" class="card-tab ${state.cardTab==='entorno'?'active':''}">A Pé</button>`;
 
       const noiseTxt = b.noise === 0 ? 'Rua tranquila' : (b.noise === 1 ? 'Fluxo moderado' : 'Eixo arterial');
       const slopeTxt = b.slope < 4.5 ? `Plana (${b.slope}%)` : (b.slope < 8 ? `Aclive leve (${b.slope}%)` : `Ladeira (${b.slope}%)`);
@@ -3841,6 +4164,9 @@
             }).join('')}
           </div>
 
+          <!-- Camada 3: 3D Floor Slice & Sun Selector -->
+          ${renderFloorSelectorBlock(b, pavs, v)}
+
           ${renderFinSimulatorBlock(b, v)}
 
           <div class="text-[10.5px] ink-muted leading-snug">Valores de referência calibrados pela curva FipeZAP da quadra (${fmtBRL(b.precoM2)}/m²) e tipologias CNEFE/IBGE. Consulte anúncios ativos:</div>
@@ -3848,6 +4174,11 @@
             <a href="${vrUrl}" target="_blank" rel="noopener" class="text-center py-2 rounded-xl btn-emerald text-[11.5px]">VivaReal ↗</a>
             <a href="${qaUrl}" target="_blank" rel="noopener" class="text-center py-2 rounded-xl btn-secondary text-[11.5px]">QuintoAndar ↗</a>
           </div>`;
+      } else if (state.cardTab === 'invest') {
+        document.getElementById('cardBody').innerHTML = `
+          ${renderActiveWalkBanner()}
+          ${renderInvestmentSimulatorBlock(b, v)}
+          <button onclick="openDossierModal(${b.idx})" class="w-full py-2.5 rounded-xl btn-primary text-xs">Gerar Dossiê do Corretor (PDF)</button>`;
       } else if (state.cardTab === 'info') {
         const fzSerie = ((DATA.fipezap && DATA.fipezap.serie) || []).slice(-61).filter(r => r[1]);
         const curCity = fzSerie.length ? fzSerie[fzSerie.length - 1][1] : 7988;
@@ -3883,6 +4214,9 @@
             <div><div class="text-[10.5px] ink-muted">Score Moradia</div><div class="text-xl font-bold">${b.score}<span class="text-xs font-normal ink-muted">/100</span></div></div>
             <div class="text-right"><div class="text-sm font-bold">${fmtBRL(bldCur)}/m²</div><div class="text-[11px] ink-muted">Aluguel ~R$ ${String(b.alugM2).replace('.',',')}/m²</div></div>
           </div>
+
+          <!-- Camada 3: 3D Floor Slice & Sun Selector -->
+          ${renderFloorSelectorBlock(b, pavs, v)}
 
           <div class="p-2.5 rounded-xl soft-box-border space-y-1">
             <div class="flex justify-between text-[11px]"><span class="ink-muted">Evolução 5 anos (FipeZAP)</span><span class="font-bold text-emerald-500">+${String(var5y).replace('.',',')}%</span></div>
@@ -3929,6 +4263,214 @@
           <button onclick="openDossierModal(${b.idx})" class="w-full py-2.5 rounded-xl btn-primary text-xs">Dossiê do Corretor (PDF)</button>`;
       }
       syncCardCollapse();
+    }
+
+    // =========================================================================
+    // 6A-3. ASSISTENTE "ONDE MORAR EM SANTO ANDRÉ?" (TOP 5 BAIRROS & IMÓVEIS)
+    // =========================================================================
+    window.openAdvisorView = () => {
+      if (state.advisorView) {
+        state.advisorView = false;
+        state.advisorTopSlugs = [];
+        if (state.level === 'city') buildCityGpuMeshes();
+        renderSectionOverview();
+        needsRender = true;
+        return;
+      }
+      state.advisorView = true;
+      state.favoritesView = false;
+      renderAdvisorView();
+      renderQuickFilterBar();
+    };
+    window.onAdvisorBudgetInput = val => {
+      state.advisorBudget = Math.max(350000, Math.min(2500000, Number(val) || 850000));
+      renderAdvisorView();
+    };
+    window.setAdvisorPriority = p => {
+      state.advisorPriority = p || 'equilibrado';
+      renderAdvisorView();
+    };
+    window.setAdvisorMinDorms = d => {
+      const n = Number(d) || 0;
+      state.advisorMinDorms = state.advisorMinDorms === n ? 0 : n;
+      renderAdvisorView();
+    };
+    window.goToAdvisorUnit = (slug, bIdx, uIdx) => {
+      state.advisorView = false;
+      if (state.level !== 'bairro' || !state.activeBairro || state.activeBairro.slug !== slug) {
+        enterBairroView(slug, false);
+      }
+      selectResidence(bIdx);
+      setFinUnit(uIdx);
+    };
+
+    function computeAdvisorRecommendations() {
+      const budget = state.advisorBudget || 850000;
+      const minD = state.advisorMinDorms || 0;
+      const prio = state.advisorPriority || 'equilibrado';
+      const matchingUnits = [];
+      const unitsBySlug = new Map();
+
+      for (const br of BAIRROS) {
+        const det = DATA.details && DATA.details[br.slug];
+        if (!det) continue;
+        const rows = det.hd ? det.b : det.bc;
+        const vIdx = det.hd ? 25 : 14;
+        const addrIdx = det.hd ? 14 : 13;
+        const pm2Idx = det.hd ? 18 : 10;
+        const scIdx = det.hd ? 20 : 12;
+        let bCount = 0;
+
+        for (let bi = 0; bi < rows.length; bi++) {
+          const r = rows[bi], v = r[vIdx];
+          if (!v || !v.un || !v.un.length) continue;
+          for (let ui = 0; ui < v.un.length; ui++) {
+            const u = v.un[ui];
+            const [m2, dorms, suites, vagas, preco, cond] = u;
+            if (preco > budget) continue;
+            if (minD && dorms < minD) continue;
+            bCount++;
+            const pm2 = Math.round(preco / Math.max(1, m2));
+            const bldPm2 = r[pm2Idx] || br.precoM2;
+            const bldScore = r[scIdx] || br.score;
+            const discount = ((bldPm2 - pm2) / Math.max(1, bldPm2)) * 100;
+            const yieldPct = ((br.alugM2 * 12) / Math.max(1, pm2)) * 100;
+            let uScore = bldScore + discount * 1.4;
+            if (prio === 'investimento') uScore += yieldPct * 5.2 + discount * 1.8;
+            else if (prio === 'parques') uScore += (br.slug.includes('parque') || br.slug === 'jardim' || br.slug === 'vila-assuncao' ? 14 : 4);
+            else if (prio === 'mobilidade') uScore += (Math.hypot(br.cx, br.cy) < 2500 ? 14 : 4);
+            else if (prio === 'familia') uScore += (dorms >= 3 ? 10 : 0) + (br.renda / 1200);
+            matchingUnits.push({
+              slug: br.slug, bairroName: br.name, bIdx: bi, uIdx: ui,
+              condoName: v.nome, addr: r[addrIdx], m2, dorms, suites, vagas, preco, cond, pm2, bldScore, uScore
+            });
+          }
+        }
+        unitsBySlug.set(br.slug, bCount);
+      }
+
+      const scoredBairros = BAIRROS.map(br => {
+        const uCount = unitsBySlug.get(br.slug) || 0;
+        const yieldPct = ((br.alugM2 * 12) / Math.max(1, br.precoM2)) * 100;
+        const hasPark = br.slug.includes('parque') || br.slug === 'jardim' || br.slug === 'vila-assuncao' || br.slug === 'campestre';
+        const distCenterKm = Math.hypot(br.cx - 100, br.cy - 200) / 1000;
+        let fit = br.score + Math.min(18, uCount * 2.8);
+        if (uCount === 0) fit -= 25;
+        if (prio === 'parques') fit += (hasPark ? 16 : 0) + (br.score * 0.25);
+        else if (prio === 'mobilidade') fit += Math.max(0, 18 - distCenterKm * 4.2);
+        else if (prio === 'investimento') fit += yieldPct * 6.5 + (8500 - br.precoM2) / 350;
+        else if (prio === 'familia') fit += (br.renda / 750) + (hasPark ? 8 : 0);
+        else fit += (8600 - br.precoM2) / 380 + yieldPct * 2.5;
+        const matchPct = Math.max(62, Math.min(99, Math.round(68 + (fit - 72) * 0.75)));
+        return { br, uCount, yieldPct, matchPct, fit };
+      }).sort((a, b) => b.fit - a.fit);
+
+      matchingUnits.sort((a, b) => b.uScore - a.uScore);
+      return {
+        topBairros: scoredBairros.slice(0, 5),
+        topUnits: matchingUnits.slice(0, 6),
+        totalMatchingUnits: matchingUnits.length
+      };
+    }
+
+    function renderAdvisorView() {
+      openCard(true);
+      const { topBairros, topUnits, totalMatchingUnits } = computeAdvisorRecommendations();
+      state.advisorTopSlugs = topBairros.map(x => x.br.slug);
+      if (state.level === 'city') buildCityGpuMeshes();
+      needsRender = true;
+
+      const budget = state.advisorBudget || 850000;
+      const entrada30 = Math.round(budget * 0.30);
+      const fin70 = budget - entrada30;
+      const parcEst = Math.round(fin70 / 360 + fin70 * (0.104 / 12));
+
+      setCardHeaderIcon('#059669', `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>`);
+      document.getElementById('cardTabsRow').classList.add('hidden');
+      document.getElementById('cardEyebrow').textContent = `Recomendação IA · ${totalMatchingUnits} aptos dentro do orçamento`;
+      document.getElementById('cardTitle').textContent = 'Onde Morar em Santo André?';
+
+      const prios = [
+        ['equilibrado', '⚖️ Custo-Benefício'],
+        ['parques', '🌳 Parques & Verde'],
+        ['mobilidade', '🚆 Trem CPTM / Centro'],
+        ['investimento', '📈 Maior Yield / ROI'],
+        ['familia', '👨‍👩‍👧 Família & Escolas'],
+      ];
+
+      document.getElementById('cardBody').innerHTML = `
+        <div class="p-3 rounded-xl soft-box-border space-y-2.5 text-xs">
+          <div class="space-y-1">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] ink-muted font-medium">Seu Orçamento Máximo</span>
+              <span class="font-mono font-bold text-sm text-emerald-600">${fmtBRL(budget)}</span>
+            </div>
+            <input type="range" min="350000" max="2200000" step="50000" value="${budget}" oninput="onAdvisorBudgetInput(this.value)" class="w-full accent-[#059669] cursor-pointer" />
+            <div class="flex items-center justify-between text-[10px] ink-muted">
+              <span>Entrada 30%: <strong class="ink-main font-mono">${fmtCompactBRL(entrada30)}</strong></span>
+              <span>1ª Parc. SAC: <strong class="ink-main font-mono">~${fmtBRL(parcEst)}/mês</strong></span>
+            </div>
+          </div>
+
+          <div class="space-y-1">
+            <div class="text-[10.5px] ink-muted font-medium">O que você mais valoriza?</div>
+            <div class="flex flex-wrap gap-1">
+              ${prios.map(([k, lbl]) => `
+                <button onclick="setAdvisorPriority('${k}')" class="chip-choice chip-sale ${state.advisorPriority===k?'active':''} px-2 py-1 rounded-lg text-[10.5px] font-semibold">${lbl}</button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-2 pt-0.5">
+            <span class="text-[10.5px] ink-muted font-medium">Dormitórios mínimos</span>
+            <div class="flex items-center gap-1">
+              ${[[0,'Qualquer'],[2,'2+ dorms'],[3,'3+ dorms']].map(([d,lbl]) => `
+                <button onclick="setAdvisorMinDorms(${d})" class="chip-choice chip-sale ${state.advisorMinDorms===d?'active':''} px-2 py-0.5 rounded-md text-[10px] font-semibold">${lbl}</button>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[10.5px] font-bold uppercase tracking-wider text-emerald-600">Top 5 Bairros Ideais para Você</span>
+            <span class="text-[10px] ink-muted">Destacados no mapa 3D</span>
+          </div>
+          <div class="space-y-1">
+            ${topBairros.map((item, idx) => `
+              <button onclick="drillIntoBairro('${item.br.slug}')" class="w-full p-2 rounded-xl soft-box hover:bg-emerald-500/12 flex items-center justify-between text-left transition">
+                <div class="min-w-0">
+                  <div class="text-xs font-bold truncate flex items-center gap-1.5">
+                    <span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white font-mono text-[10px]">#${idx + 1}</span>
+                    <span>${escapeHtml(item.br.name)}</span>
+                    <span class="text-[10px] font-mono text-emerald-600">${item.matchPct}% match</span>
+                  </div>
+                  <div class="text-[10.5px] ink-muted mt-0.5">${fmtBRL(item.br.precoM2)}/m² · Yield ${item.yieldPct.toFixed(1).replace('.',',')}% · ${item.uCount} aptos no orçamento</div>
+                </div>
+                <span class="text-xs font-bold text-[#1F96FF] shrink-0 ml-1">3D →</span>
+              </button>`).join('')}
+          </div>
+        </div>
+
+        <div class="space-y-1.5 pt-2 border-t bdr-soft">
+          <div class="flex items-center justify-between">
+            <span class="text-[10.5px] font-bold uppercase tracking-wider text-[#3E6AE1]">Melhores Apartamentos até ${fmtCompactBRL(budget)}</span>
+            <span class="text-[10px] font-mono ink-muted">${totalMatchingUnits} encontrados</span>
+          </div>
+          <div class="space-y-1.5 max-h-[195px] overflow-y-auto scroll-thin pr-0.5">
+            ${topUnits.length ? topUnits.map(u => `
+              <button onclick="goToAdvisorUnit('${u.slug}', ${u.bIdx}, ${u.uIdx})" class="w-full p-2.5 rounded-xl soft-box-border soft-hover text-left space-y-0.5 transition">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-bold truncate">${escapeHtml(u.condoName)}</span>
+                  <span class="font-mono font-bold text-xs text-emerald-600 shrink-0">${fmtBRL(u.preco)}</span>
+                </div>
+                <div class="text-[10.5px] font-medium">${u.m2} m² · ${u.dorms} dorms · ${u.vagas} vaga${u.vagas>1?'s':''} · <span class="text-[#3E6AE1]">${escapeHtml(u.bairroName)}</span></div>
+                <div class="text-[10px] ink-muted truncate">${escapeHtml(u.addr)} · ${fmtBRL(u.pm2)}/m² · Score ${u.bldScore}</div>
+              </button>`).join('') : `<div class="p-3 rounded-xl soft-box text-xs ink-muted">Nenhum apartamento abaixo de ${fmtBRL(budget)} com ${state.advisorMinDorms}+ dorms. Aumente o orçamento acima.</div>`}
+          </div>
+        </div>
+
+        <button onclick="openAdvisorView()" class="w-full py-1.5 rounded-xl text-[11.5px] ink-muted soft-hover">← Voltar ao painel principal</button>`;
     }
 
     // =========================================================================
