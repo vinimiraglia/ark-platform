@@ -6,7 +6,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     tesseract-ocr tesseract-ocr-por poppler-utils \
     && rm -rf /var/lib/apt/lists/*
 
-COPY server.py etl_ocr_prefeitura.py index.html ./
+COPY server.py etl_ocr_prefeitura.py index.html maquete_threejs.html ./
 COPY *.geojson* ./
 
 RUN pip install --no-cache-dir fastapi uvicorn

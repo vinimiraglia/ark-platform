@@ -470,6 +470,7 @@ def api_vistoria_list() -> Dict[str, Any]:
 
 ALLOWED_STATIC = {
     "index.html",
+    "maquete_threejs.html",
     "edificacoes_3d.geojson",
     "comercios_ativos.geojson",
     "atratores_mobilidade.geojson",
@@ -482,6 +483,11 @@ ALLOWED_STATIC = {
 @app.get("/")
 def serve_root() -> FileResponse:
     return FileResponse(BASE_DIR / "index.html")
+
+
+@app.get("/maquete-3d")
+def serve_maquete_threejs() -> FileResponse:
+    return FileResponse(BASE_DIR / "maquete_threejs.html")
 
 
 @app.get("/{filename}")

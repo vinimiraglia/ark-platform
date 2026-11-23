@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vila Assunção 3D — Maquete Digital Twin (Three.js PBR + SRTM + IBGE 2022)</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      background: #e5ebf2; color: #0f172a; user-select: none;
+    }
+    body.night { background: #0f141e; color: #f8fafc; }
+    #viewport { position: fixed; inset: 0; width: 100%; height: 100%; }
+    .glass {
+      background: rgba(255, 255, 255, 0.84);
+      backdrop-filter: blur(20px) saturate(170%);
+      -webkit-backdrop-filter: blur(20px) saturate(170%);
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      box-shadow: 0 10px 32px rgba(15, 23, 42, 0.12);
+    }
+    body.night .glass {
+      background: rgba(24, 28, 38, 0.84);
+      border-color: rgba(255, 255, 255, 0.12);
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45);
+    }
+    .topbar {
+      position: fixed; top: 14px; left: 14px; right: 14px; z-index: 20;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      pointer-events: none;
+    }
+    .pill {
+      pointer-events: auto; border-radius: 16px; padding: 6px;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .brand { padding: 8px 14px; gap: 10px; }
+    .badge {
+      width: 32px; height: 32px; border-radius: 10px;
+      background: #007aff; color: #fff; font-weight: 700; font-size: 12px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .btn {
+      border: none; background: transparent; color: inherit; cursor: pointer;
+      padding: 7px 11px; border-radius: 11px; font-size: 12px; font-weight: 500;
+      transition: background 0.15s, color 0.15s;
+    }
+    .btn:hover { background: rgba(128, 128, 128, 0.14); }
+    .btn.active, .btn.primary { background: #007aff; color: #fff; font-weight: 600; }
+    .panel {
+      position: fixed; top: 76px; right: 14px; z-index: 20; width: 310px; max-height: calc(100vh - 100px);
+      overflow-y: auto; border-radius: 18px; padding: 14px; display: none; flex-direction: column; gap: 10px;
+      font-size: 12px;
+    }
+    .panel.open { display: flex; }
+    .kv { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid rgba(128,128,128,0.14); }
+    .kv:last-child { border-bottom: none; }
+    .sunbar {
+      position: fixed; bottom: 16px; left: 16px; z-index: 20; border-radius: 16px;
+      padding: 10px 14px; display: flex; align-items: center; gap: 10px; font-size: 12px;
+    }
+    .statsbar {
+      position: fixed; bottom: 16px; right: 16px; z-index: 20; border-radius: 16px;
+      padding: 9px 14px; font-size: 11px; opacity: 0.92;
+    }
+    #loading {
+      position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center;
+      background: rgba(235, 240, 246, 0.92); backdrop-filter: blur(10px);
+    }
+    body.night #loading { background: rgba(15, 20, 30, 0.92); }
+    .loading-card { padding: 22px 28px; border-radius: 18px; text-align: center; max-width: 360px; }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.173.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.173.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="viewport"></div>
+
+  <div id="loading">
+    <div class="glass loading-card">
+      <div style="font-weight:700;font-size:15px;margin-bottom:6px;">Maquete Digital Twin Three.js</div>
+      <div id="loadMsg" style="font-size:12px;opacity:0.75;">Carregando edificações reais da Vila Assunção (IBGE 2022 + SRTM 30m)…</div>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <div class="glass pill brand">
+      <div class="badge">3D</div>
+      <div>
+        <div style="font-size:13px;font-weight:700;line-height:1.15;">Vila Assunção · Three.js PBR</div>
+        <div style="font-size:11px;opacity:0.68;">1 Draw Call Mesclado · PCFSoftShadowMap · SRTM 30m</div>
+      </div>
+    </div>
+
+    <div class="glass pill">
+      <button class="btn active" data-mode="uso">Uso 3D</button>
+      <button class="btn" data-mode="renda">Renda IBGE</button>
+      <button class="btn" data-mode="relevo">Ladeiras</button>
+    </div>
+
+    <div class="glass pill">
+      <button id="btnRoam" class="btn" title="Modo Passeio/Drone (W/A/S/D)">Passeio WASD</button>
+      <button id="btnTheme" class="btn" title="Alternar Dia / Noite">☀ / ☾</button>
+      <button id="btnExportGlb" class="btn primary" title="Exportar cena Three.js com GLTFExporter oficial">↓ Exportar .GLB</button>
+      <a href="/" class="btn" style="text-decoration:none;">← Mapa MapLibre</a>
+    </div>
+  </header>
+
+  <aside id="inspector" class="glass panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <strong id="insTitle" style="font-size:13px;">Edificação 3D</strong>
+      <button id="btnCloseIns" class="btn" style="padding:3px 8px;">✕</button>
+    </div>
+    <div id="insBody"></div>
+  </aside>
+
+  <div class="glass sunbar">
+    <span style="font-weight:600;">☀ Sol (Santo André):</span>
+    <strong id="sunLbl" style="font-variant-numeric:tabular-nums;min-width:40px;">10:30</strong>
+    <input id="sunSlider" type="range" min="7" max="17.5" step="0.2" value="10.5" style="width:130px;accent-color:#007aff;cursor:pointer;" />
+    <button id="btnSunPlay" class="btn" style="padding:4px 8px;">▶</button>
+  </div>
+
+  <div id="statsBar" class="glass statsbar">Three.js r173 · Clique em qualquer prédio para inspecionar</div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+    import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+    import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+
+    const LAT0 = -23.6743, LON0 = -46.5266, MIN_ELEV = 757.0;
+    const COS_LAT = Math.cos(LAT0 * Math.PI / 180);
+    const toMeters = (lon, lat) => [(lon - LON0) * 111320 * COS_LAT, (lat - LAT0) * 110540];
+
+    const container = document.getElementById('viewport');
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    container.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environmentIntensity = 0.45;
+
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 2, 7000);
+    camera.position.set(360, 620, 920);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.maxPolarAngle = Math.PI * 0.47;
+    controls.minDistance = 80;
+    controls.maxDistance = 2600;
+    controls.target.set(0, 35, 0);
+
+    const hemiLight = new THREE.HemisphereLight(0xdcebff, 0x8b867d, 0.85);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight(0xfff5e4, 2.2);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(2048, 2048);
+    sunLight.shadow.camera.left = -1350;
+    sunLight.shadow.camera.right = 1350;
+    sunLight.shadow.camera.top = 1500;
+    sunLight.shadow.camera.bottom = -1500;
+    sunLight.shadow.camera.near = 100;
+    sunLight.shadow.camera.far = 4200;
+    sunLight.shadow.bias = -0.0005;
+    scene.add(sunLight);
+
+    let isNight = false;
+    let colorMode = 'uso';
+    let sunHour = 10.5;
+    let sunPlaying = false;
+    let roamMode = false;
+    const roamKeys = { w: false, s: false, a: false, d: false };
+    let buildingsRaw = [];
+    let mergedBldMesh = null;
+    let triToBld = [];
+    let terrainMesh = null;
+    let treesGroup = null;
+    let elevGrid = null;
+
+    function updateThemeAndSun() {
+      const t = (sunHour - 6) / 12;
+      const elev = Math.max(0.16, Math.sin(Math.PI * Math.max(0.05, Math.min(0.95, t))) * 1.18);
+      const az = (1 - t) * Math.PI;
+      const sx = Math.cos(az) * Math.cos(elev) * 1650;
+      const sy = Math.sin(elev) * 1650 + 60;
+      const sz = -Math.sin(az) * Math.cos(elev) * 1250;
+      sunLight.position.set(sx, sy, sz);
+
+      const golden = Math.max(0, 1 - Math.abs(elev - 0.16) / 0.45);
+      if (isNight) {
+        scene.background = new THREE.Color(0x0f1522);
+        scene.fog = new THREE.FogExp2(0x0f1522, 0.00042);
+        sunLight.color.setRGB(0.65, 0.72, 0.92);
+        sunLight.intensity = 1.0;
+        hemiLight.intensity = 0.55;
+      } else {
+        const bg = new THREE.Color().setRGB(0.86 + golden * 0.08, 0.90 - golden * 0.02, 0.95 - golden * 0.12);
+        scene.background = bg;
+        scene.fog = new THREE.FogExp2(bg.getHex(), 0.00032);
+        sunLight.color.setRGB(1.0, 0.96 - golden * 0.14, 0.89 - golden * 0.28);
+        sunLight.intensity = 2.25;
+        hemiLight.intensity = 0.85;
+      }
+      const hh = Math.floor(sunHour), mm = Math.round((sunHour - hh) * 60);
+      document.getElementById('sunLbl').textContent = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+    }
+
+    function sampleGroundY(wx, wy) {
+      if (!elevGrid) return 0;
+      const s = elevGrid;
+      const u = Math.max(0, Math.min(s.cols - 0.001, ((wx - s.minX) / (s.maxX - s.minX)) * s.cols));
+      const v = Math.max(0, Math.min(s.rows - 0.001, ((wy - s.minY) / (s.maxY - s.minY)) * s.rows));
+      const c0 = Math.floor(u), r0 = Math.floor(v), fu = u - c0, fv = v - r0, w = s.cols + 1;
+      const e00 = s.grid[r0 * w + c0], e10 = s.grid[r0 * w + c0 + 1];
+      const e01 = s.grid[(r0 + 1) * w + c0], e11 = s.grid[(r0 + 1) * w + c0 + 1];
+      const e = (e00 * (1 - fu) + e10 * fu) * (1 - fv) + (e01 * (1 - fu) + e11 * fu) * fv;
+      return Math.max(0, e - MIN_ELEV);
+    }
+
+    function getColorHex(p) {
+      if (colorMode === 'renda') {
+        const t = Math.min(1, Math.max(0, ((p.renda_domiciliar_media_brl || 7500) - 4600) / 10000));
+        if (t < 0.33) return isNight ? 0x375c56 : 0xd9e8e0;
+        if (t < 0.66) return isNight ? 0x2d9476 : 0x74c69d;
+        if (t < 0.85) return isNight ? 0x34c791 : 0x2d9c80;
+        return isNight ? 0xf5b335 : 0xd99b26;
+      }
+      if (colorMode === 'relevo') {
+        const s = p.declividade_via_pct || 3;
+        if (s < 4) return isNight ? 0x408260 : 0xb8e0c4;
+        if (s < 8) return isNight ? 0xbd8838 : 0xf6ce86;
+        return isNight ? 0xc4524a : 0xef867a;
+      }
+      if (p.uso_solo === 'residencial_vertical') return (p.unidades_residenciais || 0) >= 40 ? (isNight ? 0x767084 : 0xe2ccb4) : (isNight ? 0x5c6072 : 0xeee4d6);
+      if (p.uso_solo === 'comercial') return isNight ? 0x92625c : 0xf4c6b2;
+      if (p.uso_solo === 'uso_misto') return isNight ? 0x6c6698 : 0xd4d0f0;
+      if (p.uso_solo === 'institucional') return isNight ? 0x4e708e : 0xc6def2;
+      return isNight ? 0x464c58 : 0xf4f1ec;
+    }
+
+    function buildTerrain(features) {
+      const cols = 44, rows = 56, minX = -1050, maxX = 950, minY = -1550, maxY = 1500;
+      const grid = new Float32Array((rows + 1) * (cols + 1));
+      const samplePts = features.filter((_, i) => i % 4 === 0).map(f => {
+        const [x, y] = toMeters(f.properties.lon, f.properties.lat);
+        return [x, y, Number(f.properties.elevacao_m) || 782];
+      });
+      for (let r = 0; r <= rows; r++) {
+        const wy = minY + (r / rows) * (maxY - minY);
+        for (let c = 0; c <= cols; c++) {
+          const wx = minX + (c / cols) * (maxX - minX);
+          let num = 0, den = 0;
+          for (const [bx, by, be] of samplePts) {
+            const w = 1 / ((bx - wx) ** 2 + (by - wy) ** 2 + 2800);
+            num += w * be; den += w;
+          }
+          grid[r * (cols + 1) + c] = den ? num / den : 782;
+        }
+      }
+      elevGrid = { cols, rows, minX, maxX, minY, maxY, grid };
+
+      const geom = new THREE.PlaneGeometry(maxX - minX, maxY - minY, cols, rows);
+      geom.rotateX(-Math.PI / 2);
+      const pos = geom.attributes.position;
+      const colors = new Float32Array(pos.count * 3);
+      const tmpC = new THREE.Color();
+      for (let i = 0; i < pos.count; i++) {
+        const wx = pos.getX(i) + (minX + maxX) * 0.5;
+        const wz = pos.getZ(i) - (minY + maxY) * 0.5;
+        const wy = -wz;
+        const gy = sampleGroundY(wx, wy);
+        pos.setXYZ(i, wx, gy, wz);
+        const inPark = wx > 250 && wx < 720 && wy > -180 && wy < 280;
+        if (inPark) tmpC.setRGB(isNight ? 0.16 : 0.69, isNight ? 0.30 : 0.85, isNight ? 0.21 : 0.65);
+        else tmpC.setRGB(isNight ? 0.13 : 0.92, isNight ? 0.15 : 0.90, isNight ? 0.19 : 0.86);
+        colors[i * 3] = tmpC.r; colors[i * 3 + 1] = tmpC.g; colors[i * 3 + 2] = tmpC.b;
+      }
+      geom.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      geom.computeVertexNormals();
+      if (terrainMesh) { scene.remove(terrainMesh); terrainMesh.geometry.dispose(); }
+      terrainMesh = new THREE.Mesh(geom, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0.0 }));
+      terrainMesh.receiveShadow = true;
+      terrainMesh.name = 'Terreno_SRTM_VilaAssuncao';
+      scene.add(terrainMesh);
+    }
+
+    function buildMergedBuildings() {
+      const geoms = [];
+      triToBld = [];
+      const tmpC = new THREE.Color();
+
+      buildingsRaw.forEach((f, bIdx) => {
+        const ring = f.geometry?.type === 'Polygon' ? f.geometry.coordinates[0] : null;
+        if (!ring || ring.length < 4) return;
+        const pts = ring.slice(0, -1).map(([lon, lat]) => {
+          const [x, y] = toMeters(lon, lat);
+          return new THREE.Vector2(x, y);
+        });
+        const shape = new THREE.Shape(pts);
+        const h = Math.max(3.0, (Number(f.properties.altura_m) || 6.4) * 1.15);
+        const g = new THREE.ExtrudeGeometry(shape, { depth: h + 3.5, bevelEnabled: false, steps: 1 });
+        g.rotateX(-Math.PI / 2);
+        const [cx, cy] = toMeters(f.properties.lon, f.properties.lat);
+        const gy = sampleGroundY(cx, cy);
+        g.translate(0, gy - 3.5, 0);
+
+        const nonIdx = g.index ? g.toNonIndexed() : g;
+        g.dispose();
+        const vCnt = nonIdx.attributes.position.count;
+        const colArr = new Float32Array(vCnt * 3);
+        tmpC.setHex(getColorHex(f.properties));
+        for (let i = 0; i < vCnt; i++) {
+          colArr[i * 3] = tmpC.r; colArr[i * 3 + 1] = tmpC.g; colArr[i * 3 + 2] = tmpC.b;
+        }
+        nonIdx.setAttribute('color', new THREE.BufferAttribute(colArr, 3));
+        const triCnt = vCnt / 3;
+        for (let t = 0; t < triCnt; t++) triToBld.push(bIdx);
+        geoms.push(nonIdx);
+      });
+
+      const merged = mergeGeometries(geoms, false);
+      geoms.forEach(g => g.dispose());
+      merged.computeVertexNormals();
+
+      if (mergedBldMesh) { scene.remove(mergedBldMesh); mergedBldMesh.geometry.dispose(); }
+      mergedBldMesh = new THREE.Mesh(
+        merged,
+        new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0.06 })
+      );
+      mergedBldMesh.castShadow = true;
+      mergedBldMesh.receiveShadow = true;
+      mergedBldMesh.name = 'Edificacoes_VilaAssuncao_Merged';
+      scene.add(mergedBldMesh);
+      document.getElementById('statsBar').textContent =
+        `Three.js r173 · ${buildingsRaw.length.toLocaleString('pt-BR')} prédios em 1 Draw Call · ${(merged.attributes.position.count / 3).toLocaleString('pt-BR')} triângulos`;
+    }
+
+    function buildInstancedTrees() {
+      if (treesGroup) scene.remove(treesGroup);
+      treesGroup = new THREE.Group();
+      treesGroup.name = 'Arvores_ParqueCentral';
+      const coords = [];
+      let seed = 4242;
+      const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+      for (let i = 0; i < 160; i++) coords.push([265 + rnd() * 420, -160 + rnd() * 410, 4.5 + rnd() * 3.5]);
+
+      const crownGeo = new THREE.IcosahedronGeometry(1, 1);
+      const trunkGeo = new THREE.CylinderGeometry(0.18, 0.25, 1, 6);
+      const crownMat = new THREE.MeshStandardMaterial({ color: isNight ? 0x2d633c : 0x5da85e, roughness: 0.88 });
+      const trunkMat = new THREE.MeshStandardMaterial({ color: isNight ? 0x3b2e23 : 0x765a44, roughness: 0.95 });
+
+      const crowns = new THREE.InstancedMesh(crownGeo, crownMat, coords.length);
+      const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, coords.length);
+      crowns.castShadow = crowns.receiveShadow = true;
+      trunks.castShadow = true;
+
+      const dummy = new THREE.Object3D();
+      coords.forEach(([tx, ty, r], idx) => {
+        const gy = sampleGroundY(tx, ty);
+        dummy.position.set(tx, gy + r * 0.6, -ty);
+        dummy.scale.set(r, r * 1.2, r);
+        dummy.updateMatrix();
+        trunks.setMatrixAt(idx, dummy.matrix);
+
+        dummy.position.set(tx, gy + r * 1.65, -ty);
+        dummy.scale.set(r, r * 1.05, r);
+        dummy.updateMatrix();
+        crowns.setMatrixAt(idx, dummy.matrix);
+      });
+      treesGroup.add(trunks, crowns);
+      scene.add(treesGroup);
+    }
+
+    // Raycaster Building Inspector
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let downPos = null;
+    renderer.domElement.addEventListener('pointerdown', e => { downPos = [e.clientX, e.clientY]; });
+    renderer.domElement.addEventListener('pointerup', e => {
+      if (!downPos || Math.hypot(e.clientX - downPos[0], e.clientY - downPos[1]) > 5 || !mergedBldMesh) return;
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObject(mergedBldMesh, false);
+      if (hits.length) {
+        const bIdx = triToBld[hits[0].faceIndex];
+        const f = buildingsRaw[bIdx];
+        if (f) {
+          const p = f.properties;
+          document.getElementById('insTitle').textContent = p.nome_edificio || p.endereco || p.id_edificacao;
+          document.getElementById('insBody').innerHTML = `
+            <div class="kv"><span>Tipologia</span><strong>${p.tipologia || '—'}</strong></div>
+            <div class="kv"><span>Altura / Pavimentos</span><strong>${Number(p.altura_m || 0).toFixed(1)}m (${p.pavimentos || 1} pav.)</strong></div>
+            <div class="kv"><span>Unidades Residenciais</span><strong>${p.unidades_residenciais || 0}</strong></div>
+            <div class="kv"><span>Moradores IBGE</span><strong>${Math.round(p.populacao_estimada || 0)}</strong></div>
+            <div class="kv"><span>Setor IBGE 2022</span><strong>${p.cd_setor_ibge || '—'}</strong></div>
+            <div class="kv"><span>Renda Média (V06004)</span><strong style="color:#007aff;">R$ ${Math.round(p.renda_domiciliar_media_brl || 0).toLocaleString('pt-BR')}</strong></div>
+            <div class="kv"><span>Taxa de Vacância</span><strong>${Number(p.taxa_vacancia_ibge_pct || 0).toFixed(1)}%</strong></div>
+            <div class="kv"><span>Elevação SRTM / Ladeira</span><strong>${p.elevacao_m || 780}m · ${p.declividade_via_pct || 0}%</strong></div>`;
+          document.getElementById('inspector').classList.add('open');
+        }
+      }
+    });
+
+    // UI Controls
+    document.querySelectorAll('[data-mode]').forEach(btn => {
+      btn.onclick = () => {
+        colorMode = btn.dataset.mode;
+        document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('active', b === btn));
+        buildMergedBuildings();
+      };
+    });
+    document.getElementById('btnTheme').onclick = () => {
+      isNight = !isNight;
+      document.body.classList.toggle('night', isNight);
+      updateThemeAndSun();
+      buildTerrain(buildingsRaw);
+      buildMergedBuildings();
+      buildInstancedTrees();
+    };
+    document.getElementById('sunSlider').oninput = e => { sunHour = Number(e.target.value); updateThemeAndSun(); };
+    document.getElementById('btnSunPlay').onclick = function() { sunPlaying = !sunPlaying; this.textContent = sunPlaying ? '⏸' : '▶'; };
+    document.getElementById('btnCloseIns').onclick = () => document.getElementById('inspector').classList.remove('open');
+
+    document.getElementById('btnRoam').onclick = function() {
+      roamMode = !roamMode;
+      this.classList.toggle('active', roamMode);
+      if (roamMode) {
+        camera.position.set(controls.target.x, sampleGroundY(controls.target.x, -controls.target.z) + 45, controls.target.z + 120);
+      }
+    };
+    const rMap = { w:'w', arrowup:'w', s:'s', arrowdown:'s', a:'a', arrowleft:'a', d:'d', arrowright:'d' };
+    window.addEventListener('keydown', e => { const k = e.key.toLowerCase(); if (k === 'escape' && roamMode) document.getElementById('btnRoam').click(); if (rMap[k]) roamKeys[rMap[k]] = true; });
+    window.addEventListener('keyup', e => { const k = e.key.toLowerCase(); if (rMap[k]) roamKeys[rMap[k]] = false; });
+
+    document.getElementById('btnExportGlb').onclick = () => {
+      const exporter = new GLTFExporter();
+      const exportGroup = new THREE.Group();
+      if (mergedBldMesh) exportGroup.add(mergedBldMesh.clone());
+      if (terrainMesh) exportGroup.add(terrainMesh.clone());
+      exporter.parse(exportGroup, res => {
+        const blob = new Blob([res], { type: 'model/gltf-binary' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = 'vila_assuncao_threejs_digital_twin.glb'; a.click();
+        URL.revokeObjectURL(url);
+      }, err => alert('Erro GLB: ' + err), { binary: true });
+    };
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, clock.getDelta());
+      if (sunPlaying) {
+        sunHour += dt * 1.4;
+        if (sunHour > 17.5) sunHour = 7.0;
+        document.getElementById('sunSlider').value = sunHour.toFixed(2);
+        updateThemeAndSun();
+      }
+      if (roamMode) {
+        const fwd = new THREE.Vector3();
+        camera.getWorldDirection(fwd); fwd.y = 0; fwd.normalize();
+        const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize();
+        const spd = 140 * dt;
+        const move = new THREE.Vector3();
+        if (roamKeys.w) move.addScaledVector(fwd, spd);
+        if (roamKeys.s) move.addScaledVector(fwd, -spd);
+        if (roamKeys.a) move.addScaledVector(right, -spd);
+        if (roamKeys.d) move.addScaledVector(right, spd);
+        camera.position.add(move);
+        controls.target.add(move);
+      }
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    async function bootstrap() {
+      updateThemeAndSun();
+      const resp = await fetch('./edificacoes_3d.geojson');
+      const gj = await resp.json();
+      buildingsRaw = gj.features || [];
+      buildTerrain(buildingsRaw);
+      buildMergedBuildings();
+      buildInstancedTrees();
+      document.getElementById('loading').style.display = 'none';
+      animate();
+    }
+    bootstrap().catch(err => {
+      document.getElementById('loadMsg').textContent = 'Erro ao carregar edificacoes_3d.geojson: ' + err.message;
+    });
+  </script>
+</body>
+</html>
