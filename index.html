@@ -772,8 +772,8 @@
     <div class="sidebar-header">
       <div class="brand-row">
         <div>
-          <h1 class="brand-title">Santo André 3D</h1>
-          <div class="brand-sub">Vila Assunção &amp; Jardim Bela Vista · IBGE 3547809</div>
+          <h1 class="brand-title">Vila Assunção 3D</h1>
+          <div class="brand-sub">Santo André - SP · 38 Setores IBGE 2022 (3547809032)</div>
         </div>
         <button id="collapseSidebarBtn" class="circle-btn" title="Recolher">✕</button>
       </div>
@@ -843,31 +843,32 @@
 
       <!-- Camadas e Qualidade -->
       <div class="section">
-        <div class="section-title"><span>Camadas &amp; Qualidade</span></div>
-        <div class="segmented" role="group" aria-label="Colorização 3D">
-          <button id="colorModeLanduse" class="active" type="button">Arquitetura &amp; Uso</button>
-          <button id="colorModeSlope" type="button">Ladeiras / Relevo</button>
+        <div class="section-title"><span>Camadas 3D &amp; Qualidade</span></div>
+        <div class="segmented" style="grid-template-columns:1fr 1fr 1fr;" role="group" aria-label="Colorização 3D">
+          <button id="colorModeLanduse" class="active" type="button">Uso 3D</button>
+          <button id="colorModeIncome" type="button">Renda IBGE</button>
+          <button id="colorModeSlope" type="button">Ladeiras</button>
         </div>
 
         <div class="ios-group">
           <label class="ios-row">
             <span>
               <span class="ios-row-title">Oportunidade (Hexágonos)</span>
-              <span class="ios-row-sub">Score White Space 0–100 por quarteirão</span>
+              <span class="ios-row-sub">Score White Space 0–100 + Índice ROI</span>
             </span>
             <span class="switch"><input id="hexOpportunityToggle" type="checkbox" /><span class="switch-track"></span></span>
           </label>
           <label class="ios-row">
             <span>
               <span class="ios-row-title">Mobilidade &amp; Atratores</span>
-              <span class="ios-row-sub">Trólebus ABD, ônibus, parques e hospitais</span>
+              <span class="ios-row-sub">Paradas de ônibus, Parque Central e hospitais</span>
             </span>
             <span class="switch"><input id="mobilityToggle" type="checkbox" checked /><span class="switch-track"></span></span>
           </label>
           <label class="ios-row">
             <span>
               <span class="ios-row-title">Ocultar MEIs Residenciais</span>
-              <span class="ios-row-sub">Remove CNPJs sem fachada comercial</span>
+              <span class="ios-row-sub">Remove serviços em imóveis residenciais sem fachada</span>
             </span>
             <span class="switch"><input id="hideMeiToggle" type="checkbox" checked /><span class="switch-track"></span></span>
           </label>
@@ -885,6 +886,25 @@
             </span>
             <span class="switch"><input id="lgpdToggle" type="checkbox" checked /><span class="switch-track"></span></span>
           </label>
+        </div>
+      </div>
+
+      <!-- Calibrador Interativo de Pesos & Aluguel R$/m² -->
+      <div class="section">
+        <div class="section-title"><span>Calibragem Score &amp; Aluguel (R$/m²)</span></div>
+        <div class="slider-card">
+          <div class="preset-row">
+            <button class="preset-btn active" data-profile="equilibrado" type="button">Padrão</button>
+            <button class="preset-btn" data-profile="varejo" type="button">Varejo</button>
+            <button class="preset-btn" data-profile="saude" type="button">Saúde</button>
+            <button class="preset-btn" data-profile="imob" type="button">Imob.</button>
+          </div>
+          <div class="slider-header"><span>Peso Demanda + Renda IBGE</span><span id="wDemandVal" class="slider-val">1.0×</span></div>
+          <input id="wDemandSlider" type="range" min="0.4" max="1.8" step="0.1" value="1.0" />
+          <div class="slider-header"><span>Peso Concorrência</span><span id="wCompVal" class="slider-val">1.0×</span></div>
+          <input id="wCompSlider" type="range" min="0.4" max="1.8" step="0.1" value="1.0" />
+          <div class="slider-header"><span>Aluguel Base Vila Assunção</span><span id="rentBaseVal" class="slider-val">R$ 64/m²</span></div>
+          <input id="rentBaseSlider" type="range" min="40" max="120" step="2" value="64" />
         </div>
       </div>
 
@@ -964,8 +984,8 @@
       <button id="hexQuickBtn" class="cap-btn" type="button" title="Mapa de Oportunidade">⬡ Oportunidade</button>
       <button id="dossierBtn" class="cap-btn" type="button" title="Dossiê Executivo Top 5 Pontos White Space">★ Top 5</button>
       <button id="cameraToggleBtn" class="cap-btn active" type="button">3D</button>
-      <button id="flyBelaVistaBtn" class="cap-btn" type="button">Bela Vista</button>
-      <button id="flyParqueBtn" class="cap-btn" type="button">Vila Assunção</button>
+      <button id="flyBelaVistaBtn" class="cap-btn" type="button">Polo Saúde</button>
+      <button id="flyParqueBtn" class="cap-btn" type="button">Parque Central</button>
     </div>
 
     <div class="capsule">
@@ -983,7 +1003,7 @@
   <section id="compareTray" class="compare-tray" aria-label="Comparador Territorial">
     <div class="compare-header">
       <div>
-        <div class="compare-title">Comparador Territorial — Vila Assunção &amp; Jardim Bela Vista</div>
+        <div class="compare-title">Comparador Territorial — Vila Assunção (Santo André - SP)</div>
         <div id="compareSub" style="font-size:11px;color:var(--label-tertiary);"></div>
       </div>
       <div class="compare-actions">
@@ -999,7 +1019,7 @@
   <section id="dossierTray" class="compare-tray" aria-label="Dossiê Executivo Top 5 Pontos">
     <div class="compare-header">
       <div>
-        <div class="compare-title">★ Dossiê Executivo — Top 5 Pontos White Space &amp; ROI</div>
+        <div class="compare-title">★ Dossiê Executivo — Top 5 Pontos White Space · Vila Assunção</div>
         <div id="dossierSub" style="font-size:11px;color:var(--label-tertiary);"></div>
       </div>
       <div class="compare-actions">
@@ -1028,11 +1048,11 @@
     "use strict";
 
     // =========================================================================
-    // 1. CONSTANTES E PALETA APPLE MAPS DETAILED CITY EXPERIENCE
+    // 1. CONSTANTES E PALETA APPLE MAPS DETAILED CITY EXPERIENCE — VILA ASSUNÇÃO
     // =========================================================================
-    const INITIAL_VIEW = { longitude: -46.5356, latitude: -23.6672, zoom: 15.25, pitch: 52, bearing: -14 };
-    const BBOX = { south: -23.6765, west: -46.5445, north: -23.6585, east: -46.5265 };
-    const HAB_POR_UNIDADE = 2.6;
+    const INITIAL_VIEW = { longitude: -46.5266, latitude: -23.6738, zoom: 15.3, pitch: 54, bearing: -14 };
+    const BBOX = { south: -23.6860, west: -46.5332, north: -23.6632, east: -46.5198 };
+    const HAB_POR_UNIDADE = 2.4;
     const PROPENSAO_CONSUMO = 0.42;
 
     const SLOT_COLORS = {
@@ -1083,6 +1103,13 @@
       { label: "Uso Misto (Res. + Comércio)", color: "#6ec7b8" },
       { label: "Comercial / Serviços", color: "#f3be7a" },
       { label: "Institucional / Saúde / Ensino", color: "#c5cbe0" },
+    ];
+
+    const INCOME_LEGEND = [
+      { label: "Renda IBGE ≥ R$ 11.000/mês", color: "#007aff" },
+      { label: "Renda IBGE R$ 8.500 – 10.999", color: "#32ade6" },
+      { label: "Renda IBGE R$ 6.500 – 8.499", color: "#7dd3fc" },
+      { label: "Renda IBGE < R$ 6.500/mês", color: "#cbd5e1" },
     ];
 
     const SLOPE_LEGEND = [
@@ -1419,6 +1446,7 @@
       colorMode: "landuse", selectedBuildingId: null,
       analysisMode: "radius", activeRadiusM: 500, activeIsoMin: 10,
       activeSlot: "A", armedSlot: null, pins: { A: null, B: null, C: null },
+      wDemand: 1.0, wComp: 1.0, rentBaseM2: 64,
       mapStyle: "apple-day", is3D: true,
       filteredBuildings: [], filteredCommerces: [], hexCells: [], proxyOnline: false,
     };
@@ -1553,27 +1581,27 @@
     // =========================================================================
     // 6. HEXÁGONOS DE OPORTUNIDADE (WHITE SPACE 0–100)
     // =========================================================================
-    // Benchmark real de aluguel comercial médio por corredor/bairro (R$/m² · Santo André)
-    function estimateRentPerM2(street, bairro) {
+    // Benchmark real de aluguel comercial médio por corredor (R$/m² · calibrável pelo usuário)
+    function estimateRentPerM2(street, _bairro) {
+      const base = Number(state.rentBaseM2 || 64);
       const s = normalizeStr(street);
-      if (s.includes("portugal")) return 82;
-      if (s.includes("lino jardim") || s.includes("pereira barreto")) return 76;
-      if (s.includes("alberto benedetti") || s.includes("fernando prestes")) return 72;
-      if (s.includes("ortiz") || s.includes("santo andre") || s.includes("saudade")) return 66;
-      return bairro === "Jardim Bela Vista" ? 64 : 60;
+      if (s.includes("pereira barreto") || s.includes("alberto benedetti") || s.includes("fernando prestes")) return Math.round(base * 1.18);
+      if (s.includes("joao ramalho") || s.includes("ortiz") || s.includes("santo andre") || s.includes("saudade")) return Math.round(base * 1.08);
+      if (s.includes("antonio alvaro") || s.includes("jose bonifacio")) return Math.round(base * 1.04);
+      return Math.round(base * 0.96);
     }
 
     function computeOpportunityHexGrid() {
-      const hexR = 135, midLat = (BBOX.south + BBOX.north) / 2;
+      const hexR = 130, midLat = (BBOX.south + BBOX.north) / 2;
       const mPerDegLat = 111320, mPerDegLon = 111320 * Math.cos((midLat * Math.PI) / 180);
       const dxM = hexR * Math.sqrt(3), dyM = hexR * 1.5;
       const targetSector = state.sector === "Todos" ? null : state.sector;
       const cells = [];
 
       let row = 0;
-      for (let lat = BBOX.south + 0.0007; lat <= BBOX.north - 0.0005; lat += dyM / mPerDegLat, row++) {
+      for (let lat = BBOX.south + 0.0005; lat <= BBOX.north - 0.0004; lat += dyM / mPerDegLat, row++) {
         const xOffset = (row % 2) * (dxM / 2);
-        for (let lon = BBOX.west + 0.0008 + xOffset / mPerDegLon; lon <= BBOX.east - 0.0005; lon += dxM / mPerDegLon) {
+        for (let lon = BBOX.west + 0.0005 + xOffset / mPerDegLon; lon <= BBOX.east - 0.0004; lon += dxM / mPerDegLon) {
           const verts = [];
           for (let k = 0; k < 6; k++) {
             const ang = ((60 * k - 30) * Math.PI) / 180;
@@ -1618,14 +1646,13 @@
 
           const avgSlope = slopeSum / bldCount, avgRating = ratingCnt > 0 ? ratingSum / ratingCnt : null;
           const aluguelM2 = estimateRentPerM2(refStreet, refBairro);
-          const aluguelLoja100 = aluguelM2 * 100; // Referência loja padrão 100m²
-          const demandScore = Math.min(42, (pop / 650) * 28 + (consumo / 1800000) * 14);
-          const flowScore = Math.min(18, (mobFlow / 2400) * 18);
-          const compPen = Math.min(32, comps * (targetSector ? 8.5 : 3.2));
+          const aluguelLoja100 = aluguelM2 * 100;
+          const demandScore = Math.min(48, ((pop / 620) * 26 + (consumo / 1600000) * 16) * state.wDemand);
+          const flowScore = Math.min(18, (mobFlow / 2200) * 18);
+          const compPen = Math.min(36, comps * (targetSector ? 8.5 : 3.0) * state.wComp);
           const ratingGap = avgRating !== null && avgRating < 4.3 ? (4.4 - avgRating) * 14 : (comps === 0 && pop > 120 ? 18 : 0);
           const slopePen = avgSlope > 6.0 ? Math.min(14, (avgSlope - 5.5) * 2.6) : 0;
           const score = Math.max(8, Math.min(99, Math.round(28 + demandScore + flowScore + ratingGap - compPen - slopePen)));
-          // Índice de Viabilidade ROI: consumo mensal potencial por R$ 1 de aluguel (loja 100m²), penalizado por concorrência
           const roiIndex = Number(((consumo / Math.max(1, aluguelLoja100 * (comps + 1.5))) / 10).toFixed(1));
 
           cells.push({
@@ -1702,6 +1729,14 @@
       const p = feature.properties;
       const isNight = state.mapStyle === "apple-night";
       if (p.id_edificacao === state.selectedBuildingId) return [0, 122, 255, 255];
+
+      if (state.colorMode === "income") {
+        const inc = Number(p.renda_domiciliar_media_brl || 0);
+        if (inc >= 11000) return [0, 122, 255, 244];
+        if (inc >= 8500) return [50, 173, 230, 238];
+        if (inc >= 6500) return [125, 211, 252, 234];
+        return [203, 213, 225, 228];
+      }
 
       if (state.colorMode === "slope") {
         const s = Number(p.declividade_via_pct || 0);
@@ -1847,8 +1882,12 @@
     function renderLegend() {
       const title = document.getElementById("legendTitle");
       const items = document.getElementById("legendItems");
-      let list = state.colorMode === "slope" ? SLOPE_LEGEND : LANDUSE_LEGEND;
-      title.textContent = state.colorMode === "slope" ? "Declividade das Vias" : "Arquitetura & Uso 3D";
+      let list = state.colorMode === "slope" ? SLOPE_LEGEND : state.colorMode === "income" ? INCOME_LEGEND : LANDUSE_LEGEND;
+      title.textContent = state.colorMode === "slope"
+        ? "Declividade das Vias"
+        : state.colorMode === "income"
+        ? "Renda Média IBGE 2022 (Setor)"
+        : "Arquitetura & Uso 3D";
       if (state.showHexOpportunity) {
         title.textContent = `Oportunidade (${state.sector})`;
         list = HEX_LEGEND;
@@ -2306,7 +2345,7 @@
         <div class="tag-row">
           <span class="badge">${escapeHtml(p.tipologia)}</span>
           <span class="badge ${slopeCls}">${escapeHtml(p.classe_relevo)} (${escapeHtml(p.declividade_via_pct)}%)</span>
-          <span class="badge blue">${escapeHtml(p.id_edificacao)}</span>
+          ${p.cd_setor_ibge ? `<span class="badge blue">Setor ${escapeHtml(p.cd_setor_ibge.slice(-4))}</span>` : `<span class="badge blue">${escapeHtml(p.id_edificacao)}</span>`}
         </div>
         <div class="action-pills">
           <a class="action-link" href="${gmapsUrl}" target="_blank" rel="noopener">Abrir no Maps ↗</a>
@@ -2314,9 +2353,9 @@
         </div>
         <div class="detail-grid">
           <div class="detail-cell"><div class="detail-cell-label">Altura Estimada</div><div class="detail-cell-val">${escapeHtml(p.altura_m)} m</div><div class="detail-cell-sub">${escapeHtml(p.pavimentos)} pav. · ${escapeHtml(p.fonte_altura)}</div></div>
-          <div class="detail-cell"><div class="detail-cell-label">Domicílios (CNEFE)</div><div class="detail-cell-val">${fmtNum(p.unidades_residenciais)}</div><div class="detail-cell-sub">${fmtNum(p.populacao_estimada)} hab. est.</div></div>
-          <div class="detail-cell"><div class="detail-cell-label">Consumo Mensal</div><div class="detail-cell-val">${fmtBRL(p.potencial_consumo_mensal_brl)}</div><div class="detail-cell-sub">Renda ${fmtBRL(p.renda_domiciliar_media_brl)}/dom.</div></div>
-          <div class="detail-cell"><div class="detail-cell-label">Relevo / Altitude</div><div class="detail-cell-val">${escapeHtml(p.elevacao_m)} m</div><div class="detail-cell-sub">Via: ${escapeHtml(p.declividade_via_pct)}%</div></div>
+          <div class="detail-cell"><div class="detail-cell-label">Domicílios (CNEFE)</div><div class="detail-cell-val">${fmtNum(p.unidades_residenciais)}</div><div class="detail-cell-sub">${fmtNum(p.populacao_estimada)} hab. · Vacância ${p.taxa_vacancia_ibge_pct ?? 0}%</div></div>
+          <div class="detail-cell"><div class="detail-cell-label">Renda IBGE 2022</div><div class="detail-cell-val">${fmtBRL(p.renda_domiciliar_media_brl)}</div><div class="detail-cell-sub">Mediana ${fmtBRL(p.renda_domiciliar_mediana_brl || p.renda_domiciliar_media_brl)} · Consumo ${fmtBRL(p.potencial_consumo_mensal_brl)}/mês</div></div>
+          <div class="detail-cell"><div class="detail-cell-label">Relevo SRTM 30m</div><div class="detail-cell-val">${escapeHtml(p.elevacao_m)} m</div><div class="detail-cell-sub">Declividade: ${escapeHtml(p.declividade_via_pct)}%</div></div>
         </div>
         <div class="section">
           <div class="section-title"><span>Estabelecimentos no Endereço (${bizVisible.length}/${bizAll.length})</span></div>
@@ -2442,18 +2481,43 @@
     document.getElementById("hideZombieToggle").addEventListener("change", e => { state.hideZombie = e.target.checked; applyFiltersAndRender(); if (state.selectedBuildingId) openBuildingInspector(state.selectedBuildingId); });
     document.getElementById("lgpdToggle").addEventListener("change", e => { state.lgpdMode = e.target.checked; if (state.selectedBuildingId) openBuildingInspector(state.selectedBuildingId); showToast(state.lgpdMode ? "Anonimização LGPD ativada" : "Exibindo razões sociais completas"); });
 
-    document.getElementById("colorModeLanduse").addEventListener("click", () => {
-      state.colorMode = "landuse";
-      document.getElementById("colorModeLanduse").classList.add("active");
-      document.getElementById("colorModeSlope").classList.remove("active");
+    function setColorMode(mode) {
+      state.colorMode = mode;
+      document.getElementById("colorModeLanduse").classList.toggle("active", mode === "landuse");
+      document.getElementById("colorModeIncome").classList.toggle("active", mode === "income");
+      document.getElementById("colorModeSlope").classList.toggle("active", mode === "slope");
       renderLegend(); renderDeckLayers();
-    });
-    document.getElementById("colorModeSlope").addEventListener("click", () => {
-      state.colorMode = "slope";
-      document.getElementById("colorModeSlope").classList.add("active");
-      document.getElementById("colorModeLanduse").classList.remove("active");
-      renderLegend(); renderDeckLayers();
-    });
+    }
+    document.getElementById("colorModeLanduse").addEventListener("click", () => setColorMode("landuse"));
+    document.getElementById("colorModeIncome").addEventListener("click", () => setColorMode("income"));
+    document.getElementById("colorModeSlope").addEventListener("click", () => setColorMode("slope"));
+
+    // Calibrador interativo de Pesos do Score White Space & Aluguel Base R$/m²
+    const CALIB_PROFILES = {
+      equilibrado: { wDemand: 1.0, wComp: 1.0, rentBaseM2: 64 },
+      varejo: { wDemand: 1.3, wComp: 1.4, rentBaseM2: 72 },
+      saude: { wDemand: 1.2, wComp: 0.8, rentBaseM2: 76 },
+      imob: { wDemand: 1.6, wComp: 0.5, rentBaseM2: 58 },
+    };
+    function applyCalibration(wD, wC, rM2, activeProfile = null) {
+      state.wDemand = Number(wD); state.wComp = Number(wC); state.rentBaseM2 = Number(rM2);
+      document.getElementById("wDemandSlider").value = state.wDemand;
+      document.getElementById("wCompSlider").value = state.wComp;
+      document.getElementById("rentBaseSlider").value = state.rentBaseM2;
+      document.getElementById("wDemandVal").textContent = `${state.wDemand.toFixed(1)}×`;
+      document.getElementById("wCompVal").textContent = `${state.wComp.toFixed(1)}×`;
+      document.getElementById("rentBaseVal").textContent = `R$ ${state.rentBaseM2}/m²`;
+      document.querySelectorAll("[data-profile]").forEach(b => b.classList.toggle("active", b.dataset.profile === activeProfile));
+      if (state.showHexOpportunity) { computeOpportunityHexGrid(); renderDeckLayers(); }
+      if (document.getElementById("dossierTray").classList.contains("open")) renderDossierTop5();
+    }
+    document.querySelectorAll("[data-profile]").forEach(btn => btn.addEventListener("click", () => {
+      const p = CALIB_PROFILES[btn.dataset.profile];
+      if (p) applyCalibration(p.wDemand, p.wComp, p.rentBaseM2, btn.dataset.profile);
+    }));
+    document.getElementById("wDemandSlider").addEventListener("input", e => applyCalibration(e.target.value, state.wComp, state.rentBaseM2));
+    document.getElementById("wCompSlider").addEventListener("input", e => applyCalibration(state.wDemand, e.target.value, state.rentBaseM2));
+    document.getElementById("rentBaseSlider").addEventListener("input", e => applyCalibration(state.wDemand, state.wComp, e.target.value));
 
     document.getElementById("modeRadiusBtn").addEventListener("click", () => {
       state.analysisMode = "radius";
@@ -2536,10 +2600,10 @@
       state.is3D = !state.is3D;
       camBtn.textContent = state.is3D ? "3D" : "2D";
       camBtn.classList.toggle("active", state.is3D);
-      map.easeTo({ pitch: state.is3D ? 52 : 0, bearing: state.is3D ? -14 : 0, duration: 750 });
+      map.easeTo({ pitch: state.is3D ? 54 : 0, bearing: state.is3D ? -14 : 0, duration: 750 });
     });
-    document.getElementById("flyBelaVistaBtn").addEventListener("click", () => map.flyTo({ center: [-46.5398, -23.6656], zoom: 16.0, pitch: 56, bearing: 16, duration: 1000 }));
-    document.getElementById("flyParqueBtn").addEventListener("click", () => map.flyTo({ center: [-46.5326, -23.6690], zoom: 15.8, pitch: 54, bearing: -22, duration: 1000 }));
+    document.getElementById("flyBelaVistaBtn").addEventListener("click", () => map.flyTo({ center: [-46.5285, -23.6695], zoom: 16.1, pitch: 56, bearing: -12, duration: 1000 }));
+    document.getElementById("flyParqueBtn").addEventListener("click", () => map.flyTo({ center: [-46.5262, -23.6788], zoom: 15.9, pitch: 54, bearing: -20, duration: 1000 }));
 
     document.getElementById("exportBuildingsCsv").addEventListener("click", exportBuildingsCsv);
     document.getElementById("exportCommercesCsv").addEventListener("click", exportCommercesCsv);
