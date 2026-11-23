@@ -493,6 +493,15 @@ def api_benchmark_bairros() -> JSONResponse:
     return JSONResponse(json.loads(bench_path.read_text(encoding="utf-8")))
 
 
+@app.get("/api/residencial")
+def api_residencial() -> JSONResponse:
+    """Retorna o pacote consolidado da Opção A (imóveis residenciais, SSP-SP 2025, transporte e 40 âncoras verificadas)."""
+    res_path = BASE_DIR / "dados" / "vila_assuncao_residencial.json"
+    if not res_path.exists():
+        raise HTTPException(status_code=404, detail="Execute `python3 etl_residencial_vila_assuncao.py` primeiro.")
+    return JSONResponse(json.loads(res_path.read_text(encoding="utf-8")))
+
+
 # ---------------------------------------------------------------------------
 # OCR TESSERACT 5 (VISTORIA DE FACHADAS / ALUGA-SE & PDFs DA PREFEITURA)
 # ---------------------------------------------------------------------------
