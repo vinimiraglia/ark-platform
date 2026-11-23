@@ -168,19 +168,27 @@
     <canvas id="glCanvas" class="cursor-grab active:cursor-grabbing"></canvas>
     <canvas id="hudCanvas"></canvas>
 
-    <!-- UNIFIED FLOATING TOP COMMAND BAR (LAYER CRUMB + SEARCH + FILTERS + 3D/NORTH/THEME) -->
-    <header id="topCommandBar" class="absolute top-4 left-4 z-30 max-w-[calc(100%-32px)]">
+    <!-- Smooth Fly-To Layer Transition Veil -->
+    <div id="layerVeil" class="pointer-events-none fixed inset-0 z-10 bg-[#DCEAF7] opacity-0 transition-opacity duration-300"></div>
+
+    <!-- UNIFIED FLOATING TOP COMMAND BAR (LAYER CRUMB + BAIRRO SWITCHER + SEARCH + FILTERS + 3D/NORTH/THEME) -->
+    <header id="topCommandBar" class="absolute top-3.5 left-4 z-30 max-w-[calc(100%-32px)]">
       <div class="tesla-glass rounded-full h-12 px-2 flex items-center gap-1.5 w-full">
-        <!-- Layered Navigation Breadcrumb Pill (City <-> Bairro) -->
-        <button id="navLayerBtn" onclick="onNavLayerClick()" class="h-8 px-3 rounded-full soft-box hover:bg-[#3E6AE1]/15 flex items-center gap-1.5 text-[11.5px] font-semibold ink-main whitespace-nowrap shrink-0 transition" title="Voltar para visão da cidade de Santo André">
-          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-          <span>Santo André</span>
-        </button>
+        <!-- Layered Navigation Breadcrumb Pill (City <-> Bairro) + Quick Bairro Switcher -->
+        <div class="flex items-center gap-0.5 shrink-0">
+          <button id="navLayerBtn" onclick="onNavLayerClick()" class="h-8 pl-3 pr-2.5 rounded-l-full soft-box hover:bg-[#3E6AE1]/15 flex items-center gap-1.5 text-[11.5px] font-semibold ink-main whitespace-nowrap transition" title="Subir para visão da cidade de Santo André">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span>Santo André</span>
+          </button>
+          <button id="btnBairroMenu" onclick="toggleBairroMenu(event)" class="h-8 px-2 rounded-r-full soft-box hover:bg-[#3E6AE1]/15 flex items-center justify-center text-[11px] font-bold ink-muted hover:text-[#3E6AE1] transition" title="Trocar rapidamente entre os 53 bairros">
+            ▾
+          </button>
+        </div>
 
         <div class="w-px h-5 div-v shrink-0"></div>
 
         <!-- Integrated Search -->
-        <div id="searchWrap" class="flex items-center gap-2 pl-1.5 pr-1 w-[210px] lg:w-[252px] shrink min-w-[140px]">
+        <div id="searchWrap" class="flex items-center gap-2 pl-1.5 pr-1 w-[205px] lg:w-[248px] shrink min-w-[136px]">
           <svg class="w-4 h-4 ink-muted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.5" y2="16.5"/></svg>
           <input id="searchInput" type="text" placeholder="Buscar bairro, prédio ou local…"
             class="flex-1 bg-transparent text-[12.5px] font-medium ink-main placeholder:text-[#7C8492] focus:outline-none min-w-0" />
@@ -216,8 +224,15 @@
           </button>
         </div>
       </div>
+
+      <!-- Apple Maps Quick-Filter Chips Bar (1-click filter for À Venda, Parks, Markets, Schools, Hospitals, Malls) -->
+      <div id="quickFilterBar" class="mt-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full pb-0.5"></div>
+
+      <!-- Quick 53-Bairro Switcher Dropdown -->
+      <div id="bairroQuickMenu" class="hidden fade-in mt-1.5 w-[336px] max-w-full tesla-card rounded-2xl p-2.5 max-h-80 overflow-y-auto scroll-thin"></div>
+
       <!-- Search Results Dropdown anchored cleanly under the search area -->
-      <div id="searchResults" class="hidden fade-in mt-2 w-[364px] max-w-full tesla-card rounded-2xl max-h-80 overflow-y-auto scroll-thin"></div>
+      <div id="searchResults" class="hidden fade-in mt-1.5 w-[364px] max-w-full tesla-card rounded-2xl max-h-80 overflow-y-auto scroll-thin"></div>
     </header>
 
     <!-- MOBILE BOTTOM CATEGORY CAPSULE (ONLY <= 920px) -->
@@ -231,17 +246,22 @@
       <button id="btnThemeMobile" class="top-mini-btn shrink-0" title="Dia / Noite">☾</button>
     </nav>
 
-    <!-- LEFT FLOATING CONTEXTUAL PANEL -->
-    <aside id="infoCard" class="fade-in absolute top-[76px] left-4 z-20 w-[368px] max-h-[calc(100%-148px)] tesla-card rounded-2xl flex flex-col overflow-hidden">
-      <div class="px-5 pt-4 pb-3 flex items-start justify-between gap-3">
-        <div class="flex items-start gap-2.5 min-w-0">
+    <!-- LEFT FLOATING CONTEXTUAL PANEL (WITH "MAPA LIMPO" COLLAPSE / EXPAND MODE) -->
+    <aside id="infoCard" class="fade-in absolute top-[106px] left-4 z-20 w-[368px] max-h-[calc(100%-168px)] tesla-card rounded-2xl flex flex-col overflow-hidden transition-all duration-200">
+      <div id="cardHeaderBar" ondblclick="toggleCardCollapse()" class="px-5 pt-3.5 pb-3 flex items-start justify-between gap-2 cursor-pointer select-none" title="Duplo clique para recolher / expandir (Modo Mapa Limpo)">
+        <div onclick="if(state.cardCollapsed) toggleCardCollapse()" class="flex items-start gap-2.5 min-w-0 flex-1">
           <div id="cardIconWrap" class="hidden w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-white shadow-sm mt-0.5"></div>
           <div class="min-w-0">
             <div id="cardEyebrow" class="text-[11px] font-medium ink-muted tracking-wide truncate">Município · 53 Bairros IBGE</div>
-            <h1 id="cardTitle" class="text-[17.5px] font-semibold ink-main leading-snug mt-0.5 truncate">Santo André</h1>
+            <h1 id="cardTitle" class="text-[17px] font-semibold ink-main leading-snug mt-0.5 truncate">Santo André</h1>
           </div>
         </div>
-        <button id="btnCloseCard" class="w-7 h-7 -mr-1 rounded-full soft-hover ink-muted flex items-center justify-center text-sm transition shrink-0" title="Fechar painel">✕</button>
+        <div class="flex items-center gap-1 -mr-1.5 shrink-0">
+          <button id="btnCollapseCard" onclick="event.stopPropagation(); toggleCardCollapse()" class="w-7 h-7 rounded-full soft-hover ink-muted flex items-center justify-center text-xs transition" title="Modo Mapa Limpo (Recolher / Expandir painel)">
+            <svg id="collapseChevronSvg" class="w-4 h-4 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+          </button>
+          <button id="btnCloseCard" onclick="event.stopPropagation()" class="w-7 h-7 rounded-full soft-hover ink-muted flex items-center justify-center text-sm transition" title="Fechar painel">✕</button>
+        </div>
       </div>
       <div id="cardTabsRow" class="hidden px-5 border-b bdr-soft flex items-center justify-around gap-2 text-center text-[12px]"></div>
       <div id="cardBody" class="px-5 py-3.5 overflow-y-auto scroll-thin space-y-3.5 text-[12.5px] ink-main"></div>
@@ -339,7 +359,7 @@
         <div class="text-xs text-[#5C5E62]">Carregando mapa urbano em camadas…</div>
       </div>
     </div>
-    <div id="tooltip" class="hidden fixed z-40 pointer-events-none tesla-card rounded-xl px-3 py-1.5 text-xs ink-main max-w-xs"></div>
+    <div id="tooltip" class="hidden fixed z-40 pointer-events-none tesla-card rounded-2xl p-3 text-xs ink-main w-[264px] shadow-2xl"></div>
     <div id="toast" class="hidden fixed bottom-16 left-1/2 -translate-x-1/2 z-50 bg-[#171A20] text-white border border-white/15 rounded-full px-4 py-2 shadow-xl text-xs font-medium fade-in"></div>
   </main>
 
@@ -458,6 +478,10 @@
       profile: 'todos',        // todos | venda | familia | investidor | parque | semcarro
       priceMode: 'venda',      // venda | aluguel
       cardTab: 'info',         // vendas | info | entorno
+      cardCollapsed: false,    // Modo Mapa Limpo (recolhe #infoCard em barra de 1 linha)
+      finUnitIdx: 0,           // Unidade selecionada no simulador de financiamento
+      finDownPct: 30,          // % de entrada no simulador
+      finYears: 30,            // Prazo (anos) no simulador
       showRelief: true,
       showShadows: true,
       showAllStops: false,
@@ -2459,7 +2483,17 @@
       ROAD_LABELS = Array.from(bestSegByName.values()).sort((a,b) => a.cls - b.cls || b.len - a.len).slice(0, 26);
     }
 
+    function flashLayerVeil() {
+      const v = document.getElementById('layerVeil');
+      if (!v) return;
+      v.style.background = isNight() ? '#0F141D' : '#DCEAF7';
+      v.style.opacity = '0.42';
+      setTimeout(() => { v.style.opacity = '0'; }, 210);
+    }
+
     window.enterCityView = (opts = {}) => {
+      const prevBairro = state.activeBairro;
+      if (!opts.instant) flashLayerVeil();
       state.level = 'city';
       state.activeBairro = null;
       state.hoveredBairroSlug = null;
@@ -2469,17 +2503,25 @@
       state.highlightBuildingIdx = null;
       state.comparingView = false;
       updateLayerBreadcrumbs();
-      resetLayerCamera(!!opts.instant);
+      if (prevBairro && !opts.instant) {
+        // Start camera right above the neighborhood we just left and smoothly zoom out to full city!
+        cam.x = prevBairro.cx; cam.y = prevBairro.cy; cam.dist = 3400; cam.pitch = 0.82;
+        resetLayerCamera(false);
+      } else {
+        resetLayerCamera(!!opts.instant);
+      }
       rebuildAllGpuMeshes();
       updateDockLegend();
+      renderQuickFilterBar();
       renderSectionOverview();
       needsRender = true;
     };
 
-    window.enterBairroView = slug => {
+    window.enterBairroView = (slug, fromFly = false) => {
       const br = BAIRROS.find(b => b.slug === slug);
       const det = DATA.details && DATA.details[slug];
       if (!br || !det) return;
+      if (!fromFly) flashLayerVeil();
       state.level = 'bairro';
       state.activeBairro = br;
       state.hoveredBairroSlug = null;
@@ -2562,26 +2604,87 @@
       extractRoadLabels();
       buildTerrainSampler();
       updateLayerBreadcrumbs();
+      // Start slightly higher and glide down smoothly into the 3D neighborhood
+      cam.x = -20; cam.y = 60; cam.dist = 1750; cam.pitch = 0.88;
       resetLayerCamera(false);
       rebuildAllGpuMeshes();
       initCityLife();
       updateTrafficGpuMesh(0);
       updateDockLegend();
+      renderQuickFilterBar();
       renderSectionOverview();
       needsRender = true;
     };
 
+    let flyTimer = null;
     window.drillIntoBairro = slug => {
-      enterBairroView(slug);
-      if (state.activeBairro) showToast(`Camada 2 · ${state.activeBairro.name} (${state.activeBairro.saleUnits} aptos à venda)`);
+      const br = BAIRROS.find(b => b.slug === slug);
+      if (!br) return;
+      document.getElementById('bairroQuickMenu').classList.add('hidden');
+      clearTimeout(flyTimer);
+      if (state.level === 'city') {
+        // Smooth Fly-To: glide city camera toward the target bairro first, then descend into 3D bairro
+        cam.targetX = br.cx; cam.targetY = br.cy; cam.targetDist = 3100; cam.targetPitch = 0.84;
+        needsRender = true;
+        setTimeout(() => flashLayerVeil(), 130);
+        flyTimer = setTimeout(() => {
+          enterBairroView(slug, true);
+          if (state.activeBairro) showToast(`Camada 2 · ${state.activeBairro.name} (${state.activeBairro.saleUnits} aptos à venda)`);
+        }, 260);
+      } else {
+        enterBairroView(slug, false);
+        if (state.activeBairro) showToast(`Camada 2 · ${state.activeBairro.name} (${state.activeBairro.saleUnits} aptos à venda)`);
+      }
     };
     window.onNavLayerClick = () => {
+      document.getElementById('bairroQuickMenu').classList.add('hidden');
       if (state.level === 'bairro') {
         enterCityView();
         showToast('Camada 1 · Visão Cidade de Santo André (53 bairros)');
       } else {
         resetLayerCamera(false);
         needsRender = true;
+      }
+    };
+
+    window.toggleBairroMenu = e => {
+      if (e) e.stopPropagation();
+      const menu = document.getElementById('bairroQuickMenu');
+      if (!menu.classList.contains('hidden')) { menu.classList.add('hidden'); return; }
+      renderBairroQuickMenu('');
+      menu.classList.remove('hidden');
+      const inp = document.getElementById('bmFilterIn');
+      if (inp) setTimeout(() => inp.focus(), 20);
+    };
+    window.renderBairroQuickMenu = (qRaw = '') => {
+      const menu = document.getElementById('bairroQuickMenu');
+      const q = String(qRaw || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      const list = [...BAIRROS]
+        .filter(b => !q || b.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(q))
+        .sort((a,b) => (b.hd ? 1 : 0) - (a.hd ? 1 : 0) || b.precoM2 - a.precoM2);
+      const listHtml = list.map(b => {
+        const active = state.activeBairro && state.activeBairro.slug === b.slug;
+        return `<button onclick="drillIntoBairro('${b.slug}')" class="w-full py-1.5 px-2.5 rounded-xl ${active ? 'bg-[#3E6AE1]/15 font-bold' : 'soft-hover'} flex items-center justify-between text-left text-xs transition">
+          <div class="min-w-0 flex items-center gap-1.5 truncate">
+            <span class="truncate">${escapeHtml(b.name)}</span>
+            ${b.hd ? '<span class="px-1.5 py-[1px] rounded bg-[#1F96FF] text-white text-[9px] font-bold shrink-0">3D HD</span>' : ''}
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0 ml-2 font-mono text-[10.5px]">
+            ${b.saleUnits ? `<span class="text-emerald-600 font-bold">● ${b.saleUnits}</span>` : ''}
+            <span class="ink-muted">${fmtBRL(b.precoM2)}/m²</span>
+          </div>
+        </button>`;
+      }).join('') || `<div class="p-2 text-xs ink-muted">Nenhum bairro encontrado</div>`;
+
+      if (!document.getElementById('bmFilterIn')) {
+        menu.innerHTML = `
+          <div class="space-y-2">
+            ${state.level === 'bairro' ? `<button onclick="enterCityView(); document.getElementById('bairroQuickMenu').classList.add('hidden')" class="w-full py-1.5 px-2.5 rounded-xl bg-[#3E6AE1]/10 text-[#3E6AE1] font-semibold text-xs flex items-center justify-between"><span>← Visão Cidade · Santo André Inteira</span><span>53 bairros</span></button>` : ''}
+            <input id="bmFilterIn" type="text" placeholder="Filtrar entre os 53 bairros…" oninput="renderBairroQuickMenu(this.value)" class="field-in text-xs" />
+            <div id="bmListWrap" class="space-y-0.5 max-h-56 overflow-y-auto scroll-thin">${listHtml}</div>
+          </div>`;
+      } else {
+        document.getElementById('bmListWrap').innerHTML = listHtml;
       }
     };
 
@@ -2704,7 +2807,31 @@
     // =========================================================================
     // 6. CONSOLIDATED LEFT PANEL, PROFILES, COMPARATOR & BROKER DOSSIER
     // =========================================================================
-    function openCard() { document.getElementById('infoCard').classList.remove('hidden'); }
+    function syncCardCollapse() {
+      const body = document.getElementById('cardBody');
+      const tabs = document.getElementById('cardTabsRow');
+      const chev = document.getElementById('collapseChevronSvg');
+      if (!body || !tabs) return;
+      if (state.cardCollapsed) {
+        body.classList.add('hidden');
+        tabs.classList.add('hidden');
+        if (chev) chev.style.transform = 'rotate(180deg)';
+      } else {
+        body.classList.remove('hidden');
+        if (tabs.innerHTML.trim() && (state.selectedBuilding || state.section === 'precos')) tabs.classList.remove('hidden');
+        if (chev) chev.style.transform = 'rotate(0deg)';
+      }
+    }
+    window.toggleCardCollapse = () => {
+      state.cardCollapsed = !state.cardCollapsed;
+      syncCardCollapse();
+      showToast(state.cardCollapsed ? 'Modo Mapa Limpo ativado (clique no cabeçalho para expandir)' : 'Painel expandido');
+    };
+    function openCard(forceExpand = false) {
+      document.getElementById('infoCard').classList.remove('hidden');
+      if (forceExpand && state.cardCollapsed) state.cardCollapsed = false;
+      syncCardCollapse();
+    }
     function setCardHeaderIcon(bgColor, svgHtml) {
       const wrap = document.getElementById('cardIconWrap');
       if (!svgHtml) { wrap.classList.add('hidden'); return; }
@@ -2712,9 +2839,70 @@
       wrap.innerHTML = svgHtml;
       wrap.classList.remove('hidden');
     }
+
+    // Apple Maps 1-Click Quick Filter Chips Bar directly under #topCommandBar
+    function renderQuickFilterBar() {
+      const bar = document.getElementById('quickFilterBar');
+      if (!bar || !DATA) return;
+      const order = ['shopping', 'parque', 'hospital', 'mercado', 'escola', 'farmacia', 'academia', 'transporte'];
+      const allOn = state.activeCats.size === order.length;
+      const isCity = state.level === 'city';
+      const saleActive = isCity ? (state.cityLens === 'venda') : (state.profile === 'venda');
+      const saleCount = isCity ? (DATA.city ? DATA.city.sale_units_total : 419) : RES_BUILDINGS.filter(b => b.vendas && b.vendas.un && b.vendas.un.length).length;
+
+      bar.innerHTML = `
+        <button onclick="quickFilterSale()" class="tesla-glass px-2.5 py-1 rounded-full text-[11px] font-semibold flex items-center gap-1.5 whitespace-nowrap transition ${saleActive ? '!bg-[#059669] !text-white !border-[#059669]' : 'hover:border-emerald-500/50'}">
+          <span class="w-2 h-2 rounded-full ${saleActive ? 'bg-white' : 'bg-emerald-500'}"></span>
+          <span>À Venda (${saleCount})</span>
+        </button>
+        <button onclick="quickFilterAllCats()" class="tesla-glass px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap transition ${allOn ? '!bg-[#171A20] !text-white' : ''}">
+          Todos Locais
+        </button>
+        ${order.map(c => {
+          const m = CAT_META[c];
+          const solo = state.activeCats.size === 1 && state.activeCats.has(c);
+          const on = state.activeCats.has(c);
+          return `<button onclick="quickFilterCat('${c}')" class="tesla-glass px-2.5 py-1 rounded-full text-[11px] font-medium flex items-center gap-1.5 whitespace-nowrap transition ${solo ? '!text-white' : (on ? '' : 'opacity-55')}" style="${solo ? `background:${m.color};border-color:${m.color}` : ''}">
+            <span class="w-2 h-2 rounded-full shrink-0" style="background:${solo ? '#FFFFFF' : m.color}"></span>
+            <span>${m.label}</span>
+          </button>`;
+        }).join('')}`;
+    }
+    window.quickFilterSale = () => {
+      if (state.level === 'city') {
+        setCityLens(state.cityLens === 'venda' ? 'apple' : 'venda');
+      } else {
+        state.section = 'imoveis';
+        setProfile(state.profile === 'venda' ? 'todos' : 'venda');
+      }
+      renderQuickFilterBar();
+    };
+    window.quickFilterAllCats = () => {
+      Object.keys(CAT_META).forEach(k => state.activeCats.add(k));
+      renderQuickFilterBar();
+      if (state.section === 'servicos' && !state.selectedBuilding && !state.selectedHighlight) renderSectionOverview();
+      needsRender = true;
+    };
+    window.quickFilterCat = c => {
+      const allCount = Object.keys(CAT_META).length;
+      if (state.activeCats.size === allCount || !state.activeCats.has(c) || state.activeCats.size > 1) {
+        // Solo this category in 1 click (Apple Maps quick chip behavior)
+        state.activeCats.clear();
+        state.activeCats.add(c);
+      } else {
+        // Clicking the already-soloed chip restores all categories
+        Object.keys(CAT_META).forEach(k => state.activeCats.add(k));
+      }
+      renderQuickFilterBar();
+      if (state.section === 'servicos' && !state.selectedBuilding && !state.selectedHighlight) renderSectionOverview();
+      needsRender = true;
+    };
+
     function syncTopCapsules() {
       document.querySelectorAll('#topCapsule .seg-pill, #mobileCapsule .seg-pill').forEach(b => b.classList.toggle('active', b.dataset.section === state.section));
       updateDockLegend();
+      renderQuickFilterBar();
+      syncCardCollapse();
     }
 
     function applyTheme(theme) {
@@ -3011,27 +3199,114 @@
       }
     }
 
+    function getBuildingLatLon(b) {
+      const slug = state.activeBairro ? state.activeBairro.slug : 'vila-assuncao';
+      const det = (DATA.details && DATA.details[slug]) || {};
+      const lat0 = det.lat0 != null ? det.lat0 : -23.6743;
+      const lon0 = det.lon0 != null ? det.lon0 : -46.5266;
+      return {
+        lat: lat0 + (b.y / 110536.0),
+        lon: lon0 + (b.x / 101959.0),
+      };
+    }
+
+    window.setFinUnit = ui => { state.finUnitIdx = Number(ui) || 0; if (state.selectedBuilding) renderResidenceCard(state.selectedBuilding); };
+    window.onFinDownInput = val => {
+      state.finDownPct = Math.max(10, Math.min(90, Number(val) || 30));
+      if (state.selectedBuilding) updateFinSimDOM(state.selectedBuilding);
+    };
+    window.setFinYears = yrs => {
+      state.finYears = Number(yrs) || 30;
+      if (state.selectedBuilding) renderResidenceCard(state.selectedBuilding);
+    };
+
+    function computeFinMetrics(b, preco, m2, cond) {
+      const downPct = state.finDownPct || 30;
+      const yrs = state.finYears || 30;
+      const entrada = Math.round(preco * (downPct / 100));
+      const financiado = Math.max(0, preco - entrada);
+      const meses = yrs * 12;
+      const jurosMensal = 0.104 / 12; // ~10,4% a.a. referência imobiliária
+      const amort = financiado / meses;
+      const parcela1 = Math.round(amort + financiado * jurosMensal);
+      const totalMensal = parcela1 + (cond || 0);
+      const alugEst = Math.round(m2 * b.alugM2);
+      const cobPct = parcela1 > 0 ? Math.min(180, Math.round((alugEst / parcela1) * 100)) : 100;
+      return { downPct, yrs, entrada, financiado, parcela1, totalMensal, alugEst, cobPct };
+    }
+
+    function updateFinSimDOM(b) {
+      const v = b.vendas && b.vendas.un && b.vendas.un.length ? b.vendas : null;
+      const u = v ? (v.un[state.finUnitIdx] || v.un[0]) : null;
+      const m2 = u ? u[0] : (b.uso === 'residencial_vertical' ? 88 : 145);
+      const preco = u ? u[4] : Math.round(m2 * b.precoM2);
+      const cond = u ? u[5] : Math.round(m2 * 9.5);
+      const fm = computeFinMetrics(b, preco, m2, cond);
+      const lbl = document.getElementById('finDownLbl'); if (lbl) lbl.textContent = `${fm.downPct}% (${fmtCompactBRL(fm.entrada)})`;
+      const elEnt = document.getElementById('finEntradaVal'); if (elEnt) elEnt.textContent = fmtBRL(fm.entrada);
+      const elPar = document.getElementById('finParcelaVal'); if (elPar) elPar.textContent = `${fmtBRL(fm.parcela1)}/mês`;
+      const elTot = document.getElementById('finTotalVal'); if (elTot) elTot.textContent = `${fmtBRL(fm.totalMensal)}/mês`;
+      const elAlu = document.getElementById('finAlugVal'); if (elAlu) elAlu.textContent = `${fmtBRL(fm.alugEst)}/mês (${fm.cobPct}%)`;
+    }
+
+    function renderFinSimulatorBlock(b, v) {
+      const u = v ? (v.un[state.finUnitIdx] || v.un[0]) : null;
+      const m2 = u ? u[0] : (b.uso === 'residencial_vertical' ? 88 : 145);
+      const preco = u ? u[4] : Math.round(m2 * b.precoM2);
+      const cond = u ? u[5] : Math.round(m2 * 9.5);
+      const fm = computeFinMetrics(b, preco, m2, cond);
+      return `
+        <div class="p-3 rounded-xl soft-box-border space-y-2 text-xs">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-[11px] uppercase tracking-wider ink-muted">Simulador de Financiamento</span>
+            <span class="font-mono font-bold text-emerald-600">${m2} m² · ${fmtCompactBRL(preco)}</span>
+          </div>
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-[11px]">
+              <span class="ink-muted">Entrada</span>
+              <span id="finDownLbl" class="font-mono font-semibold">${fm.downPct}% (${fmtCompactBRL(fm.entrada)})</span>
+            </div>
+            <input type="range" min="20" max="80" step="5" value="${fm.downPct}" oninput="onFinDownInput(this.value)" class="w-full accent-[#059669] cursor-pointer" />
+          </div>
+          <div class="flex items-center justify-between gap-1.5 text-[11px]">
+            <span class="ink-muted">Prazo SAC (~10,4% a.a.)</span>
+            <div class="flex items-center gap-1">
+              ${[15, 20, 30].map(yr => `<button onclick="setFinYears(${yr})" class="px-2 py-0.5 rounded-md text-[10.5px] font-semibold ${fm.yrs===yr ? 'bg-[#171A20] text-white' : 'soft-box'}">${yr}a</button>`).join('')}
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5 pt-1">
+            <div class="p-2 rounded-lg soft-box"><div class="text-[10px] ink-muted">Entrada à vista</div><div id="finEntradaVal" class="font-mono font-bold text-xs mt-0.5">${fmtBRL(fm.entrada)}</div></div>
+            <div class="p-2 rounded-lg soft-box"><div class="text-[10px] ink-muted">1ª Parcela SAC</div><div id="finParcelaVal" class="font-mono font-bold text-xs mt-0.5 text-[#3E6AE1]">${fmtBRL(fm.parcela1)}/mês</div></div>
+            <div class="p-2 rounded-lg soft-box"><div class="text-[10px] ink-muted">Parcela + Cond.</div><div id="finTotalVal" class="font-mono font-semibold text-[11px] mt-0.5">${fmtBRL(fm.totalMensal)}/mês</div></div>
+            <div class="p-2 rounded-lg soft-box"><div class="text-[10px] ink-muted">Aluguel FipeZAP</div><div id="finAlugVal" class="font-mono font-semibold text-[11px] mt-0.5 text-emerald-600">${fmtBRL(fm.alugEst)}/mês (${fm.cobPct}%)</div></div>
+          </div>
+        </div>`;
+    }
+
     window.selectResidence = idx => {
       const b = BUILDINGS[idx]; if (!b) return;
       state.selectedBuilding = b; state.selectedHighlight = null; state.highlightBuildingIdx = null;
       state.comparingView = false;
+      state.finUnitIdx = 0;
       state.cardTab = (b.vendas && b.vendas.un && b.vendas.un.length) ? 'vendas' : 'info';
       state.resSunOpen = false; focusAnim = 0.05;
       cam.targetX = b.x; cam.targetY = b.y; cam.targetDist = Math.min(cam.targetDist, 440);
-      openCard(); renderResidenceCard(b); buildBuildingsGpuMesh(); needsRender = true;
+      openCard(true); renderResidenceCard(b); buildBuildingsGpuMesh(); needsRender = true;
     };
 
     function renderResidenceCard(b) {
       const pavs = Math.max(1, Math.round(b.h / 3.2)), nearest = getNearestHighlightsFor(b);
       const bName = state.activeBairro ? state.activeBairro.name : 'Vila Assunção';
       const v = (b.vendas && b.vendas.un && b.vendas.un.length) ? b.vendas : null;
+      const { lat: bLat, lon: bLon } = getBuildingLatLon(b);
+      const svUrl = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${bLat.toFixed(6)},${bLon.toFixed(6)}`;
       const gmUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((v ? v.nome + ' ' : '') + b.addr + ' ' + bName + ' Santo André SP')}`;
       setCardHeaderIcon(v ? '#059669' : '#3E6AE1', `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V7l7-4 7 4v14"/><path d="M9 9h1M14 9h1M9 13h1M14 13h1M10 21v-4h4v4"/></svg>`);
       document.getElementById('cardEyebrow').textContent = `${v ? `${v.padrao} Padrão · ${v.ano} · ` : `${b.tipo} · `}${pavs} pav. · ${bName}`;
       document.getElementById('cardTitle').textContent = v ? v.nome : b.addr;
 
       const tabsRow = document.getElementById('cardTabsRow');
-      tabsRow.classList.remove('hidden');
+      if (!state.cardCollapsed) tabsRow.classList.remove('hidden');
       tabsRow.innerHTML = `
         ${v ? `<button onclick="switchResTab('vendas')" class="card-tab ${state.cardTab==='vendas'?'active':''}">● À Venda (${v.un.length})</button>` : ''}
         <button onclick="switchResTab('info')" class="card-tab ${state.cardTab==='info'?'active':''}">Imóvel</button>
@@ -3051,7 +3326,7 @@
           <div class="p-3 rounded-xl soft-box space-y-1.5 text-xs">
             <div class="flex items-center justify-between gap-2">
               <div class="font-semibold truncate">${escapeHtml(b.addr)}</div>
-              <a href="${gmUrl}" target="_blank" rel="noopener" class="text-[11px] font-semibold text-[#3E6AE1] hover:underline shrink-0">Street View ↗</a>
+              <a href="${svUrl}" target="_blank" rel="noopener" class="px-2 py-0.5 rounded-md bg-[#3E6AE1]/15 text-[#3E6AE1] text-[10.5px] font-semibold hover:bg-[#3E6AE1]/25 shrink-0 transition">Street View 360° ↗</a>
             </div>
             <div class="text-[11px] ink-muted">${pavs} andares · ${fmtNum(b.units)} aptos · Cond. ~R$ ${String(v.cond_m2).replace('.',',')}/m² · IPTU ~R$ ${v.iptu_m2}/m²/ano</div>
             ${(v.lazer && v.lazer.length) ? `<div class="flex flex-wrap gap-1 pt-0.5">${v.lazer.map(l => `<span class="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 text-[10px] font-semibold">${escapeHtml(l)}</span>`).join('')}</div>` : ''}
@@ -3062,9 +3337,10 @@
               const [m2, dorms, suites, vagas, preco, cond, fonte, dest] = u;
               const pm2 = Math.round(preco / Math.max(1, m2));
               const diff = ((pm2 - b.precoM2) / Math.max(1, b.precoM2)) * 100;
+              const isSim = state.finUnitIdx === ui;
               const badge = diff <= -2 ? `<span class="text-emerald-600 font-semibold">${diff.toFixed(1).replace('.',',')}% vs quadra</span>` : `<span class="ink-muted">${diff >= 0 ? '+' : ''}${diff.toFixed(1).replace('.',',')}% vs quadra</span>`;
               return `
-                <div class="p-3 rounded-xl soft-box-border space-y-1.5">
+                <div class="p-3 rounded-xl soft-box-border ${isSim ? '!border-emerald-500/50' : ''} space-y-1.5">
                   <div class="flex items-baseline justify-between gap-2">
                     <div class="text-sm font-bold text-emerald-600">${fmtBRL(preco)}</div>
                     <div class="text-[11px] font-mono">${fmtBRL(pm2)}/m² · ${badge}</div>
@@ -3074,10 +3350,15 @@
                     <span>Cond. ${fmtBRL(cond)}/mês · ${escapeHtml(dest)}</span>
                     <span class="px-1.5 py-0.5 rounded soft-box text-[10px] font-medium">${escapeHtml(fonte)}</span>
                   </div>
-                  <button onclick="openDossierWithUnit(${b.idx}, ${ui})" class="w-full mt-1 py-1.5 rounded-lg btn-secondary text-[11px]">Simular unidade no Dossiê PDF</button>
+                  <div class="grid grid-cols-2 gap-1.5 pt-0.5">
+                    <button onclick="setFinUnit(${ui})" class="py-1.5 rounded-lg ${isSim ? 'btn-emerald' : 'btn-secondary'} text-[10.5px]">${isSim ? '✓ Simulando abaixo' : 'Simular Parcela'}</button>
+                    <button onclick="openDossierWithUnit(${b.idx}, ${ui})" class="py-1.5 rounded-lg btn-secondary text-[10.5px]">Dossiê PDF</button>
+                  </div>
                 </div>`;
             }).join('')}
           </div>
+
+          ${renderFinSimulatorBlock(b, v)}
 
           <div class="text-[10.5px] ink-muted leading-snug">Valores de referência calibrados pela curva FipeZAP da quadra (${fmtBRL(b.precoM2)}/m²) e tipologias CNEFE/IBGE. Consulte anúncios ativos:</div>
           <div class="grid grid-cols-2 gap-2">
@@ -3094,14 +3375,19 @@
         const var5y = ((DATA.fipezap && DATA.fipezap.acum_venda && DATA.fipezap.acum_venda['60m']) || 39.1);
 
         document.getElementById('cardBody').innerHTML = `
-          <div class="flex items-center justify-between gap-3">
-            <div class="text-xs ink-muted leading-relaxed">
-              <div class="ink-main font-medium">${escapeHtml(b.addr)}</div>
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-xs ink-muted leading-relaxed min-w-0">
+              <div class="ink-main font-medium truncate">${escapeHtml(b.addr)}</div>
               <div>Setor IBGE ${String(b.setor).slice(-4)} · ${escapeHtml(bName)} · ${fmtNum(b.units)} domicílios</div>
             </div>
-            <a href="${gmUrl}" target="_blank" rel="noopener" class="w-9 h-9 rounded-xl btn-secondary flex items-center justify-center shrink-0" title="Abrir no Google Maps">
-              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M21.71 11.29l-9-9a1 1 0 0 0-1.42 0l-9 9a1 1 0 0 0 0 1.42l9 9a1 1 0 0 0 1.42 0l9-9a1 1 0 0 0 0-1.42zM14 14.5V12h-4v3H8v-4a1 1 0 0 1 1-1h5V7.5l3.5 3.5-3.5 3.5z"/></svg>
-            </a>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <a href="${svUrl}" target="_blank" rel="noopener" class="px-2.5 h-8 rounded-xl btn-secondary flex items-center gap-1 text-[11px] font-semibold" title="Abrir Google Street View 360°">
+                <span>360°</span>
+              </a>
+              <a href="${gmUrl}" target="_blank" rel="noopener" class="w-8 h-8 rounded-xl btn-secondary flex items-center justify-center" title="Abrir no Google Maps">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M21.71 11.29l-9-9a1 1 0 0 0-1.42 0l-9 9a1 1 0 0 0 0 1.42l9 9a1 1 0 0 0 1.42 0l9-9a1 1 0 0 0 0-1.42zM14 14.5V12h-4v3H8v-4a1 1 0 0 1 1-1h5V7.5l3.5 3.5-3.5 3.5z"/></svg>
+              </a>
+            </div>
           </div>
 
           ${v ? `<div class="flex flex-wrap gap-1">${v.lazer.map(l => `<span class="px-2 py-0.5 rounded-full soft-box text-[10.5px] font-medium">${escapeHtml(l)}</span>`).join('')}</div>` : ''}
@@ -3116,6 +3402,8 @@
             ${buildPriceChartSvg(bldPts, '#3E6AE1', 74)}
             <div class="flex justify-between text-[10px] ink-muted"><span>2021: ${fmtBRL(val5yAgo)}/m²</span><span class="ink-main font-semibold">Hoje: ${fmtBRL(bldCur)}/m²</span></div>
           </div>
+
+          ${renderFinSimulatorBlock(b, v)}
 
           <div class="space-y-1.5 pt-2 border-t bdr-soft text-xs">
             <div class="flex justify-between"><span class="ink-muted">Tipologia / Pavimentos</span><span class="font-medium">${b.tipo} · ${pavs} pav. (${Math.round(b.h)}m)</span></div>
@@ -3151,6 +3439,7 @@
           </div>
           <button onclick="openDossierModal(${b.idx})" class="w-full py-2.5 rounded-xl btn-primary text-xs">Dossiê do Corretor (PDF)</button>`;
       }
+      syncCardCollapse();
     }
 
     // Side-by-Side A vs B Comparator
@@ -3180,7 +3469,7 @@
     };
 
     function renderCompareView() {
-      openCard();
+      openCard(true);
       const a = state.compareA, b = state.compareB;
       setCardHeaderIcon('#171A20', `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>`);
       document.getElementById('cardTabsRow').classList.add('hidden');
@@ -3252,7 +3541,7 @@
         cam.targetX = h.x; cam.targetY = h.y;
         cam.targetDist = state.level === 'city' ? Math.min(cam.targetDist, 4200) : Math.min(cam.targetDist, 470);
       }
-      openCard();
+      openCard(true);
       const m = CAT_META[h.cat], gm = h.gm || {};
       const brAt = state.level === 'city' ? findBairroAtCity(h.x, h.y) : state.activeBairro;
       const bName = brAt ? brAt.name : 'Santo André';
@@ -3261,6 +3550,7 @@
       const avgPreco = nearRes.length ? nearRes.reduce((s,b)=>s+b.precoM2,0)/nearRes.length : (brAt ? brAt.precoM2 : 7988);
       const gmUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(h.name + ' ' + h.addr + ' Santo André SP')}`;
       const gmDir = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(h.name + ' ' + h.addr + ' Santo André SP')}`;
+      const svUrl = (h.lat && h.lon) ? `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${Number(h.lat).toFixed(6)},${Number(h.lon).toFixed(6)}` : gmUrl;
 
       setCardHeaderIcon(m.color, catSvg(h.cat, 18));
       document.getElementById('cardTabsRow').classList.add('hidden');
@@ -3269,8 +3559,11 @@
       document.getElementById('cardBody').innerHTML = `
         <div class="relative rounded-xl overflow-hidden soft-box-border">
           ${buildPlaceHeroSvg(h)}
-          <div class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full bg-black/55 text-white text-[10px] font-semibold backdrop-blur-sm">${escapeHtml(gm.st || 'Aberto')}</div>
-          <a href="${gmUrl}" target="_blank" rel="noopener" class="absolute bottom-2 right-2 px-2.5 py-1 rounded-lg bg-white/90 text-[#171A20] text-[10.5px] font-semibold shadow hover:bg-white transition">Ver fotos no Google Maps ↗</a>
+          <div class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full bg-black/55 text-white text-[10px] font-semibold backdrop-blur-sm flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>${escapeHtml(gm.st || 'Aberto')}</div>
+          <div class="absolute bottom-2 right-2 flex items-center gap-1.5">
+            <a href="${svUrl}" target="_blank" rel="noopener" class="px-2 py-1 rounded-lg bg-black/65 text-white text-[10px] font-semibold backdrop-blur-sm hover:bg-black/80 transition">Street View 360° ↗</a>
+            <a href="${gmUrl}" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-white/95 text-[#171A20] text-[10.5px] font-semibold shadow hover:bg-white transition">Ver Fotos ↗</a>
+          </div>
         </div>
 
         <div class="flex items-center justify-between gap-2 pt-0.5">
@@ -3304,6 +3597,7 @@
             <a href="${gmDir}" target="_blank" rel="noopener" class="text-center py-2.5 rounded-xl btn-secondary text-xs">Como Chegar ↗</a>
           </div>
         </div>`;
+      renderQuickFilterBar();
       refreshLayerMeshes(); needsRender = true;
     };
 
@@ -3386,7 +3680,7 @@
     window.setLens = l => { state.lens = l; state.profile = 'todos'; renderSectionOverview(); refreshLayerMeshes(); needsRender = true; };
     window.setProfile = p => { state.profile = p; if (p === 'venda') state.showForSale = true; renderSectionOverview(); refreshLayerMeshes(); needsRender = true; };
     window.setCityLens = l => { state.cityLens = l; buildCityGpuMeshes(); updateDockLegend(); renderSectionOverview(); needsRender = true; };
-    window.toggleForSale = () => { state.showForSale = !state.showForSale; if (!state.showForSale && state.profile === 'venda') state.profile = 'todos'; refreshLayerMeshes(); renderSectionOverview(); needsRender = true; };
+    window.toggleForSale = () => { state.showForSale = !state.showForSale; if (!state.showForSale && state.profile === 'venda') state.profile = 'todos'; refreshLayerMeshes(); renderSectionOverview(); renderQuickFilterBar(); needsRender = true; };
     window.openDossierWithUnit = (idx, ui) => {
       const b = BUILDINGS[idx]; if (!b || !b.vendas || !b.vendas.un[ui]) return;
       const u = b.vendas.un[ui];
@@ -3414,11 +3708,11 @@
     };
     window.toggleSunPlay = () => { state.sunPlaying = !state.sunPlaying; const b = document.getElementById('panelSunPlay'); if (b) b.textContent = state.sunPlaying ? '⏸' : '▶'; needsRender = true; };
     window.focusHighlightByName = q => { const h = HIGHLIGHTS.find(x => x.name.toLowerCase().includes(q.toLowerCase())); if (h) selectHighlight(h.id); };
-    window.toggleCat = c => { if (state.activeCats.has(c)) state.activeCats.delete(c); else state.activeCats.add(c); if (state.section === 'servicos' && !state.selectedBuilding && !state.selectedHighlight) renderSectionOverview(); needsRender = true; };
+    window.toggleCat = c => { if (state.activeCats.has(c)) state.activeCats.delete(c); else state.activeCats.add(c); if (state.section === 'servicos' && !state.selectedBuilding && !state.selectedHighlight) renderSectionOverview(); renderQuickFilterBar(); needsRender = true; };
     window.toggleAllCats = () => {
       const all = Object.keys(CAT_META);
       if (state.activeCats.size === all.length) state.activeCats.clear(); else all.forEach(k => state.activeCats.add(k));
-      renderSectionOverview(); needsRender = true;
+      renderSectionOverview(); renderQuickFilterBar(); needsRender = true;
     };
 
     // =========================================================================
@@ -3551,7 +3845,13 @@
         sRes.classList.remove('hidden');
       };
       sClr.onclick = () => { sIn.value = ''; sClr.classList.add('hidden'); sRes.classList.add('hidden'); };
-      document.addEventListener('click', e => { if (!sIn.contains(e.target) && !sRes.contains(e.target)) sRes.classList.add('hidden'); });
+      document.addEventListener('click', e => {
+        if (!sIn.contains(e.target) && !sRes.contains(e.target)) sRes.classList.add('hidden');
+        const bMenu = document.getElementById('bairroQuickMenu'), bBtn = document.getElementById('btnBairroMenu');
+        if (bMenu && !bMenu.classList.contains('hidden') && !bMenu.contains(e.target) && (!bBtn || !bBtn.contains(e.target))) {
+          bMenu.classList.add('hidden');
+        }
+      });
 
       document.getElementById('btnZoomIn').onclick = () => { cam.targetDist = Math.max(zoomLimits()[0], cam.targetDist * 0.76); needsRender = true; };
       document.getElementById('btnZoomOut').onclick = () => { cam.targetDist = Math.min(zoomLimits()[1], cam.targetDist * 1.3); needsRender = true; };
@@ -3578,23 +3878,63 @@
           if (hit.type === 'bairro') {
             const br = hit.obj;
             setHovBairro(br.slug);
-            tt.innerHTML = `<div class="font-semibold flex items-center gap-1.5">${escapeHtml(br.name)}${br.hd ? '<span class="px-1.5 py-[1px] rounded bg-[#1F96FF] text-white text-[9px] font-bold">3D HD</span>' : ''}</div>
-              <div class="text-[10.5px] ink-muted">${fmtNum(br.pop)} hab. · ${fmtBRL(br.precoM2)}/m² · Renda ${fmtBRL(br.renda)}</div>
-              ${br.saleUnits ? `<div class="text-[10.5px] font-semibold text-emerald-600">● ${br.saleUnits} apartamentos à venda em ${br.saleBlds} prédios</div>` : ''}
-              <div class="text-[10px] text-[#1F96FF] font-semibold mt-0.5">Clique para entrar no bairro em 3D →</div>`;
+            tt.innerHTML = `<div class="flex items-center justify-between gap-2 mb-1.5">
+                <div class="font-bold text-[12.5px] leading-tight flex items-center gap-1.5">${escapeHtml(br.name)}${br.hd ? '<span class="px-1.5 py-[1px] rounded bg-[#1F96FF] text-white text-[9px] font-bold">3D HD</span>' : ''}</div>
+                <span class="px-1.5 py-0.5 rounded-md bg-[#3E6AE1]/15 text-[#3E6AE1] font-mono text-[10px] font-bold">Score ${br.score}</span>
+              </div>
+              <div class="grid grid-cols-2 gap-1 text-[10.5px] mb-1.5">
+                <div class="surface-soft rounded-md px-2 py-1"><span class="ink-muted">Pop.</span> <span class="font-mono font-bold">${fmtNum(br.pop)}</span></div>
+                <div class="surface-soft rounded-md px-2 py-1"><span class="ink-muted">m²</span> <span class="font-mono font-bold">${fmtBRL(br.precoM2)}</span></div>
+                <div class="surface-soft rounded-md px-2 py-1"><span class="ink-muted">Renda</span> <span class="font-mono font-bold">${fmtBRL(br.renda)}</span></div>
+                <div class="surface-soft rounded-md px-2 py-1"><span class="ink-muted">Domic.</span> <span class="font-mono font-bold">${fmtNum(br.dom)}</span></div>
+              </div>
+              ${br.saleUnits ? `<div class="px-2 py-1 rounded-md bg-emerald-500/12 border border-emerald-500/25 text-[10.5px] font-bold text-emerald-600 mb-1">● ${br.saleUnits} apartamentos à venda em ${br.saleBlds} prédios</div>` : ''}
+              <div class="text-[10px] text-[#1F96FF] font-semibold">Clique para descer ao bairro 3D →</div>`;
           } else if (hit.type === 'building') {
             const b = hit.obj;
             setHovBairro(null); setHovBld(b.idx);
             const v = b.vendas && b.vendas.un && b.vendas.un.length ? b.vendas : null;
             const minP = v ? Math.min(...v.un.map(u => u[4])) : 0;
-            tt.innerHTML = `<div class="font-semibold">${escapeHtml(v ? v.nome : b.addr)}</div><div class="text-[10.5px] ink-muted">${v ? escapeHtml(b.addr) + ' · ' : ''}Score ${b.score}/100 · ${fmtBRL(b.precoM2)}/m²</div>${v ? `<div class="text-[10.5px] font-semibold text-emerald-600">● ${v.un.length} à venda · a partir de ${fmtCompactBRL(minP)}</div>` : ''}`;
+            const maxP = v ? Math.max(...v.un.map(u => u[4])) : 0;
+            const pavs = Math.max(1, Math.round(b.h / 3.1));
+            tt.innerHTML = `<div class="flex items-start justify-between gap-2 mb-1">
+                <div class="min-w-0">
+                  <div class="font-bold text-[12px] leading-tight truncate">${escapeHtml(v ? v.nome : b.addr)}</div>
+                  <div class="text-[10px] ink-muted truncate">${v ? escapeHtml(b.addr) + ' · ' : ''}${pavs} pav. · ${b.tipo}</div>
+                </div>
+                <span class="px-1.5 py-0.5 rounded-md ${v ? 'bg-emerald-500/15 text-emerald-600' : 'bg-[#3E6AE1]/15 text-[#3E6AE1]'} font-mono text-[10px] font-bold shrink-0">Score ${b.score}</span>
+              </div>
+              <div class="flex items-center gap-2 text-[10.5px] ink-muted mb-1">
+                <span>FipeZAP <strong class="ink-strong font-mono">${fmtBRL(b.precoM2)}/m²</strong></span>
+                <span>·</span>
+                <span>Locação <strong class="ink-strong font-mono">R$ ${b.aluguelM2}/m²</strong></span>
+              </div>
+              ${v ? `<div class="px-2 py-1 rounded-md bg-emerald-500/12 border border-emerald-500/25 text-[10.5px] font-bold text-emerald-600">● ${v.un.length} apto${v.un.length > 1 ? 's' : ''} à venda · ${minP === maxP ? fmtCompactBRL(minP) : `${fmtCompactBRL(minP)} a ${fmtCompactBRL(maxP)}`}</div>` : ''}`;
           } else {
             const h = hit.obj;
             setHovBairro(null); setHovBld(null);
             const gm = h.gm || {};
-            tt.innerHTML = `<div class="flex items-center gap-2"><span class="w-5 h-5 rounded-full text-white flex items-center justify-center shrink-0" style="background:${CAT_META[h.cat].color}">${catSvg(h.cat, 11)}</span><div><div class="font-semibold">${escapeHtml(h.name)}</div><div class="text-[10.5px] ink-muted">${gm.r ? `<span class="text-amber-500 font-semibold">★ ${String(gm.r).replace('.', ',')}</span> · ` : ''}${CAT_META[h.cat].short} · ${escapeHtml(h.addr)}</div></div></div>`;
+            const meta = CAT_META[h.cat];
+            const rating = gm.r || 4.5;
+            const stars = '★'.repeat(Math.round(rating)) + '☆'.repeat(Math.max(0, 5 - Math.round(rating)));
+            tt.innerHTML = `<div class="flex items-start gap-2.5 mb-1.5">
+                <span class="w-7 h-7 rounded-lg text-white flex items-center justify-center shrink-0 shadow-sm" style="background:${meta.color}">${catSvg(h.cat, 13)}</span>
+                <div class="min-w-0 flex-1">
+                  <div class="font-bold text-[12px] leading-tight truncate">${escapeHtml(h.name)}</div>
+                  <div class="text-[10px] font-semibold mt-0.5" style="color:${meta.color}">${meta.label}${gm.pr ? ' · ' + escapeHtml(gm.pr) : ''}</div>
+                </div>
+              </div>
+              <div class="flex items-center justify-between gap-2 text-[10.5px] surface-soft rounded-md px-2 py-1 mb-1">
+                <div class="flex items-center gap-1">
+                  <span class="font-mono font-bold text-amber-500">${rating.toFixed(1).replace('.', ',')}</span>
+                  <span class="text-amber-400 text-[10px]">${stars}</span>
+                  ${gm.rv ? `<span class="text-[9.5px] ink-muted">(${fmtNum(gm.rv)})</span>` : ''}
+                </div>
+                <span class="text-[9.5px] font-bold text-emerald-600">● Aberto</span>
+              </div>
+              <div class="text-[10px] ink-muted truncate">${gm.hr ? escapeHtml(gm.hr) + ' · ' : ''}${escapeHtml(h.addr)}</div>`;
           }
-          tt.style.left = Math.min(window.innerWidth - 260, e.clientX + 14) + 'px'; tt.style.top = Math.max(12, e.clientY - 12) + 'px'; tt.classList.remove('hidden');
+          tt.style.left = Math.min(window.innerWidth - 310, e.clientX + 14) + 'px'; tt.style.top = Math.max(12, e.clientY - 12) + 'px'; tt.classList.remove('hidden');
         } else {
           setHovBairro(null); setHovBld(null);
           glCanvas.style.cursor = 'grab'; tt.classList.add('hidden');
@@ -3620,6 +3960,8 @@
       });
       window.addEventListener('keydown', e => {
         if (e.key === 'Escape') {
+          const bMenu = document.getElementById('bairroQuickMenu');
+          if (bMenu && !bMenu.classList.contains('hidden')) { bMenu.classList.add('hidden'); return; }
           if (!document.getElementById('dossierModal').classList.contains('hidden')) { closeDossierModal(); return; }
           if (state.selectedBuilding || state.selectedHighlight || state.comparingView) { clearSelection(); return; }
           if (state.level === 'bairro') enterCityView();
