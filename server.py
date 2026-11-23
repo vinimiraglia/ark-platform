@@ -502,6 +502,15 @@ def api_residencial() -> JSONResponse:
     return JSONResponse(json.loads(res_path.read_text(encoding="utf-8")))
 
 
+@app.get("/api/santo-andre-cidade")
+def api_santo_andre_cidade() -> JSONResponse:
+    """Retorna a base 3D completa de Santo André (53 bairros IBGE 2022, 9.023 edifícios, 732 estabelecimentos e 179 condomínios à venda)."""
+    city_path = BASE_DIR / "dados" / "santo_andre_cidade.json"
+    if not city_path.exists():
+        raise HTTPException(status_code=404, detail="Execute `python3 etl_santo_andre_cidade.py` primeiro.")
+    return JSONResponse(json.loads(city_path.read_text(encoding="utf-8")))
+
+
 @app.get("/api/fipezap")
 def api_fipezap() -> JSONResponse:
     """Retorna a série histórica mensal oficial FipeZAP de Santo André (2011–2026) e comparativo ABC."""
@@ -588,6 +597,7 @@ def api_vistoria_list() -> Dict[str, Any]:
 
 ALLOWED_STATIC = {
     "index.html",
+    "vila_assuncao_3d.html",
     "maquete_threejs.html",
     "manifest.webmanifest",
     "sw.js",
@@ -602,7 +612,12 @@ ALLOWED_STATIC = {
 
 @app.get("/")
 def serve_root() -> FileResponse:
-    return FileResponse(BASE_DIR / "index.html")
+    return FileResponse(BASE_DIR / "vila_assuncao_3d.html")
+
+
+@app.get("/santo-andre-3d")
+def serve_santo_andre_3d() -> FileResponse:
+    return FileResponse(BASE_DIR / "vila_assuncao_3d.html")
 
 
 @app.get("/maquete-3d")
