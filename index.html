@@ -525,6 +525,9 @@
       // 8. Simulador de Investimento & Patrimônio 5 Anos
       invYears: 5,
       invRateMode: 'base',     // cons (5.5% a.a.) | base (6.8% a.a. FipeZAP) | otim (8.5% a.a.)
+      // 9. Calculadora de Custos de Escritura, ITBI Santo André & Reforma
+      payMode: 'fin',          // fin (Financiado SFH) | avista (À Vista)
+      reformaMode: 'planejados', // pronto | leve | planejados | completa
       showRelief: true,
       showShadows: true,
       showAllStops: false,
@@ -3803,6 +3806,59 @@
       return { downPct, yrs, entrada, financiado, parcela1, totalMensal, alugEst, cobPct };
     }
 
+    const REFORMA_PRESETS = {
+      pronto:     { label: 'Pronto',      full: 'Pronto p/ Morar (Vistoria & Mudança)',          costM2: 0 },
+      leve:       { label: 'Pintura',     full: 'Pintura, Iluminação LED & Revisão Elétrica',    costM2: 480 },
+      planejados: { label: 'Planejados',  full: 'Marcenaria Planejada, Piso & Ar-Condicionado',  costM2: 1350 },
+      completa:   { label: 'Alto Padrão', full: 'Reforma Completa, Demolição & Bancadas Quartzo', costM2: 2600 },
+    };
+
+    window.setPayMode = m => {
+      state.payMode = m === 'avista' ? 'avista' : 'fin';
+      if (state.selectedBuilding) renderResidenceCard(state.selectedBuilding);
+    };
+    window.setReformaMode = m => {
+      state.reformaMode = REFORMA_PRESETS[m] ? m : 'planejados';
+      if (state.selectedBuilding) renderResidenceCard(state.selectedBuilding);
+    };
+
+    function computeClosingCosts(preco, m2, entrada, financiado) {
+      const isAvista = state.payMode === 'avista';
+      const entradaEfetiva = isAvista ? preco : entrada;
+      // ITBI Prefeitura de Santo André:
+      // - Financiamento SFH: 0,5% sobre parcela financiada (até teto R$ 1,5M) + 2,5% sobre recursos próprios / excedente
+      // - À Vista: 2,5% sobre valor total
+      const itbi = isAvista
+        ? Math.round(preco * 0.025)
+        : Math.round(Math.min(financiado, 1500000) * 0.005 + Math.max(0, financiado - 1500000) * 0.025 + entrada * 0.025);
+      const itbiPctNum = (itbi / Math.max(1, preco)) * 100;
+      const itbiPctEff = isAvista
+        ? '2,50% alíquota integral Santo André'
+        : `${itbiPctNum.toFixed(2).replace('.', ',')}% efetivo (0,5% SFH + 2,5% entrada)`;
+      // Cartório + Registro RI-SP + Vistoria Bancária:
+      // - Financiado (Alienação Fiduciária): contrato bancário substitui Escritura Pública; paga Registro RI-SP (~0,72%) + Tarifa/Engenharia (~R$ 3.100)
+      // - À Vista: Escritura Pública em Tabelionato de Notas + Registro de Imóveis SP (~1,35% + R$ 1.200 certidões)
+      const cartorio = isAvista
+        ? Math.round(preco * 0.0135 + 1200)
+        : Math.round(preco * 0.0072 + 3100);
+      const cartorioSub = isAvista
+        ? 'Escritura Pública + Registro RI-SP'
+        : 'Registro RI-SP + Vistoria (isento Escritura)';
+      const preset = REFORMA_PRESETS[state.reformaMode] || REFORMA_PRESETS.planejados;
+      const reformaCost = Math.round(m2 * preset.costM2);
+      const docTotal = itbi + cartorio;
+      const docPct = ((docTotal / Math.max(1, preco)) * 100).toFixed(1).replace('.', ',');
+      const totalCash = entradaEfetiva + docTotal + reformaCost;
+      const barEntradaPct = Math.max(5, Math.round((entradaEfetiva / Math.max(1, totalCash)) * 100));
+      const barDocPct = Math.max(2, Math.round((docTotal / Math.max(1, totalCash)) * 100));
+      const barRefPct = Math.max(0, 100 - barEntradaPct - barDocPct);
+      return {
+        isAvista, entradaEfetiva, itbi, itbiPctEff, cartorio, cartorioSub,
+        preset, reformaCost, docTotal, docPct, totalCash,
+        barEntradaPct, barDocPct, barRefPct,
+      };
+    }
+
     function updateFinSimDOM(b) {
       const v = b.vendas && b.vendas.un && b.vendas.un.length ? b.vendas : null;
       const u = v ? (v.un[state.finUnitIdx] || v.un[0]) : null;
@@ -3815,6 +3871,19 @@
       const elPar = document.getElementById('finParcelaVal'); if (elPar) elPar.textContent = `${fmtBRL(fm.parcela1)}/mês`;
       const elTot = document.getElementById('finTotalVal'); if (elTot) elTot.textContent = `${fmtBRL(fm.totalMensal)}/mês`;
       const elAlu = document.getElementById('finAlugVal'); if (elAlu) elAlu.textContent = `${fmtBRL(fm.alugEst)}/mês (${fm.cobPct}%)`;
+
+      // Synchronize Closing Costs & Renovation DOM live as slider moves
+      const cc = computeClosingCosts(preco, m2, fm.entrada, fm.financiado);
+      const ccTot = document.getElementById('ccTotalCashVal'); if (ccTot) ccTot.textContent = fmtBRL(cc.totalCash);
+      const ccEntL = document.getElementById('ccEntradaLbl'); if (ccEntL) ccEntL.textContent = cc.isAvista ? 'Aquisição 100% à Vista' : `Entrada (${fm.downPct}% do imóvel)`;
+      const ccEntV = document.getElementById('ccEntradaVal'); if (ccEntV) ccEntV.textContent = fmtBRL(cc.entradaEfetiva);
+      const ccItbiS = document.getElementById('ccItbiSub'); if (ccItbiS) ccItbiS.textContent = cc.itbiPctEff;
+      const ccItbiV = document.getElementById('ccItbiVal'); if (ccItbiV) ccItbiV.textContent = fmtBRL(cc.itbi);
+      const ccCartV = document.getElementById('ccCartorioVal'); if (ccCartV) ccCartV.textContent = fmtBRL(cc.cartorio);
+      const ccDocB = document.getElementById('ccDocBadge'); if (ccDocB) ccDocB.textContent = `ITBI+Reg: ${cc.docPct}%`;
+      const bE = document.getElementById('ccBarEnt'); if (bE) bE.style.width = `${cc.barEntradaPct}%`;
+      const bD = document.getElementById('ccBarDoc'); if (bD) bD.style.width = `${cc.barDocPct}%`;
+      const bR = document.getElementById('ccBarRef'); if (bR) bR.style.width = `${cc.barRefPct}%`;
     }
 
     function renderFinSimulatorBlock(b, v) {
@@ -3847,6 +3916,97 @@
             <div class="p-2 rounded-lg soft-box"><div class="text-[10px] ink-muted">1ª Parcela SAC</div><div id="finParcelaVal" class="font-mono font-bold text-xs mt-0.5 text-[#3E6AE1]">${fmtBRL(fm.parcela1)}/mês</div></div>
             <div class="p-2 rounded-lg soft-box"><div class="text-[10px] ink-muted">Parcela + Cond.</div><div id="finTotalVal" class="font-mono font-semibold text-[11px] mt-0.5">${fmtBRL(fm.totalMensal)}/mês</div></div>
             <div class="p-2 rounded-lg soft-box"><div class="text-[10px] ink-muted">Aluguel FipeZAP</div><div id="finAlugVal" class="font-mono font-semibold text-[11px] mt-0.5 text-emerald-600">${fmtBRL(fm.alugEst)}/mês (${fm.cobPct}%)</div></div>
+          </div>
+        </div>`;
+    }
+
+    function renderClosingCostsBlock(b, v) {
+      const u = v ? (v.un[state.finUnitIdx] || v.un[0]) : null;
+      const m2 = u ? u[0] : (b.uso === 'residencial_vertical' ? 88 : 145);
+      const preco = u ? u[4] : Math.round(m2 * b.precoM2);
+      const cond = u ? u[5] : Math.round(m2 * 9.5);
+      const fm = computeFinMetrics(b, preco, m2, cond);
+      const cc = computeClosingCosts(preco, m2, fm.entrada, fm.financiado);
+      return `
+        <div class="p-3 rounded-xl soft-box-border space-y-2.5 text-xs">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="font-semibold text-[11px] uppercase tracking-wider ink-muted">Escritura, ITBI Santo André & Reforma</div>
+              <div class="text-[10px] ink-muted">Planejamento de caixa para chaves + mudança</div>
+            </div>
+            <span id="ccDocBadge" class="px-2 py-0.5 rounded-full bg-[#3E6AE1]/15 text-[#3E6AE1] font-mono font-bold text-[10px] shrink-0">ITBI+Reg: ${cc.docPct}%</span>
+          </div>
+
+          <!-- Modalidade: Financiado SFH vs À Vista -->
+          <div class="grid grid-cols-2 gap-1 p-1 rounded-lg soft-box">
+            <button onclick="setPayMode('fin')" class="py-1 rounded-md text-[10.5px] font-semibold transition ${!cc.isAvista ? 'bg-[#171A20] text-white shadow-sm' : 'ink-muted'}">🏦 Financiado SFH</button>
+            <button onclick="setPayMode('avista')" class="py-1 rounded-md text-[10.5px] font-semibold transition ${cc.isAvista ? 'bg-[#171A20] text-white shadow-sm' : 'ink-muted'}">💎 100% À Vista</button>
+          </div>
+
+          <!-- Padrão de Reforma & Planejados -->
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-[10.5px]">
+              <span class="ink-muted">Padrão de Reforma / Mobília (${m2} m²)</span>
+              <span class="font-mono font-semibold text-amber-600">${cc.preset.costM2 > 0 ? `R$ ${fmtNum(cc.preset.costM2)}/m²` : 'Sem obra'}</span>
+            </div>
+            <div class="grid grid-cols-4 gap-1">
+              ${Object.entries(REFORMA_PRESETS).map(([k, pr]) => `
+                <button onclick="setReformaMode('${k}')" class="py-1 px-1 rounded-lg text-[10px] font-semibold truncate transition ${state.reformaMode === k ? 'bg-amber-500 text-white shadow-sm' : 'soft-box ink-muted hover:text-amber-600'}">${pr.label}</button>
+              `).join('')}
+            </div>
+            <div class="text-[10px] ink-muted truncate">${escapeHtml(cc.preset.full)}</div>
+          </div>
+
+          <!-- Barra proporcional do Desembolso Inicial -->
+          <div class="space-y-1">
+            <div class="h-2 w-full rounded-full overflow-hidden flex bg-black/10">
+              <div id="ccBarEnt" class="h-full bg-emerald-500 transition-all" style="width:${cc.barEntradaPct}%" title="Entrada"></div>
+              <div id="ccBarDoc" class="h-full bg-[#3E6AE1] transition-all" style="width:${cc.barDocPct}%" title="ITBI + Cartório"></div>
+              <div id="ccBarRef" class="h-full bg-amber-500 transition-all" style="width:${cc.barRefPct}%" title="Reforma & Planejados"></div>
+            </div>
+            <div class="flex items-center justify-between text-[9.5px] ink-muted">
+              <span class="flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>${cc.isAvista ? 'Imóvel' : 'Entrada'}</span>
+              <span class="flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-[#3E6AE1]"></span>ITBI + Cartório</span>
+              <span class="flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>Reforma & Mobília</span>
+            </div>
+          </div>
+
+          <!-- Detalhamento linha a linha -->
+          <div class="space-y-1.5 pt-1 border-t bdr-soft text-[11px]">
+            <div class="flex items-center justify-between">
+              <span id="ccEntradaLbl" class="ink-muted">${cc.isAvista ? 'Aquisição 100% à Vista' : `Entrada (${fm.downPct}% do imóvel)`}</span>
+              <span id="ccEntradaVal" class="font-mono font-semibold">${fmtBRL(cc.entradaEfetiva)}</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="ink-main font-medium">ITBI Pref. Santo André</div>
+                <div id="ccItbiSub" class="text-[9.5px] ink-muted">${cc.itbiPctEff}</div>
+              </div>
+              <span id="ccItbiVal" class="font-mono font-semibold text-[#3E6AE1]">${fmtBRL(cc.itbi)}</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="ink-main font-medium">Cartório + Registro SP</div>
+                <div class="text-[9.5px] ink-muted">${cc.cartorioSub}</div>
+              </div>
+              <span id="ccCartorioVal" class="font-mono font-semibold text-[#3E6AE1]">${fmtBRL(cc.cartorio)}</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="ink-main font-medium">Reforma & Planejados</div>
+                <div class="text-[9.5px] ink-muted">${cc.preset.label} · ${m2} m²</div>
+              </div>
+              <span id="ccReformaVal" class="font-mono font-semibold text-amber-600">${fmtBRL(cc.reformaCost)}</span>
+            </div>
+          </div>
+
+          <!-- Total Desembolso Inicial -->
+          <div class="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-between">
+            <div>
+              <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Desembolso Inicial Total</div>
+              <div class="text-[9.5px] ink-muted">${cc.isAvista ? 'Imóvel + Escritura/ITBI + Reforma' : 'Entrada + ITBI/Registro + Reforma'}</div>
+            </div>
+            <div id="ccTotalCashVal" class="font-mono font-extrabold text-sm text-emerald-600">${fmtBRL(cc.totalCash)}</div>
           </div>
         </div>`;
     }
@@ -4169,6 +4329,8 @@
 
           ${renderFinSimulatorBlock(b, v)}
 
+          ${renderClosingCostsBlock(b, v)}
+
           <div class="text-[10.5px] ink-muted leading-snug">Valores de referência calibrados pela curva FipeZAP da quadra (${fmtBRL(b.precoM2)}/m²) e tipologias CNEFE/IBGE. Consulte anúncios ativos:</div>
           <div class="grid grid-cols-2 gap-2">
             <a href="${vrUrl}" target="_blank" rel="noopener" class="text-center py-2 rounded-xl btn-emerald text-[11.5px]">VivaReal ↗</a>
@@ -4225,6 +4387,8 @@
           </div>
 
           ${renderFinSimulatorBlock(b, v)}
+
+          ${renderClosingCostsBlock(b, v)}
 
           <div class="space-y-1.5 pt-2 border-t bdr-soft text-xs">
             <div class="flex justify-between"><span class="ink-muted">Tipologia / Pavimentos</span><span class="font-medium">${b.tipo} · ${pavs} pav. (${Math.round(b.h)}m)</span></div>
@@ -4905,6 +5069,8 @@
       const diffPct = ((askM2 - b.precoM2) / Math.max(1, b.precoM2)) * 100;
       const estRent = area * b.alugM2;
       const yieldPct = ((estRent * 12) / price) * 100;
+      const fm = computeFinMetrics(b, price, area, Math.round(area * 9.5));
+      const cc = computeClosingCosts(price, area, fm.entrada, fm.financiado);
       const badgeCls = diffPct <= -3 ? 'text-emerald-500' : (diffPct >= 8 ? 'text-amber-500' : 'text-[#3E6AE1]');
       const verdict = diffPct <= -3
         ? `Oportunidade (${Math.abs(diffPct).toFixed(1).replace('.',',')}% abaixo da quadra)`
@@ -4916,6 +5082,10 @@
         <div class="pt-1.5 mt-1 border-t bdr-soft flex justify-between text-[11px] ink-muted">
           <span>Aluguel est.: <strong class="ink-main">${fmtBRL(estRent)}/mês</strong></span>
           <span>Yield: <strong class="text-emerald-500">${yieldPct.toFixed(2).replace('.',',')}% a.a.</strong></span>
+        </div>
+        <div class="pt-1.5 mt-1 border-t bdr-soft flex justify-between text-[10.5px] ink-muted">
+          <span>ITBI + Registro: <strong class="text-[#3E6AE1]">${fmtBRL(cc.docTotal)}</strong></span>
+          <span>Desembolso (${cc.preset.label}): <strong class="text-emerald-600">${fmtBRL(cc.totalCash)}</strong></span>
         </div>`;
     };
 
@@ -4928,6 +5098,8 @@
       const note = document.getElementById('dosNote').value.trim();
       const askM2 = price / area, diffPct = ((askM2 - b.precoM2) / Math.max(1, b.precoM2)) * 100;
       const estRent = area * b.alugM2, yieldPct = ((estRent * 12) / price) * 100;
+      const fm = computeFinMetrics(b, price, area, Math.round(area * 9.5));
+      const cc = computeClosingCosts(price, area, fm.entrada, fm.financiado);
 
       const sun = getSunState(state.sunHour); renderWebGL(sun); renderHud();
       const comp = document.createElement('canvas'); comp.width = glCanvas.width; comp.height = glCanvas.height;
@@ -4945,6 +5117,13 @@
           <div class="box"><div class="lbl">Referência Quadra</div><div class="val">${fmtBRL(b.precoM2)}/m²</div><div class="sub">FipeZAP Santo André +39,1% (5a)</div></div>
           <div class="box"><div class="lbl">Renda Locação Est.</div><div class="val">${fmtBRL(estRent)}/mês</div><div class="sub">Yield bruto ${yieldPct.toFixed(2).replace('.',',')}% a.a.</div></div>
           <div class="box"><div class="lbl">Score de Moradia</div><div class="val">${b.score}/100</div><div class="sub">Renda IBGE ${fmtBRL(b.renda)}/mês · Vacância ${b.vac}%</div></div>
+        </div>
+        <h2>Planejamento de Desembolso Inicial — Escritura, ITBI Santo André & Reforma</h2>
+        <div class="grid">
+          <div class="box"><div class="lbl">${cc.isAvista ? 'Aquisição 100% À Vista' : `Entrada (${fm.downPct}% SFH)`}</div><div class="val">${fmtBRL(cc.entradaEfetiva)}</div><div class="sub">${cc.isAvista ? 'Recursos próprios' : `1ª Parcela SAC: ${fmtBRL(fm.parcela1)}/mês`}</div></div>
+          <div class="box"><div class="lbl">ITBI Pref. Santo André</div><div class="val" style="color:#3E6AE1;">${fmtBRL(cc.itbi)}</div><div class="sub">${escapeHtml(cc.itbiPctEff)}</div></div>
+          <div class="box"><div class="lbl">Cartório + Registro SP</div><div class="val" style="color:#3E6AE1;">${fmtBRL(cc.cartorio)}</div><div class="sub">${escapeHtml(cc.cartorioSub)}</div></div>
+          <div class="box" style="background:#ecfdf5;border-color:#a7f3d0;"><div class="lbl" style="color:#047857;font-weight:700;">Desembolso Total (+${escapeHtml(cc.preset.label)})</div><div class="val" style="color:#059669;">${fmtBRL(cc.totalCash)}</div><div class="sub">Inclui ${fmtBRL(cc.reformaCost)} de reforma/mobília</div></div>
         </div>
         <h2>Entorno a Pé (Tempo Real com Relevo)</h2>
         <table><tr><th>Categoria</th><th>Local</th><th>Endereço</th><th>Distância</th><th>Tempo</th></tr>
