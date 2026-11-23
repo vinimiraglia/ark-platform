@@ -495,11 +495,39 @@ def api_benchmark_bairros() -> JSONResponse:
 
 @app.get("/api/residencial")
 def api_residencial() -> JSONResponse:
-    """Retorna o pacote consolidado da Opção A (imóveis residenciais, SSP-SP 2025, transporte e 40 âncoras verificadas)."""
+    """Retorna o pacote consolidado da Opção A (imóveis residenciais, SSP-SP 2025, FipeZAP, transporte e 40 âncoras verificadas)."""
     res_path = BASE_DIR / "dados" / "vila_assuncao_residencial.json"
     if not res_path.exists():
         raise HTTPException(status_code=404, detail="Execute `python3 etl_residencial_vila_assuncao.py` primeiro.")
     return JSONResponse(json.loads(res_path.read_text(encoding="utf-8")))
+
+
+@app.get("/api/fipezap")
+def api_fipezap() -> JSONResponse:
+    """Retorna a série histórica mensal oficial FipeZAP de Santo André (2011–2026) e comparativo ABC."""
+    fp = BASE_DIR / "dados" / "fipezap_santo_andre.json"
+    if not fp.exists():
+        raise HTTPException(status_code=404, detail="Execute `python3 etl_fipezap_santo_andre.py` primeiro.")
+    return JSONResponse(json.loads(fp.read_text(encoding="utf-8")))
+
+
+@app.get("/api/itbi/status")
+def api_itbi_status() -> JSONResponse:
+    """Retorna o status da base de ITBI oficial de Santo André (via e-SIC / LAI)."""
+    ip = BASE_DIR / "dados" / "itbi_vila_assuncao.json"
+    if not ip.exists():
+        return JSONResponse({
+            "importado": False,
+            "instrucao": "Protocole o pedido no e-SIC de Santo André e rode `python3 etl_itbi_santo_andre.py --input arquivo.csv`.",
+        })
+    data = json.loads(ip.read_text(encoding="utf-8"))
+    return JSONResponse({
+        "importado": True,
+        "transacoes_validas": data.get("transacoes_validas", 0),
+        "transacoes_vinculadas_3d": data.get("transacoes_vinculadas_3d", 0),
+        "edificios_com_itbi": data.get("edificios_com_itbi", 0),
+        "serie_anual": data.get("serie_anual", []),
+    })
 
 
 # ---------------------------------------------------------------------------

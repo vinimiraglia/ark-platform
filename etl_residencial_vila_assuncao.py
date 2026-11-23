@@ -383,6 +383,44 @@ def build_residential_dataset() -> Dict[str, Any]:
             pts_flat,
         ])
 
+    # Carrega série histórica oficial FipeZAP Santo André + eventual ITBI oficial (e-SIC)
+    fipe_path = DATA_DIR / "fipezap_santo_andre.json"
+    fipe_raw = json.loads(fipe_path.read_text(encoding="utf-8")) if fipe_path.exists() else {}
+    fipe_series = [
+        [r["ym"], r["venda_m2"], r["aluguel_m2"], r["yield_aa_pct"]]
+        for r in fipe_raw.get("serie_mensal", [])
+        if r.get("ym", "") >= "2018-01"
+    ]
+    fipe_packed = {
+        "fonte": fipe_raw.get("fonte", "Índice FipeZAP"),
+        "ultimo_mes": fipe_raw.get("ultimo_mes", "2026-10"),
+        "ultimo": fipe_raw.get("ultimo", {}),
+        "acum_venda": fipe_raw.get("acumulados_venda_pct", {}),
+        "acum_aluguel": fipe_raw.get("acumulados_aluguel_pct", {}),
+        "abc": fipe_raw.get("comparativo_abc", []),
+        "serie": fipe_series,
+    }
+
+    itbi_path = DATA_DIR / "itbi_vila_assuncao.json"
+    itbi_raw = json.loads(itbi_path.read_text(encoding="utf-8")) if itbi_path.exists() else None
+    itbi_by_bld = (itbi_raw or {}).get("por_edificacao", {})
+
+    # Anexa escrituras reais de ITBI (r[24]) caso já importadas via e-SIC
+    ed_ids = [f.get("properties", {}).get("id_edificacao", "") for f in ed_fc.get("features", []) if len(f.get("geometry", {}).get("coordinates", [[]])[0]) >= 3]
+    for i, rec in enumerate(buildings_packed):
+        bid = ed_ids[i] if i < len(ed_ids) else ""
+        if bid and bid in itbi_by_bld:
+            info = itbi_by_bld[bid]
+            rec.append({
+                "n": info["total_escrituras"],
+                "med": info["mediana_m2"],
+                "ult": info["ultimo_preco_m2"],
+                "dt": info["ultima_data"],
+                "tx": [[t["data"], t["valor_brl"], t["area_m2"], t["preco_m2"]] for t in info.get("escrituras", [])[:8]],
+            })
+        else:
+            rec.append(None)
+
     cat_order = ["escola", "academia", "shopping", "hospital", "farmacia", "mercado", "parque", "transporte"]
     cat_idx = {c: i for i, c in enumerate(cat_order)}
     highlights_packed = [
@@ -403,6 +441,8 @@ def build_residential_dataset() -> Dict[str, Any]:
         "pct_ruas_planas": round((flat_count / max(1, res_count)) * 100),
         "total_destaques_verificados": len(highlights),
         "total_paradas_transporte": len(transit_stops),
+        "itbi_oficial_ativo": bool(itbi_raw and itbi_raw.get("transacoes_validas", 0) > 0),
+        "itbi_escrituras": (itbi_raw or {}).get("transacoes_vinculadas_3d", 0),
     }
 
     payload = {
@@ -413,6 +453,8 @@ def build_residential_dataset() -> Dict[str, Any]:
         "summary": summary,
         "safety": SAFETY_DATA_SSP,
         "market": MARKET_DATA,
+        "fipezap": fipe_packed,
+        "itbi_resumo": ({"serie_anual": itbi_raw.get("serie_anual", []), "transacoes": itbi_raw.get("transacoes_validas", 0)} if itbi_raw else None),
         "bench": bench,
         "b": buildings_packed,
         "h": highlights_packed,
@@ -429,6 +471,7 @@ def build_residential_dataset() -> Dict[str, Any]:
         "status": "ok",
         "summary": summary,
         "buildings_total": len(buildings_packed),
+        "fipezap_months_embedded": len(fipe_series),
         "highlights_by_cat": {c: len(by_cat.get(c, [])) for c in cat_order},
         "transit_stops": len(stops_packed),
         "roads": len(roads_packed),
