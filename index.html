@@ -761,6 +761,26 @@
       .compare-tray { left: 12px; right: 12px; }
       .legend-box { display: none; }
     }
+
+    /* Mobile Bottom Sheet estilo Apple Maps iOS */
+    @media (max-width: 680px) {
+      .map-toolbar {
+        top: 10px; left: 10px; right: 10px;
+        flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
+        padding-bottom: 4px;
+      }
+      .map-toolbar::-webkit-scrollbar { display: none; }
+      .sidebar {
+        top: auto; bottom: 10px; left: 10px; right: 10px; width: auto;
+        max-height: 46vh; border-radius: 22px;
+      }
+      .sidebar.collapsed { transform: translateY(115%); }
+      .inspector {
+        top: auto; bottom: 10px; left: 10px; right: 10px; width: auto;
+        max-height: 56vh; border-radius: 22px;
+      }
+      .reopen-btn { top: auto; bottom: 16px; left: 16px; }
+    }
   </style>
 </head>
 <body>
@@ -986,23 +1006,23 @@
 
     <div class="capsule">
       <button id="roamModeBtn" class="cap-btn" type="button" title="Modo Passeio/Drone ao nível da rua (WASD)">Passeio</button>
-      <button id="terrain3dBtn" class="cap-btn" type="button" title="Relevo 3D real">⛰ Relevo</button>
-      <button id="hexQuickBtn" class="cap-btn" type="button" title="Mapa de Oportunidade">⬡ Oportunidade</button>
+      <button id="terrain3dBtn" class="cap-btn" type="button" title="Relevo 3D real">Relevo</button>
+      <button id="hexQuickBtn" class="cap-btn" type="button" title="Mapa de Oportunidade">Hex ROI</button>
       <button id="dossierBtn" class="cap-btn" type="button" title="Dossiê Executivo Top 5 Pontos White Space">★ Top 5</button>
       <button id="cameraToggleBtn" class="cap-btn active" type="button">3D</button>
       <button id="flyBelaVistaBtn" class="cap-btn" type="button">Polo Saúde</button>
-      <button id="flyParqueBtn" class="cap-btn" type="button">Parque Central</button>
+      <button id="flyParqueBtn" class="cap-btn" type="button">Parque</button>
     </div>
 
     <div class="capsule" style="display:flex;align-items:center;gap:6px;padding:0 10px;" title="Simulador de Sol &amp; Iluminação 3D (Santo André)">
-      <span style="font-size:11px;font-weight:600;white-space:nowrap;" id="sunHourReadout">☀ 10:30</span>
-      <input id="sunHourSlider" type="range" min="7" max="17.5" step="0.25" value="10.5" style="width:74px;accent-color:#007AFF;cursor:pointer;" />
+      <span style="font-size:11px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;" id="sunHourReadout">10:30</span>
+      <input id="sunHourSlider" type="range" min="7" max="17.5" step="0.25" value="10.5" style="width:68px;accent-color:#007AFF;cursor:pointer;" />
     </div>
 
     <div class="capsule">
-      <a href="/maquete-3d" class="cap-btn" style="text-decoration:none;display:inline-flex;align-items:center;" title="Abrir Maquete Digital Twin em Three.js PBR + PCFSoftShadowMap">Three.js 3D</a>
-      <button id="ocrUploadBtn" class="cap-btn" type="button" title="Fotografar fachada/placa (Aluga-se) ou subir PDF — Tesseract 5 OCR + GPS">📷 OCR Campo</button>
-      <button id="loadGeojsonBtn" class="cap-btn" type="button" title="Importar GeoJSONs locais">↑ GeoJSON</button>
+      <a href="/maquete-3d" class="cap-btn" style="text-decoration:none;display:inline-flex;align-items:center;" title="Abrir Maquete Digital Twin em Three.js PBR + PCFSoftShadowMap">Three.js</a>
+      <button id="ocrUploadBtn" class="cap-btn" type="button" title="Fotografar fachada/placa (Aluga-se) ou subir PDF — Tesseract 5 OCR + GPS">OCR Campo</button>
+      <button id="loadGeojsonBtn" class="cap-btn" type="button" title="Importar GeoJSONs locais">GeoJSON</button>
       <input id="ocrFileInput" type="file" accept="image/*,.pdf" capture="environment" style="display:none" />
     </div>
   </div>
