@@ -1328,7 +1328,32 @@
       }
 
       // Rio Tamanduateí canal with crisp pure-white Apple Maps quay embankments (matching Amsterdam canal edge in reference!)
-      const riverPts = [[-4200, 5200], [-2550, 3600], [-1450, 2450], [-450, 1450], [580, 480], [1680, -480], [2950, -1580], [4600, -3050]];
+      const riverCtrl = [[-4200, 5200], [-2550, 3600], [-1450, 2450], [-450, 1450], [580, 480], [1680, -480], [2950, -1580], [4600, -3050]];
+      // Natural meandering course: Catmull-Rom spline through the control points + gentle sinusoidal drift (cumulative length based)
+      const riverPts = (() => {
+        const C = [riverCtrl[0], ...riverCtrl, riverCtrl[riverCtrl.length - 1]], out = [];
+        let acc = 0;
+        for (let i = 1; i < C.length - 2; i++) {
+          const p0 = C[i-1], p1 = C[i], p2 = C[i+1], p3 = C[i+2];
+          const n = Math.max(4, Math.round(Math.hypot(p2[0]-p1[0], p2[1]-p1[1]) / 140));
+          for (let k = 0; k < n; k++) {
+            const t = k / n, t2 = t*t, t3 = t2*t;
+            const f = (a, b, c, d) => 0.5 * ((2*b) + (-a + c)*t + (2*a - 5*b + 4*c - d)*t2 + (-a + 3*b - 3*c + d)*t3);
+            out.push([f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])]);
+          }
+        }
+        out.push(riverCtrl[riverCtrl.length - 1]);
+        // meander offset perpendicular to flow (fades at both ends)
+        const res = out.map((q, i) => {
+          const a = out[Math.max(0, i-1)], b = out[Math.min(out.length-1, i+1)];
+          const dx = b[0]-a[0], dy = b[1]-a[1], l = Math.hypot(dx, dy) || 1;
+          if (i > 0) acc += Math.hypot(q[0]-out[i-1][0], q[1]-out[i-1][1]);
+          const fade = Math.sin(Math.PI * i / (out.length - 1));
+          const off = (Math.sin(acc / 620) * 70 + Math.sin(acc / 260 + 1.3) * 22) * fade;
+          return [q[0] + (-dy/l) * off, q[1] + (dx/l) * off];
+        });
+        return res;
+      })();
       const pushRiverStrip = (halfW, y, rgb) => {
         for (let i = 0; i < riverPts.length - 1; i++) {
           const a = riverPts[i], b = riverPts[i+1], dx = b[0]-a[0], dy = b[1]-a[1], l = Math.hypot(dx,dy)||1;
@@ -1337,6 +1362,15 @@
           const bx1 = b[0]+px, bz1 = -(b[1]+py), bx2 = b[0]-px, bz2 = -(b[1]-py);
           tPos.push(ax1,y,az1, ax2,y,az2, bx1,y,bz1, ax2,y,az2, bx2,y,bz2, bx1,y,bz1);
           for (let q = 0; q < 6; q++) { tNrm.push(0,1,0); tCol.push(rgb[0],rgb[1],rgb[2]); tMet.push(1.02,0,0); }
+        }
+        // round joints so bends of the river stay seamless
+        for (let i = 1; i < riverPts.length - 1; i++) {
+          const c = riverPts[i];
+          for (let k = 0; k < 12; k++) {
+            const a1 = k/12*Math.PI*2, a2 = (k+1)/12*Math.PI*2;
+            tPos.push(c[0],y,-c[1], c[0]+Math.cos(a1)*halfW,y,-(c[1]+Math.sin(a1)*halfW), c[0]+Math.cos(a2)*halfW,y,-(c[1]+Math.sin(a2)*halfW));
+            for (let q = 0; q < 3; q++) { tNrm.push(0,1,0); tCol.push(rgb[0],rgb[1],rgb[2]); tMet.push(1.02,0,0); }
+          }
         }
       };
       pushRiverStrip(195, 0.72, parkSoftCol); // Soft green parkway banks along Tamanduateí
@@ -1493,8 +1527,8 @@
             const jx = (rndC() - 0.5) * gridStep * 0.24;
             const jy = (rndC() - 0.5) * gridStep * 0.24;
             const lx = gx * gridStep + jx, ly = gy * gridStep + jy;
-            const bx = br.cx + lx * caG - ly * saG;
-            const by = br.cy + lx * saG + ly * caG;
+            let bx = br.cx + lx * caG - ly * saG;
+            let by = br.cy + lx * saG + ly * caG;
             if (!pointInPoly(bx, by, pts) || isNearParkOrWater(bx, by)) continue;
             if (HERO_CITY_LANDMARKS.some(lm => Math.hypot(bx - lm.cx, by - lm.cy) < 135)) continue;
 
@@ -1507,7 +1541,17 @@
               : (13 + ((j * 7 + bi * 3) % 16));
             const bw = isTower ? (22 + (j % 3) * 5) : (isCourtyard ? (44 + (j % 3) * 10) : (32 + (j % 4) * 8));
             const bd = isTower ? (20 + ((j + 1) % 3) * 4) : (20 + ((j + 2) % 3) * 6);
-            const ang = baseAng + (j % 4 === 0 ? Math.PI * 0.5 : 0);
+            let ang = baseAng + (j % 4 === 0 ? Math.PI * 0.5 : 0);
+            // Align the block with the nearest street and keep it clear of the asphalt
+            const ns = nearestRoadSeg(bx, by, 140);
+            if (ns) {
+              ang = ns.ang + (j % 4 === 0 ? Math.PI * 0.5 : 0);
+              const clear = ns.w + 11 + (j % 4 === 0 ? bw : bd) * 0.5;
+              if (ns.d < clear) {
+                const sx = ns.d > 0.01 ? (bx - ns.px) / ns.d : -Math.sin(ns.ang), sy = ns.d > 0.01 ? (by - ns.py) / ns.d : Math.cos(ns.ang);
+                bx = ns.px + sx * clear; by = ns.py + sy * clear;
+              }
+            }
             const pal = APPLE_SANDSTONE_PALETTE[(bi * 3 + j) % APPLE_SANDSTONE_PALETTE.length];
             const tintSale = br.saleUnits > 0 && isTower && j < 3 && !night && state.showForSale;
             const brC = isHov
@@ -1548,9 +1592,9 @@
       // Trees lining Rio Tamanduateí green banks (matching Hudson River green corridor in reference!)
       for (let i = 0; i < riverPts.length - 1; i++) {
         const a = riverPts[i], b = riverPts[i+1], dx = b[0]-a[0], dy = b[1]-a[1], l = Math.hypot(dx,dy)||1;
-        const steps = Math.max(3, Math.floor(l / 240));
+        const steps = Math.max(1, Math.floor(l / 240));
         for (let s = 0; s < steps; s++) {
-          const f = (s + 0.5) / steps, side = (s % 2 === 0 ? 1 : -1);
+          const f = (s + 0.5) / steps, side = ((s + i) % 2 === 0 ? 1 : -1);
           const wx = a[0] + dx * f + (-dy/l) * 165 * side;
           const wy = a[1] + dy * f + (dx/l) * 165 * side;
           pushCityTree(wx, wy, 0.9, 0.85 + (s % 3) * 0.18, tSeed++, s % 4 === 0);
@@ -1687,6 +1731,65 @@
           }
         }
       }
+      // Bridges: elevated white-railed decks wherever arterial/collector roads cross the Tamanduateí
+      const quad = (ax, az, bx, bz, cx, cz, dx, dz, y, c) => {
+        rPos.push(ax,y,az, bx,y,bz, cx,y,cz, bx,y,bz, dx,y,dz, cx,y,cz);
+        for (let q = 0; q < 6; q++) rCol.push(c[0], c[1], c[2]);
+      };
+      const bridgeAt = [];
+      for (const rd of NET) {
+        if (rd.cls > 1) continue;
+        for (let i = 0; i < rd.pts.length - 1; i++) {
+          const a = rd.pts[i], b = rd.pts[i+1];
+          for (let k = 0; k < riverPts.length - 1; k++) {
+            const c = riverPts[k], d = riverPts[k+1];
+            const r1x = b[0]-a[0], r1y = b[1]-a[1], r2x = d[0]-c[0], r2y = d[1]-c[1];
+            const den = r1x*r2y - r1y*r2x; if (Math.abs(den) < 1e-6) continue;
+            const t = ((c[0]-a[0])*r2y - (c[1]-a[1])*r2x) / den, u = ((c[0]-a[0])*r1y - (c[1]-a[1])*r1x) / den;
+            if (t < 0 || t > 1 || u < 0 || u > 1) continue;
+            const ix = a[0] + t*r1x, iy = a[1] + t*r1y;
+            if (bridgeAt.some(q => Math.hypot(q[0]-ix, q[1]-iy) < 220)) continue;
+            bridgeAt.push([ix, iy]);
+            const l = Math.hypot(r1x, r1y), ux = r1x/l, uy = r1y/l, hw = clsW[rd.cls], half = 150;
+            const nx = -uy, ny = ux;
+            const P = (along, side) => [ix + ux*along + nx*side, -(iy + uy*along + ny*side)];
+            const deck = (w, y, col) => { const A = P(-half, w), B = P(-half, -w), C = P(half, w), D = P(half, -w); quad(A[0],A[1],B[0],B[1],C[0],C[1],D[0],D[1], y, col); };
+            deck(hw + 9, roadBaseY + 1.6, night ? [0.30,0.36,0.46] : [1,1,1]);                          // white parapets/curbs
+            deck(hw, roadBaseY + 2.0, rd.cls === 0 ? cAsph[0] : cAsph[1]);                                // slate deck
+            for (const sd of [-1, 1]) { const A = P(-half, sd*(hw + 6)), B = P(-half, sd*(hw + 9.5)), C = P(half, sd*(hw + 6)), D = P(half, sd*(hw + 9.5)); quad(A[0],A[1],B[0],B[1],C[0],C[1],D[0],D[1], roadBaseY + 2.4, night ? [0.42,0.50,0.62] : [0.86,0.88,0.90]); }
+          }
+        }
+      }
+      // CPTM Linha 10-Turquesa: visible railway (ballast bed, steel rails, sleepers)
+      const railRaw = (DATA.transit && DATA.transit.cptm_l10) || [];
+      if (railRaw.length >= 4) {
+        let R = []; for (let i = 0; i < railRaw.length; i += 2) R.push([railRaw[i], railRaw[i+1]]);
+        for (let it = 0; it < 3; it++) {
+          const Q = [R[0]];
+          for (let i = 0; i < R.length - 1; i++) { const a = R[i], b = R[i+1]; Q.push([a[0]*0.75+b[0]*0.25, a[1]*0.75+b[1]*0.25], [a[0]*0.25+b[0]*0.75, a[1]*0.25+b[1]*0.75]); }
+          Q.push(R[R.length - 1]); R = Q;
+        }
+        const yR = roadBaseY + 2.6;
+        const ballast = night ? [0.22,0.27,0.35] : [0.90,0.91,0.92], steel = night ? [0.55,0.62,0.72] : [0.40,0.44,0.50], sleeper = night ? [0.32,0.38,0.48] : [0.70,0.72,0.75];
+        const strip = (a, b, hw, y, col, off = 0) => {
+          const dx = b[0]-a[0], dy = b[1]-a[1], l = Math.hypot(dx, dy); if (l < 0.5) return;
+          const nx = -dy/l, ny = dx/l, o = off;
+          quad(a[0]+nx*(o+hw), -(a[1]+ny*(o+hw)), a[0]+nx*(o-hw), -(a[1]+ny*(o-hw)), b[0]+nx*(o+hw), -(b[1]+ny*(o+hw)), b[0]+nx*(o-hw), -(b[1]+ny*(o-hw)), y, col);
+        };
+        let acc = 0;
+        for (let i = 0; i < R.length - 1; i++) {
+          const a = R[i], b = R[i+1];
+          strip(a, b, 9, yR, ballast);
+          strip(a, b, 0.9, yR + 0.3, steel, 3.4);
+          strip(a, b, 0.9, yR + 0.3, steel, -3.4);
+          const dx = b[0]-a[0], dy = b[1]-a[1], l = Math.hypot(dx, dy); if (l < 0.5) continue;
+          for (let d = (14 - acc % 14) % 14; d < l; d += 14) {
+            const f = d / l, m = [a[0]+dx*f, a[1]+dy*f], e = [m[0]+dx/l*2.2, m[1]+dy/l*2.2];
+            strip(m, e, 6.2, yR + 0.15, sleeper);
+          }
+          acc += l;
+        }
+      }
       cityRoadMesh = rPos.length ? uploadMesh(new Float32Array(rPos), null, new Float32Array(rCol)) : null;
     }
 
@@ -1743,6 +1846,40 @@
       roads.sort((a, b) => b.cls - a.cls);
       _cityNetCache = roads;
       return roads;
+    }
+
+    // Spatial index of the City road segments for block-to-street alignment
+    let _roadSegIdx = null;
+    function nearestRoadSeg(x, y, maxD) {
+      const CELL = 120;
+      if (!_roadSegIdx) {
+        const g = new Map();
+        for (const rd of getCityRoadNetwork()) {
+          if (rd.cls > 1) continue;
+          const w = rd.cls === 0 ? 22 : 12;
+          for (let i = 0; i < rd.pts.length - 1; i++) {
+            const a = rd.pts[i], b = rd.pts[i+1];
+            if (Math.hypot(b[0]-a[0], b[1]-a[1]) < 1) continue;
+            const seg = { a, b, w, ang: Math.atan2(b[1]-a[1], b[0]-a[0]) };
+            const x0 = Math.floor(Math.min(a[0], b[0]) / CELL), x1 = Math.floor(Math.max(a[0], b[0]) / CELL);
+            const y0 = Math.floor(Math.min(a[1], b[1]) / CELL), y1 = Math.floor(Math.max(a[1], b[1]) / CELL);
+            for (let gx = x0; gx <= x1; gx++) for (let gy = y0; gy <= y1; gy++) { const k = gx + ',' + gy; (g.get(k) || g.set(k, []).get(k)).push(seg); }
+          }
+        }
+        _roadSegIdx = g;
+      }
+      let best = null, bd = maxD;
+      const cx = Math.floor(x / CELL), cy = Math.floor(y / CELL);
+      for (let gx = cx - 1; gx <= cx + 1; gx++) for (let gy = cy - 1; gy <= cy + 1; gy++) {
+        const cell = _roadSegIdx.get(gx + ',' + gy); if (!cell) continue;
+        for (const sg of cell) {
+          const dx = sg.b[0]-sg.a[0], dy = sg.b[1]-sg.a[1], l2 = dx*dx + dy*dy;
+          const t = Math.max(0, Math.min(1, ((x-sg.a[0])*dx + (y-sg.a[1])*dy) / l2));
+          const px = sg.a[0] + t*dx, py = sg.a[1] + t*dy, d = Math.hypot(x-px, y-py);
+          if (d < bd) { bd = d; best = { d, px, py, ang: sg.ang, w: sg.w }; }
+        }
+      }
+      return best;
     }
 
     function buildTerrainGpuMesh() {
