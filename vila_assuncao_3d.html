@@ -1621,36 +1621,57 @@
       cityDistrictMesh = pos.length ? uploadMesh(new Float32Array(pos), new Float32Array(norm), new Float32Array(col), new Float32Array(meta)) : null;
       cityEdgeMesh = edgePos.length ? uploadMesh(new Float32Array(edgePos), null, new Float32Array(edgeCol)) : null;
 
-      // 3. Apple Maps DCE Macro Road Network: Pure-White Sidewalks + Subtle Rose-Coral Transit Trim + Dark-Slate Asphalt + White Dashed Centerlines!
+      // 3. Apple Maps DCE Macro Road Network (connected + smoothed): white sidewalks, rose-coral arterial trim, slate asphalt, dashed centerlines
       const rPos = [], rCol = [];
       const roadBaseY = isApple ? 1.65 : 29.5;
-      const pushCityRoadPass = (extraW, yOff, col0, col1, onlyArterial = false) => {
-        for (const rd of CITY_ROADS) {
+      const NET = getCityRoadNetwork();
+      const clsW = [22, 12, 7];
+      const pushDisc = (x, y0, yv, r, c, nseg = 10) => {
+        const z = -yv;
+        for (let k = 0; k < nseg; k++) {
+          const a1 = k / nseg * Math.PI * 2, a2 = (k + 1) / nseg * Math.PI * 2;
+          rPos.push(x, y0, z, x + Math.cos(a1) * r, y0, z + Math.sin(a1) * r, x + Math.cos(a2) * r, y0, z + Math.sin(a2) * r);
+          for (let q = 0; q < 3; q++) rCol.push(c[0], c[1], c[2]);
+        }
+      };
+      const pushCityRoadPass = (extraW, yOff, cols, onlyArterial = false) => {
+        for (const rd of NET) {
           if (onlyArterial && rd.cls !== 0) continue;
-          const w = (rd.cls === 0 ? 22 : 12) + extraW;
+          const w = clsW[rd.cls] + extraW;
           const y = roadBaseY + (rd.cls === 0 ? 0.5 : 0.0) + yOff;
-          const rc = rd.cls === 0 ? col0 : col1;
-          for (let i = 0; i < rd.pts.length - 1; i++) {
-            const a = rd.pts[i], b = rd.pts[i+1];
+          const rc = cols[rd.cls];
+          const P = rd.pts;
+          for (let i = 0; i < P.length - 1; i++) {
+            const a = P[i], b = P[i+1];
             const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy);
-            if (l < 5) continue;
+            if (l < 0.5) continue;
             const px = -dy/l*w, py = dx/l*w;
             const ax1 = a[0]+px, az1 = -(a[1]+py), ax2 = a[0]-px, az2 = -(a[1]-py);
             const bx1 = b[0]+px, bz1 = -(b[1]+py), bx2 = b[0]-px, bz2 = -(b[1]-py);
             rPos.push(ax1,y,az1, ax2,y,az2, bx1,y,bz1, ax2,y,az2, bx2,y,bz2, bx1,y,bz1);
             for (let q = 0; q < 6; q++) rCol.push(rc[0], rc[1], rc[2]);
           }
+          // round joints/caps at endpoints and corners -> no gaps at junctions
+          for (let i = 0; i < P.length; i++) {
+            let need = i === 0 || i === P.length - 1;
+            if (!need) {
+              const a = P[i-1], b = P[i], c = P[i+1];
+              const u1 = Math.atan2(b[1]-a[1], b[0]-a[0]), u2 = Math.atan2(c[1]-b[1], c[0]-b[0]);
+              need = Math.abs(Math.atan2(Math.sin(u2-u1), Math.cos(u2-u1))) > 0.06;
+            }
+            if (need) pushDisc(P[i][0], y, P[i][1], w, rc, 10);
+          }
         }
       };
-      // Layer 1: Crisp pure-white sidewalk/curb casing (#FFFFFF)
-      pushCityRoadPass(9.5, 0.0, night ? [0.16,0.20,0.28] : [1.0,1.0,1.0], night ? [0.13,0.17,0.24] : [0.99,0.99,0.98]);
-      // Layer 2: Subtle Apple Maps rose-coral transit/bike lane flank on arterials (direct homage to Amsterdam reference!)
-      pushCityRoadPass(4.2, 0.25, night ? [0.36,0.22,0.26] : [0.79,0.56,0.54], [0,0,0], true);
-      // Layer 3: High-contrast Apple Maps medium-dark slate asphalt deck (#7A8088 arterial, #949AA3 secondary)
-      pushCityRoadPass(0.0, 0.55, night ? [0.27,0.34,0.46] : [0.48,0.51,0.55], night ? [0.20,0.25,0.35] : [0.60,0.63,0.68]);
-      // Layer 4: Crisp white dashed centerline stripes along arterial avenues
+      const cSide = night ? [[0.16,0.20,0.28],[0.13,0.17,0.24],[0.12,0.16,0.22]] : [[1,1,1],[0.99,0.99,0.98],[0.98,0.98,0.97]];
+      const cTrim = night ? [[0.36,0.22,0.26],[0,0,0],[0,0,0]] : [[0.79,0.56,0.54],[0,0,0],[0,0,0]];
+      const cAsph = night ? [[0.27,0.34,0.46],[0.20,0.25,0.35],[0.17,0.22,0.31]] : [[0.48,0.51,0.55],[0.60,0.63,0.68],[0.68,0.71,0.75]];
+      pushCityRoadPass(7.5, 0.0, cSide);
+      pushCityRoadPass(4.2, 0.25, cTrim, true);
+      pushCityRoadPass(0.0, 0.55, cAsph);
+      // Dashed centerlines along arterials
       const dashCol = night ? [0.48, 0.56, 0.70] : [0.97, 0.98, 0.99];
-      for (const rd of CITY_ROADS) {
+      for (const rd of NET) {
         if (rd.cls !== 0) continue;
         const y = roadBaseY + 1.25;
         for (let i = 0; i < rd.pts.length - 1; i++) {
@@ -1667,6 +1688,61 @@
         }
       }
       cityRoadMesh = rPos.length ? uploadMesh(new Float32Array(rPos), null, new Float32Array(rCol)) : null;
+    }
+
+    // Builds a connected, smoothed City road network: arterials from city_roads + local streets from every bairro's detail data (offset to city frame)
+    let _cityNetCache = null;
+    function getCityRoadNetwork() {
+      if (_cityNetCache) return _cityNetCache;
+      const roads = CITY_ROADS.map(r => ({ cls: r.cls, pts: r.pts.map(p => [p[0], p[1]]) }));
+      const bySlug = {};
+      for (const b of BAIRROS) bySlug[b.slug] = b;
+      const det = (DATA && DATA.details) || {};
+      for (const slug in det) {
+        const b = bySlug[slug]; if (!b || !det[slug].r) continue;
+        for (const r of det[slug].r) {
+          const f = r[2] || [], pts = [];
+          for (let i = 0; i < f.length; i += 2) pts.push([f[i] + b.cx, f[i+1] + b.cy]);
+          if (pts.length > 1) roads.push({ cls: Math.min(2, r[0]), pts });
+        }
+      }
+      // Snap dangling endpoints to nearby vertices of other roads (<= 40 m)
+      const CELL = 40, grid = new Map(), key = (x, y) => Math.floor(x / CELL) + ',' + Math.floor(y / CELL);
+      roads.forEach((rd, ri) => rd.pts.forEach((p, pi) => { const k = key(p[0], p[1]); (grid.get(k) || grid.set(k, []).get(k)).push([ri, pi]); }));
+      for (let ri = 0; ri < roads.length; ri++) {
+        const P = roads[ri].pts;
+        for (const pi of [0, P.length - 1]) {
+          const p = P[pi], cx = Math.floor(p[0] / CELL), cy = Math.floor(p[1] / CELL);
+          let best = null, bd = 40;
+          for (let gx = cx - 1; gx <= cx + 1; gx++) for (let gy = cy - 1; gy <= cy + 1; gy++) {
+            const cell = grid.get(gx + ',' + gy); if (!cell) continue;
+            for (const [rj, pj] of cell) {
+              if (rj === ri) continue;
+              const q = roads[rj].pts[pj], d = Math.hypot(q[0] - p[0], q[1] - p[1]);
+              if (d < bd && d > 0.01) { bd = d; best = q; }
+            }
+          }
+          if (best) { p[0] = best[0]; p[1] = best[1]; }
+        }
+      }
+      // Chaikin smoothing (2 passes), endpoints preserved
+      for (const rd of roads) {
+        let P = rd.pts;
+        for (let it = 0; it < 2 && P.length > 2; it++) {
+          const Q = [P[0]];
+          for (let i = 0; i < P.length - 1; i++) {
+            const a = P[i], b = P[i+1];
+            Q.push([a[0]*0.75 + b[0]*0.25, a[1]*0.75 + b[1]*0.25], [a[0]*0.25 + b[0]*0.75, a[1]*0.25 + b[1]*0.75]);
+          }
+          Q.push(P[P.length - 1]);
+          P = Q;
+        }
+        rd.pts = P;
+      }
+      // draw minor roads first so arterials sit on top
+      roads.sort((a, b) => b.cls - a.cls);
+      _cityNetCache = roads;
+      return roads;
     }
 
     function buildTerrainGpuMesh() {
