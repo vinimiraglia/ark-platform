@@ -152,6 +152,7 @@
       #topCapsule, #topDivCat { display: none !important; }
       #mobileCapsule { display: flex !important; }
       #topCommandBar { left: 12px !important; right: 12px !important; top: 12px !important; max-width: none !important; }
+      #mapControlsPill { display: none !important; }
       #searchWrap { flex: 1 1 auto !important; width: auto !important; max-width: none !important; }
       #infoCard { left: 12px !important; right: 12px !important; width: auto !important; top: auto !important; bottom: 64px !important; max-height: 46vh !important; }
       #bottomDock { display: none !important; }
@@ -171,25 +172,25 @@
     <!-- Smooth Fly-To Layer Transition Veil -->
     <div id="layerVeil" class="pointer-events-none fixed inset-0 z-10 bg-[#DCEAF7] opacity-0 transition-opacity duration-300"></div>
 
-    <!-- UNIFIED FLOATING TOP COMMAND BAR (LAYER CRUMB + BAIRRO SWITCHER + SEARCH + FILTERS + 3D/NORTH/THEME) -->
-    <header id="topCommandBar" class="absolute top-3.5 left-4 z-30 max-w-[calc(100%-32px)]">
-      <div class="tesla-glass rounded-full h-12 px-2 flex items-center gap-1.5 w-full">
-        <!-- Layered Navigation Breadcrumb Pill (City <-> Bairro) + Quick Bairro Switcher -->
-        <div class="flex items-center gap-0.5 shrink-0">
-          <button id="navLayerBtn" onclick="onNavLayerClick()" class="h-8 pl-3 pr-2.5 rounded-l-full soft-box hover:bg-[#3E6AE1]/15 flex items-center gap-1.5 text-[11.5px] font-semibold ink-main whitespace-nowrap transition" title="Subir para visão da cidade de Santo André">
+    <!-- CLEAN APPLE MAPS TOP-LEFT COMMAND BAR (5 INTUITIVE CONTROLS) -->
+    <header id="topCommandBar" class="absolute top-3.5 left-4 z-30 max-w-[calc(100%-176px)]">
+      <div class="tesla-glass rounded-full h-11 px-1.5 flex items-center gap-1 w-fit max-w-full">
+        <!-- Unified Location Switcher Pill -->
+        <div class="flex items-center shrink-0">
+          <button id="navLayerBtn" onclick="onNavLayerClick()" class="h-8 pl-3 pr-2 rounded-l-full soft-box hover:bg-[#3E6AE1]/15 flex items-center gap-1.5 text-[12px] font-semibold ink-main whitespace-nowrap transition" title="Voltar para visão de Santo André">
             <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
             <span>Santo André</span>
           </button>
-          <button id="btnBairroMenu" onclick="toggleBairroMenu(event)" class="h-8 px-2 rounded-r-full soft-box hover:bg-[#3E6AE1]/15 flex items-center justify-center text-[11px] font-bold ink-muted hover:text-[#3E6AE1] transition" title="Trocar rapidamente entre os 53 bairros">
-            ▾
+          <button id="btnBairroMenu" onclick="toggleBairroMenu(event)" class="h-8 pr-2.5 pl-1.5 rounded-r-full soft-box hover:bg-[#3E6AE1]/15 flex items-center justify-center ink-muted hover:text-[#3E6AE1] transition" title="Escolher entre os 53 bairros">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
           </button>
         </div>
 
         <div class="w-px h-5 div-v shrink-0"></div>
 
         <!-- Integrated Search -->
-        <div id="searchWrap" class="flex items-center gap-2 pl-1.5 pr-1 w-[205px] lg:w-[248px] shrink min-w-[136px]">
-          <svg class="w-4 h-4 ink-muted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.5" y2="16.5"/></svg>
+        <div id="searchWrap" class="flex items-center gap-1.5 pl-1.5 pr-1 w-[195px] lg:w-[235px] shrink min-w-[130px]">
+          <svg class="w-4 h-4 ink-muted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.5" y2="16.5"/></svg>
           <input id="searchInput" type="text" placeholder="Buscar bairro, prédio ou local…"
             class="flex-1 bg-transparent text-[12.5px] font-medium ink-main placeholder:text-[#7C8492] focus:outline-none min-w-0" />
           <button id="btnClearSearch" class="hidden w-5 h-5 rounded-full soft-box ink-main flex items-center justify-center text-[10px] shrink-0">✕</button>
@@ -197,48 +198,106 @@
 
         <div id="topDivCat" class="w-px h-5 div-v shrink-0"></div>
 
-        <!-- Integrated Category Filter Pills -->
-        <nav id="topCapsule" class="flex items-center gap-0.5 text-[12px] overflow-x-auto no-scrollbar shrink">
-          <button data-section="imoveis" class="seg-pill active px-2.5 py-1.5 rounded-full whitespace-nowrap">Imóveis</button>
-          <button data-section="precos" class="seg-pill px-2.5 py-1.5 rounded-full whitespace-nowrap">Preços</button>
-          <button data-section="seguranca" class="seg-pill px-2.5 py-1.5 rounded-full whitespace-nowrap">Segurança</button>
-          <button data-section="transporte" class="seg-pill px-2.5 py-1.5 rounded-full whitespace-nowrap">Transporte</button>
-          <button data-section="relevo" class="seg-pill px-2.5 py-1.5 rounded-full whitespace-nowrap">Sol 3D</button>
-          <button data-section="servicos" class="seg-pill px-2.5 py-1.5 rounded-full whitespace-nowrap">Locais</button>
+        <!-- Simplified 3-Item Primary Navigation: Explorar · Mercado · Camadas ▾ -->
+        <nav id="topCapsule" class="flex items-center gap-0.5 text-[12px] shrink-0">
+          <button data-section="imoveis" class="seg-pill active px-3 py-1.5 rounded-full whitespace-nowrap">Explorar</button>
+          <button data-section="precos" class="seg-pill px-3 py-1.5 rounded-full whitespace-nowrap">Mercado</button>
+          <button id="btnLayersMenu" onclick="toggleLayersMenu(event)" class="seg-pill px-3 py-1.5 rounded-full whitespace-nowrap flex items-center gap-1" title="Camadas urbanas e ferramentas do mapa">
+            <svg class="w-3.5 h-3.5 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 12 12 17 22 12"/><polyline points="2 17 12 22 22 17"/></svg>
+            <span id="layersBtnLabel">Camadas</span>
+            <svg class="w-3 h-3 opacity-65" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
         </nav>
 
         <div class="w-px h-5 div-v shrink-0"></div>
 
-        <!-- Integrated View, Onde Morar Advisor, Flyover Tour, Favorites & Day/Night Controls -->
-        <div class="flex items-center gap-0.5 shrink-0 pr-0.5">
-          <button id="btnAdvisor" onclick="openAdvisorView()" class="h-8 px-2.5 rounded-full soft-box hover:bg-emerald-500/15 flex items-center gap-1 text-[11px] font-semibold ink-main transition" title="Assistente Onde Morar em Santo André (Top 5 Bairros e Imóveis por Orçamento)">
-            <span>🎯</span>
-            <span class="hidden xl:inline">Onde Morar</span>
-          </button>
-          <button id="btnFlyover" onclick="toggleFlyoverTour()" class="h-8 px-2.5 rounded-full soft-box hover:bg-[#3E6AE1]/15 flex items-center gap-1 text-[11px] font-semibold ink-main transition" title="Modo Apple Maps Flyover (Tour 3D Cinematográfico)">
-            <span id="flyoverIcon">▶</span>
-            <span class="hidden xl:inline" id="flyoverLabel">Flyover</span>
-          </button>
-          <button id="btnFavTop" onclick="openFavoritesView()" class="h-8 px-2.5 rounded-full soft-box hover:bg-rose-500/15 flex items-center gap-1 text-[11px] font-semibold ink-main transition" title="Sacola de Imóveis Favoritos">
-            <span class="text-rose-500">♥</span>
-            <span id="favTopCount" class="font-mono text-[10.5px]">0</span>
-          </button>
-          <button id="btnTilt" class="top-mini-btn" title="Alternar visão 3D / 2D">3D</button>
-          <button id="btnNorth" class="top-mini-btn" title="Alinhar ao Norte">
-            <svg id="compassNeedle" class="w-4 h-4 transition-transform duration-75" viewBox="0 0 24 24">
-              <polygon points="12,3 15,12 12,10.5 9,12" fill="#E11D48"/>
-              <polygon points="12,21 9,12 12,13.5 15,12" fill="currentColor" opacity="0.34"/>
-            </svg>
-          </button>
-          <button id="btnTheme" class="top-mini-btn" title="Alternar modo Dia / Noite (Tesla)">
-            <svg id="themeIconSun" class="hidden w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4l1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4m11.4-11.4l1.4-1.4"/></svg>
-            <svg id="themeIconMoon" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-          </button>
-        </div>
+        <!-- Saved Favorites Button (Crisp SVG Heart, counter badge only when > 0) -->
+        <button id="btnFavTop" onclick="openFavoritesView()" class="h-8 px-2.5 rounded-full soft-hover flex items-center gap-1.5 text-[12px] font-medium ink-main transition shrink-0" title="Imóveis e bairros salvos">
+          <svg class="w-3.5 h-3.5 text-rose-500 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+          <span class="hidden lg:inline">Salvos</span>
+          <span id="favTopCount" class="hidden px-1.5 py-[1px] rounded-full bg-rose-500 text-white font-mono text-[10px] font-bold">0</span>
+        </button>
       </div>
 
-      <!-- Apple Maps Quick-Filter Chips Bar (1-click filter for À Venda, Parks, Markets, Schools, Hospitals, Malls) -->
+      <!-- Clean Apple Maps Quick-Filter Chips Bar (Spatial Filters Only — No Duplicates!) -->
       <div id="quickFilterBar" class="mt-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full pb-0.5"></div>
+
+      <!-- Grouped "Camadas & Ferramentas" Apple Popover Menu (anchored beneath Camadas ▾) -->
+      <div id="layersMenu" class="hidden fade-in fixed z-50 w-[320px] max-w-[calc(100vw-24px)] tesla-card rounded-2xl p-2.5 space-y-2.5">
+        <div>
+          <div class="px-2 pb-1 text-[10px] font-semibold uppercase tracking-wider ink-muted">Camadas Urbanas</div>
+          <div class="grid grid-cols-1 gap-0.5">
+            <button data-layer-sec="seguranca" onclick="pickLayerSection('seguranca')" class="layer-item w-full px-2.5 py-2 rounded-xl soft-hover flex items-center gap-2.5 text-left transition">
+              <span class="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-600 flex items-center justify-center shrink-0">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              </span>
+              <div class="min-w-0 flex-1">
+                <div class="text-xs font-semibold ink-main">Segurança &amp; Alagamento</div>
+                <div class="text-[10.5px] ink-muted truncate">6 DPs SSP-SP e pontos de drenagem SEMASA</div>
+              </div>
+            </button>
+            <button data-layer-sec="transporte" onclick="pickLayerSection('transporte')" class="layer-item w-full px-2.5 py-2 rounded-xl soft-hover flex items-center gap-2.5 text-left transition">
+              <span class="w-8 h-8 rounded-lg bg-cyan-500/15 text-cyan-600 flex items-center justify-center shrink-0">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="14" rx="3"/><path d="M4 11h16M8 17l-2 4M16 17l2 4"/><circle cx="8.5" cy="14" r="1"/><circle cx="15.5" cy="14" r="1"/></svg>
+              </span>
+              <div class="min-w-0 flex-1">
+                <div class="text-xs font-semibold ink-main">Transporte &amp; CPTM</div>
+                <div class="text-[10.5px] ink-muted truncate">Linha 10-Turquesa, Corredor ABD e tempo a SP</div>
+              </div>
+            </button>
+            <button data-layer-sec="servicos" onclick="pickLayerSection('servicos')" class="layer-item w-full px-2.5 py-2 rounded-xl soft-hover flex items-center gap-2.5 text-left transition">
+              <span class="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-600 flex items-center justify-center shrink-0">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+              </span>
+              <div class="min-w-0 flex-1">
+                <div class="text-xs font-semibold ink-main">Locais &amp; Escolas</div>
+                <div class="text-[10.5px] ink-muted truncate">Google Maps, notas IDEB / ENEM e comércio</div>
+              </div>
+            </button>
+            <button data-layer-sec="relevo" onclick="pickLayerSection('relevo')" class="layer-item w-full px-2.5 py-2 rounded-xl soft-hover flex items-center gap-2.5 text-left transition">
+              <span class="w-8 h-8 rounded-lg bg-orange-500/15 text-orange-500 flex items-center justify-center shrink-0">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/></svg>
+              </span>
+              <div class="min-w-0 flex-1">
+                <div class="text-xs font-semibold ink-main">Sol 3D &amp; Relevo</div>
+                <div class="text-[10.5px] ink-muted truncate">Insolação por horário e topografia SRTM</div>
+              </div>
+            </button>
+          </div>
+        </div>
+        <div class="pt-2 border-t bdr-soft">
+          <div class="px-2 pb-1 text-[10px] font-semibold uppercase tracking-wider ink-muted">Guias &amp; Ferramentas</div>
+          <div class="grid grid-cols-1 gap-0.5">
+            <button id="btnAdvisor" onclick="closeLayersMenu(); openAdvisorView()" class="w-full px-2.5 py-2 rounded-xl soft-hover flex items-center gap-2.5 text-left transition">
+              <span class="w-8 h-8 rounded-lg bg-[#059669]/15 text-[#059669] flex items-center justify-center shrink-0">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+              </span>
+              <div class="min-w-0 flex-1">
+                <div class="text-xs font-semibold ink-main">Assistente “Onde Morar?”</div>
+                <div class="text-[10.5px] ink-muted truncate">Top 5 bairros e aptos para o seu orçamento</div>
+              </div>
+            </button>
+            <button id="btnFlyover" onclick="closeLayersMenu(); toggleFlyoverTour()" class="w-full px-2.5 py-2 rounded-xl soft-hover flex items-center gap-2.5 text-left transition">
+              <span class="w-8 h-8 rounded-lg bg-[#3E6AE1]/15 text-[#3E6AE1] flex items-center justify-center shrink-0">
+                <svg id="flyoverIcon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+              </span>
+              <div class="min-w-0 flex-1">
+                <div id="flyoverLabel" class="text-xs font-semibold ink-main">Tour Aéreo 3D (Flyover)</div>
+                <div class="text-[10.5px] ink-muted truncate">Sobrevoo panorâmico pelos destaques da cidade</div>
+              </div>
+            </button>
+            <button onclick="closeLayersMenu(); openImportModal()" class="w-full px-2.5 py-2 rounded-xl soft-hover flex items-center gap-2.5 text-left transition">
+              <span class="w-8 h-8 rounded-lg bg-violet-500/15 text-violet-600 flex items-center justify-center shrink-0">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              </span>
+              <div class="min-w-0 flex-1">
+                <div class="text-xs font-semibold ink-main">Importar Imóvel Real</div>
+                <div class="text-[10.5px] ink-muted truncate">Subir CSV / JSON e auditar contra o FipeZAP</div>
+              </div>
+            </button>
+          </div>
+        </div>
+      </div>
 
       <!-- Quick 53-Bairro Switcher Dropdown -->
       <div id="bairroQuickMenu" class="hidden fade-in mt-1.5 w-[336px] max-w-full tesla-card rounded-2xl p-2.5 max-h-80 overflow-y-auto scroll-thin"></div>
@@ -247,19 +306,41 @@
       <div id="searchResults" class="hidden fade-in mt-1.5 w-[364px] max-w-full tesla-card rounded-2xl max-h-80 overflow-y-auto scroll-thin"></div>
     </header>
 
+    <!-- APPLE MAPS TOP-RIGHT FLOATING CAMERA & APPEARANCE CONTROLS -->
+    <div id="mapControlsPill" class="absolute top-3.5 right-4 z-30 flex items-center gap-2">
+      <button id="flyoverActivePill" onclick="stopFlyoverTour(false)" class="hidden tesla-glass !bg-[#1F96FF] !text-white !border-[#1F96FF] rounded-full h-10 px-3.5 flex items-center gap-2 text-xs font-semibold shadow-lg transition">
+        <span class="w-2 h-2 rounded-full bg-white animate-pulse"></span>
+        <span>Tour 3D · Parar</span>
+      </button>
+      <div class="tesla-glass rounded-full h-10 px-1.5 flex items-center gap-0.5">
+        <button id="btnTilt" class="top-mini-btn font-bold text-[11.5px]" title="Alternar visão 3D / 2D">3D</button>
+        <div class="w-px h-4 div-v"></div>
+        <button id="btnNorth" class="top-mini-btn" title="Alinhar ao Norte">
+          <svg id="compassNeedle" class="w-4 h-4 transition-transform duration-75" viewBox="0 0 24 24">
+            <polygon points="12,3 15,12 12,10.5 9,12" fill="#E11D48"/>
+            <polygon points="12,21 9,12 12,13.5 15,12" fill="currentColor" opacity="0.34"/>
+          </svg>
+        </button>
+        <div class="w-px h-4 div-v"></div>
+        <button id="btnTheme" class="top-mini-btn" title="Alternar modo Dia / Noite">
+          <svg id="themeIconSun" class="hidden w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4l1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4m11.4-11.4l1.4-1.4"/></svg>
+          <svg id="themeIconMoon" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+      </div>
+    </div>
+
     <!-- MOBILE BOTTOM CATEGORY CAPSULE (ONLY <= 920px) -->
     <nav id="mobileCapsule" class="hidden fixed bottom-3 left-3 right-3 z-30 tesla-glass rounded-full p-1 items-center justify-between gap-0.5 text-[11px] overflow-x-auto no-scrollbar">
-      <button data-section="imoveis" class="seg-pill active px-3 py-1.5 rounded-full whitespace-nowrap">Imóveis</button>
-      <button data-section="precos" class="seg-pill px-3 py-1.5 rounded-full whitespace-nowrap">Preços</button>
+      <button data-section="imoveis" class="seg-pill active px-3 py-1.5 rounded-full whitespace-nowrap">Explorar</button>
+      <button data-section="precos" class="seg-pill px-3 py-1.5 rounded-full whitespace-nowrap">Mercado</button>
       <button data-section="seguranca" class="seg-pill px-3 py-1.5 rounded-full whitespace-nowrap">Segurança</button>
-      <button data-section="transporte" class="seg-pill px-3 py-1.5 rounded-full whitespace-nowrap">Ônibus</button>
-      <button data-section="relevo" class="seg-pill px-3 py-1.5 rounded-full whitespace-nowrap">Sol 3D</button>
+      <button data-section="transporte" class="seg-pill px-3 py-1.5 rounded-full whitespace-nowrap">CPTM</button>
       <button data-section="servicos" class="seg-pill px-3 py-1.5 rounded-full whitespace-nowrap">Locais</button>
       <button id="btnThemeMobile" class="top-mini-btn shrink-0" title="Dia / Noite">☾</button>
     </nav>
 
     <!-- LEFT FLOATING CONTEXTUAL PANEL (WITH "MAPA LIMPO" COLLAPSE / EXPAND MODE) -->
-    <aside id="infoCard" class="fade-in absolute top-[106px] left-4 z-20 w-[368px] max-h-[calc(100%-168px)] tesla-card rounded-2xl flex flex-col overflow-hidden transition-all duration-200">
+    <aside id="infoCard" class="fade-in absolute top-[102px] left-4 z-20 w-[364px] max-h-[calc(100%-164px)] tesla-card rounded-2xl flex flex-col overflow-hidden transition-all duration-200">
       <div id="cardHeaderBar" ondblclick="toggleCardCollapse()" class="px-5 pt-3.5 pb-3 flex items-start justify-between gap-2 cursor-pointer select-none" title="Duplo clique para recolher / expandir (Modo Mapa Limpo)">
         <div onclick="if(state.cardCollapsed) toggleCardCollapse()" class="flex items-start gap-2.5 min-w-0 flex-1">
           <div id="cardIconWrap" class="hidden w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-white shadow-sm mt-0.5"></div>
@@ -605,7 +686,7 @@
       payMode: 'fin',          // fin (Financiado SFH) | avista (À Vista)
       reformaMode: 'planejados', // pronto | leve | planejados | completa
       // 10. Camadas Avançadas de Dados (CPTM/ABD, Alagamento, LUOS, Imóveis Reais Importados)
-      showTransitOverlay: true,
+      showTransitOverlay: false,
       showFloodOverlay: false,
       customListings: [],      // Imóveis reais importados (CSV/JSON/Form), persistidos em localStorage
       showRelief: true,
@@ -687,9 +768,13 @@
     }
     function updateFavBadgeDOM() {
       const el = document.getElementById('favTopCount');
-      if (el) el.textContent = String(state.favorites.length);
+      const cnt = state.favorites.length;
+      if (el) {
+        el.textContent = String(cnt);
+        el.classList.toggle('hidden', cnt === 0);
+      }
       const btn = document.getElementById('btnFavTop');
-      if (btn) btn.classList.toggle('!border-rose-500/50', state.favorites.length > 0);
+      if (btn) btn.classList.toggle('!bg-rose-500/12', cnt > 0);
     }
     function isFavKey(key) {
       return state.favorites.some(f => f.key === key);
@@ -794,8 +879,8 @@
           float ndl = max(dot(N, L), 0.0), sh = calcShadow(vShadowPos, ndl);
           vec3 hemi = mix(uAmbientGround, uAmbientSky, N.y * 0.5 + 0.5);
           vec3 H = normalize(L + V);
-          float spec = pow(max(dot(N, H), 0.0), 30.0) * (1.0 - sh) * (0.042 + smoothstep(0.7, 1.0, N.y) * 0.045) * (1.0 - uNight * 0.40);
-          float roofLift = smoothstep(0.82, 1.0, N.y) * mix(0.06, 0.10, uNight);
+          float spec = pow(max(dot(N, H), 0.0), 30.0) * (1.0 - sh) * (0.028 + smoothstep(0.7, 1.0, N.y) * 0.032) * (1.0 - uNight * 0.40);
+          float roofLift = smoothstep(0.82, 1.0, N.y) * mix(0.025, 0.08, uNight);
 
           // Delicate architectural floor-band lines & grounded plinth AO on vertical building facades
           float archMod = 1.0;
@@ -806,7 +891,8 @@
             archMod = plinth * (1.0 - storyWave * storyMask * mix(0.055, 0.09, uNight));
           }
 
-          vec3 col = vColor * archMod * (hemi * vMeta.x + uSunColor * ndl * (1.0 - sh * mix(0.42, 0.30, uNight)) + roofLift) + vec3(spec);
+          vec3 sunTerm = uSunColor * ndl * mix(0.49, 0.72, uNight) * (1.0 - sh * mix(0.56, 0.35, uNight));
+          vec3 col = vColor * archMod * (hemi * vMeta.x + sunTerm + roofLift) + vec3(spec);
 
           // Subtle warm window glow bands on taller towers at night
           if (uNight > 0.5 && vMeta.z > 3.5 && abs(N.y) < 0.45 && vMeta.y < 0.1) {
@@ -986,13 +1072,14 @@
       return b.isRes && PROFILES[state.profile].fn(b);
     }
 
+    // Authentic Apple Maps DCE luminous cool-warm architectural alabaster/limestone palette (matching reference)
     const APPLE_SANDSTONE_PALETTE = [
-      [242, 234, 223], // Warm Ivory Limestone
-      [235, 224, 211], // Classic Apple Maps Sandstone
-      [227, 216, 203], // Soft Travertine
-      [220, 211, 201], // Architectural Warm Greige
-      [238, 222, 208], // Pale Terracotta Cream
-      [230, 221, 212], // Warm Taupe Stone
+      [239, 237, 233], // Pure Alabaster Limestone
+      [232, 230, 225], // Crisp Apple Maps Architectural Stone
+      [226, 224, 219], // Soft Travertine Gray
+      [243, 241, 237], // Bright Ivory Concrete
+      [220, 219, 214], // Subtle Cool Greige
+      [235, 232, 226], // Warm Chalk Stone
     ];
 
     function getBuildingStyle(b) {
@@ -1006,7 +1093,7 @@
       if (state.selectedHighlight && state.highlightBuildingIdx === b.idx) {
         return { rgb: [31, 150, 255], em: 1.0, forSale: false };
       }
-      if (state.hoveredBuildingIdx === b.idx) return { rgb: night ? [140, 172, 235] : [255, 250, 242], em: night ? 0.35 : 0.18, forSale: !!b.vendas };
+      if (state.hoveredBuildingIdx === b.idx) return { rgb: night ? [140, 172, 235] : [255, 252, 246], em: night ? 0.35 : 0.16, forSale: !!b.vendas };
 
       const matchUnits = getMatchingSaleUnits(b);
       const hasSale = matchUnits.length > 0;
@@ -1017,7 +1104,7 @@
           if (state.profile === 'venda' || hasActiveSaleFilters()) return { rgb: night ? [28, 198, 142] : [16, 185, 129], em: night ? 0.38 : 0.10, forSale: true };
           return { rgb: night ? [82, 152, 255] : [62, 106, 225], em: night ? 0.42 : 0.14, forSale: hasSale };
         }
-        return { rgb: night ? [28, 33, 44] : [229, 223, 215], em: 0.0, forSale: false };
+        return { rgb: night ? [28, 33, 44] : [229, 226, 221], em: 0.0, forSale: false };
       }
 
       if (!b.isRes) {
@@ -1031,8 +1118,7 @@
           rgb = b.uso === 'residencial_vertical' ? [54, 64, 82] : [42, 50, 64];
         } else {
           const base = APPLE_SANDSTONE_PALETTE[(b.idx * 7 + (b.uso === 'residencial_vertical' ? 0 : 2)) % APPLE_SANDSTONE_PALETTE.length];
-          // Subtle emerald-champagne architectural tint on towers with units for sale when showForSale is active
-          rgb = (hasSale && state.showForSale) ? [196, 232, 210] : base;
+          rgb = (hasSale && state.showForSale) ? [198, 234, 212] : base;
         }
       } else if (state.section === 'precos') {
         const t = Math.max(0, Math.min(1, (b.precoM2 - 5800) / 4200));
@@ -1062,16 +1148,15 @@
         else rgb = night ? [148, 68, 82] : [251, 208, 216];
       } else if (state.lens === 'luos') {
         const z = computeBuildingZoning(b, state.activeBairro);
-        if (z.caMax >= 4.0) rgb = night ? [154, 64, 152] : [236, 190, 245];      // ZEU / ZQU Arterial (CA 4.0)
-        else if (z.caMax >= 3.0) rgb = night ? [58, 102, 186] : [188, 214, 252]; // ZQU Polo/Coletora (CA 3.0)
-        else if (z.caMax >= 2.5) rgb = night ? [38, 134, 108] : [188, 240, 220]; // ZQU Entorno Parque (CA 2.5)
-        else rgb = night ? [136, 116, 62] : [248, 236, 192];                     // ZQU Miolo Residencial (CA 2.0)
+        if (z.caMax >= 4.0) rgb = night ? [154, 64, 152] : [236, 190, 245];
+        else if (z.caMax >= 3.0) rgb = night ? [58, 102, 186] : [188, 214, 252];
+        else if (z.caMax >= 2.5) rgb = night ? [38, 134, 108] : [188, 240, 220];
+        else rgb = night ? [136, 116, 62] : [248, 236, 192];
       } else if (state.lens === 'risco') {
-        if (b.flood >= 2) rgb = night ? [180, 48, 68] : [246, 152, 164];         // Alagamento crítico
-        else if (b.flood === 1 || b.noise >= 2) rgb = night ? [164, 116, 46] : [252, 220, 158]; // Atenção / ruído alto
-        else rgb = night ? [36, 128, 102] : [192, 239, 218];                     // Área segura e silenciosa
+        if (b.flood >= 2) rgb = night ? [180, 48, 68] : [246, 152, 164];
+        else if (b.flood === 1 || b.noise >= 2) rgb = night ? [164, 116, 46] : [252, 220, 158];
+        else rgb = night ? [36, 128, 102] : [192, 239, 218];
       } else {
-        // Score lens
         if (hasSale && state.showForSale) rgb = night ? [30, 176, 130] : [142, 226, 192];
         else if (b.score >= 83) rgb = night ? [46, 108, 96] : [204, 236, 218];
         else if (b.score >= 75) rgb = night ? [54, 65, 84] : [238, 231, 221];
@@ -1104,7 +1189,6 @@
       const caAtual = Number(((Math.max(50, b.area || 120) * pavs) / Math.max(1, areaTerreno)).toFixed(2));
       const potRemM2 = Math.max(0, Math.round(areaTerreno * caMax - Math.max(50, b.area || 120) * pavs));
 
-      // Risco de perder vista / sol: quantos lotes baixos (<= 3 pav) existem num raio de 130m em zona adensável
       let lowNeighbors = 0;
       for (let i = 0; i < BUILDINGS.length; i++) {
         const o = BUILDINGS[i];
@@ -1125,165 +1209,433 @@
     }
 
     // =========================================================================
-    // 3B. CITY LAYER 3D MESHES — APPLE MAPS DCE METROPOLITAN VIEW (53 BAIRROS)
+    // 3B. CITY LAYER 3D MESHES — TRUE APPLE MAPS DCE CITYSCAPE (53 BAIRROS)
     // =========================================================================
+    const HERO_CITY_LANDMARKS = [
+      { id: 'paco',      name: 'Paço Municipal',         sub: 'Centro Cívico',      cx: -764.7,  cy: 674.3,   color: '#4F6D8A', slug: 'centro' },
+      { id: 'grandplaza',name: 'Grand Plaza Shopping',   sub: 'Av. Industrial',     cx: -593.4,  cy: 1542.0,  color: '#D97706', slug: 'jardim' },
+      { id: 'shopabc',   name: 'Shopping ABC',           sub: 'Av. Pereira Barreto',cx: -848.3,  cy: -472.0,  color: '#D97706', slug: 'vila-assuncao' },
+      { id: 'sabina',    name: 'Planetário Sabina',      sub: 'Parque Escola',      cx: -978.8,  cy: -1912.3, color: '#2563EB', slug: 'vila-valparaiso' },
+      { id: 'cptm',      name: 'Estação Celso Daniel',   sub: 'CPTM L10-Turquesa',  cx: -224.3,  cy: 1116.4,  color: '#0891B2', slug: 'centro' },
+    ];
+
     function getCityBairroStyle(br) {
       const night = isNight();
-      if (state.cityCompareA && state.cityCompareA.slug === br.slug) return { rgb: [31, 150, 255], em: 0.85, h: 102 };
-      if (state.cityCompareB && state.cityCompareB.slug === br.slug) return { rgb: [16, 185, 129], em: 0.85, h: 102 };
+      const isApple = state.cityLens === 'apple';
+      if (state.cityCompareA && state.cityCompareA.slug === br.slug) return { rgb: [31, 150, 255], em: 0.45, h: isApple ? 4.5 : 38 };
+      if (state.cityCompareB && state.cityCompareB.slug === br.slug) return { rgb: [16, 185, 129], em: 0.45, h: isApple ? 4.5 : 38 };
       if (state.advisorView && state.advisorTopSlugs && state.advisorTopSlugs.length) {
         const rank = state.advisorTopSlugs.indexOf(br.slug);
-        if (rank === 0) return { rgb: [16, 185, 129], em: 0.90, h: 112 };
-        if (rank > 0 && rank < 5) return { rgb: [31, 150, 255], em: 0.72, h: 98 - rank * 4 };
+        if (rank === 0) return { rgb: [16, 185, 129], em: 0.42, h: isApple ? 5.0 : 44 };
+        if (rank > 0 && rank < 5) return { rgb: [31, 150, 255], em: 0.34, h: isApple ? 4.0 : 34 };
       }
       const isHov = state.hoveredBairroSlug === br.slug;
-      if (isHov) return { rgb: [31, 150, 255], em: 0.72, h: 95 };
+      if (isHov) return { rgb: night ? [42, 92, 168] : [206, 229, 252], em: isApple ? 0.14 : 0.32, h: isApple ? 3.2 : 34 };
 
       let t = 0.5, rgb;
-      if (state.cityLens === 'apple') {
-        const hasPark = br.slug.includes('parque') || br.slug === 'jardim' || br.slug === 'vila-assuncao';
-        rgb = night
-          ? (hasPark ? [26, 48, 40] : [36, 44, 58])
-          : (hasPark ? [218, 238, 202] : [241, 237, 229]);
-        return { rgb, em: 0.0, h: 24 + (br.hd ? 8 : (br.osmBlds >= 20 ? 5 : 0)) };
+      if (isApple) {
+        // Seamless luminous Apple Maps DCE urban fabric — NO bulky floating plateaus!
+        rgb = night ? [27, 33, 44] : [245, 244, 240];
+        return { rgb, em: 0.0, h: 0.8 };
       } else if (state.cityLens === 'seguranca') {
         t = Math.max(0, Math.min(1, ((br.seg || 75) - 66) / 22));
         rgb = night
           ? [Math.round(118 - 80*t), Math.round(78 + 64*t), Math.round(54 + 54*t)]
-          : [Math.round(248 - 148*t), Math.round(218 + 18*t), Math.round(176 + 26*t)];
+          : [Math.round(248 - 118*t), Math.round(224 + 14*t), Math.round(188 + 18*t)];
       } else if (state.cityLens === 'venda') {
         t = Math.max(0, Math.min(1, br.saleUnits / 14));
         rgb = night
           ? [Math.round(30 + 14*t), Math.round(58 + 130*t), Math.round(64 + 78*t)]
-          : [Math.round(228 - 172*t), Math.round(240 - 44*t), Math.round(234 - 92*t)];
+          : [Math.round(234 - 140*t), Math.round(244 - 36*t), Math.round(238 - 76*t)];
       } else if (state.cityLens === 'renda') {
         t = Math.max(0, Math.min(1, (br.renda - 2800) / 8800));
         rgb = night
           ? [Math.round(38 + 46*t), Math.round(52 + 86*t), Math.round(82 + 158*t)]
-          : [Math.round(232 - 148*t), Math.round(240 - 114*t), Math.round(252 - 20*t)];
+          : [Math.round(236 - 118*t), Math.round(242 - 90*t), Math.round(252 - 14*t)];
       } else if (state.cityLens === 'score') {
         t = Math.max(0, Math.min(1, (br.score - 58) / 30));
         rgb = night
           ? [Math.round(36 + 18*t), Math.round(58 + 94*t), Math.round(68 + 68*t)]
-          : [Math.round(234 - 110*t), Math.round(239 - 14*t), Math.round(244 - 44*t)];
+          : [Math.round(236 - 92*t), Math.round(242 - 10*t), Math.round(244 - 36*t)];
       } else if (state.cityLens === 'pop') {
         t = Math.max(0, Math.min(1, br.pop / 25000));
         rgb = night
           ? [Math.round(48 + 96*t), Math.round(46 + 44*t), Math.round(78 + 114*t)]
-          : [Math.round(236 - 92*t), Math.round(234 - 118*t), Math.round(250 - 30*t)];
+          : [Math.round(238 - 76*t), Math.round(236 - 94*t), Math.round(250 - 22*t)];
       } else {
         t = Math.max(0, Math.min(1, (br.precoM2 - 5600) / 3900));
         rgb = night
           ? [Math.round(36 + 46*t), Math.round(50 + 82*t), Math.round(80 + 162*t)]
-          : [Math.round(234 - 152*t), Math.round(240 - 108*t), Math.round(250 - 16*t)];
+          : [Math.round(236 - 122*t), Math.round(242 - 86*t), Math.round(250 - 12*t)];
       }
-      const baseH = 34 + t * 82 + (br.hd ? 16 : 0);
+      const baseH = 4.0 + t * 24.0;
       return { rgb, em: 0.0, h: baseH };
     }
 
     function buildCityGpuMeshes() {
       disposeMesh(cityTerrainMesh); disposeMesh(cityDistrictMesh); disposeMesh(cityEdgeMesh); disposeMesh(cityRoadMesh);
       const night = isNight();
+      const isApple = state.cityLens === 'apple';
 
-      // 1. Apple Maps DCE Base Landscape + Rio Tamanduateí & Represa Billings Water Ribbon (#65C7F4)
-      const bgR = night ? 18/255 : 236/255, bgG = night ? 24/255 : 241/255, bgB = night ? 34/255 : 233/255;
-      const x0 = -9500, x1 = 11500, z0 = -9500, z1 = 12500;
+      // 1. Apple Maps DCE Base Landscape (#ECEBE6) + Sculpted Green Parks (#A5DF75) + White-Banked Cyan Water (#82CCF2)
+      const bgR = night ? 18/255 : 236/255, bgG = night ? 23/255 : 235/255, bgB = night ? 32/255 : 230/255;
+      const x0 = -10500, x1 = 12500, z0 = -10500, z1 = 13500;
       const tPos = [x0,0,z0, x1,0,z1, x1,0,z0,  x0,0,z0, x0,0,z1, x1,0,z1];
       const tNrm = [0,1,0, 0,1,0, 0,1,0,  0,1,0, 0,1,0, 0,1,0];
       const tCol = [bgR,bgG,bgB, bgR,bgG,bgB, bgR,bgG,bgB,  bgR,bgG,bgB, bgR,bgG,bgB, bgR,bgG,bgB];
       const tMet = [1,0,0, 1,0,0, 1,0,0,  1,0,0, 1,0,0, 1,0,0];
 
-      // Add Rio Tamanduateí corridor & Represa Billings / Rio Grande water in Apple Maps Cyan-Blue (#65C7F4)
-      const wCol = night ? [0.14, 0.36, 0.56] : [0.396, 0.780, 0.957];
-      const riverPts = [[-3800, 4800], [-2100, 3200], [-850, 1850], [320, 620], [1550, -520], [2950, -1680], [4600, -3100]];
-      for (let i = 0; i < riverPts.length - 1; i++) {
-        const a = riverPts[i], b = riverPts[i+1], dx = b[0]-a[0], dy = b[1]-a[1], l = Math.hypot(dx,dy)||1;
-        const px = -dy/l * 95, py = dx/l * 95, y = 2.2;
-        const ax1 = a[0]+px, az1 = -(a[1]+py), ax2 = a[0]-px, az2 = -(a[1]-py);
-        const bx1 = b[0]+px, bz1 = -(b[1]+py), bx2 = b[0]-px, bz2 = -(b[1]-py);
-        tPos.push(ax1,y,az1, ax2,y,az2, bx1,y,bz1, ax2,y,az2, bx2,y,bz2, bx1,y,bz1);
-        for (let q = 0; q < 6; q++) { tNrm.push(0,1,0); tCol.push(wCol[0],wCol[1],wCol[2]); tMet.push(1.02,0,0); }
+      const pushTerrainPoly = (pts2d, y, rgb, ao = 1.0) => {
+        if (!pts2d || pts2d.length < 3) return;
+        const tris = earcutSimple(pts2d);
+        for (let t = 0; t < tris.length; t += 3) {
+          const a = pts2d[tris[t]], b = pts2d[tris[t+1]], c = pts2d[tris[t+2]];
+          tPos.push(a[0], y, -a[1], c[0], y, -c[1], b[0], y, -b[1]);
+          tNrm.push(0,1,0, 0,1,0, 0,1,0);
+          tCol.push(rgb[0],rgb[1],rgb[2], rgb[0],rgb[1],rgb[2], rgb[0],rgb[1],rgb[2]);
+          tMet.push(ao,0,0, ao,0,0, ao,0,0);
+        }
+      };
+      const makeOrganicRing = (cx, cy, rx, ry, rot = 0.3, wobAmp = 0.14, N = 18) => {
+        const out = [], cr = Math.cos(rot), sr = Math.sin(rot);
+        for (let i = 0; i < N; i++) {
+          const a = (i / N) * Math.PI * 2;
+          const w = 1 + wobAmp * Math.sin(a * 3 + rot) + wobAmp * 0.55 * Math.cos(a * 2);
+          const lx = Math.cos(a) * rx * w, ly = Math.sin(a) * ry * w;
+          out.push([cx + lx * cr - ly * sr, cy + lx * sr + ly * cr]);
+        }
+        return out;
+      };
+
+      // Major real green parks of Santo André in crisp Apple Maps spring-lime (#A5DF75 / #95D663)
+      const parkMainCol = night ? [0.14, 0.36, 0.22] : [0.647, 0.875, 0.459];
+      const parkSoftCol = night ? [0.12, 0.31, 0.19] : [0.588, 0.835, 0.392];
+      const cityParks = [
+        { cx: -475,  cy: -967,  rx: 380, ry: 270, rot: 0.35, lake: true,  trees: 42 }, // Parque Central (Vila Assunção)
+        { cx: -1091, cy: 1956,  rx: 250, ry: 185, rot: -0.2, lake: true,  trees: 28 }, // Parque Celso Daniel (Jardim)
+        { cx: 1407,  cy: 3128,  rx: 275, ry: 210, rot: 0.25, lake: true,  trees: 26 }, // Parque Regional da Criança
+        { cx: 428,   cy: -287,  rx: 185, ry: 155, rot: 0.15, lake: false, trees: 20 }, // Parque Ipiranguinha
+        { cx: -979,  cy: -1912, rx: 220, ry: 165, rot: 0.4,  lake: false, trees: 22 }, // Parque Escola / Sabina
+        { cx: 650,   cy: -4850, rx: 1150, ry: 680, rot: 0.1, lake: false, trees: 45 }, // Parque Natural do Pedroso (Sul)
+        { cx: -2150, cy: 2950,  rx: 420, ry: 220, rot: 0.55, lake: false, trees: 20 }, // Faixa Verde Tamanduateí Norte
+      ];
+
+      // Lush green park lawns + white embankment + cyan park lakes
+      const waterCol = night ? [0.13, 0.35, 0.54] : [0.510, 0.800, 0.949];
+      const waterRim = night ? [0.16, 0.42, 0.62] : [0.431, 0.745, 0.914];
+      const quayCol  = night ? [0.22, 0.27, 0.35] : [0.996, 0.996, 0.992];
+
+      for (let pi = 0; pi < cityParks.length; pi++) {
+        const pk = cityParks[pi];
+        pushTerrainPoly(makeOrganicRing(pk.cx, pk.cy, pk.rx, pk.ry, pk.rot, 0.12, 20), 1.05, pi % 2 === 0 ? parkMainCol : parkSoftCol, 1.0);
+        if (pk.lake) {
+          pushTerrainPoly(makeOrganicRing(pk.cx - pk.rx * 0.12, pk.cy + pk.ry * 0.08, pk.rx * 0.34, pk.ry * 0.24, pk.rot + 0.3, 0.16, 16), 1.28, quayCol, 1.02);
+          pushTerrainPoly(makeOrganicRing(pk.cx - pk.rx * 0.12, pk.cy + pk.ry * 0.08, pk.rx * 0.30, pk.ry * 0.20, pk.rot + 0.3, 0.16, 16), 1.42, waterCol, 1.04);
+        }
       }
+
+      // Rio Tamanduateí canal with crisp pure-white Apple Maps quay embankments (matching Amsterdam canal edge in reference!)
+      const riverPts = [[-4200, 5200], [-2550, 3600], [-1450, 2450], [-450, 1450], [580, 480], [1680, -480], [2950, -1580], [4600, -3050]];
+      const pushRiverStrip = (halfW, y, rgb) => {
+        for (let i = 0; i < riverPts.length - 1; i++) {
+          const a = riverPts[i], b = riverPts[i+1], dx = b[0]-a[0], dy = b[1]-a[1], l = Math.hypot(dx,dy)||1;
+          const px = -dy/l * halfW, py = dx/l * halfW;
+          const ax1 = a[0]+px, az1 = -(a[1]+py), ax2 = a[0]-px, az2 = -(a[1]-py);
+          const bx1 = b[0]+px, bz1 = -(b[1]+py), bx2 = b[0]-px, bz2 = -(b[1]-py);
+          tPos.push(ax1,y,az1, ax2,y,az2, bx1,y,bz1, ax2,y,az2, bx2,y,bz2, bx1,y,bz1);
+          for (let q = 0; q < 6; q++) { tNrm.push(0,1,0); tCol.push(rgb[0],rgb[1],rgb[2]); tMet.push(1.02,0,0); }
+        }
+      };
+      pushRiverStrip(195, 0.72, parkSoftCol); // Soft green parkway banks along Tamanduateí
+      pushRiverStrip(126, 1.18, quayCol);     // Pure-white crisp Apple Maps embankment wall
+      pushRiverStrip(106, 1.32, waterRim);    // Soft cyan-blue inner shoreline rim
+      pushRiverStrip(92,  1.45, waterCol);    // Luminous Apple Maps sky-cyan river water
+
+      // Represa Billings water expanse on far south horizon (gives authentic Apple Maps waterside glow!)
+      const billingsRing = [[-3600,-5600],[2800,-5850],[6400,-5400],[7200,-8600],[-4800,-8600]];
+      pushTerrainPoly(billingsRing, 1.15, quayCol, 1.01);
+      pushTerrainPoly([[-3500,-5680],[2800,-5920],[6300,-5480],[7100,-8500],[-4700,-8500]], 1.38, waterCol, 1.04);
+
       cityTerrainMesh = uploadMesh(new Float32Array(tPos), new Float32Array(tNrm), new Float32Array(tCol), new Float32Array(tMet));
 
-      // 2. Extruded 3D Neighborhood Districts + Miniature Apple Maps 3D Sandstone Skyline & Parks on each Bairro
+      // 2. City 3D Architecture Mesh: Subtle District Plates + ~3,200 Grounded Urban Blocks & Skyline Towers + 3D Apple Trees + 5 Hero 3D Landmarks
       const pos = [], norm = [], col = [], meta = [];
       const edgePos = [], edgeCol = [];
-      const pushTri = (ax,ay,az,bx,by,bz,cx,cy,cz,nx,ny,nz,r,g,b, aoA,aoB,aoC, em) => {
+      const pushTri = (ax,ay,az,bx,by,bz,cx,cy,cz,nx,ny,nz,r,g,b, aoA,aoB,aoC, em, hA = 0, hB = 0, hC = 0) => {
         pos.push(ax,ay,az,bx,by,bz,cx,cy,cz);
         norm.push(nx,ny,nz,nx,ny,nz,nx,ny,nz);
         col.push(r,g,b,r,g,b,r,g,b);
-        meta.push(aoA,em,0, aoB,em,0, aoC,em,0);
+        meta.push(aoA,em,hA, aoB,em,hB, aoC,em,hC);
       };
-      const pushBoxCity = (cx, y0, cz, hw, hd, h, r, g, bl, em) => {
-        const x1 = cx - hw, x2 = cx + hw, z1 = cz - hd, z2 = cz + hd, y1 = y0 + h;
-        const rt = Math.min(1, r*1.05), gt = Math.min(1, g*1.05), bt = Math.min(1, bl*1.05);
-        pushTri(x1,y1,z1, x2,y1,z2, x2,y1,z1, 0,1,0, rt,gt,bt, 1.04,1.04,1.04, em);
-        pushTri(x1,y1,z1, x1,y1,z2, x2,y1,z2, 0,1,0, rt,gt,bt, 1.04,1.04,1.04, em);
-        pushTri(x1,y0,z2, x2,y0,z2, x2,y1,z2, 0,0,1, r*0.92,g*0.92,bl*0.92, 0.80,0.80,1.0, em);
-        pushTri(x1,y0,z2, x2,y1,z2, x1,y1,z2, 0,0,1, r*0.92,g*0.92,bl*0.92, 0.80,1.0,1.0, em);
-        pushTri(x2,y0,z1, x1,y0,z1, x1,y1,z1, 0,0,-1, r*0.86,g*0.86,bl*0.86, 0.80,0.80,1.0, em);
-        pushTri(x2,y0,z1, x1,y1,z1, x2,y1,z1, 0,0,-1, r*0.86,g*0.86,bl*0.86, 0.80,1.0,1.0, em);
-        pushTri(x2,y0,z2, x2,y0,z1, x2,y1,z1, 1,0,0, r*0.90,g*0.90,bl*0.90, 0.80,0.80,1.0, em);
-        pushTri(x2,y0,z2, x2,y1,z1, x2,y1,z2, 1,0,0, r*0.90,g*0.90,bl*0.90, 0.80,1.0,1.0, em);
-        pushTri(x1,y0,z1, x1,y0,z2, x1,y1,z2, -1,0,0, r*0.88,g*0.88,bl*0.88, 0.80,0.80,1.0, em);
-        pushTri(x1,y0,z1, x1,y1,z2, x1,y1,z1, -1,0,0, r*0.88,g*0.88,bl*0.88, 0.80,1.0,1.0, em);
+      const pushBoxRot = (cx, y0, cz, hw, hd, h, ang, r, g, bl, em = 0, withEdge = false) => {
+        const ca = Math.cos(ang), sa = Math.sin(ang);
+        const c1x = cx + (-hw*ca - -hd*sa), c1z = cz + (-hw*sa + -hd*ca);
+        const c2x = cx + ( hw*ca - -hd*sa), c2z = cz + ( hw*sa + -hd*ca);
+        const c3x = cx + ( hw*ca -  hd*sa), c3z = cz + ( hw*sa +  hd*ca);
+        const c4x = cx + (-hw*ca -  hd*sa), c4z = cz + (-hw*sa +  hd*ca);
+        const y1 = y0 + h;
+        const rt = Math.min(1, r*1.06), gt = Math.min(1, g*1.06), bt = Math.min(1, bl*1.06);
+        // Crisp bright Apple Maps roof
+        pushTri(c1x,y1,c1z, c3x,y1,c3z, c2x,y1,c2z, 0,1,0, rt,gt,bt, 1.04,1.04,1.04, em, 0,0,0);
+        pushTri(c1x,y1,c1z, c4x,y1,c4z, c3x,y1,c3z, 0,1,0, rt,gt,bt, 1.04,1.04,1.04, em, 0,0,0);
+        const corners = [[c1x,c1z],[c2x,c2z],[c3x,c3z],[c4x,c4z]];
+        for (let k = 0; k < 4; k++) {
+          const a = corners[k], b = corners[(k+1)%4];
+          let nx = -(b[1] - a[1]), nz = (b[0] - a[0]), nl = Math.hypot(nx, nz) || 1; nx /= nl; nz /= nl;
+          const shade = k % 2 === 0 ? 0.93 : 0.88;
+          pushTri(a[0],y0,a[1], b[0],y0,b[1], b[0],y1,b[1], nx,0,nz, r*shade,g*shade,bl*shade, 0.82,0.82,1.02, em, 0,0,h);
+          pushTri(a[0],y0,a[1], b[0],y1,b[1], a[0],y1,a[1], nx,0,nz, r*shade,g*shade,bl*shade, 0.82,1.02,1.02, em, 0,h,h);
+          if (withEdge) {
+            const er = night ? 0.38 : 0.78, eg = night ? 0.45 : 0.77, eb = night ? 0.56 : 0.75;
+            edgePos.push(a[0], y1 + 0.35, a[1], b[0], y1 + 0.35, b[1]);
+            edgeCol.push(er, eg, eb, er, eg, eb);
+          }
+        }
       };
+
+      // Helper for rounded Apple Maps 3D trees + tall cypress trees in City View!
+      const DOME_N = 7, DC = [], DS = [];
+      for (let s = 0; s < DOME_N; s++) { const a = (s / DOME_N) * Math.PI * 2; DC.push(Math.cos(a)); DS.push(Math.sin(a)); }
+      const pushCityTree = (wx, wy, yBase, sc, vIdx, isCypress = false) => {
+        const zc = -wy;
+        const cPal = night
+          ? [[0.14,0.36,0.24],[0.18,0.42,0.28],[0.21,0.46,0.31]]
+          : [[0.52,0.82,0.36],[0.59,0.86,0.42],[0.65,0.90,0.49]];
+        const cCol = cPal[vIdx % 3];
+        const tCol = night ? [0.24,0.20,0.17] : [0.56,0.48,0.40];
+        const pushTriN = (a, b, c, rgb, ao) => {
+          const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2], vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
+          let nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx, nl=Math.hypot(nx,ny,nz)||1;
+          pushTri(a[0],a[1],a[2], b[0],b[1],b[2], c[0],c[1],c[2], nx/nl,ny/nl,nz/nl, rgb[0],rgb[1],rgb[2], ao,ao,ao, 0);
+        };
+        const tr = (isCypress ? 3.2 : 4.2) * sc, th = (isCypress ? 12 : 14) * sc;
+        for (let s = 0; s < DOME_N; s += 2) {
+          const ns = (s + 2) % DOME_N;
+          pushTriN([wx+DC[s]*tr, yBase, zc+DS[s]*tr], [wx, yBase+th, zc], [wx+DC[ns]*tr, yBase, zc+DS[ns]*tr], tCol, 0.82);
+        }
+        const rx = (isCypress ? 10.5 : 22.0) * sc, ry = (isCypress ? 26.0 : 18.5) * sc;
+        const cy = yBase + th + ry * 0.55;
+        const bot = [wx, cy - ry*0.72, zc], top = [wx, cy + ry*0.95, zc];
+        const cDark = [cCol[0]*0.84, cCol[1]*0.84, cCol[2]*0.84];
+        const cTop  = [Math.min(1,cCol[0]*1.06), Math.min(1,cCol[1]*1.06), Math.min(1,cCol[2]*1.06)];
+        for (let s = 0; s < DOME_N; s++) {
+          const ns = (s + 1) % DOME_N;
+          const m0 = [wx+DC[s]*rx, cy, zc+DS[s]*rx], m1 = [wx+DC[ns]*rx, cy, zc+DS[ns]*rx];
+          pushTriN(bot, m0, m1, cDark, 0.88);
+          pushTriN(m0, top, m1, cTop, 1.04);
+        }
+      };
+
+      // Check if a point is inside a park or river so buildings stay cleanly on urban land
+      const isNearParkOrWater = (wx, wy) => {
+        for (const pk of cityParks) {
+          if (Math.hypot((wx - pk.cx) / (pk.rx * 0.92), (wy - pk.cy) / (pk.ry * 0.92)) < 1.0) return true;
+        }
+        for (let i = 0; i < riverPts.length - 1; i++) {
+          const a = riverPts[i], b = riverPts[i+1], dx = b[0]-a[0], dy = b[1]-a[1], l2 = dx*dx+dy*dy||1;
+          const t = Math.max(0, Math.min(1, ((wx-a[0])*dx + (wy-a[1])*dy)/l2));
+          if (Math.hypot(wx - (a[0]+t*dx), wy - (a[1]+t*dy)) < 190) return true;
+        }
+        return wy < -5450;
+      };
+
+      // District floor tint + rich architectural city-block fabric per bairro
+      let seedC = 9001;
+      const rndC = () => { seedC = (seedC * 16807) % 2147483647; return (seedC - 1) / 2147483646; };
 
       for (let bi = 0; bi < BAIRROS.length; bi++) {
         const br = BAIRROS[bi];
         const pts = br.pts; if (!pts || pts.length < 3) continue;
         const st = getCityBairroStyle(br);
         const r = st.rgb[0]/255, g = st.rgb[1]/255, bl = st.rgb[2]/255;
-        const y0 = 1.0, y1 = st.h;
-        const tris = earcutSimple(pts);
-        for (let t = 0; t < tris.length; t += 3) {
-          const p0 = pts[tris[t]], p1 = pts[tris[t+1]], p2 = pts[tris[t+2]];
-          pushTri(p0[0],y1,-p0[1], p2[0],y1,-p2[1], p1[0],y1,-p1[1], 0,1,0, Math.min(1,r*1.03),Math.min(1,g*1.03),Math.min(1,bl*1.03), 1.02,1.02,1.02, st.em);
-        }
         const isHov = state.hoveredBairroSlug === br.slug;
-        const er = isHov ? 1.0 : (br.hd ? 0.16 : (night ? 0.36 : 0.72));
-        const eg = isHov ? 1.0 : (br.hd ? 0.68 : (night ? 0.44 : 0.69));
-        const eb = isHov ? 1.0 : (br.hd ? 0.34 : (night ? 0.58 : 0.64));
-        const yEdge = y1 + 2.0;
+        const isHi  = isHov || st.em > 0.1;
+        const y0 = 0.2, y1 = st.h;
+
+        // Only fill district plate when NOT flat default Apple mode (or when hovered / highlighted / choropleth lens active)
+        if (!isApple || isHi) {
+          const tris = earcutSimple(pts);
+          for (let t = 0; t < tris.length; t += 3) {
+            const p0 = pts[tris[t]], p1 = pts[tris[t+1]], p2 = pts[tris[t+2]];
+            pushTri(p0[0],y1,-p0[1], p2[0],y1,-p2[1], p1[0],y1,-p1[1], 0,1,0, Math.min(1,r*1.02),Math.min(1,g*1.02),Math.min(1,bl*1.02), 1.0,1.0,1.0, st.em);
+          }
+          if (y1 > 1.5) {
+            for (let k = 0; k < pts.length; k++) {
+              const p0 = pts[k], p1 = pts[(k+1)%pts.length], px0 = p0[0], pz0 = -p0[1], px1 = p1[0], pz1 = -p1[1];
+              let nx = -(pz1 - pz0), nz = (px1 - px0), nl = Math.hypot(nx, nz) || 1; nx /= nl; nz /= nl;
+              pushTri(px0,y0,pz0, px1,y0,pz1, px1,y1,pz1, nx,0,nz, r*0.88,g*0.88,bl*0.88, 0.80,0.80,1.0, st.em);
+              pushTri(px0,y0,pz0, px1,y1,pz1, px0,y1,pz0, nx,0,nz, r*0.88,g*0.88,bl*0.88, 0.80,1.0,1.0, st.em);
+            }
+          }
+        }
+
+        // Whisper-thin architectural neighborhood outline (bright Apple Blue on hover)
+        const er = isHov ? 0.12 : (isApple ? (night ? 0.24 : 0.80) : (night ? 0.36 : 0.72));
+        const eg = isHov ? 0.52 : (isApple ? (night ? 0.29 : 0.79) : (night ? 0.44 : 0.71));
+        const eb = isHov ? 0.96 : (isApple ? (night ? 0.38 : 0.76) : (night ? 0.56 : 0.68));
+        const yEdge = Math.max(1.2, y1 + 0.6);
         for (let k = 0; k < pts.length; k++) {
-          const p0 = pts[k], p1 = pts[(k+1)%pts.length], px0 = p0[0], pz0 = -p0[1], px1 = p1[0], pz1 = -p1[1];
-          let nx = -(pz1 - pz0), nz = (px1 - px0), nl = Math.hypot(nx, nz) || 1; nx /= nl; nz /= nl;
-          pushTri(px0,y0,pz0, px1,y0,pz1, px1,y1,pz1, nx,0,nz, r*0.88,g*0.88,bl*0.88, 0.78,0.78,1.0, st.em);
-          pushTri(px0,y0,pz0, px1,y1,pz1, px0,y1,pz0, nx,0,nz, r*0.88,g*0.88,bl*0.88, 0.78,1.0,1.0, st.em);
-          edgePos.push(px0, yEdge, pz0, px1, yEdge, pz1);
+          const p0 = pts[k], p1 = pts[(k+1)%pts.length];
+          edgePos.push(p0[0], yEdge, -p0[1], p1[0], yEdge, -p1[1]);
           edgeCol.push(er, eg, eb, er, eg, eb);
         }
 
-        // Apple Maps 3D Skyline clusters & green parks atop each neighborhood
-        const nBlds = Math.min(16, Math.max(6, Math.round(br.verts / 14) + 5));
-        for (let j = 0; j < nBlds; j++) {
-          const ang = (j / nBlds) * Math.PI * 2 + (bi * 0.7);
-          const rad = 65 + ((j * 47 + bi * 19) % 210);
-          const bx = br.cx + Math.cos(ang) * rad, by = br.cy + Math.sin(ang) * rad;
-          const isTower = j < Math.max(2, Math.min(8, Math.round(br.verts / 25)));
-          const bh = isTower ? (55 + ((j * 29 + bi * 13) % 85) * (br.precoM2 / 7800)) : (22 + (j % 4) * 10);
-          const bw = isTower ? 36 : 44, bd = isTower ? 32 : 38;
-          const pal = APPLE_SANDSTONE_PALETTE[(bi + j) % APPLE_SANDSTONE_PALETTE.length];
-          const brC = isHov ? [0.22, 0.62, 1.0] : (night ? [0.26, 0.32, 0.42] : [pal[0]/255, pal[1]/255, pal[2]/255]);
-          pushBoxCity(bx, y1, -by, bw, bd, bh, brC[0], brC[1], brC[2], st.em);
-          if (isTower && bh > 75) {
-            pushBoxCity(bx, y1 + bh, -by, bw * 0.62, bd * 0.62, 16, brC[0]*1.03, brC[1]*1.03, brC[2]*1.03, st.em);
+        // Cohesive Apple Maps DCE urban grid blocks + terraced courtyard mid-rises + vertical skyline towers
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        for (const p of pts) { if (p[0]<minX) minX=p[0]; if (p[0]>maxX) maxX=p[0]; if (p[1]<minY) minY=p[1]; if (p[1]>maxY) maxY=p[1]; }
+        const isCore = br.hd || br.precoM2 >= 7700 || br.slug === 'centro' || br.slug === 'parque-das-nacoes';
+        const gridStep = isCore ? 148 : 192;
+        const bY0 = Math.max(0.4, y1);
+        const baseAng = ((bi * 37) % 10) * 0.08 - 0.36;
+        const caG = Math.cos(baseAng), saG = Math.sin(baseAng);
+        const towerProb = Math.min(0.32, Math.max(0.05, br.verts / 420));
+        let bCount = 0;
+        const maxBlds = isCore ? 78 : 52;
+
+        // Place structured urban city blocks spanning the entire bairro footprint
+        const gx0 = Math.floor((minX - br.cx) / gridStep), gx1 = Math.ceil((maxX - br.cx) / gridStep);
+        const gy0 = Math.floor((minY - br.cy) / gridStep), gy1 = Math.ceil((maxY - br.cy) / gridStep);
+        for (let gx = gx0; gx <= gx1 && bCount < maxBlds; gx++) {
+          for (let gy = gy0; gy <= gy1 && bCount < maxBlds; gy++) {
+            const jx = (rndC() - 0.5) * gridStep * 0.24;
+            const jy = (rndC() - 0.5) * gridStep * 0.24;
+            const lx = gx * gridStep + jx, ly = gy * gridStep + jy;
+            const bx = br.cx + lx * caG - ly * saG;
+            const by = br.cy + lx * saG + ly * caG;
+            if (!pointInPoly(bx, by, pts) || isNearParkOrWater(bx, by)) continue;
+            if (HERO_CITY_LANDMARKS.some(lm => Math.hypot(bx - lm.cx, by - lm.cy) < 135)) continue;
+
+            const j = bCount++;
+            const distCenter = Math.hypot(bx - br.cx, by - br.cy);
+            const isTower = (distCenter < 520 && rndC() < towerProb) || (isCore && j < 10 && j % 2 === 0);
+            const isCourtyard = !isTower && (j % 3 === 0);
+            const bh = isTower
+              ? (44 + ((j * 23 + bi * 11) % 70) * (br.precoM2 / 7800))
+              : (13 + ((j * 7 + bi * 3) % 16));
+            const bw = isTower ? (22 + (j % 3) * 5) : (isCourtyard ? (44 + (j % 3) * 10) : (32 + (j % 4) * 8));
+            const bd = isTower ? (20 + ((j + 1) % 3) * 4) : (20 + ((j + 2) % 3) * 6);
+            const ang = baseAng + (j % 4 === 0 ? Math.PI * 0.5 : 0);
+            const pal = APPLE_SANDSTONE_PALETTE[(bi * 3 + j) % APPLE_SANDSTONE_PALETTE.length];
+            const tintSale = br.saleUnits > 0 && isTower && j < 3 && !night && state.showForSale;
+            const brC = isHov
+              ? [0.70, 0.84, 0.98]
+              : (night ? (isTower ? [0.24, 0.30, 0.40] : [0.18, 0.22, 0.30]) : (tintSale ? [0.78, 0.90, 0.83] : [pal[0]/255, pal[1]/255, pal[2]/255]));
+
+            pushBoxRot(bx, bY0, -by, bw, bd, bh, ang, brC[0], brC[1], brC[2], st.em * 0.4, isTower);
+            if (isCourtyard) {
+              // Authentic Apple Maps L-shaped urban perimeter block wing
+              const wingOff = bw * 0.55;
+              const wx = bx + Math.cos(ang) * wingOff - Math.sin(ang) * bd * 0.7;
+              const wy = by + Math.sin(ang) * wingOff + Math.cos(ang) * bd * 0.7;
+              pushBoxRot(wx, bY0, -wy, bd * 0.85, bw * 0.55, bh * 0.86, ang, brC[0]*0.98, brC[1]*0.98, brC[2]*0.98, st.em * 0.4, false);
+            } else if (isTower && bh > 50) {
+              // Stepped Apple Maps rooftop penthouse / crown on taller residential towers
+              pushBoxRot(bx, bY0 + bh, -by, bw * 0.56, bd * 0.56, 12, ang, Math.min(1, brC[0]*1.03), Math.min(1, brC[1]*1.03), Math.min(1, brC[2]*1.03), st.em * 0.4, false);
+            }
+            if (j % 6 === 0) {
+              pushCityTree(bx + bw + 18, by + 16, bY0, 0.62 + (j % 3) * 0.14, bi + j, j % 12 === 0);
+            }
           }
         }
-        // Green park patch + fluffy tree dome inside key neighborhoods
-        const pCol = night ? [0.16, 0.42, 0.26] : [0.54, 0.85, 0.41];
-        pushBoxCity(br.cx + 95, y1, -(br.cy - 65), 85, 65, 3.5, pCol[0], pCol[1], pCol[2], 0);
       }
+
+      // 2b. Dense Apple Maps 3D Rounded Tree Groves & Slim Cypresses in all major Santo André parks + Tamanduateí parkway
+      let tSeed = 0;
+      for (const pk of cityParks) {
+        const cr = Math.cos(pk.rot), sr = Math.sin(pk.rot);
+        for (let k = 0; k < pk.trees; k++) {
+          const ga = k * 2.399963 + pk.rot;
+          const rf = Math.sqrt((k + 0.4) / pk.trees) * 0.88;
+          const lx = Math.cos(ga) * pk.rx * rf, ly = Math.sin(ga) * pk.ry * rf;
+          const wx = pk.cx + lx * cr - ly * sr, wy = pk.cy + lx * sr + ly * cr;
+          if (pk.lake && Math.hypot((wx - (pk.cx - pk.rx*0.12)) / (pk.rx*0.38), (wy - (pk.cy + pk.ry*0.08)) / (pk.ry*0.28)) < 1.0) continue;
+          pushCityTree(wx, wy, 1.15, 0.78 + (k % 4) * 0.22, tSeed++, k % 6 === 0);
+        }
+      }
+      // Trees lining Rio Tamanduateí green banks (matching Hudson River green corridor in reference!)
+      for (let i = 0; i < riverPts.length - 1; i++) {
+        const a = riverPts[i], b = riverPts[i+1], dx = b[0]-a[0], dy = b[1]-a[1], l = Math.hypot(dx,dy)||1;
+        const steps = Math.max(3, Math.floor(l / 240));
+        for (let s = 0; s < steps; s++) {
+          const f = (s + 0.5) / steps, side = (s % 2 === 0 ? 1 : -1);
+          const wx = a[0] + dx * f + (-dy/l) * 165 * side;
+          const wy = a[1] + dy * f + (dx/l) * 165 * side;
+          pushCityTree(wx, wy, 0.9, 0.85 + (s % 3) * 0.18, tSeed++, s % 4 === 0);
+        }
+      }
+
+      // 2c. 5 SCULPTED HERO 3D ARCHITECTURAL LANDMARKS OF SANTO ANDRÉ (Apple Maps DCE Signature!)
+      const slateRoof = night ? [0.18, 0.22, 0.30] : [0.25, 0.28, 0.33];
+      const glassBlue = night ? [0.22, 0.45, 0.68] : [0.55, 0.78, 0.92];
+      const ivoryWall = night ? [0.34, 0.38, 0.46] : [0.95, 0.94, 0.91];
+      const terraAcc  = night ? [0.55, 0.30, 0.26] : [0.80, 0.54, 0.48];
+      const domeWhite = night ? [0.46, 0.54, 0.68] : [0.96, 0.97, 0.98];
+
+      // Landmark 1: Paço Municipal & Teatro Municipal (Centro) — modernist civic twin blocks + dark slate trim + plaza
+      {
+        const cx = -764.7, cz = -674.3, y = 1.2;
+        pushBoxRot(cx, y, cz, 88, 66, 4.5, 0.18, ivoryWall[0], ivoryWall[1], ivoryWall[2], 0, false); // Civic plaza plinth
+        pushBoxRot(cx - 24, y + 4.5, cz - 14, 24, 38, 92, 0.18, ivoryWall[0], ivoryWall[1], ivoryWall[2], 0, true); // Prefeitura Tower
+        pushBoxRot(cx - 24, y + 96.5, cz - 14, 25, 39, 6, 0.18, slateRoof[0], slateRoof[1], slateRoof[2], 0, false); // Dark crown
+        pushBoxRot(cx + 28, y + 4.5, cz + 12, 34, 24, 34, 0.18, slateRoof[0], slateRoof[1], slateRoof[2], 0, true); // Teatro Municipal
+        pushBoxRot(cx + 28, y + 38.5, cz + 12, 26, 16, 10, 0.18, glassBlue[0], glassBlue[1], glassBlue[2], 0.08, false); // Glass skylight
+      }
+      // Landmark 2: Grand Plaza Shopping (Jardim) — stepped mall wings + blue glass skylight gallery + terracotta boulevard
+      {
+        const cx = -593.4, cz = -1542.0, y = 1.2;
+        pushBoxRot(cx, y, cz, 94, 58, 28, -0.22, ivoryWall[0], ivoryWall[1], ivoryWall[2], 0, true);
+        pushBoxRot(cx, y + 28, cz, 74, 18, 13, -0.22, glassBlue[0], glassBlue[1], glassBlue[2], 0.12, false);
+        pushBoxRot(cx - 56, y + 28, cz + 20, 26, 24, 10, -0.22, terraAcc[0], terraAcc[1], terraAcc[2], 0, false);
+        pushBoxRot(cx + 54, y + 28, cz - 18, 28, 22, 12, -0.22, slateRoof[0], slateRoof[1], slateRoof[2], 0, false);
+      }
+      // Landmark 3: Shopping ABC (Vila Assunção) — courtyard square block with dark slate roof & cyan glass atrium (homage to ref!)
+      {
+        const cx = -848.3, cz = 472.0, y = 1.2;
+        pushBoxRot(cx, y, cz, 78, 62, 32, 0.24, ivoryWall[0], ivoryWall[1], ivoryWall[2], 0, true);
+        pushBoxRot(cx, y + 32, cz, 80, 64, 9, 0.24, slateRoof[0], slateRoof[1], slateRoof[2], 0, true);
+        pushBoxRot(cx, y + 41, cz, 44, 30, 8, 0.24, glassBlue[0], glassBlue[1], glassBlue[2], 0.14, false);
+      }
+      // Landmark 4: Planetário Sabina (Vila Valparaíso) — iconic silver-white faceted geodesic dome + pavilion
+      {
+        const cx = -978.8, cz = 1912.3, y = 1.4;
+        pushBoxRot(cx - 32, y, cz + 14, 48, 28, 22, 0.35, ivoryWall[0], ivoryWall[1], ivoryWall[2], 0, true);
+        pushBoxRot(cx - 32, y + 22, cz + 14, 49, 29, 4, 0.35, glassBlue[0], glassBlue[1], glassBlue[2], 0.08, false);
+        // Faceted Geodesic Planetarium Dome
+        const dx0 = cx + 28, dz0 = cz - 10, R = 36, H = 34, S = 10;
+        const apex = [dx0, y + H + 8, dz0];
+        for (let s = 0; s < S; s++) {
+          const a0 = (s/S)*Math.PI*2, a1 = ((s+1)/S)*Math.PI*2;
+          const b0 = [dx0 + Math.cos(a0)*R, y + 8, dz0 + Math.sin(a0)*R];
+          const b1 = [dx0 + Math.cos(a1)*R, y + 8, dz0 + Math.sin(a1)*R];
+          const m0 = [dx0 + Math.cos(a0)*R*0.72, y + 8 + H*0.64, dz0 + Math.sin(a0)*R*0.72];
+          const m1 = [dx0 + Math.cos(a1)*R*0.72, y + 8 + H*0.64, dz0 + Math.sin(a1)*R*0.72];
+          const nx = Math.cos((a0+a1)*0.5), nz = Math.sin((a0+a1)*0.5);
+          pushTri(b0[0],y,b0[2], b1[0],y,b1[2], b1[0],b1[1],b1[2], nx,0,nz, slateRoof[0],slateRoof[1],slateRoof[2], 0.85,0.85,1, 0);
+          pushTri(b0[0],y,b0[2], b1[0],b1[1],b1[2], b0[0],b0[1],b0[2], nx,0,nz, slateRoof[0],slateRoof[1],slateRoof[2], 0.85,1,1, 0);
+          pushTri(b0[0],b0[1],b0[2], b1[0],b1[1],b1[2], m1[0],m1[1],m1[2], nx*0.8,0.6,nz*0.8, domeWhite[0],domeWhite[1],domeWhite[2], 0.96,0.96,1.04, 0.06);
+          pushTri(b0[0],b0[1],b0[2], m1[0],m1[1],m1[2], m0[0],m0[1],m0[2], nx*0.8,0.6,nz*0.8, domeWhite[0],domeWhite[1],domeWhite[2], 0.96,1.04,1.04, 0.06);
+          pushTri(m0[0],m0[1],m0[2], m1[0],m1[1],m1[2], apex[0],apex[1],apex[2], nx*0.4,0.92,nz*0.4, domeWhite[0],domeWhite[1],domeWhite[2], 1.02,1.02,1.08, 0.08);
+        }
+      }
+      // Landmark 5: Estação Pref. Celso Daniel – Santo André (CPTM) — arched turquoise & glass rail shed canopy
+      {
+        const cx = -224.3, cz = -1116.4, y = 1.4;
+        pushBoxRot(cx, y, cz, 96, 28, 20, -0.52, ivoryWall[0], ivoryWall[1], ivoryWall[2], 0, true);
+        pushBoxRot(cx, y + 20, cz, 92, 22, 12, -0.52, [0.06, 0.62, 0.74][0], [0.06, 0.62, 0.74][1], [0.06, 0.62, 0.74][2], 0.14, true);
+        pushBoxRot(cx, y + 14, cz, 20, 68, 8, -0.52, slateRoof[0], slateRoof[1], slateRoof[2], 0, false); // Pedestrian overpass bridge
+      }
+
       cityDistrictMesh = pos.length ? uploadMesh(new Float32Array(pos), new Float32Array(norm), new Float32Array(col), new Float32Array(meta)) : null;
       cityEdgeMesh = edgePos.length ? uploadMesh(new Float32Array(edgePos), null, new Float32Array(edgeCol)) : null;
 
-      // 3. Macro Arterial Road Corridors across Santo André (Apple Maps Slate-Gray Asphalt + White Curbs)
+      // 3. Apple Maps DCE Macro Road Network: Pure-White Sidewalks + Subtle Rose-Coral Transit Trim + Dark-Slate Asphalt + White Dashed Centerlines!
       const rPos = [], rCol = [];
-      const pushCityRoadPass = (extraW, yOff, col0, col1) => {
+      const roadBaseY = isApple ? 1.65 : 29.5;
+      const pushCityRoadPass = (extraW, yOff, col0, col1, onlyArterial = false) => {
         for (const rd of CITY_ROADS) {
-          const w = (rd.cls === 0 ? 28 : 16) + extraW;
-          const y = (rd.cls === 0 ? 37 : 35) + yOff;
+          if (onlyArterial && rd.cls !== 0) continue;
+          const w = (rd.cls === 0 ? 22 : 12) + extraW;
+          const y = roadBaseY + (rd.cls === 0 ? 0.5 : 0.0) + yOff;
           const rc = rd.cls === 0 ? col0 : col1;
           for (let i = 0; i < rd.pts.length - 1; i++) {
             const a = rd.pts[i], b = rd.pts[i+1];
@@ -1297,9 +1649,30 @@
           }
         }
       };
-      // White curb casing first, then Apple Maps slate-gray asphalt deck
-      pushCityRoadPass(7, 0.0, night ? [0.16,0.21,0.30] : [0.99,0.99,0.98], night ? [0.13,0.17,0.25] : [0.96,0.97,0.98]);
-      pushCityRoadPass(0, 1.2, night ? [0.28,0.36,0.50] : [0.63,0.67,0.73], night ? [0.20,0.26,0.38] : [0.71,0.75,0.80]);
+      // Layer 1: Crisp pure-white sidewalk/curb casing (#FFFFFF)
+      pushCityRoadPass(9.5, 0.0, night ? [0.16,0.20,0.28] : [1.0,1.0,1.0], night ? [0.13,0.17,0.24] : [0.99,0.99,0.98]);
+      // Layer 2: Subtle Apple Maps rose-coral transit/bike lane flank on arterials (direct homage to Amsterdam reference!)
+      pushCityRoadPass(4.2, 0.25, night ? [0.36,0.22,0.26] : [0.79,0.56,0.54], [0,0,0], true);
+      // Layer 3: High-contrast Apple Maps medium-dark slate asphalt deck (#7A8088 arterial, #949AA3 secondary)
+      pushCityRoadPass(0.0, 0.55, night ? [0.27,0.34,0.46] : [0.48,0.51,0.55], night ? [0.20,0.25,0.35] : [0.60,0.63,0.68]);
+      // Layer 4: Crisp white dashed centerline stripes along arterial avenues
+      const dashCol = night ? [0.48, 0.56, 0.70] : [0.97, 0.98, 0.99];
+      for (const rd of CITY_ROADS) {
+        if (rd.cls !== 0) continue;
+        const y = roadBaseY + 1.25;
+        for (let i = 0; i < rd.pts.length - 1; i++) {
+          const a = rd.pts[i], b = rd.pts[i+1], dx = b[0]-a[0], dy = b[1]-a[1], l = Math.hypot(dx,dy);
+          if (l < 60) continue;
+          const nx = -dy/l * 1.4, ny = dx/l * 1.4;
+          const step = 95;
+          for (let d = 15; d + 40 < l; d += step) {
+            const f1 = d / l, f2 = Math.min(l, d + 42) / l;
+            const p1x = a[0] + dx*f1, p1y = a[1] + dy*f1, p2x = a[0] + dx*f2, p2y = a[1] + dy*f2;
+            rPos.push(p1x+nx,y,-(p1y+ny), p1x-nx,y,-(p1y-ny), p2x+nx,y,-(p2y+ny), p1x-nx,y,-(p1y-ny), p2x-nx,y,-(p2y-ny), p2x+nx,y,-(p2y+ny));
+            for (let q = 0; q < 6; q++) rCol.push(dashCol[0], dashCol[1], dashCol[2]);
+          }
+        }
+      }
       cityRoadMesh = rPos.length ? uploadMesh(new Float32Array(rPos), null, new Float32Array(rCol)) : null;
     }
 
@@ -1317,11 +1690,11 @@
         }
         park = Math.min(1, Math.pow(park, 0.65));
         const elevTint = Math.min(0.022, y * 0.0005);
-        // Apple Maps DCE warm alabaster ground (#F3F1EC) + lush vibrant spring-lawn green (#8EDE68)
-        const baseR = (night ? 21/255 : 243/255) + elevTint * (night ? 0.4 : 0.6);
-        const baseG = (night ? 26/255 : 241/255) + elevTint * (night ? 0.4 : 0.6);
-        const baseB = (night ? 36/255 : 235/255) + elevTint * (night ? 0.5 : 0.4);
-        const grnR = night ? 28/255 : 144/255, grnG = night ? 68/255 : 222/255, grnB = night ? 44/255 : 106/255;
+        // Apple Maps DCE luminous soft-stone ground (#ECEBE6) + spring-lime park lawn (#A5DF75)
+        const baseR = (night ? 21/255 : 236/255) + elevTint * (night ? 0.4 : 0.6);
+        const baseG = (night ? 26/255 : 235/255) + elevTint * (night ? 0.4 : 0.6);
+        const baseB = (night ? 36/255 : 230/255) + elevTint * (night ? 0.5 : 0.4);
+        const grnR = night ? 28/255 : 165/255, grnG = night ? 68/255 : 223/255, grnB = night ? 44/255 : 117/255;
         return [baseR + (grnR - baseR)*park, baseG + (grnG - baseG)*park, baseB + (grnB - baseB)*park];
       };
       const push = (a, b, c) => {
@@ -1338,14 +1711,14 @@
       terrainMesh = uploadMesh(new Float32Array(pos), new Float32Array(norm), new Float32Array(col), new Float32Array(meta));
     }
 
-    // Lush Apple Maps Green Polygons (#8EDE68) + Vivid Cyan-Blue Lakes & Streams (#65C7F4)
+    // Lush Apple Maps Green Polygons (#A5DF75) + White-Banked Sky-Cyan Lakes (#82CCF2)
     function buildParksGpuMesh() {
       disposeMesh(parkMesh);
       const night = isNight();
       const pos = [], norm = [], col = [], meta = [];
       const grnPal = night
         ? [[0.13, 0.34, 0.22], [0.11, 0.30, 0.19]]
-        : [[0.56, 0.87, 0.42], [0.50, 0.83, 0.37]];
+        : [[0.647, 0.875, 0.459], [0.588, 0.835, 0.392]];
       const pushPoly = (pts, yOff, rgb, ao = 1.0) => {
         if (!pts || pts.length < 3) return;
         const tris = earcutSimple(pts);
@@ -1363,9 +1736,9 @@
 
       (GREENS || []).forEach((pts, idx) => pushPoly(pts, 0.18, grnPal[idx % 2], 1.0));
 
-      // Apple Maps DCE Cyan-Blue Water Lakes (Lago do Parque Central / Espelhos d'água)
-      const waterCol = night ? [0.14, 0.38, 0.58] : [0.396, 0.780, 0.957];
-      const bankCol  = night ? [0.18, 0.32, 0.36] : [0.76, 0.91, 0.72];
+      // Apple Maps DCE Sky-Cyan Water Lakes with Crisp Pure-White Embankments
+      const waterCol = night ? [0.14, 0.38, 0.58] : [0.510, 0.800, 0.949];
+      const bankCol  = night ? [0.22, 0.27, 0.35] : [0.996, 0.996, 0.992];
       const makeLake = (cx, cy, rx, ry, rot = 0.35) => {
         const bank = [], lake = [], N = 20;
         const cr = Math.cos(rot), sr = Math.sin(rot);
@@ -1407,10 +1780,10 @@
       };
       let seed = 1337;
       const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
-      // Authentic Apple Maps vibrant spring canopy greens (#78CB56, #89D967, #9BE37B, #67BC47)
-      const crownPalDay = [[0.47, 0.80, 0.34], [0.54, 0.85, 0.40], [0.61, 0.89, 0.48], [0.41, 0.74, 0.29]];
+      // Authentic Apple Maps vibrant spring canopy greens matching reference (#84D15C, #96DC6B, #A6E57D, #75C44F)
+      const crownPalDay = [[0.52, 0.82, 0.36], [0.59, 0.86, 0.42], [0.65, 0.90, 0.49], [0.46, 0.77, 0.31]];
       const crownPalNight = [[0.14, 0.36, 0.24], [0.17, 0.42, 0.28], [0.20, 0.46, 0.31], [0.12, 0.32, 0.21]];
-      const trunkCol = night ? [0.24, 0.20, 0.17] : [0.55, 0.47, 0.39];
+      const trunkCol = night ? [0.24, 0.20, 0.17] : [0.56, 0.48, 0.40];
 
       const DOME_N = 8;
       const DCOS = [], DSIN = [];
@@ -1421,7 +1794,7 @@
         const bot = [cx, cy - ry * 0.78, cz];
         const top = [cx, cy + ry * 0.96, cz];
         const cDark = [cCol[0]*0.82, cCol[1]*0.82, cCol[2]*0.82];
-        const cTop  = [Math.min(1, cCol[0]*1.06), Math.min(1, cCol[1]*1.06), Math.min(1, cCol[2]*1.06)];
+        const cTop  = [Math.min(1, cCol[0]*1.07), Math.min(1, cCol[1]*1.07), Math.min(1, cCol[2]*1.07)];
         for (let s = 0; s < DOME_N; s++) {
           const ns = (s + 1) % DOME_N;
           const l0 = [cx + DCOS[s]*rx*0.82,  cy - ry*0.24, cz + DSIN[s]*rx*0.82];
@@ -1438,15 +1811,22 @@
       const addAppleTree = (wx, wy, sc, variant) => {
         const gY = sampleGroundY(wx, wy), zc = -wy;
         const cCol = (night ? crownPalNight : crownPalDay)[variant % 4];
-        const tr = 0.85 * sc, hTrunk = 3.4 * sc;
+        const isCypress = (variant % 5 === 0);
+        const tr = (isCypress ? 0.58 : 0.85) * sc, hTrunk = (isCypress ? 2.6 : 3.4) * sc;
         for (let s = 0; s < DOME_N; s += 2) {
           const ns = (s + 2) % DOME_N;
           pushT([wx + DCOS[s]*tr, gY, zc + DSIN[s]*tr], [wx, gY + hTrunk + 1.2*sc, zc], [wx + DCOS[ns]*tr, gY, zc + DSIN[ns]*tr], trunkCol, 0.82);
         }
-        // Main fluffy canopy + 2 organic side/top puffs (just like Apple Maps DCE trees!)
-        addFoliageLobe(wx, gY + 6.4*sc, zc, 4.6*sc, 3.8*sc, cCol);
-        addFoliageLobe(wx + 1.7*sc, gY + 7.6*sc, zc - 1.1*sc, 3.4*sc, 3.0*sc, cCol);
-        addFoliageLobe(wx - 1.5*sc, gY + 5.8*sc, zc + 1.3*sc, 3.2*sc, 2.7*sc, cCol);
+        if (isCypress) {
+          // Slim upright architectural cypress/poplar tree (signature botanical accent in Apple Maps DCE!)
+          addFoliageLobe(wx, gY + 6.8*sc, zc, 1.85*sc, 4.9*sc, cCol);
+          addFoliageLobe(wx, gY + 10.0*sc, zc, 1.25*sc, 2.8*sc, cCol);
+        } else {
+          // Main fluffy canopy + 2 organic side/top puffs (Apple Maps DCE rounded canopy!)
+          addFoliageLobe(wx, gY + 6.4*sc, zc, 4.6*sc, 3.8*sc, cCol);
+          addFoliageLobe(wx + 1.7*sc, gY + 7.6*sc, zc - 1.1*sc, 3.4*sc, 3.0*sc, cCol);
+          addFoliageLobe(wx - 1.5*sc, gY + 5.8*sc, zc + 1.3*sc, 3.2*sc, 2.7*sc, cCol);
+        }
       };
 
       const isClearOfBuildings = (wx, wy, minD2 = 340) => {
@@ -1477,7 +1857,7 @@
       let roadTrees = 0;
       for (const r of ROADS) {
         if (r.cls > 1 || !r.pts || r.pts.length < 2 || roadTrees > 110) continue;
-        const off = r.cls === 0 ? 9.2 : 6.8;
+        const off = r.cls === 0 ? 9.6 : 7.0;
         for (let i = 0; i < r.pts.length - 1; i += 2) {
           const a = r.pts[i], b = r.pts[i+1];
           const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy);
@@ -1516,16 +1896,16 @@
           const p0=pts[tris[t]], p1=pts[tris[t+1]], p2=pts[tris[t+2]];
           pushTri(p0[0],y1,-p0[1], p2[0],y1,-p2[1], p1[0],y1,-p1[1], 0,1,0, Math.min(1,r*1.05),Math.min(1,g*1.05),Math.min(1,bl*1.05), 1.04,1.04,1.04, em, 0,0,0);
         }
-        // Soft warm limestone roof edges in daylight, emerald rim on for-sale towers
-        const er = em > 0.5 ? 1.0 : (forSale ? 0.05 : (night ? Math.min(1, r*1.48 + 0.16) : Math.max(0.68, r * 0.84)));
-        const eg = em > 0.5 ? 1.0 : (forSale ? 0.76 : (night ? Math.min(1, g*1.48 + 0.18) : Math.max(0.65, g * 0.83)));
-        const eb = em > 0.5 ? 1.0 : (forSale ? 0.50 : (night ? Math.min(1, bl*1.48 + 0.24) : Math.max(0.61, bl * 0.82)));
+        // Soft architectural roof edges in daylight, emerald rim on for-sale towers
+        const er = em > 0.5 ? 1.0 : (forSale ? 0.05 : (night ? Math.min(1, r*1.48 + 0.16) : Math.max(0.70, r * 0.85)));
+        const eg = em > 0.5 ? 1.0 : (forSale ? 0.76 : (night ? Math.min(1, g*1.48 + 0.18) : Math.max(0.68, g * 0.84)));
+        const eb = em > 0.5 ? 1.0 : (forSale ? 0.50 : (night ? Math.min(1, bl*1.48 + 0.24) : Math.max(0.65, bl * 0.83)));
         const yEdge = y1 + 0.14;
         for (let k=0;k<pts.length;k++) {
           const p0=pts[k], p1=pts[(k+1)%pts.length], x0=p0[0], z0=-p0[1], x1=p1[0], z1=-p1[1];
           let nx=-(z1-z0), nz=(x1-x0), nl=Math.hypot(nx,nz)||1; nx/=nl; nz/=nl;
-          pushTri(x0,y0,z0, x1,y0,z1, x1,y1,z1, nx,0,nz, r*0.92,g*0.92,bl*0.91, 0.78,0.78,1.02, em, 0,0,hReal);
-          pushTri(x0,y0,z0, x1,y1,z1, x0,y1,z0, nx,0,nz, r*0.92,g*0.92,bl*0.91, 0.78,1.02,1.02, em, 0,hReal,hReal);
+          pushTri(x0,y0,z0, x1,y0,z1, x1,y1,z1, nx,0,nz, r*0.95,g*0.95,bl*0.94, 0.86,0.86,1.02, em, 0,0,hReal);
+          pushTri(x0,y0,z0, x1,y1,z1, x0,y1,z0, nx,0,nz, r*0.95,g*0.95,bl*0.94, 0.86,1.02,1.02, em, 0,hReal,hReal);
           edgePos.push(x0, yEdge, z0, x1, yEdge, z1);
           edgeCol.push(er, eg, eb, er, eg, eb);
         }
@@ -1551,7 +1931,7 @@
       roofEdgeMesh = uploadMesh(new Float32Array(edgePos), null, new Float32Array(edgeCol));
     }
 
-    // Apple Maps DCE Road Network: Crisp White Curb Casings + Slate-Gray Asphalt Decks + White Arterial Center Markings
+    // Apple Maps DCE Road Network: Pure-White Sidewalks + Rose-Coral Arterial Bike/Transit Trim + Slate Asphalt + Dashed Markings & Zebra Crosswalks
     function buildRoadsGpuMesh() {
       disposeMesh(roadCasingMesh); disposeMesh(roadDeckMesh);
       const night = isNight();
@@ -1577,27 +1957,64 @@
       };
 
       const sortedRoads = [...ROADS].sort((a, b) => b.cls - a.cls);
+      const coralTrim = night ? [0.36, 0.23, 0.27] : [0.79, 0.56, 0.54]; // Apple Maps rose-coral cycle/transit strip
       for (const r of sortedRoads) {
-        const wD = r.cls === 0 ? 6.4 : (r.cls === 1 ? 4.2 : 2.6);
-        const wC = wD + (r.cls === 0 ? 1.65 : (r.cls === 1 ? 1.15 : 0.85));
+        const wD = r.cls === 0 ? 6.2 : (r.cls === 1 ? 4.2 : 2.6);
+        const wB = r.cls === 0 ? (wD + 0.92) : 0; // Rose-coral edge border on major avenues
+        const wC = (wB || wD) + (r.cls === 0 ? 1.55 : (r.cls === 1 ? 1.35 : 0.92));
         const yC = r.cls === 0 ? 0.34 : (r.cls === 1 ? 0.30 : 0.26);
+        const yB = 0.45;
         const yD = r.cls === 0 ? 0.58 : (r.cls === 1 ? 0.52 : 0.46);
-        // Crisp bright white sidewalk/curb casing in daylight, sleek dark-slate in night mode
+        // Pure-white crisp sidewalk/curb casing in daylight, sleek dark-slate in night mode
         const cC = night
-          ? (r.cls === 0 ? [0.13, 0.17, 0.25] : [0.10, 0.13, 0.19])
-          : (r.cls === 0 ? [1.00, 1.00, 0.99] : (r.cls === 1 ? [0.99, 0.99, 0.98] : [0.97, 0.97, 0.96]));
-        // Apple Maps DCE Slate-Gray Asphalt Deck (#A3AEBA arterial, #B3BDC7 collector, #C2CAD4 local)
+          ? (r.cls === 0 ? [0.14, 0.18, 0.26] : [0.10, 0.13, 0.19])
+          : (r.cls === 0 ? [1.00, 1.00, 1.00] : (r.cls === 1 ? [0.996, 0.996, 0.992] : [0.985, 0.985, 0.980]));
+        // Apple Maps DCE Medium-Dark Slate Asphalt (#7A828C arterial, #9199A6 collector, #B5BDC7 local)
         const cD = night
           ? (r.cls === 0 ? [0.24, 0.30, 0.42] : (r.cls === 1 ? [0.18, 0.22, 0.31] : [0.14, 0.17, 0.24]))
-          : (r.cls === 0 ? [0.64, 0.68, 0.73] : (r.cls === 1 ? [0.70, 0.74, 0.79] : [0.76, 0.79, 0.84]));
-        const stripeCol = night ? [0.46, 0.54, 0.68] : [0.95, 0.96, 0.98];
+          : (r.cls === 0 ? [0.48, 0.51, 0.55] : (r.cls === 1 ? [0.57, 0.60, 0.65] : [0.71, 0.74, 0.78]));
+        const stripeCol = night ? [0.52, 0.60, 0.74] : [0.97, 0.98, 0.99];
+
         for (let i=0;i<r.pts.length-1;i++) {
-          addSeg(posC, colC, r.pts[i], r.pts[i+1], wC, yC, cC);
-          addSeg(posD, colD, r.pts[i], r.pts[i+1], wD, yD, cD);
-          if (r.cls === 0) addSeg(posD, colD, r.pts[i], r.pts[i+1], 0.34, yD + 0.05, stripeCol);
+          const a = r.pts[i], b = r.pts[i+1];
+          addSeg(posC, colC, a, b, wC, yC, cC);
+          if (wB > 0) addSeg(posC, colC, a, b, wB, yB, coralTrim);
+          addSeg(posD, colD, a, b, wD, yD, cD);
+
+          // Crisp dashed lane centerlines on arterial & collector streets + zebra crosswalks near junctions
+          if (r.cls <= 1) {
+            const dx = b[0] - a[0], dy = b[1] - a[1], segL = Math.hypot(dx, dy);
+            if (segL >= 14) {
+              const ux = dx / segL, uy = dy / segL;
+              const dashLen = r.cls === 0 ? 7.2 : 5.5, gapLen = r.cls === 0 ? 6.2 : 5.8, step = dashLen + gapLen;
+              const margin = segL > 38 ? 9.5 : 3.0;
+              const dashW = r.cls === 0 ? 0.28 : 0.20;
+              for (let d = margin; d + dashLen <= segL - margin; d += step) {
+                const p0 = [a[0] + ux * d, a[1] + uy * d];
+                const p1 = [a[0] + ux * (d + dashLen), a[1] + uy * (d + dashLen)];
+                addSeg(posD, colD, p0, p1, dashW, yD + 0.06, stripeCol);
+              }
+              // Authentic Apple Maps zebra crosswalk bars near major street intersections
+              if (segL >= 42) {
+                const nx = -uy, ny = ux;
+                const bars = r.cls === 0 ? 5 : 4;
+                const cwW = wD * 0.80;
+                for (const endD of [5.4, segL - 5.4]) {
+                  const cx = a[0] + ux * endD, cy = a[1] + uy * endD;
+                  for (let k = 0; k < bars; k++) {
+                    const off = ((k / (bars - 1)) - 0.5) * 2 * cwW;
+                    const p0 = [cx + nx * off - ux * 1.45, cy + ny * off - uy * 1.45];
+                    const p1 = [cx + nx * off + ux * 1.45, cy + ny * off + uy * 1.45];
+                    addSeg(posD, colD, p0, p1, 0.34, yD + 0.07, stripeCol);
+                  }
+                }
+              }
+            }
+          }
         }
         for (let i=0;i<r.pts.length;i++) {
           addCap(posC, colC, r.pts[i], wC, yC, cC);
+          if (wB > 0) addCap(posC, colC, r.pts[i], wB, yB, coralTrim);
           addCap(posD, colD, r.pts[i], wD, yD, cD);
         }
       }
@@ -1837,8 +2254,29 @@
       return { spot: [0, 0, 100.0, 0.0], color: [1, 1, 1] };
     }
 
+    let lastCityShadowCam = { x: 1e9, y: 1e9, dist: 0 };
+
     function renderShadowPass(sun) {
-      if (state.level === 'city' || !buildingMesh || !state.showShadows) { shadowDirty = false; return; }
+      if (!state.showShadows) { shadowDirty = false; return; }
+      if (state.level === 'city') {
+        if (!cityDistrictMesh) { shadowDirty = false; return; }
+        const rad = Math.max(2200, Math.min(6800, cam.dist * 0.78));
+        const cx = cam.x, cz = -cam.y;
+        const lp = mat4Ortho(-rad, rad, -rad, rad, rad * 0.22, rad * 2.95);
+        const lv = mat4LookAt([cx + sun.dir[0]*rad*1.45, sun.dir[1]*rad*1.45, cz + sun.dir[2]*rad*1.45], [cx, 12, cz], [0, 1, 0]);
+        shadowVP = mat4Mul(lp, lv);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFBO); gl.viewport(0, 0, SHADOW_RES, SHADOW_RES);
+        gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS); gl.clear(gl.DEPTH_BUFFER_BIT);
+        gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.4, 2.0);
+        gl.useProgram(shadowProg); gl.uniformMatrix4fv(gl.getUniformLocation(shadowProg,'uLightVP'), false, shadowVP);
+        gl.bindVertexArray(cityDistrictMesh.vao); gl.drawArrays(gl.TRIANGLES, 0, cityDistrictMesh.count);
+        gl.disable(gl.POLYGON_OFFSET_FILL);
+        gl.bindVertexArray(null); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        lastCityShadowCam = { x: cam.x, y: cam.y, dist: cam.dist };
+        shadowDirty = false;
+        return;
+      }
+      if (!buildingMesh) { shadowDirty = false; return; }
       const lp = mat4Ortho(-1350, 1350, -1450, 1450, 120, 3900);
       const lv = mat4LookAt([sun.dir[0]*1900, sun.dir[1]*1900, sun.dir[2]*1900], [0,20,0], [0,1,0]);
       shadowVP = mat4Mul(lp, lv);
@@ -1856,7 +2294,7 @@
       const { spot, color: spotCol } = getSpotlightParams();
       const night = isNight(), nVal = night ? 1.0 : 0.0;
       const pulse = 0.5 + 0.5 * Math.sin(animTime * 3.2);
-      const fogCol = night ? [0.063, 0.082, 0.118] : [0.863, 0.918, 0.969];
+      const fogCol = night ? [0.063, 0.082, 0.118] : [0.855, 0.914, 0.969];
       const isCity = state.level === 'city';
       const fogRange = isCity ? [15000.0, 36000.0] : [1700.0, 5100.0];
 
@@ -1868,8 +2306,8 @@
       gl.uniformMatrix4fv(gl.getUniformLocation(mainProg,'uLightVP'), false, shadowVP);
       gl.uniform3fv(gl.getUniformLocation(mainProg,'uSunDir'), sun.dir);
       gl.uniform3fv(gl.getUniformLocation(mainProg,'uSunColor'), sun.color);
-      gl.uniform3fv(gl.getUniformLocation(mainProg,'uAmbientSky'), night ? [0.58,0.66,0.82] : [0.74,0.77,0.81]);
-      gl.uniform3fv(gl.getUniformLocation(mainProg,'uAmbientGround'), night ? [0.34,0.38,0.48] : [0.58,0.56,0.53]);
+      gl.uniform3fv(gl.getUniformLocation(mainProg,'uAmbientSky'), night ? [0.58,0.66,0.82] : [0.56,0.58,0.61]);
+      gl.uniform3fv(gl.getUniformLocation(mainProg,'uAmbientGround'), night ? [0.34,0.38,0.48] : [0.56,0.55,0.53]);
       gl.uniform3fv(gl.getUniformLocation(mainProg,'uFogColor'), fogCol);
       gl.uniform2fv(gl.getUniformLocation(mainProg,'uFogRange'), fogRange);
       gl.uniform3fv(gl.getUniformLocation(mainProg,'uEyePos'), eye);
@@ -1877,7 +2315,7 @@
       gl.uniform3fv(gl.getUniformLocation(mainProg,'uSpotColor'), spotCol);
       gl.uniform1f(gl.getUniformLocation(mainProg,'uPulse'), pulse);
       gl.uniform1f(gl.getUniformLocation(mainProg,'uNight'), nVal);
-      gl.uniform1f(gl.getUniformLocation(mainProg,'uEnableShadows'), (!isCity && state.showShadows) ? 1.0 : 0.0);
+      gl.uniform1f(gl.getUniformLocation(mainProg,'uEnableShadows'), state.showShadows ? 1.0 : 0.0);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, shadowTex);
       gl.uniform1i(gl.getUniformLocation(mainProg,'uShadowMap'), 0);
 
@@ -1904,7 +2342,7 @@
           gl.uniform3fv(gl.getUniformLocation(roadProg,'uSpotColor'), spotCol);
           gl.uniform1f(gl.getUniformLocation(roadProg,'uPulse'), pulse);
           gl.uniform1f(gl.getUniformLocation(roadProg,'uNight'), nVal);
-          gl.uniform1f(gl.getUniformLocation(roadProg,'uEnableShadows'), 0.0);
+          gl.uniform1f(gl.getUniformLocation(roadProg,'uEnableShadows'), state.showShadows ? 1.0 : 0.0);
           gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, shadowTex);
           gl.uniform1i(gl.getUniformLocation(roadProg,'uShadowMap'), 0);
           gl.bindVertexArray(cityRoadMesh.vao); gl.drawArrays(gl.TRIANGLES, 0, cityRoadMesh.count);
@@ -2239,6 +2677,90 @@
       };
     }
 
+    // Iconic Apple Maps DCE Circular Landmark Medallion (like National Maritime Museum in reference)
+    function drawHeroLandmarkMedallion(ctx, px, py, lm, night) {
+      const r = 16.5;
+      const words = lm.name.toUpperCase().split(/\s+/);
+      let l1 = '', l2 = '';
+      for (const w of words) {
+        if (!l1) l1 = w;
+        else if (!l2 && (l1.length + 1 + w.length) <= 13) l1 += ' ' + w;
+        else l2 += (l2 ? ' ' : '') + w;
+      }
+      const lines = l2 ? [l1, l2] : [l1];
+      ctx.font = '700 9.5px -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif';
+      const maxTxtW = Math.max(...lines.map(l => ctx.measureText(l).width));
+      const boxW = Math.max(r * 2 + 6, Math.round(maxTxtW + 8));
+      const boxH = Math.round(r * 2 + 6 + lines.length * 11.2);
+      const bx = Math.round(px - boxW / 2), by = Math.round(py - r - 2);
+
+      return {
+        bx, by, boxW, boxH,
+        draw() {
+          ctx.save();
+          // 1. Soft elevated circular white-ringed medallion
+          ctx.shadowColor = night ? 'rgba(0,0,0,0.55)' : 'rgba(15,23,42,0.28)';
+          ctx.shadowBlur = 11; ctx.shadowOffsetY = 3;
+          ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2);
+          const g = ctx.createLinearGradient(px, py - r, px, py + r);
+          if (night) {
+            g.addColorStop(0, '#253D61'); g.addColorStop(0.68, '#1A273B'); g.addColorStop(1, '#141D2B');
+          } else {
+            g.addColorStop(0, '#78B4EA'); g.addColorStop(0.62, '#D7ECFC'); g.addColorStop(1, '#EBE8E2');
+          }
+          ctx.fillStyle = g; ctx.fill();
+          ctx.shadowColor = 'transparent';
+          ctx.lineWidth = 2.3; ctx.strokeStyle = '#FFFFFF'; ctx.stroke();
+
+          // 2. Clipped miniature architectural illustration inside the circle
+          ctx.save();
+          ctx.beginPath(); ctx.arc(px, py, r - 1.4, 0, Math.PI * 2); ctx.clip();
+          // Ground lawn / plaza strip
+          ctx.fillStyle = night ? '#1E3A2E' : '#9FD872';
+          ctx.fillRect(px - r, py + 5.5, r * 2, r);
+          if (lm.id === 'paco') {
+            ctx.fillStyle = '#EAE7E1'; ctx.fillRect(px - 10, py - 5, 11, 12);
+            ctx.fillStyle = '#DCD8D0'; ctx.fillRect(px + 2, py - 8, 8, 15);
+            ctx.fillStyle = '#334155'; ctx.fillRect(px - 10.5, py - 6.5, 12, 2.2); ctx.fillRect(px + 1.5, py - 9.5, 9, 2.2);
+            ctx.fillStyle = '#5B8FB9';
+            for (let row = 0; row < 3; row++) { ctx.fillRect(px - 8, py - 2.5 + row * 3, 7, 1.3); ctx.fillRect(px + 3.5, py - 5.5 + row * 3.5, 5, 1.3); }
+          } else if (lm.id === 'sabina') {
+            ctx.fillStyle = '#F5F7FA'; ctx.beginPath(); ctx.arc(px, py + 5.5, 9.5, Math.PI, 0); ctx.fill();
+            ctx.strokeStyle = '#64748B'; ctx.lineWidth = 0.9;
+            ctx.beginPath(); ctx.arc(px, py + 5.5, 9.5, Math.PI, 0); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(px - 9, py + 1.5); ctx.lineTo(px + 9, py + 1.5); ctx.moveTo(px, py - 4); ctx.lineTo(px, py + 5.5); ctx.stroke();
+          } else if (lm.id === 'cptm') {
+            ctx.fillStyle = '#3B4859'; ctx.beginPath(); ctx.arc(px, py + 4, 11, Math.PI, 0); ctx.fill();
+            ctx.fillStyle = '#0891B2'; ctx.fillRect(px - 9, py + 2.5, 18, 4.5);
+            ctx.fillStyle = '#FFFFFF'; ctx.fillRect(px - 6, py + 3.6, 4.5, 2.1); ctx.fillRect(px + 1.5, py + 3.6, 4.5, 2.1);
+          } else {
+            // Shopping ABC / Grand Plaza courtyard mansard & skylight pavilion
+            ctx.fillStyle = '#333A45'; ctx.fillRect(px - 11.5, py - 5.5, 23, 4.5);
+            ctx.fillStyle = '#80C7EC'; ctx.fillRect(px - 5.5, py - 7.2, 11, 2.6);
+            ctx.fillStyle = '#ECE9E3'; ctx.fillRect(px - 10.5, py - 1.2, 21, 7.8);
+            ctx.fillStyle = '#536275';
+            for (let k = -8; k <= 6; k += 4.5) ctx.fillRect(px + k, py + 0.5, 2.4, 3.6);
+          }
+          ctx.restore();
+
+          // 3. Crisp uppercase Apple Maps halo label centered directly below medallion
+          ctx.font = '700 9.5px -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+          ctx.lineJoin = 'round'; ctx.miterLimit = 2;
+          ctx.lineWidth = 3.8;
+          ctx.strokeStyle = night ? 'rgba(15, 20, 29, 0.94)' : 'rgba(255, 255, 255, 0.96)';
+          ctx.fillStyle = night ? '#E2E8F0' : '#4A525E';
+          let ty = py + r + 3.5;
+          for (const line of lines) {
+            ctx.strokeText(line, px, ty);
+            ctx.fillText(line, px, ty);
+            ty += 11.2;
+          }
+          ctx.restore();
+        }
+      };
+    }
+
     function renderHud() {
       hud.clearRect(0, 0, W, H);
       projectedPins = [];
@@ -2260,19 +2782,23 @@
         const placedBoxes = [];
         const overlapsBox = (x, y, w, h, pad = 3) => placedBoxes.some(b => !(x + w + pad < b.x || b.x + b.w + pad < x || y + h + pad < b.y || b.y + b.h + pad < y));
 
-        // 0. Italic Apple Maps River Label ("Rio Tamanduateí")
-        const pRiv = project3D(-650, 1650, 12);
-        if (pRiv && pRiv[0] > 80 && pRiv[0] < W - 80 && pRiv[1] > 60 && pRiv[1] < H - 60) {
+        // 0. Italic Apple Maps Water Labels ("Rio Tamanduateí" & "Represa Billings")
+        const drawWaterLabel = (wx, wy, txt, rot) => {
+          const pW = project3D(wx, wy, 10);
+          if (!pW || pW[0] < 70 || pW[0] > W - 70 || pW[1] < 55 || pW[1] > H - 55) return;
           hud.save();
-          hud.translate(pRiv[0], pRiv[1]); hud.rotate(0.42);
-          hud.font = 'italic 700 11px -apple-system, BlinkMacSystemFont, sans-serif';
+          hud.translate(pW[0], pW[1]); hud.rotate(rot);
+          hud.font = 'italic 600 11px -apple-system, BlinkMacSystemFont, sans-serif';
           hud.textAlign = 'center'; hud.textBaseline = 'middle';
-          hud.lineWidth = 3.2; hud.strokeStyle = night ? 'rgba(15,20,29,0.85)' : 'rgba(255,255,255,0.88)';
-          hud.strokeText('Rio Tamanduateí', 0, 0);
-          hud.fillStyle = night ? '#63B3ED' : '#2378A6';
-          hud.fillText('Rio Tamanduateí', 0, 0);
+          hud.lineWidth = 3.2; hud.strokeStyle = night ? 'rgba(15,20,29,0.85)' : 'rgba(255,255,255,0.82)';
+          hud.strokeText(txt, 0, 0);
+          hud.fillStyle = night ? '#7CC4F8' : '#2C7BA8';
+          hud.fillText(txt, 0, 0);
           hud.restore();
-        }
+        };
+        drawWaterLabel(-1580, 2580, 'Rio Tamanduateí', 0.42);
+        drawWaterLabel(1450, -280, 'Rio Tamanduateí', 0.42);
+        drawWaterLabel(950, -6400, 'Represa Billings', 0.0);
 
         // 0b. Mobilidade Metropolitana (CPTM Linha 10-Turquesa & Corredor ABD Trólebus)
         if ((state.showTransitOverlay || state.section === 'transporte') && DATA && DATA.transit) {
@@ -2303,8 +2829,8 @@
             }
             hud.restore();
           };
-          drawTransitRibbon(DATA.transit.abd_trolley, '#2563EB', [6, 5], 2.6, '🚌 Corredor ABD');
-          drawTransitRibbon(DATA.transit.cptm_l10, '#0891B2', null, 3.6, '🚆 CPTM L10-Turquesa');
+          drawTransitRibbon(DATA.transit.abd_trolley, '#2563EB', [6, 5], 2.6, 'Corredor ABD');
+          drawTransitRibbon(DATA.transit.cptm_l10, '#0891B2', null, 3.6, 'CPTM L10-Turquesa');
           for (const st of (DATA.transit.stations || [])) {
             const ps = project3D(st.cx, st.cy, 44);
             if (!ps || ps[0] < 30 || ps[0] > W - 30 || ps[1] < 40 || ps[1] > H - 40) continue;
@@ -2334,26 +2860,40 @@
             hud.font = '700 9px -apple-system, sans-serif';
             hud.textAlign = 'center'; hud.textBaseline = 'middle';
             hud.fillStyle = isCrit ? '#BE123C' : '#0369A1';
-            hud.fillText('🌊', pf[0], pf[1]);
+            hud.fillText('≈', pf[0], pf[1]);
             hud.restore();
           }
         }
 
-        // 1. Flagship City POIs rendered as Apple Maps DCE Floating Callouts
+        // 0d. 5 Hero 3D Architectural Landmark Circular Medallions (Apple Maps DCE Signature!)
+        for (const lm of HERO_CITY_LANDMARKS) {
+          const p = project3D(lm.cx, lm.cy, 128);
+          if (!p || p[0] < 44 || p[0] > W - 44 || p[1] < 58 || p[1] > H - 52) continue;
+          const med = drawHeroLandmarkMedallion(hud, p[0], p[1], lm, night);
+          if (!overlapsBox(med.bx, med.by, med.boxW, med.boxH, 4)) {
+            placedBoxes.push({ x: med.bx, y: med.by, w: med.boxW, h: med.boxH });
+            med.draw();
+            projectedPins.push({ type: 'landmark', obj: lm, x: med.bx - 2, y: med.by - 2, w: med.boxW + 4, h: med.boxH + 4 });
+          }
+        }
+
+        // 1. Flagship City POIs rendered as Apple Maps DCE Floating Callouts (avoiding crowding hero medallions)
         for (const h of CITY_POIS) {
           if (!state.activeCats.has(h.cat)) continue;
           if (state.selectedHighlight && state.selectedHighlight.id === h.id) continue;
-          const p = project3D(h.x, h.y, 135);
-          if (!p || p[0] < 28 || p[0] > W - 90 || p[1] < 36 || p[1] > H - 36) continue;
+          if (HERO_CITY_LANDMARKS.some(lm => Math.hypot(h.x - lm.cx, h.y - lm.cy) < 220)) continue;
+          const p = project3D(h.x, h.y, 92);
+          if (!p || p[0] < 28 || p[0] > W - 90 || p[1] < 54 || p[1] > H - 40) continue;
           const callout = drawAppleMapsCallout(hud, p[0], p[1], h.cat, h.name, true, night, 1.0);
-          if (!overlapsBox(callout.bx, callout.by, callout.boxW, callout.boxH, 4)) {
+          if (!overlapsBox(callout.bx, callout.by, callout.boxW, callout.boxH, 5)) {
             placedBoxes.push({ x: callout.bx, y: callout.by, w: callout.boxW, h: callout.boxH });
             callout.draw();
             projectedPins.push({ type: 'highlight', obj: h, x: callout.bx - 2, y: callout.by - 2, w: callout.boxW + 4, h: callout.boxH + 4 });
           }
         }
 
-        // 2. Clickable Frosted Neighborhood Pills over all 53 Bairros
+        // 2. Clean Apple Maps DCE Neighborhood Typography (halo text in apple mode, frosted pills on hover/advisor/data lenses)
+        const isAppleCity = state.cityLens === 'apple';
         const orderedBairros = [...BAIRROS].sort((a, b) => {
           const ha = state.hoveredBairroSlug === a.slug ? 1 : 0;
           const hb = state.hoveredBairroSlug === b.slug ? 1 : 0;
@@ -2364,12 +2904,12 @@
 
         for (const br of orderedBairros) {
           const st = getCityBairroStyle(br);
-          const p = project3D(br.cx, br.cy, st.h + 48);
-          if (!p || p[0] < 36 || p[0] > W - 36 || p[1] < 54 || p[1] > H - 44) continue;
+          const p = project3D(br.cx, br.cy, st.h + (isAppleCity ? 42 : 48));
+          if (!p || p[0] < 36 || p[0] > W - 36 || p[1] < 58 || p[1] > H - 44) continue;
           const isHov = state.hoveredBairroSlug === br.slug;
           const advRank = (state.advisorView && state.advisorTopSlugs) ? state.advisorTopSlugs.indexOf(br.slug) : -1;
           const isAdvTop = advRank >= 0 && advRank < 5;
-          const isKey = isHov || isAdvTop || br.hd || br.pop >= 14500 || cam.dist < 8200;
+          const isKey = isHov || isAdvTop || br.hd || br.pop >= 14000 || cam.dist < 7600;
 
           let sub = `${(br.precoM2 / 1000).toFixed(1).replace('.', ',')}k/m²`;
           if (state.cityLens === 'venda' || isAdvTop) sub = `● ${br.saleUnits} à venda`;
@@ -2377,9 +2917,53 @@
           else if (state.cityLens === 'renda') sub = `R$ ${(br.renda / 1000).toFixed(1).replace('.', ',')}k`;
           else if (state.cityLens === 'score') sub = `Score ${br.score}`;
           else if (state.cityLens === 'pop') sub = `${(br.pop / 1000).toFixed(1).replace('.', ',')}k hab`;
+          else if (isAppleCity && br.saleUnits > 0 && br.hd) sub = `${(br.precoM2 / 1000).toFixed(1).replace('.', ',')}k/m² · ${br.saleUnits} à venda`;
 
-          const lbl = isAdvTop ? `🎯 #${advRank + 1} ${br.name}` : (br.hd ? `★ ${br.name}` : br.name);
-          const hiPill = isHov || isAdvTop || br.hd;
+          const lbl = isAdvTop ? `#${advRank + 1} ${br.name}` : br.name;
+          const usePill = !isAppleCity || isHov || isAdvTop;
+
+          if (!usePill) {
+            // Pure Apple Maps DCE clean typographic label with white halo & discreet metric subtitle (NO heavy box!)
+            const nameFont = (br.hd || br.pop >= 15000)
+              ? '700 11.5px -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif'
+              : '600 10.2px -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif';
+            const subFont = '700 9.2px -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif';
+            hud.font = nameFont;
+            const w1 = hud.measureText(lbl).width;
+            hud.font = subFont;
+            const w2 = hud.measureText(sub).width;
+            const boxW = Math.round(Math.max(w1, w2) + 8);
+            const boxH = 26;
+            const bx = Math.round(p[0] - boxW / 2), by = Math.round(p[1] - boxH / 2);
+
+            if (!br.hd && overlapsBox(bx, by, boxW, boxH, isKey ? 5 : 11)) continue;
+            if (br.hd && overlapsBox(bx, by, boxW, boxH, 2)) continue;
+            placedBoxes.push({ x: bx, y: by, w: boxW, h: boxH });
+
+            hud.save();
+            hud.textAlign = 'center'; hud.textBaseline = 'middle';
+            hud.lineJoin = 'round'; hud.miterLimit = 2;
+            const halo = night ? 'rgba(15, 20, 29, 0.94)' : 'rgba(255, 255, 255, 0.96)';
+
+            hud.font = nameFont;
+            hud.lineWidth = 3.8; hud.strokeStyle = halo;
+            hud.strokeText(lbl, p[0], p[1] - 5);
+            hud.fillStyle = night ? '#F1F5F9' : (br.hd ? '#111827' : '#2E3744');
+            hud.fillText(lbl, p[0], p[1] - 5);
+
+            hud.font = subFont;
+            hud.lineWidth = 3.2; hud.strokeStyle = halo;
+            hud.strokeText(sub, p[0], p[1] + 7.5);
+            hud.fillStyle = br.saleUnits > 0 && br.hd ? (night ? '#34D399' : '#059669') : (night ? '#93C5FD' : '#3B66D6');
+            hud.fillText(sub, p[0], p[1] + 7.5);
+            hud.restore();
+
+            projectedPins.push({ type: 'bairro', obj: br, x: bx - 4, y: by - 3, w: boxW + 8, h: boxH + 6 });
+            continue;
+          }
+
+          // Interactive / Advisor / Data-Lens frosted pill
+          const hiPill = isHov || isAdvTop;
           hud.font = hiPill ? '700 11px -apple-system, sans-serif' : '600 10px -apple-system, sans-serif';
           const w1 = hud.measureText(lbl).width;
           hud.font = '700 9.5px -apple-system, sans-serif';
@@ -2392,14 +2976,14 @@
           placedBoxes.push({ x: bx, y: by, w: pillW, h: pillH });
 
           hud.save();
-          hud.shadowColor = night ? 'rgba(0,0,0,0.5)' : 'rgba(15,23,42,0.18)';
+          hud.shadowColor = night ? 'rgba(0,0,0,0.5)' : 'rgba(15,23,42,0.16)';
           hud.shadowBlur = 9; hud.shadowOffsetY = 2.5;
           drawRoundRect(hud, bx, by, pillW, pillH, pillH / 2);
-          hud.fillStyle = isHov ? '#1F96FF' : (advRank === 0 ? '#059669' : (isAdvTop ? '#1F96FF' : (br.hd ? '#059669' : (night ? 'rgba(22, 28, 40, 0.92)' : 'rgba(255, 255, 255, 0.94)'))));
+          hud.fillStyle = isHov ? '#1F96FF' : (advRank === 0 ? '#059669' : (isAdvTop ? '#1F96FF' : (night ? 'rgba(22, 28, 40, 0.90)' : 'rgba(255, 255, 255, 0.92)')));
           hud.fill();
           hud.shadowColor = 'transparent';
           hud.lineWidth = hiPill ? 1.5 : 1.0;
-          hud.strokeStyle = hiPill ? '#FFFFFF' : (night ? 'rgba(255,255,255,0.18)' : 'rgba(203,213,225,0.9)');
+          hud.strokeStyle = hiPill ? '#FFFFFF' : (night ? 'rgba(255,255,255,0.18)' : 'rgba(203,213,225,0.85)');
           hud.stroke();
 
           hud.textAlign = 'left'; hud.textBaseline = 'middle';
@@ -2958,7 +3542,7 @@
     }
     function resetLayerCamera(instant = false) {
       const tgt = state.level === 'city'
-        ? { targetX: 400, targetY: -1200, targetDist: 10800, targetYaw: 0.14, targetPitch: 0.72 }
+        ? { targetX: -320, targetY: 180, targetDist: 6200, targetYaw: 0.24, targetPitch: 0.64 }
         : { targetX: -20, targetY: 60, targetDist: 1020, targetYaw: 0.24, targetPitch: 0.62 };
       Object.assign(cam, tgt);
       if (instant) { cam.x = cam.targetX; cam.y = cam.targetY; cam.dist = cam.targetDist; cam.yaw = cam.targetYaw; cam.pitch = cam.targetPitch; }
@@ -2971,11 +3555,11 @@
       const btn = document.getElementById('navLayerBtn');
       const dockLbl = document.getElementById('dockPlaceLabel');
       if (state.level === 'city') {
-        btn.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>Santo André · 53 Bairros</span>`;
+        btn.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>Santo André</span>`;
         dockLbl.textContent = 'Santo André (53 bairros)';
       } else {
         const nm = state.activeBairro ? state.activeBairro.name : 'Bairro';
-        btn.innerHTML = `<span class="text-[#3E6AE1] font-bold">←</span><span class="ink-muted">Santo André /</span><span>${escapeHtml(nm)}</span>`;
+        btn.innerHTML = `<span class="text-[#3E6AE1] font-bold">←</span><span class="hidden sm:inline ink-muted">Santo André /</span><span>${escapeHtml(nm)}</span>`;
         dockLbl.textContent = `← Santo André / ${nm}`;
       }
     }
@@ -3334,18 +3918,11 @@
     // Apple Maps Flyover 3D Cinematic Guided Tour
     function syncFlyoverButtonDOM() {
       const btn = document.getElementById('btnFlyover');
-      const ic = document.getElementById('flyoverIcon');
       const lb = document.getElementById('flyoverLabel');
-      if (!btn || !ic) return;
-      if (state.flyoverActive) {
-        btn.classList.add('!bg-[#1F96FF]', '!text-white');
-        ic.textContent = '⏸';
-        if (lb) lb.textContent = 'Parar';
-      } else {
-        btn.classList.remove('!bg-[#1F96FF]', '!text-white');
-        ic.textContent = '▶';
-        if (lb) lb.textContent = 'Flyover';
-      }
+      const pill = document.getElementById('flyoverActivePill');
+      if (pill) pill.classList.toggle('hidden', !state.flyoverActive);
+      if (btn) btn.classList.toggle('!bg-[#1F96FF]/15', state.flyoverActive);
+      if (lb) lb.textContent = state.flyoverActive ? 'Parar Tour Aéreo 3D (Em andamento)' : 'Tour Aéreo 3D (Flyover)';
     }
 
     function stopFlyoverTour(silent = false) {
@@ -3558,37 +4135,25 @@
       wrap.classList.remove('hidden');
     }
 
-    // Apple Maps 1-Click Quick Filter Chips Bar directly under #topCommandBar
+    // Clean Apple Maps Quick-Filter Chips Bar (Spatial Filters Only — No Duplicate Tool Buttons)
     function renderQuickFilterBar() {
       const bar = document.getElementById('quickFilterBar');
       if (!bar || !DATA) return;
-      const order = ['shopping', 'parque', 'hospital', 'mercado', 'escola', 'farmacia', 'academia', 'transporte'];
-      const allOn = state.activeCats.size === order.length;
+      const order = ['parque', 'shopping', 'escola', 'hospital', 'mercado', 'transporte'];
+      const allOn = state.activeCats.size === Object.keys(CAT_META).length;
       const isCity = state.level === 'city';
       const saleActive = isCity ? (state.cityLens === 'venda') : (state.profile === 'venda' || hasActiveSaleFilters());
       const saleCount = isCity
-        ? (DATA.city ? DATA.city.sale_units_total : 419)
+        ? ((DATA.city ? DATA.city.sale_units_total : 439) + (state.customListings ? state.customListings.length : 0))
         : RES_BUILDINGS.reduce((acc, b) => acc + getMatchingSaleUnits(b).length, 0);
 
       bar.innerHTML = `
-        <button onclick="openAdvisorView()" class="tesla-glass px-2.5 py-1 rounded-full text-[11px] font-semibold flex items-center gap-1 whitespace-nowrap transition ${state.advisorView ? '!bg-[#059669] !text-white !border-[#059669]' : 'hover:border-emerald-500/50'}">
-          <span>🎯</span>
-          <span>Onde Morar</span>
-        </button>
         <button onclick="quickFilterSale()" class="tesla-glass px-2.5 py-1 rounded-full text-[11px] font-semibold flex items-center gap-1.5 whitespace-nowrap transition ${saleActive ? '!bg-[#059669] !text-white !border-[#059669]' : 'hover:border-emerald-500/50'}">
           <span class="w-2 h-2 rounded-full ${saleActive ? 'bg-white' : 'bg-emerald-500'}"></span>
           <span>À Venda (${saleCount})</span>
         </button>
-        <button onclick="openFavoritesView()" class="tesla-glass px-2.5 py-1 rounded-full text-[11px] font-semibold flex items-center gap-1 whitespace-nowrap transition ${state.favoritesView ? '!bg-rose-600 !text-white !border-rose-600' : 'hover:border-rose-500/50'}">
-          <span class="${state.favoritesView ? 'text-white' : 'text-rose-500'}">♥</span>
-          <span>Favoritos (${state.favorites.length})</span>
-        </button>
-        <button onclick="toggleFlyoverTour()" class="tesla-glass px-2.5 py-1 rounded-full text-[11px] font-semibold flex items-center gap-1 whitespace-nowrap transition ${state.flyoverActive ? '!bg-[#1F96FF] !text-white !border-[#1F96FF]' : ''}">
-          <span>${state.flyoverActive ? '⏸' : '▶'}</span>
-          <span>Flyover 3D</span>
-        </button>
         <button onclick="quickFilterAllCats()" class="tesla-glass px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap transition ${allOn ? '!bg-[#171A20] !text-white' : ''}">
-          Todos Locais
+          Todos
         </button>
         ${order.map(c => {
           const m = CAT_META[c];
@@ -3629,6 +4194,34 @@
       renderQuickFilterBar();
       if (state.section === 'servicos' && !state.selectedBuilding && !state.selectedHighlight) renderSectionOverview();
       needsRender = true;
+    };
+
+    // Grouped "Camadas & Ferramentas" Popover Menu Controls
+    const LAYER_SECTION_LABELS = { seguranca: 'Segurança', transporte: 'Transporte', servicos: 'Locais', relevo: 'Sol 3D' };
+    window.toggleLayersMenu = e => {
+      if (e) e.stopPropagation();
+      const menu = document.getElementById('layersMenu');
+      const btn = document.getElementById('btnLayersMenu');
+      const bMenu = document.getElementById('bairroQuickMenu');
+      if (bMenu) bMenu.classList.add('hidden');
+      if (!menu) return;
+      const opening = menu.classList.contains('hidden');
+      menu.classList.toggle('hidden');
+      if (opening && btn) {
+        const r = btn.getBoundingClientRect();
+        const mw = Math.min(320, window.innerWidth - 24);
+        const left = Math.max(12, Math.min(window.innerWidth - mw - 12, r.left + r.width * 0.5 - mw * 0.5));
+        menu.style.top = Math.round(r.bottom + 10) + 'px';
+        menu.style.left = Math.round(left) + 'px';
+      }
+    };
+    window.closeLayersMenu = () => {
+      const menu = document.getElementById('layersMenu');
+      if (menu) menu.classList.add('hidden');
+    };
+    window.pickLayerSection = sec => {
+      closeLayersMenu();
+      switchTopSection(sec);
     };
 
     // Advanced Sale Filter Handlers
@@ -3694,9 +4287,9 @@
             <div class="space-y-1">
               <div class="text-[10px] ink-muted font-medium">Área & Vagas</div>
               <div class="grid grid-cols-3 gap-1">
-                <button onclick="setSaleMinArea(70)" class="chip-choice chip-sale ${state.saleMinArea===70?'active':''} py-1 rounded-lg text-[10px] font-semibold text-center">70+m²</button>
-                <button onclick="setSaleMinArea(110)" class="chip-choice chip-sale ${state.saleMinArea===110?'active':''} py-1 rounded-lg text-[10px] font-semibold text-center">110+m²</button>
-                <button onclick="setSaleMinVagas(2)" class="chip-choice chip-sale ${state.saleMinVagas===2?'active':''} py-1 rounded-lg text-[10px] font-semibold text-center">2+ vag</button>
+                <button onclick="setSaleMinArea(70)" class="chip-choice chip-sale ${state.saleMinArea===70?'active':''} py-1 rounded-lg text-[10.5px] font-semibold text-center">70+m²</button>
+                <button onclick="setSaleMinArea(110)" class="chip-choice chip-sale ${state.saleMinArea===110?'active':''} py-1 rounded-lg text-[10.5px] font-semibold text-center">110+m²</button>
+                <button onclick="setSaleMinVagas(2)" class="chip-choice chip-sale ${state.saleMinVagas===2?'active':''} py-1 rounded-lg text-[10.5px] font-semibold text-center">2+ vag</button>
               </div>
             </div>
           </div>
@@ -3704,7 +4297,16 @@
     }
 
     function syncTopCapsules() {
-      document.querySelectorAll('#topCapsule .seg-pill, #mobileCapsule .seg-pill').forEach(b => b.classList.toggle('active', b.dataset.section === state.section));
+      document.querySelectorAll('#topCapsule .seg-pill[data-section], #mobileCapsule .seg-pill[data-section]').forEach(b => b.classList.toggle('active', b.dataset.section === state.section));
+      const isLayerSec = !!LAYER_SECTION_LABELS[state.section];
+      const lBtn = document.getElementById('btnLayersMenu');
+      const lLbl = document.getElementById('layersBtnLabel');
+      if (lBtn) lBtn.classList.toggle('active', isLayerSec);
+      if (lLbl) lLbl.textContent = isLayerSec ? LAYER_SECTION_LABELS[state.section] : 'Camadas';
+      document.querySelectorAll('#layersMenu .layer-item').forEach(el => {
+        const on = el.dataset.layerSec === state.section;
+        el.classList.toggle('!bg-[#3E6AE1]/12', on);
+      });
       updateDockLegend();
       renderQuickFilterBar();
       syncCardCollapse();
@@ -5862,13 +6464,13 @@
     }
 
     function setupUI() {
-      document.querySelectorAll('#topCapsule .seg-pill, #mobileCapsule .seg-pill').forEach(btn => btn.onclick = () => switchTopSection(btn.dataset.section));
+      document.querySelectorAll('#topCapsule .seg-pill[data-section], #mobileCapsule .seg-pill[data-section]').forEach(btn => btn.onclick = () => { closeLayersMenu(); switchTopSection(btn.dataset.section); });
 
       const toggleThemeFn = () => {
         const next = isNight() ? 'day' : 'night';
         state.sunHour = next === 'night' ? 18.75 : 9.75;
         applyTheme(next);
-        showToast(next === 'night' ? 'Modo Noite ativado (Tesla Cockpit)' : 'Modo Dia ativado');
+        showToast(next === 'night' ? 'Modo Noite ativado' : 'Modo Dia ativado (Apple Maps)');
       };
       document.getElementById('btnTheme').onclick = toggleThemeFn;
       document.getElementById('btnThemeMobile').onclick = toggleThemeFn;
@@ -5947,6 +6549,10 @@
         if (bMenu && !bMenu.classList.contains('hidden') && !bMenu.contains(e.target) && (!bBtn || !bBtn.contains(e.target))) {
           bMenu.classList.add('hidden');
         }
+        const lMenu = document.getElementById('layersMenu'), lBtn = document.getElementById('btnLayersMenu');
+        if (lMenu && !lMenu.classList.contains('hidden') && !lMenu.contains(e.target) && (!lBtn || !lBtn.contains(e.target))) {
+          lMenu.classList.add('hidden');
+        }
       });
 
       document.getElementById('btnZoomIn').onclick = () => { cam.targetDist = Math.max(zoomLimits()[0], cam.targetDist * 0.76); needsRender = true; };
@@ -5974,7 +6580,17 @@
         const setHovBld = idx => { if (state.hoveredBuildingIdx !== idx) { state.hoveredBuildingIdx = idx; if (state.level === 'bairro') buildBuildingsGpuMesh(); needsRender = true; } };
         if (hit) {
           glCanvas.style.cursor = 'pointer';
-          if (hit.type === 'bairro') {
+          if (hit.type === 'landmark') {
+            const lm = hit.obj;
+            setHovBairro(lm.slug);
+            const br = BAIRRO_BY_SLUG[lm.slug];
+            tt.innerHTML = `<div class="flex items-center justify-between gap-2 mb-1">
+                <div class="font-bold text-[12.5px] leading-tight">${escapeHtml(lm.name)}</div>
+                <span class="px-1.5 py-0.5 rounded-md bg-[#1F96FF]/15 text-[#1F96FF] text-[9.5px] font-bold">Marco 3D</span>
+              </div>
+              <div class="text-[10.5px] ink-muted mb-1.5">${escapeHtml(lm.sub)}${br ? ` · ${escapeHtml(br.name)}` : ''}</div>
+              <div class="text-[10px] text-[#1F96FF] font-semibold">Clique para explorar ${br ? escapeHtml(br.name) : 'o bairro'} em 3D →</div>`;
+          } else if (hit.type === 'bairro') {
             const br = hit.obj;
             setHovBairro(br.slug);
             tt.innerHTML = `<div class="flex items-center justify-between gap-2 mb-1.5">
@@ -6006,7 +6622,7 @@
               <div class="flex items-center gap-2 text-[10.5px] ink-muted mb-1">
                 <span>FipeZAP <strong class="ink-strong font-mono">${fmtBRL(b.precoM2)}/m²</strong></span>
                 <span>·</span>
-                <span>Locação <strong class="ink-strong font-mono">R$ ${b.aluguelM2}/m²</strong></span>
+                <span>Locação <strong class="ink-strong font-mono">R$ ${String(b.alugM2 || 38).replace('.', ',')}/m²</strong></span>
               </div>
               ${v ? `<div class="px-2 py-1 rounded-md bg-emerald-500/12 border border-emerald-500/25 text-[10.5px] font-bold text-emerald-600">● ${v.un.length} apto${v.un.length > 1 ? 's' : ''} à venda · ${minP === maxP ? fmtCompactBRL(minP) : `${fmtCompactBRL(minP)} a ${fmtCompactBRL(maxP)}`}</div>` : ''}`;
           } else {
@@ -6027,7 +6643,7 @@
                 <div class="flex items-center gap-1">
                   <span class="font-mono font-bold text-amber-500">${rating.toFixed(1).replace('.', ',')}</span>
                   <span class="text-amber-400 text-[10px]">${stars}</span>
-                  ${gm.rv ? `<span class="text-[9.5px] ink-muted">(${fmtNum(gm.rv)})</span>` : ''}
+                  ${gm.rv ? `<span class="text-[9.5px] ink-muted">(${escapeHtml(String(gm.rv))})</span>` : ''}
                 </div>
                 <span class="text-[9.5px] font-bold text-emerald-600">● Aberto</span>
               </div>
@@ -6051,7 +6667,8 @@
           const rect = glCanvas.getBoundingClientRect(), hit = hitTestMap(e.clientX - rect.left, e.clientY - rect.top);
           document.getElementById('tooltip').classList.add('hidden');
           if (hit) {
-            if (hit.type === 'bairro') drillIntoBairro(hit.obj.slug);
+            if (hit.type === 'landmark') drillIntoBairro(hit.obj.slug);
+            else if (hit.type === 'bairro') drillIntoBairro(hit.obj.slug);
             else if (hit.type === 'highlight') selectHighlight(hit.obj.id);
             else selectResidence(hit.obj.idx);
           }
@@ -6061,6 +6678,8 @@
       window.addEventListener('keydown', e => {
         if (e.key === 'Escape') {
           if (state.flyoverActive) { stopFlyoverTour(false); return; }
+          const lMenu = document.getElementById('layersMenu');
+          if (lMenu && !lMenu.classList.contains('hidden')) { lMenu.classList.add('hidden'); return; }
           const bMenu = document.getElementById('bairroQuickMenu');
           if (bMenu && !bMenu.classList.contains('hidden')) { bMenu.classList.add('hidden'); return; }
           if (!document.getElementById('dossierModal').classList.contains('hidden')) { closeDossierModal(); return; }
@@ -6097,6 +6716,9 @@
       }
       const moved = Math.abs(cam.x-cam.targetX)>0.15 || Math.abs(cam.y-cam.targetY)>0.15 || Math.abs(cam.dist-cam.targetDist)>0.4 || Math.abs(cam.yaw-cam.targetYaw)>0.0008 || Math.abs(cam.pitch-cam.targetPitch)>0.0008;
       if (moved) { cam.x+=(cam.targetX-cam.x)*0.22; cam.y+=(cam.targetY-cam.y)*0.22; cam.dist+=(cam.targetDist-cam.dist)*0.22; cam.yaw+=(cam.targetYaw-cam.yaw)*0.22; cam.pitch+=(cam.targetPitch-cam.pitch)*0.22; needsRender = true; }
+      if (state.level === 'city' && state.showShadows && (Math.hypot(cam.x - lastCityShadowCam.x, cam.y - lastCityShadowCam.y) > 220 || Math.abs(cam.dist - lastCityShadowCam.dist) > 450)) {
+        shadowDirty = true;
+      }
       if (geomDirty && DATA) rebuildAllGpuMeshes();
       const lifeOn = state.showLife && state.level === 'bairro';
       if (lifeOn && DATA && gl) updateTrafficGpuMesh(dt);
