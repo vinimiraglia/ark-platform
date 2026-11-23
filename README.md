@@ -1,33 +1,54 @@
-# Atlas 3D Urbano — Vila Assunção & Jardim Bela Vista (Santo André - SP)
+# Santo André 3D — Inteligência Urbana & Imobiliária (53 Bairros · Apple Maps 3D DCE)
 
-Plataforma geoespacial 3D completa com estética **Apple Maps (Detailed City Experience)** para mapear edificações residenciais e estabelecimentos comerciais ativos de **Vila Assunção** e **Jardim Bela Vista** (Santo André - SP · IBGE `3547809`).
-
-- **Bounding Box:** Sul `-23.6765` | Oeste `-46.5445` | Norte `-23.6585` | Leste `-46.5265`
-- **Faixas de CEP:** Vila Assunção (`09020-170` a `09030-710`) · Jardim Bela Vista (`09040-020` a `09041-456`)
+Plataforma geoespacial e imobiliária 3D interativa para **Santo André inteira (SP · IBGE `3547809`)**, com design inspirado no **Apple Maps 3D (Detailed City Experience)** e navegação hierárquica em camadas (`Cidade → Bairro → Imóvel / Estabelecimento`).
 
 ---
 
-## Arquivos do Projeto
+## Principais Funcionalidades
+
+### 1. Navegação 3D em Camadas (`53 Bairros Oficiais IBGE 2022`)
+- **Camada 1 — Visão Cidade (Santo André Inteira):**
+  - Mapa 3D de todos os **53 bairros oficiais do Censo IBGE 2022 / CNEFE** (`594.428` moradores e `256.754` domicílios), corredor hídrico do **Rio Tamanduateí**, eixos arteriais e âncoras municipais (Grand Plaza Shopping, Atrium Shopping, Shopping ABC, Parque Celso Daniel, Parque Central, SESC, Sabina, Hospitais, Estações CPTM e UFABC).
+  - **6 estilos e lentes 3D:** `Mapa Apple 3D` (padrão), `Preço m²`, `● À Venda`, `Renda IBGE`, `Score` e `População`.
+  - **Drill-down em 1 clique:** clicar em qualquer bairro no mapa 3D ou na lista lateral desce suavemente para a maquete 3D daquele bairro.
+- **Camada 2 — Visão Bairro 3D:**
+  - *Vila Assunção* em modo **3D HD** (`2.166` edificações OSM+CNEFE, `542` vias completas com meio-fio branco, `59` áreas verdes, Lago do Parque Central, `40` âncoras verificadas e `22` condomínios com apartamentos à venda).
+  - Demais **52 bairros** com edifícios verticais, residências e vias reais do CNEFE/OSM, parques arborizados e condomínios à venda.
+  - Carros e pedestres 3D animados nas ruas e parques, sombras solares em tempo real (GPU Shadow Mapping 2048²) e alternância **Dia / Noite**.
+
+### 2. Design Apple Maps 3D (Detailed City Experience)
+- **Arquitetura em Calcário & Sandstone:** Edifícios em paleta quente de marfim, arenito e travertino (`#F2EAE0`, `#EBE0D3`, `#E3D8CB`) com **coroas/áticos escalonados** no topo das torres verticais.
+- **Parques Vibrantes, Árvores 3D Volumétricas & Água Azul-Ciano:** Gramados em verde vivo (`#8EDE68`), árvores 3D multi-esféricas nos parques e avenidas, lagos e rios em azul-ciano (`#65C7F4`) e horizonte azul-celeste (`#DCEAF7`).
+- **Callouts Flutuantes Apple Maps:** Pin circular colorido por categoria + tipografia colorida em 1–2 linhas com halo branco espesso flutuando sobre os edifícios.
+
+### 3. Prédios Residenciais & Catálogo `"● À Venda"` (`179 Condomínios · 419 Unidades`)
+- **Diferenciação Visual 3D:** Destaque arquitetônico e borda de cobertura em verde-esmeralda, **pílulas de preço flutuantes clicáveis no topo dos prédios** (`● R$ 540k · 2`) e filtro rápido **`● À Venda`**.
+- **Ficha do Condomínio & Aba `● À Venda (N)`:** Nome do condomínio, padrão, ano, pavimentos, taxa de condomínio/IPTU, itens de lazer, lista de apartamentos disponíveis (preço, R$/m² vs. FipeZAP da quadra, área, dormitórios/suítes/vagas), simulação em 1 clique no **Dossiê do Corretor (PDF)** e links para VivaReal e QuintoAndar.
+
+### 4. Perfis Públicos do Google Maps (`732 Estabelecimentos`)
+- Ficha completa com banner arquitetônico, status de funcionamento, nota em estrelas e número de avaliações verificadas, horário de funcionamento, telefone, tags de serviços e atalhos diretos para **Fotos & Avaliações** e **Como Chegar** no Google Maps.
+
+---
+
+## Arquivos Principais
 
 | Arquivo | Função |
 |---|---|
-| `etl_mvp_gratuito.py` | **ETL Real Custo Zero (stdlib):** extrai edificações, POIs e mobilidade da API oficial do **OpenStreetMap**, relevo real **NASA SRTM 30m** (OpenTopoData) e microdados oficiais **IBGE CNEFE 2022 (`3547809_SANTO_ANDRE.zip`)**, gerando os GeoJSONs reais sem chaves pagas. |
-| `etl_santo_andre.py` | **ETL Completo v2.0 (geopandas / osmnx):** adiciona cruzamento completo com **Receita Federal (CNPJ)**, **Google Places API (New)**, **Google Solar DSM**, **Setores Censitários IBGE**, `rapidfuzz`, detecção de **CNPJs Zumbis** e **LGPD**. |
-| `baixar_bases_publicas.py` | Utilitário gratuito para download automático de CNEFE 2022, Setores Censitários SP e lote mensal de CNPJs da Receita Federal. |
-| `index.html` | **Visualizador Web 3D Estilo Apple Maps (Dia / Noite / Satélite / Google):** MapLibre GL JS v4 + Deck.gl v8.9 com **Terreno 3D real**, **Hexágonos de Oportunidade White Space + ROI (R$/m²)**, **★ Dossiê Executivo Top 5 (CSV + PDF)**, **Isócronas Tobler (5/10/15 min)**, **Comparador A × B × C**, **Mobilidade**, **CNPJs Zumbis** e **LGPD**. |
-| `server.py` | **Backend Proxy FastAPI + SQLite TTL Cache:** serve o frontend/GeoJSONs, calcula isócronas de Tobler em `/api/isochrone` e encapsula chaves Google Maps / ORS com cache de 30 dias. |
-| `build_pmtiles.sh` | Pipeline `tippecanoe` para empacotar em `santo_andre_3d.pmtiles` (escala municipal / Grande ABC). |
-| `Dockerfile` / `render.yaml` | Deploy gratuito em container ou Render Free Tier. |
-| `.github/workflows/etl_mensal_santo_andre.yml` | Atualização mensal automatizada no GitHub Actions. |
+| `index.html` / `vila_assuncao_3d.html` | **Aplicação 3D Autossuficiente (WebGL2 + 2D HUD):** contém todo o motor gráfico 3D e a base compactada (`gzip + base64`) dos 53 bairros de Santo André — abre diretamente no navegador ou via FastAPI. |
+| `etl_santo_andre_cidade.py` | **ETL Municipal Completo (53 Bairros):** processa Censo IBGE 2022, CNEFE completo (`3547809_SANTO_ANDRE.zip`), OpenStreetMap, FipeZAP e perfis Google Maps, gerando `dados/santo_andre_cidade.json`. |
+| `etl_residencial_vila_assuncao.py` | **ETL HD Vila Assunção:** gera a malha 3D de alta definição da Vila Assunção (`2.166` lotes, `40` âncoras Google Maps e `22` condomínios à venda). |
+| `etl_fipezap_santo_andre.py` | Série histórica mensal oficial FipeZAP de Santo André (2011–2026) — Venda, Locação e Yield. |
+| `server.py` | **Backend FastAPI + SQLite Cache:** serve a plataforma em `/` e `/santo-andre-3d`, além das APIs `/api/santo-andre-cidade`, `/api/residencial` e `/api/fipezap`. |
 
 ---
 
-## Execução Rápida (MVP 100% Gratuito)
+## Execução
 
 ```bash
-# 1. Gerar GeoJSONs reais (OSM + NASA SRTM 30m + IBGE CNEFE 2022) — zero custo
-python3 etl_mvp_gratuito.py
+# 1. (Opcional) Regerar a base consolidada dos 53 bairros de Santo André
+python3 etl_residencial_vila_assuncao.py
+python3 etl_santo_andre_cidade.py
 
-# 2. Subir o servidor FastAPI + Visualizador 3D Apple Maps
+# 2. Iniciar o servidor FastAPI
 uvicorn server:app --host 127.0.0.1 --port 8080
 ```
