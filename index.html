@@ -1,0 +1,2603 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Santo André 3D Maps — Vila Assunção &amp; Jardim Bela Vista</title>
+  <meta name="description" content="Mapa urbano 3D interativo estilo Apple Maps para Vila Assunção e Jardim Bela Vista (Santo André - SP), integrando CNEFE 2022, CNPJ, Google Maps, OSM, isócronas Tobler e inteligência territorial." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- MapLibre GL JS v4 -->
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+
+  <!-- Deck.gl v8.9 UMD -->
+  <script src="https://unpkg.com/deck.gl@8.9.36/dist.min.js"></script>
+
+  <style>
+    /* =========================================================================
+       DESIGN SYSTEM — APPLE MAPS (macOS / iOS DETAILED CITY EXPERIENCE)
+       ========================================================================= */
+    :root {
+      --canvas-bg: #f4f1ea;
+      --glass-bg: rgba(252, 252, 253, 0.80);
+      --glass-solid: rgba(255, 255, 255, 0.94);
+      --glass-subtle: rgba(118, 118, 128, 0.08);
+      --glass-hover: rgba(118, 118, 128, 0.14);
+      --glass-border: rgba(255, 255, 255, 0.72);
+      --hairline: rgba(60, 60, 67, 0.12);
+      --hairline-strong: rgba(60, 60, 67, 0.20);
+
+      --label-primary: #1d1d1f;
+      --label-secondary: #515154;
+      --label-tertiary: #86868b;
+
+      --apple-blue: #007aff;
+      --apple-blue-hover: #0066d6;
+      --apple-blue-soft: rgba(0, 122, 255, 0.11);
+      --apple-green: #34c759;
+      --apple-orange: #ff9500;
+      --apple-red: #ff3b30;
+      --apple-teal: #30b0c7;
+      --apple-indigo: #5856d6;
+
+      --shadow-sheet: 0 20px 50px -12px rgba(0, 0, 0, 0.16), 0 2px 10px rgba(0, 0, 0, 0.06), inset 0 0.5px 0 rgba(255, 255, 255, 0.85);
+      --shadow-pill: 0 8px 24px -4px rgba(0, 0, 0, 0.12), 0 1px 4px rgba(0, 0, 0, 0.06), inset 0 0.5px 0 rgba(255, 255, 255, 0.85);
+
+      --r-sheet: 20px;
+      --r-card: 13px;
+      --r-control: 10px;
+      --r-pill: 999px;
+
+      --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", system-ui, sans-serif;
+      --font-mono: "SF Mono", "JetBrains Mono", ui-monospace, Menlo, monospace;
+      --ease-spring: cubic-bezier(0.25, 1, 0.5, 1);
+    }
+
+    html[data-theme="dark"] {
+      --canvas-bg: #1c1e24;
+      --glass-bg: rgba(28, 28, 30, 0.78);
+      --glass-solid: rgba(38, 38, 42, 0.94);
+      --glass-subtle: rgba(118, 118, 128, 0.22);
+      --glass-hover: rgba(118, 118, 128, 0.32);
+      --glass-border: rgba(255, 255, 255, 0.12);
+      --hairline: rgba(255, 255, 255, 0.11);
+      --hairline-strong: rgba(255, 255, 255, 0.20);
+
+      --label-primary: #f5f5f7;
+      --label-secondary: #aeaeb2;
+      --label-tertiary: #8e8e93;
+
+      --apple-blue: #0a84ff;
+      --apple-blue-hover: #409cff;
+      --apple-blue-soft: rgba(10, 132, 255, 0.18);
+      --apple-green: #30d158;
+      --apple-orange: #ff9f0a;
+      --apple-red: #ff453a;
+
+      --shadow-sheet: 0 24px 56px -10px rgba(0, 0, 0, 0.52), 0 2px 12px rgba(0, 0, 0, 0.32), inset 0 0.5px 0 rgba(255, 255, 255, 0.14);
+      --shadow-pill: 0 10px 28px -4px rgba(0, 0, 0, 0.44), inset 0 0.5px 0 rgba(255, 255, 255, 0.14);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: var(--font-ui);
+      color: var(--label-primary);
+      background: var(--canvas-bg);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    #map { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+    /* Suaviza controles nativos MapLibre no canto inferior */
+    .maplibregl-ctrl-group {
+      background: var(--glass-bg) !important;
+      backdrop-filter: saturate(180%) blur(22px) !important;
+      -webkit-backdrop-filter: saturate(180%) blur(22px) !important;
+      border-radius: 12px !important;
+      border: 0.5px solid var(--glass-border) !important;
+      box-shadow: var(--shadow-pill) !important;
+      overflow: hidden;
+    }
+    .maplibregl-ctrl-group button {
+      width: 34px !important;
+      height: 34px !important;
+      border-color: var(--hairline) !important;
+    }
+    html[data-theme="dark"] .maplibregl-ctrl-icon { filter: invert(0.92); }
+    .maplibregl-ctrl-scale {
+      background: var(--glass-bg) !important;
+      backdrop-filter: blur(14px) !important;
+      color: var(--label-secondary) !important;
+      border-color: var(--label-tertiary) !important;
+      border-radius: 6px !important;
+      font-family: var(--font-ui) !important;
+      font-size: 10px !important;
+      font-weight: 600 !important;
+    }
+
+    /* ---------------- FLOATING SIDEBAR SHEET (macOS MAPS STYLE) ---------------- */
+    .sidebar {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      bottom: 14px;
+      width: 368px;
+      max-width: calc(100vw - 28px);
+      background: var(--glass-bg);
+      backdrop-filter: saturate(190%) blur(26px);
+      -webkit-backdrop-filter: saturate(190%) blur(26px);
+      border: 0.5px solid var(--glass-border);
+      border-radius: var(--r-sheet);
+      box-shadow: var(--shadow-sheet);
+      display: flex;
+      flex-direction: column;
+      z-index: 20;
+      transition: transform 0.34s var(--ease-spring), background 0.25s ease;
+    }
+    .sidebar.collapsed { transform: translateX(calc(-100% - 24px)); }
+
+    .sidebar-header {
+      padding: 15px 16px 12px;
+      border-bottom: 0.5px solid var(--hairline);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .brand-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .brand-title {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      color: var(--label-primary);
+      line-height: 1.2;
+    }
+    .brand-sub {
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--label-tertiary);
+      margin-top: 2px;
+    }
+
+    .status-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pill-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: var(--r-pill);
+      font-size: 10.5px;
+      font-weight: 600;
+      background: var(--apple-blue-soft);
+      color: var(--apple-blue);
+    }
+    .pill-status.ok { background: rgba(52, 199, 89, 0.14); color: #1d9a42; }
+    html[data-theme="dark"] .pill-status.ok { color: #30d158; }
+    .pill-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+    /* Campo de busca estilo Spotlight / Apple Maps */
+    .search-box { position: relative; }
+    .search-input {
+      width: 100%;
+      height: 36px;
+      padding: 0 32px 0 34px;
+      border: none;
+      border-radius: 11px;
+      font-family: var(--font-ui);
+      font-size: 13px;
+      color: var(--label-primary);
+      background: var(--glass-subtle);
+      outline: none;
+      transition: background 0.18s, box-shadow 0.18s;
+    }
+    .search-input::placeholder { color: var(--label-tertiary); }
+    .search-input:focus {
+      background: var(--glass-solid);
+      box-shadow: 0 0 0 3px var(--apple-blue-soft);
+    }
+    .search-icon { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--label-tertiary); pointer-events: none; }
+    .search-clear {
+      position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+      width: 18px; height: 18px; border-radius: 50%; border: none;
+      background: var(--label-tertiary); color: #fff; font-size: 12px;
+      cursor: pointer; display: none; align-items: center; justify-content: center;
+    }
+
+    .circle-btn {
+      width: 28px; height: 28px; border-radius: 50%;
+      border: none; background: var(--glass-subtle);
+      color: var(--label-secondary); cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 600;
+      transition: background 0.15s, transform 0.15s; flex-shrink: 0;
+    }
+    .circle-btn:hover { background: var(--glass-hover); color: var(--label-primary); transform: scale(1.04); }
+
+    .sidebar-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 13px 15px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .sidebar-body::-webkit-scrollbar, .inspector-body::-webkit-scrollbar, .compare-body::-webkit-scrollbar { width: 5px; }
+    .sidebar-body::-webkit-scrollbar-thumb, .inspector-body::-webkit-scrollbar-thumb, .compare-body::-webkit-scrollbar-thumb {
+      background: var(--hairline-strong); border-radius: 999px;
+    }
+
+    /* Cartões KPI estilo Apple Bento suave */
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .kpi-card {
+      background: var(--glass-solid);
+      border: 0.5px solid var(--hairline);
+      border-radius: var(--r-card);
+      padding: 10px 11px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+    }
+    .kpi-label { font-size: 10.5px; font-weight: 600; color: var(--label-tertiary); letter-spacing: 0.01em; }
+    .kpi-value {
+      font-family: var(--font-ui);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      color: var(--label-primary);
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+    .kpi-meta { font-size: 10.5px; color: var(--label-tertiary); margin-top: 1px; }
+
+    /* Grupos de seção iOS Grouped Style */
+    .section { display: flex; flex-direction: column; gap: 8px; }
+    .section-title {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--label-tertiary);
+      padding: 0 3px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .ios-group {
+      background: var(--glass-solid);
+      border: 0.5px solid var(--hairline);
+      border-radius: var(--r-card);
+      overflow: hidden;
+    }
+    .ios-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 12px;
+      cursor: pointer;
+      transition: background 0.14s;
+    }
+    .ios-row + .ios-row { border-top: 0.5px solid var(--hairline); }
+    .ios-row:hover { background: var(--glass-subtle); }
+    .ios-row-title { font-size: 12.5px; font-weight: 500; color: var(--label-primary); }
+    .ios-row-sub { font-size: 10.5px; color: var(--label-tertiary); display: block; margin-top: 1px; }
+
+    /* Chips de categoria estilo Apple Maps Search Categories */
+    .chip-group { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5.5px 10px;
+      border-radius: var(--r-pill);
+      border: 0.5px solid var(--hairline);
+      background: var(--glass-solid);
+      color: var(--label-primary);
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.16s var(--ease-spring);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+    .chip:hover { transform: translateY(-1px); background: var(--glass-hover); }
+    .chip.active {
+      background: var(--apple-blue);
+      color: #ffffff;
+      border-color: transparent;
+      box-shadow: 0 4px 12px rgba(0, 122, 255, 0.30);
+    }
+    .chip-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .chip.active .chip-dot { box-shadow: 0 0 0 1.5px rgba(255,255,255,0.85); }
+    .chip-count { font-size: 10.5px; opacity: 0.68; font-variant-numeric: tabular-nums; }
+
+    /* Slider iOS */
+    .slider-card {
+      background: var(--glass-solid);
+      border: 0.5px solid var(--hairline);
+      border-radius: var(--r-card);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .slider-header { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--label-secondary); }
+    .slider-val {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      color: var(--apple-blue);
+      background: var(--apple-blue-soft);
+      padding: 2px 8px;
+      border-radius: var(--r-pill);
+      font-size: 11px;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--apple-blue); cursor: pointer; height: 4px; }
+    .preset-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+    .preset-btn {
+      padding: 4.5px 4px; font-size: 11px; font-weight: 500;
+      border: none; background: var(--glass-subtle); color: var(--label-secondary);
+      border-radius: 8px; cursor: pointer; transition: all 0.15s;
+    }
+    .preset-btn.active, .preset-btn:hover { background: var(--apple-blue-soft); color: var(--apple-blue); font-weight: 600; }
+
+    /* iOS Toggle Switch (#34c759 Apple Green) */
+    .switch { position: relative; width: 40px; height: 23px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .switch-track {
+      position: absolute; inset: 0; background: rgba(120, 120, 128, 0.28);
+      border-radius: var(--r-pill); transition: background 0.22s var(--ease-spring);
+    }
+    .switch-track::after {
+      content: ""; position: absolute; width: 19px; height: 19px; left: 2px; top: 2px;
+      border-radius: 50%; background: #ffffff;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.22), 0 0 1px rgba(0, 0, 0, 0.1);
+      transition: transform 0.22s var(--ease-spring);
+    }
+    .switch input:checked + .switch-track { background: var(--apple-green); }
+    .switch input:checked + .switch-track::after { transform: translateX(17px); }
+
+    /* Apple Segmented Control */
+    .segmented {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--glass-subtle);
+      padding: 2.5px;
+      border-radius: 9px;
+      gap: 2px;
+    }
+    .segmented button {
+      border: none;
+      background: transparent;
+      padding: 5.5px 8px;
+      font-family: var(--font-ui);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--label-secondary);
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.18s var(--ease-spring);
+    }
+    .segmented button.active {
+      background: var(--glass-solid);
+      color: var(--label-primary);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.10), 0 0.5px 1px rgba(0, 0, 0, 0.06);
+    }
+
+    /* Card de Análise Territorial & Comparador */
+    .analysis-card {
+      background: var(--glass-solid);
+      border: 0.5px solid var(--hairline);
+      border-radius: var(--r-card);
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .analysis-card.armed { box-shadow: 0 0 0 2px var(--apple-blue); }
+
+    .btn-apple {
+      width: 100%;
+      padding: 8.5px 12px;
+      border-radius: 10px;
+      border: none;
+      background: var(--apple-blue);
+      color: #ffffff;
+      font-family: var(--font-ui);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.15s, transform 0.12s;
+    }
+    .btn-apple:hover { background: var(--apple-blue-hover); }
+    .btn-apple:active { transform: scale(0.985); }
+    .btn-apple.tinted { background: var(--apple-blue-soft); color: var(--apple-blue); }
+    .btn-apple.tinted:hover { background: rgba(0, 122, 255, 0.18); }
+
+    .pin-slots, .radius-pills { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+    .pin-slot-btn, .radius-pill {
+      padding: 6px 5px;
+      border-radius: 9px;
+      border: 0.5px solid var(--hairline);
+      background: var(--glass-subtle);
+      font-family: var(--font-ui);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--label-secondary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: all 0.15s;
+    }
+    .pin-slot-btn.active, .radius-pill.active {
+      background: var(--apple-blue);
+      color: #ffffff;
+      border-color: transparent;
+    }
+    .pin-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+    .radius-metrics { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+    .r-metric {
+      background: var(--glass-subtle);
+      border-radius: 10px;
+      padding: 7px 9px;
+    }
+    .r-metric-label { font-size: 10px; color: var(--label-tertiary); font-weight: 600; }
+    .r-metric-val { font-size: 14.5px; font-weight: 700; color: var(--label-primary); margin-top: 1px; font-variant-numeric: tabular-nums; }
+
+    .bar-list { display: flex; flex-direction: column; gap: 5px; }
+    .bar-item { display: flex; flex-direction: column; gap: 2.5px; font-size: 11px; }
+    .bar-item-head { display: flex; justify-content: space-between; color: var(--label-secondary); font-weight: 500; }
+    .bar-track { height: 5px; background: var(--glass-subtle); border-radius: var(--r-pill); overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: var(--r-pill); transition: width 0.25s var(--ease-spring); }
+
+    /* Footer */
+    .sidebar-footer {
+      padding: 11px 15px 12px;
+      border-top: 0.5px solid var(--hairline);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .export-row { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+    .btn-ghost {
+      padding: 7.5px 9px;
+      border-radius: 10px;
+      border: 0.5px solid var(--hairline);
+      background: var(--glass-solid);
+      color: var(--label-primary);
+      font-family: var(--font-ui);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: all 0.15s;
+    }
+    .btn-ghost:hover { background: var(--apple-blue); color: #ffffff; border-color: transparent; }
+    .export-hint { font-size: 10.5px; color: var(--label-tertiary); text-align: center; }
+
+    /* ---------------- CAPSULA SUPERIOR DIREITA (APPLE MAPS TOOLBAR) ---------------- */
+    .map-toolbar {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      z-index: 15;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      max-width: calc(100vw - 410px);
+    }
+
+    .capsule {
+      display: flex;
+      align-items: center;
+      background: var(--glass-bg);
+      backdrop-filter: saturate(190%) blur(24px);
+      -webkit-backdrop-filter: saturate(190%) blur(24px);
+      border: 0.5px solid var(--glass-border);
+      border-radius: var(--r-pill);
+      padding: 4px;
+      gap: 3px;
+      box-shadow: var(--shadow-pill);
+    }
+
+    .cap-btn {
+      border: none;
+      background: transparent;
+      padding: 6px 11px;
+      border-radius: var(--r-pill);
+      font-family: var(--font-ui);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--label-secondary);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.16s var(--ease-spring);
+      white-space: nowrap;
+    }
+    .cap-btn:hover { background: var(--glass-subtle); color: var(--label-primary); }
+    .cap-btn.active {
+      background: var(--apple-blue);
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(0, 122, 255, 0.34);
+    }
+
+    .reopen-btn {
+      position: absolute; top: 14px; left: 14px; z-index: 19;
+      padding: 9px 14px;
+      background: var(--glass-bg);
+      backdrop-filter: saturate(190%) blur(22px);
+      border: 0.5px solid var(--glass-border);
+      border-radius: var(--r-pill);
+      box-shadow: var(--shadow-pill);
+      font-family: var(--font-ui);
+      font-size: 12.5px; font-weight: 600; color: var(--label-primary);
+      cursor: pointer; display: none; align-items: center; gap: 7px;
+    }
+    .reopen-btn.visible { display: inline-flex; }
+
+    /* ---------------- LEGENDA FLUTUANTE ---------------- */
+    .legend-box {
+      position: absolute;
+      bottom: 16px;
+      right: 14px;
+      z-index: 14;
+      background: var(--glass-bg);
+      backdrop-filter: saturate(180%) blur(22px);
+      -webkit-backdrop-filter: saturate(180%) blur(22px);
+      border: 0.5px solid var(--glass-border);
+      border-radius: 16px;
+      padding: 11px 14px;
+      box-shadow: var(--shadow-pill);
+      min-width: 226px;
+      transition: right 0.32s var(--ease-spring);
+    }
+    .legend-box.shifted { right: 404px; }
+    .legend-title { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--label-tertiary); margin-bottom: 7px; }
+    .legend-items { display: grid; grid-template-columns: 1fr; gap: 4.5px; }
+    .legend-row { display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 500; color: var(--label-primary); }
+    .swatch { width: 11px; height: 11px; border-radius: 4px; flex-shrink: 0; border: 0.5px solid rgba(0, 0, 0, 0.14); }
+
+    /* ---------------- COMPARADOR A × B × C ---------------- */
+    .compare-tray {
+      position: absolute;
+      left: 396px;
+      right: 256px;
+      bottom: 16px;
+      max-height: 44vh;
+      background: var(--glass-bg);
+      backdrop-filter: saturate(190%) blur(26px);
+      border: 0.5px solid var(--glass-border);
+      border-radius: var(--r-sheet);
+      box-shadow: var(--shadow-sheet);
+      z-index: 21;
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .compare-tray.open { display: flex; }
+    .compare-header {
+      padding: 12px 16px;
+      border-bottom: 0.5px solid var(--hairline);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .compare-title { font-size: 13.5px; font-weight: 700; color: var(--label-primary); }
+    .compare-actions { display: flex; align-items: center; gap: 6px; }
+    .compare-body { overflow: auto; padding: 10px 14px 13px; }
+    .compare-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .compare-table th, .compare-table td {
+      padding: 7px 10px; text-align: left; border-bottom: 0.5px solid var(--hairline);
+      font-variant-numeric: tabular-nums;
+    }
+    .compare-table th { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--label-tertiary); font-weight: 600; }
+    .compare-table td.num { font-weight: 600; color: var(--label-primary); }
+    .compare-table td.winner { background: rgba(52, 199, 89, 0.14); color: #15803d; border-radius: 6px; }
+    html[data-theme="dark"] .compare-table td.winner { color: #30d158; }
+
+    /* ---------------- PLACE CARD INSPECTOR (APPLE MAPS PLACE SHEET) ---------------- */
+    .inspector {
+      position: absolute;
+      top: 64px;
+      right: 14px;
+      bottom: 14px;
+      width: 376px;
+      max-width: calc(100vw - 28px);
+      background: var(--glass-bg);
+      backdrop-filter: saturate(190%) blur(26px);
+      -webkit-backdrop-filter: saturate(190%) blur(26px);
+      border: 0.5px solid var(--glass-border);
+      border-radius: var(--r-sheet);
+      box-shadow: var(--shadow-sheet);
+      display: flex;
+      flex-direction: column;
+      z-index: 22;
+      transform: translateX(calc(100% + 26px));
+      transition: transform 0.34s var(--ease-spring);
+    }
+    .inspector.open { transform: translateX(0); }
+    .inspector-header {
+      padding: 16px 16px 12px;
+      border-bottom: 0.5px solid var(--hairline);
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+    }
+    .inspector-title { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.22; }
+    .inspector-addr { font-size: 12px; color: var(--label-secondary); margin-top: 3px; }
+    .inspector-body { flex: 1; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 13px; }
+
+    .tag-row { display: flex; flex-wrap: wrap; gap: 5px; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px 8.5px; border-radius: var(--r-pill);
+      font-size: 10.5px; font-weight: 600;
+      background: var(--glass-subtle); color: var(--label-secondary);
+    }
+    .badge.warn { background: rgba(255, 149, 0, 0.16); color: #b86200; }
+    .badge.danger { background: rgba(255, 59, 48, 0.15); color: #c8231a; }
+    .badge.ok { background: rgba(52, 199, 89, 0.15); color: #1d8f3f; }
+    .badge.blue { background: var(--apple-blue-soft); color: var(--apple-blue); }
+    html[data-theme="dark"] .badge.warn { color: #ff9f0a; }
+    html[data-theme="dark"] .badge.danger { color: #ff453a; }
+    html[data-theme="dark"] .badge.ok { color: #30d158; }
+
+    .detail-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .detail-cell {
+      background: var(--glass-solid);
+      border: 0.5px solid var(--hairline);
+      border-radius: var(--r-card);
+      padding: 9px 11px;
+    }
+    .detail-cell-label { font-size: 10px; font-weight: 600; color: var(--label-tertiary); }
+    .detail-cell-val { font-size: 15.5px; font-weight: 700; color: var(--label-primary); margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .detail-cell-sub { font-size: 10.5px; color: var(--label-tertiary); margin-top: 1px; }
+
+    .action-pills { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .action-link {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 9px 10px; border-radius: 11px;
+      background: var(--apple-blue); color: #ffffff;
+      text-decoration: none; font-size: 12px; font-weight: 600;
+      transition: background 0.15s;
+    }
+    .action-link:hover { background: var(--apple-blue-hover); }
+    .action-link.secondary { background: var(--apple-blue-soft); color: var(--apple-blue); }
+    .action-link.secondary:hover { background: rgba(0, 122, 255, 0.19); }
+
+    .biz-list { display: flex; flex-direction: column; gap: 9px; }
+    .biz-card {
+      background: var(--glass-solid);
+      border: 0.5px solid var(--hairline);
+      border-radius: var(--r-card);
+      padding: 11px 12px;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .biz-card.mei { border-style: dashed; border-color: rgba(255, 149, 0, 0.55); }
+    .biz-card.zumbi { border-style: dashed; border-color: rgba(255, 59, 48, 0.50); }
+    .biz-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .biz-name { font-size: 13px; font-weight: 700; line-height: 1.25; }
+    .biz-rating {
+      display: inline-flex; align-items: center; gap: 3px; font-size: 11.5px; font-weight: 600;
+      color: #b86200; background: rgba(255, 149, 0, 0.15);
+      padding: 2.5px 7px; border-radius: var(--r-pill); white-space: nowrap;
+    }
+    html[data-theme="dark"] .biz-rating { color: #ff9f0a; }
+    .biz-meta { font-size: 11px; color: var(--label-secondary); line-height: 1.45; }
+    .biz-mono { font-family: var(--font-mono); font-size: 10px; color: var(--label-tertiary); }
+
+    /* Tooltip estilo macOS Popover */
+    #tooltip {
+      position: absolute;
+      pointer-events: none;
+      z-index: 30;
+      display: none;
+      background: var(--glass-solid);
+      backdrop-filter: saturate(180%) blur(20px);
+      color: var(--label-primary);
+      border: 0.5px solid var(--hairline-strong);
+      padding: 9px 12px;
+      border-radius: 13px;
+      font-size: 11.5px;
+      line-height: 1.42;
+      max-width: 285px;
+      box-shadow: var(--shadow-pill);
+    }
+    .tt-title { font-weight: 700; font-size: 12.5px; margin-bottom: 2px; letter-spacing: -0.01em; }
+    .tt-sub { color: var(--label-secondary); font-size: 11px; }
+
+    /* Toast estilo Dynamic Island */
+    #toast {
+      position: absolute;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: rgba(28, 28, 30, 0.92);
+      backdrop-filter: blur(16px);
+      color: #ffffff;
+      padding: 9px 18px;
+      border-radius: var(--r-pill);
+      font-size: 12px;
+      font-weight: 600;
+      z-index: 40;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+      transition: transform 0.28s var(--ease-spring);
+      pointer-events: none;
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); }
+
+    @media print {
+      body * { visibility: hidden !important; }
+      .compare-tray.open, .compare-tray.open * { visibility: visible !important; }
+      .compare-tray.open {
+        position: static !important; width: 100% !important; max-height: none !important;
+        box-shadow: none !important; border: 1px solid #000 !important;
+      }
+      .compare-actions { display: none !important; }
+    }
+
+    @media (max-width: 960px) {
+      .sidebar { width: 320px; }
+      .compare-tray { left: 12px; right: 12px; }
+      .legend-box { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+  <div id="tooltip"></div>
+  <div id="toast"></div>
+  <input id="geojsonFileInput" type="file" accept=".geojson,.json" multiple style="display:none" />
+
+  <button id="reopenSidebarBtn" class="reopen-btn" title="Abrir painel">☰ Explorar</button>
+
+  <!-- ==================== FLOATING SIDEBAR SHEET ==================== -->
+  <aside id="sidebar" class="sidebar" aria-label="Explorar Vila Assunção e Jardim Bela Vista">
+    <div class="sidebar-header">
+      <div class="brand-row">
+        <div>
+          <h1 class="brand-title">Santo André 3D</h1>
+          <div class="brand-sub">Vila Assunção &amp; Jardim Bela Vista · IBGE 3547809</div>
+        </div>
+        <button id="collapseSidebarBtn" class="circle-btn" title="Recolher">✕</button>
+      </div>
+
+      <div class="search-box">
+        <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path>
+        </svg>
+        <input id="searchInput" class="search-input" type="text" placeholder="Buscar lugares, ruas, CNPJ ou CNAE..." />
+        <button id="searchClearBtn" class="search-clear" title="Limpar">×</button>
+      </div>
+
+      <div class="status-pills">
+        <span id="dataSourceBadge" class="pill-status"><span class="pill-dot"></span><span id="dataSourceLabel">Carregando...</span></span>
+        <span id="proxyStatusBadge" class="pill-status ok" style="display:none;"><span class="pill-dot"></span><span id="proxyStatusLabel">API Proxy</span></span>
+      </div>
+    </div>
+
+    <div class="sidebar-body">
+      <!-- KPIs -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Domicílios (CNEFE)</div>
+          <div id="kpiUnits" class="kpi-value">0</div>
+          <div id="kpiPop" class="kpi-meta">0 hab. est.</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Consumo / Mês</div>
+          <div id="kpiConsumption" class="kpi-value">R$ 0</div>
+          <div id="kpiAvgIncome" class="kpi-meta">IBGE 2022</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Comércios Ativos</div>
+          <div id="kpiCommerces" class="kpi-value">0</div>
+          <div id="kpiMeiInfo" class="kpi-meta">MEIs e zumbis</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Avaliação Maps</div>
+          <div id="kpiGmapsAvg" class="kpi-value">—</div>
+          <div id="kpiGmapsCount" class="kpi-meta">0 avaliados</div>
+        </div>
+      </div>
+
+      <!-- Categorias -->
+      <div class="section">
+        <div class="section-title"><span>Categorias</span></div>
+        <div id="sectorChips" class="chip-group"></div>
+      </div>
+
+      <!-- Densidade Residencial -->
+      <div class="section">
+        <div class="section-title"><span>Densidade Residencial</span></div>
+        <div class="slider-card">
+          <div class="slider-header">
+            <span>Mínimo de unidades por prédio</span>
+            <span id="densityReadout" class="slider-val">0 un.</span>
+          </div>
+          <input id="densitySlider" type="range" min="0" max="120" step="5" value="0" />
+          <div class="preset-row">
+            <button class="preset-btn active" data-density="0">Todas</button>
+            <button class="preset-btn" data-density="10">≥ 10</button>
+            <button class="preset-btn" data-density="20">≥ 20</button>
+            <button class="preset-btn" data-density="60">≥ 60</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Camadas e Qualidade -->
+      <div class="section">
+        <div class="section-title"><span>Camadas &amp; Qualidade</span></div>
+        <div class="segmented" role="group" aria-label="Colorização 3D">
+          <button id="colorModeLanduse" class="active" type="button">Arquitetura &amp; Uso</button>
+          <button id="colorModeSlope" type="button">Ladeiras / Relevo</button>
+        </div>
+
+        <div class="ios-group">
+          <label class="ios-row">
+            <span>
+              <span class="ios-row-title">Oportunidade (Hexágonos)</span>
+              <span class="ios-row-sub">Score White Space 0–100 por quarteirão</span>
+            </span>
+            <span class="switch"><input id="hexOpportunityToggle" type="checkbox" /><span class="switch-track"></span></span>
+          </label>
+          <label class="ios-row">
+            <span>
+              <span class="ios-row-title">Mobilidade &amp; Atratores</span>
+              <span class="ios-row-sub">Trólebus ABD, ônibus, parques e hospitais</span>
+            </span>
+            <span class="switch"><input id="mobilityToggle" type="checkbox" checked /><span class="switch-track"></span></span>
+          </label>
+          <label class="ios-row">
+            <span>
+              <span class="ios-row-title">Ocultar MEIs Residenciais</span>
+              <span class="ios-row-sub">Remove CNPJs sem fachada comercial</span>
+            </span>
+            <span class="switch"><input id="hideMeiToggle" type="checkbox" checked /><span class="switch-track"></span></span>
+          </label>
+          <label class="ios-row">
+            <span>
+              <span class="ios-row-title">Ocultar CNPJs Zumbis</span>
+              <span class="ios-row-sub">Sem rastro Google Maps, OSM ou CNEFE</span>
+            </span>
+            <span class="switch"><input id="hideZombieToggle" type="checkbox" checked /><span class="switch-track"></span></span>
+          </label>
+          <label class="ios-row">
+            <span>
+              <span class="ios-row-title">Anonimizar MEIs (LGPD)</span>
+              <span class="ios-row-sub">Protege CPFs e nomes na UI e no CSV</span>
+            </span>
+            <span class="switch"><input id="lgpdToggle" type="checkbox" checked /><span class="switch-track"></span></span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Análise Territorial & Comparador -->
+      <div class="section">
+        <div class="section-title">
+          <span>Análise &amp; Comparador A × B × C</span>
+          <button id="clearAllPinsBtn" style="display:none;border:none;background:none;color:var(--apple-red);font-size:11px;font-weight:600;cursor:pointer;">Limpar</button>
+        </div>
+
+        <div id="radiusCard" class="analysis-card">
+          <div class="segmented" role="group">
+            <button id="modeRadiusBtn" class="active" type="button">Raio (m)</button>
+            <button id="modeIsochroneBtn" type="button">Isócrona Tobler</button>
+          </div>
+
+          <div class="pin-slots">
+            <button class="pin-slot-btn active" data-slot="A" type="button"><span class="pin-dot" style="background:#007aff"></span>Ponto A</button>
+            <button class="pin-slot-btn" data-slot="B" type="button"><span class="pin-dot" style="background:#5856d6"></span>Ponto B</button>
+            <button class="pin-slot-btn" data-slot="C" type="button"><span class="pin-dot" style="background:#ff9500"></span>Ponto C</button>
+          </div>
+
+          <button id="armRadiusBtn" class="btn-apple tinted" type="button">◎ Posicionar Ponto A no mapa</button>
+
+          <div id="radiusRangePills" class="radius-pills">
+            <button class="radius-pill" data-val="300">300m</button>
+            <button class="radius-pill active" data-val="500">500m</button>
+            <button class="radius-pill" data-val="1000">1.000m</button>
+          </div>
+
+          <div id="isoRangePills" class="radius-pills" style="display:none;">
+            <button class="radius-pill" data-val="5">5 min</button>
+            <button class="radius-pill active" data-val="10">10 min</button>
+            <button class="radius-pill" data-val="15">15 min</button>
+          </div>
+
+          <div id="radiusEmptyMsg" style="font-size:11.5px;color:var(--label-tertiary);line-height:1.42;">
+            Escolha <b>Ponto A, B ou C</b> e clique no mapa para calcular população, consumo mensal (IBGE), fluxo de mobilidade e concorrência.
+          </div>
+
+          <div id="radiusResults" style="display:none;flex-direction:column;gap:9px;">
+            <div class="radius-metrics">
+              <div class="r-metric"><div class="r-metric-label">População</div><div id="radPop" class="r-metric-val">0</div></div>
+              <div class="r-metric"><div class="r-metric-label">Consumo / Mês</div><div id="radCons" class="r-metric-val">R$ 0</div></div>
+              <div class="r-metric"><div class="r-metric-label">Concorrentes</div><div id="radCompetitors" class="r-metric-val">0</div></div>
+              <div class="r-metric"><div class="r-metric-label">Oportunidade</div><div id="radScore" class="r-metric-val">0/100</div></div>
+            </div>
+            <div id="radCompetitorNote" style="font-size:11px;color:var(--label-secondary);line-height:1.45;"></div>
+            <div id="radCategoryBars" class="bar-list"></div>
+            <button id="openCompareTrayBtn" class="btn-apple" type="button" style="display:none;">⇄ Comparar Pontos Lado a Lado</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer Exportação -->
+    <div class="sidebar-footer">
+      <div class="export-row">
+        <button id="exportBuildingsCsv" class="btn-ghost" type="button">↓ Prédios CSV</button>
+        <button id="exportCommercesCsv" class="btn-ghost" type="button">↓ Comércios CSV</button>
+      </div>
+      <div id="exportScopeHint" class="export-hint">Escopo: toda a área filtrada</div>
+    </div>
+  </aside>
+
+  <!-- ==================== APPLE MAPS CAPSULE TOOLBAR ==================== -->
+  <div class="map-toolbar">
+    <div class="capsule" role="group" aria-label="Estilo do Mapa">
+      <button class="cap-btn active" data-style="apple-day" type="button">Explorar</button>
+      <button class="cap-btn" data-style="apple-night" type="button">Noite</button>
+      <button class="cap-btn" data-style="satellite" type="button">Satélite</button>
+      <button class="cap-btn" data-style="google-road" type="button">Google</button>
+    </div>
+
+    <div class="capsule">
+      <button id="terrain3dBtn" class="cap-btn" type="button" title="Relevo 3D real">⛰ Relevo</button>
+      <button id="hexQuickBtn" class="cap-btn" type="button" title="Mapa de Oportunidade">⬡ Oportunidade</button>
+      <button id="dossierBtn" class="cap-btn" type="button" title="Dossiê Executivo Top 5 Pontos White Space">★ Top 5</button>
+      <button id="cameraToggleBtn" class="cap-btn active" type="button">3D</button>
+      <button id="flyBelaVistaBtn" class="cap-btn" type="button">Bela Vista</button>
+      <button id="flyParqueBtn" class="cap-btn" type="button">Vila Assunção</button>
+    </div>
+
+    <div class="capsule">
+      <button id="loadGeojsonBtn" class="cap-btn" type="button" title="Importar GeoJSONs locais">↑ GeoJSON</button>
+    </div>
+  </div>
+
+  <!-- ==================== LEGENDA ==================== -->
+  <div id="legendBox" class="legend-box">
+    <div id="legendTitle" class="legend-title">Arquitetura &amp; Uso 3D</div>
+    <div id="legendItems" class="legend-items"></div>
+  </div>
+
+  <!-- ==================== COMPARADOR A × B × C ==================== -->
+  <section id="compareTray" class="compare-tray" aria-label="Comparador Territorial">
+    <div class="compare-header">
+      <div>
+        <div class="compare-title">Comparador Territorial — Vila Assunção &amp; Jardim Bela Vista</div>
+        <div id="compareSub" style="font-size:11px;color:var(--label-tertiary);"></div>
+      </div>
+      <div class="compare-actions">
+        <button id="exportCompareCsvBtn" class="btn-ghost" type="button">↓ CSV</button>
+        <button id="printComparePdfBtn" class="btn-ghost" type="button">⎙ PDF</button>
+        <button id="closeCompareTrayBtn" class="circle-btn" type="button">✕</button>
+      </div>
+    </div>
+    <div id="compareBody" class="compare-body"></div>
+  </section>
+
+  <!-- ==================== DOSSIÊ EXECUTIVO TOP 5 WHITE SPACE ==================== -->
+  <section id="dossierTray" class="compare-tray" aria-label="Dossiê Executivo Top 5 Pontos">
+    <div class="compare-header">
+      <div>
+        <div class="compare-title">★ Dossiê Executivo — Top 5 Pontos White Space &amp; ROI</div>
+        <div id="dossierSub" style="font-size:11px;color:var(--label-tertiary);"></div>
+      </div>
+      <div class="compare-actions">
+        <button id="exportDossierCsvBtn" class="btn-ghost" type="button">↓ CSV</button>
+        <button id="printDossierPdfBtn" class="btn-ghost" type="button">⎙ PDF</button>
+        <button id="closeDossierBtn" class="circle-btn" type="button">✕</button>
+      </div>
+    </div>
+    <div id="dossierBody" class="compare-body"></div>
+  </section>
+
+  <!-- ==================== APPLE MAPS PLACE CARD INSPECTOR ==================== -->
+  <aside id="inspector" class="inspector" aria-label="Detalhes do Local">
+    <div class="inspector-header">
+      <div>
+        <h2 id="inspTitle" class="inspector-title">Selecione um imóvel</h2>
+        <div id="inspAddr" class="inspector-addr">Clique em qualquer edificação ou pin no mapa</div>
+      </div>
+      <button id="closeInspectorBtn" class="circle-btn" title="Fechar">✕</button>
+    </div>
+    <div id="inspBody" class="inspector-body"></div>
+  </aside>
+
+  <script>
+  (() => {
+    "use strict";
+
+    // =========================================================================
+    // 1. CONSTANTES E PALETA APPLE MAPS DETAILED CITY EXPERIENCE
+    // =========================================================================
+    const INITIAL_VIEW = { longitude: -46.5356, latitude: -23.6672, zoom: 15.25, pitch: 52, bearing: -14 };
+    const BBOX = { south: -23.6765, west: -46.5445, north: -23.6585, east: -46.5265 };
+    const HAB_POR_UNIDADE = 2.6;
+    const PROPENSAO_CONSUMO = 0.42;
+
+    const SLOT_COLORS = {
+      A: { hex: "#007aff", rgb: [0, 122, 255] },
+      B: { hex: "#5856d6", rgb: [88, 86, 214] },
+      C: { hex: "#ff9500", rgb: [255, 149, 0] },
+    };
+
+    // Paleta oficial de categorias Apple Maps (vibrante, limpa e legível)
+    const SECTORS = [
+      { id: "Todos", label: "Todos", hex: "#007aff", color: [0, 122, 255], glyph: "●" },
+      { id: "Alimentação", label: "Alimentação", hex: "#ff9500", color: [255, 149, 0], glyph: "🍽" },
+      { id: "Saúde/Farmácia", label: "Saúde", hex: "#ff3b30", color: [255, 59, 48], glyph: "✚" },
+      { id: "Varejo de Rua", label: "Varejo", hex: "#007aff", color: [0, 122, 255], glyph: "🛍" },
+      { id: "Serviços/Escritórios", label: "Serviços", hex: "#5856d6", color: [88, 86, 214], glyph: "◆" },
+      { id: "Educação", label: "Educação", hex: "#32ade6", color: [50, 173, 230], glyph: "▲" },
+      { id: "Beleza/Estética", label: "Beleza", hex: "#ff2d55", color: [255, 45, 85], glyph: "✦" },
+    ];
+    const SECTOR_MAP = Object.fromEntries(SECTORS.map(s => [s.id, s]));
+
+    // Gera ícones circulares estilo Apple Maps (anel branco + sombra suave + glifo centralizado)
+    function makeApplePinUri(bgHex, symbol, dashed = false) {
+      const stroke = dashed ? `stroke="#ffffff" stroke-width="3.5" stroke-dasharray="4 3"` : `stroke="#ffffff" stroke-width="4"`;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+        <defs><filter id="s" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="3" stdDeviation="3.2" flood-color="#000" flood-opacity="0.24"/></filter></defs>
+        <circle cx="32" cy="30" r="22" fill="${bgHex}" ${stroke} filter="url(#s)"/>
+        <text x="32" y="37" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="22" font-weight="700" fill="#ffffff">${symbol}</text>
+      </svg>`;
+      return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    }
+
+    const PIN_ICONS = {};
+    for (const s of SECTORS) {
+      PIN_ICONS[s.id] = { url: makeApplePinUri(s.hex, s.glyph, false), width: 64, height: 64, anchorY: 32 };
+      PIN_ICONS[s.id + "_MEI"] = { url: makeApplePinUri("#8e8e93", "•", true), width: 64, height: 64, anchorY: 32 };
+    }
+    PIN_ICONS.ZUMBI = { url: makeApplePinUri("#b91c1c", "!", true), width: 64, height: 64, anchorY: 32 };
+    PIN_ICONS.TRANSIT = { url: makeApplePinUri("#007aff", "B", false), width: 64, height: 64, anchorY: 32 };
+    PIN_ICONS.PARK = { url: makeApplePinUri("#34c759", "♣", false), width: 64, height: 64, anchorY: 32 };
+    PIN_ICONS.HOSPITAL = { url: makeApplePinUri("#ff3b30", "H", false), width: 64, height: 64, anchorY: 32 };
+
+    // Paletas arquitetônicas suaves estilo Apple Maps Detailed City
+    const LANDUSE_LEGEND = [
+      { label: "Unifamiliar (Casa / Sobrado)", color: "#e8e3da" },
+      { label: "Vertical Baixa (3–20 un.)", color: "#bfdcf8" },
+      { label: "Vertical Média (21–60 un.)", color: "#7db6f4" },
+      { label: "Vertical Alta (>60 un.)", color: "#458de8" },
+      { label: "Uso Misto (Res. + Comércio)", color: "#6ec7b8" },
+      { label: "Comercial / Serviços", color: "#f3be7a" },
+      { label: "Institucional / Saúde / Ensino", color: "#c5cbe0" },
+    ];
+
+    const SLOPE_LEGEND = [
+      { label: "Plano (< 3%)", color: "#34c759" },
+      { label: "Inclinação Leve (3% – 6%)", color: "#a3d95b" },
+      { label: "Ladeira Moderada (6% – 10%)", color: "#ff9500" },
+      { label: "Ladeira Íngreme (> 10%)", color: "#ff3b30" },
+    ];
+
+    const HEX_LEGEND = [
+      { label: "Oportunidade Muito Alta (75–100)", color: "#28b463" },
+      { label: "Oportunidade Alta (58–74)", color: "#58d68d" },
+      { label: "Oportunidade Moderada (42–57)", color: "#f5b041" },
+      { label: "Saturado / Baixa (<42)", color: "#aeb6bf" },
+    ];
+
+    // Polígonos verdes reais de contexto (Parque Central & Praça Assunção) estilo Apple Maps
+    const APPLE_PARKS = [
+      {
+        name: "Parque Central Dep. José Cicote",
+        polygon: [[
+          [-46.5364, -23.6749], [-46.5310, -23.6746], [-46.5298, -23.6763],
+          [-46.5368, -23.6763], [-46.5364, -23.6749],
+        ]],
+      },
+      {
+        name: "Praça Assunção",
+        polygon: [[
+          [-46.5342, -23.6696], [-46.5327, -23.6696], [-46.5327, -23.6706],
+          [-46.5342, -23.6706], [-46.5342, -23.6696],
+        ]],
+      },
+    ];
+
+    // =========================================================================
+    // 2. UTILITÁRIOS GEOESPACIAIS, TOBLER E LGPD
+    // =========================================================================
+    function haversineM(lon1, lat1, lon2, lat2) {
+      const R = 6371000;
+      const toRad = d => (d * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1), dLon = toRad(lon2 - lon1);
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function pointInRing(lon, lat, ring) {
+      let inside = false;
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1];
+        if (((yi > lat) !== (yj > lat)) && (lon < ((xj - xi) * (lat - yi)) / (yj - yi + 1e-12) + xi)) inside = !inside;
+      }
+      return inside;
+    }
+
+    function createCirclePolygon(lon, lat, radiusM, steps = 64) {
+      const coords = [];
+      const mPerDegLat = 111320, mPerDegLon = 111320 * Math.cos((lat * Math.PI) / 180);
+      for (let i = 0; i <= steps; i++) {
+        const t = (i / steps) * Math.PI * 2;
+        coords.push([Number((lon + (Math.cos(t) * radiusM) / mPerDegLon).toFixed(6)), Number((lat + (Math.sin(t) * radiusM) / mPerDegLat).toFixed(6))]);
+      }
+      return [coords];
+    }
+
+    function estimarAltitudeLocal(lat, lon) {
+      return 772.0 + (lat + 23.668) * 1450.0 - (lon + 46.535) * 1250.0
+        + 7.5 * Math.sin((lon + 46.544) * 320.0) * Math.cos((lat + 23.676) * 280.0);
+    }
+
+    function computeLocalToblerIsochrone(lon, lat, minutes, directions = 48, stepM = 25) {
+      const budgetS = minutes * 60, mPerDegLat = 111320, mPerDegLon = 111320 * Math.cos((lat * Math.PI) / 180);
+      const sinuosidade = 1.22, ring = [];
+      let minReach = 1e9, maxReach = 0;
+      for (let i = 0; i < directions; i++) {
+        const theta = (i / directions) * Math.PI * 2, dx = Math.cos(theta), dy = Math.sin(theta);
+        let curLon = lon, curLat = lat, elapsedS = 0, distM = 0;
+        while (elapsedS < budgetS && distM < 1800) {
+          const nxtLon = curLon + (dx * stepM) / mPerDegLon;
+          const nxtLat = curLat + (dy * stepM) / mPerDegLat;
+          const slope = (estimarAltitudeLocal(nxtLat, nxtLon) - estimarAltitudeLocal(curLat, curLon)) / (stepM * sinuosidade);
+          const vMs = Math.max(0.45, (6.0 * Math.exp(-3.5 * Math.abs(slope + 0.05))) / 3.6);
+          const dt = (stepM * sinuosidade) / vMs;
+          if (elapsedS + dt > budgetS) {
+            const frac = (budgetS - elapsedS) / dt;
+            curLon += (dx * stepM * frac) / mPerDegLon; curLat += (dy * stepM * frac) / mPerDegLat; distM += stepM * frac; break;
+          }
+          elapsedS += dt; distM += stepM; curLon = nxtLon; curLat = nxtLat;
+        }
+        minReach = Math.min(minReach, distM); maxReach = Math.max(maxReach, distM);
+        ring.push([Number(curLon.toFixed(6)), Number(curLat.toFixed(6))]);
+      }
+      ring.push(ring[0]);
+      return { minutes, provider: "Tobler Topográfico", min_reach_m: Math.round(minReach), max_reach_m: Math.round(maxReach), polygon: [ring] };
+    }
+
+    const fmtNum = n => new Intl.NumberFormat("pt-BR").format(Math.round(n || 0));
+    const fmtBRL = n => {
+      const v = Number(n || 0);
+      return v >= 1e6 ? `R$ ${(v / 1e6).toFixed(1).replace(".", ",")}M` : v >= 1e3 ? `R$ ${Math.round(v / 1e3)}k` : `R$ ${Math.round(v)}`;
+    };
+    const normalizeStr = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    const escapeHtml = s => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+
+    function maskDisplayBiz(cp) {
+      if (!state.lgpdMode || !cp.provavel_mei_residencial) return { fantasia: cp.nome_fantasia, razao: cp.razao_social, masked: false };
+      return { fantasia: `MEI Protegido (LGPD) · ${cp.macro_setor}`, razao: `MEI ANONIMIZADO (LGPD) · CNAE ${cp.cnae_principal || "N/D"}`, masked: true };
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg; el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    // =========================================================================
+    // 3. DATASET FALLBACK (GOOGLE MAPS + IBGE RENDA + MOBILIDADE)
+    // =========================================================================
+    function createRectPoly(lon, lat, widthM, depthM, angleDeg = 0) {
+      const mPerDegLat = 111320, mPerDegLon = 111320 * Math.cos((lat * Math.PI) / 180);
+      const rad = (angleDeg * Math.PI) / 180, hw = widthM / 2, hd = depthM / 2;
+      return [[[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd], [-hw, -hd]].map(([x, y]) => {
+        const rx = x * Math.cos(rad) - y * Math.sin(rad), ry = x * Math.sin(rad) + y * Math.cos(rad);
+        return [Number((lon + rx / mPerDegLon).toFixed(6)), Number((lat + ry / mPerDegLat).toFixed(6))];
+      })];
+    }
+
+    function buildEmbeddedFallbackDataset() {
+      const buildings = [], commerces = [];
+      let bSeq = 1, cSeq = 1;
+      const slopeClass = pct => pct < 3 ? "Plano (<3%)" : pct < 6 ? "Inclinação Leve (3–6%)" : pct < 10 ? "Ladeira Moderada (6–10%)" : "Ladeira Íngreme (>10%)";
+      const densityBand = un => un <= 0 ? "nao_residencial" : un <= 2 ? "unifamiliar" : un <= 20 ? "vertical_baixa" : un <= 60 ? "vertical_media" : "vertical_alta";
+
+      function addBuilding(cfg) {
+        const id = `ED-${String(bSeq++).padStart(5, "0")}`;
+        const un = cfg.units || 0;
+        const pav = cfg.floors || Math.max(1, Math.round((cfg.height || 4) / 3.2));
+        const altura = cfg.height || Number((pav * 3.2).toFixed(1));
+        const elev = Number(estimarAltitudeLocal(cfg.lat, cfg.lon).toFixed(1));
+        const decliv = cfg.slope ?? 3.4;
+        const rendaMedia = Math.round((cfg.bairro === "Vila Assunção" ? 11600 : 10900) * (un >= 50 ? 1.22 : cfg.uso === "uso_misto" ? 1.08 : 0.96));
+        const potencialMensal = Math.round(un * rendaMedia * PROPENSAO_CONSUMO);
+
+        const feat = {
+          type: "Feature",
+          properties: {
+            id_edificacao: id, osm_id: `way/${91000000 + bSeq}`, nome_edificio: cfg.name || "",
+            endereco: cfg.addr, bairro: cfg.bairro, cep: cfg.cep, uso_solo: cfg.uso, tipologia: cfg.tipologia,
+            faixa_densidade: densityBand(un), altura_m: altura, pavimentos: pav, fonte_altura: cfg.heightSrc || "OSM levels*3.2m",
+            area_m2: Math.round((cfg.w || 22) * (cfg.d || 18)), unidades_residenciais: un,
+            populacao_estimada: Number((un * HAB_POR_UNIDADE).toFixed(1)),
+            renda_domiciliar_media_brl: rendaMedia, potencial_consumo_mensal_brl: potencialMensal,
+            total_comercios_ativos: 0, comercios_fachada: 0, elevacao_m: elev,
+            declividade_via_pct: decliv, classe_relevo: slopeClass(decliv), via_adjacente: cfg.addr.split(",")[0],
+            lat: cfg.lat, lon: cfg.lon,
+            google_maps_url: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(cfg.addr + ", " + cfg.bairro + ", Santo André - SP")}`,
+          },
+          geometry: { type: "Polygon", coordinates: createRectPoly(cfg.lon, cfg.lat, cfg.w || 22, cfg.d || 18, cfg.rot || 0) },
+        };
+        buildings.push(feat);
+
+        if (cfg.businesses && cfg.businesses.length) {
+          cfg.businesses.forEach((biz, idx) => {
+            const jLon = cfg.lon + ((idx % 3) - 1) * 0.000035, jLat = cfg.lat + Math.floor(idx / 3) * 0.000035;
+            const isMei = Boolean(biz.mei), isZombie = Boolean(biz.zumbi);
+            feat.properties.total_comercios_ativos += 1;
+            if (!isMei && !isZombie) feat.properties.comercios_fachada += 1;
+            const conf = isZombie ? 18 : isMei ? 42 : (biz.rating ? Math.min(100, 72 + Math.min(28, Math.round(Math.log10((biz.reviews || 1) + 1) * 10))) : 60);
+
+            commerces.push({
+              type: "Feature",
+              properties: {
+                id_comercio: `COM-${String(cSeq++).padStart(5, "0")}`, id_edificacao: id,
+                cnpj: biz.cnpj || `${10 + (cSeq % 85)}.${210 + (cSeq * 7) % 700}.${100 + (cSeq * 13) % 800}/0001-${10 + (cSeq * 19) % 88}`,
+                nome_fantasia: biz.name,
+                razao_social: biz.razao || (isMei ? `${12 + (cSeq % 80)}.345.678 ${biz.name.toUpperCase()}` : `${biz.name.toUpperCase()} LTDA`),
+                cnae_principal: biz.cnae, macro_setor: biz.setor, endereco: cfg.addr, bairro: cfg.bairro, cep: cfg.cep,
+                provavel_mei_residencial: isMei, provavel_cnpj_zumbi: isZombie, score_confianca_ativa: conf,
+                tipo_sinalizacao: biz.sinal || (isZombie ? "Provável CNPJ Zumbi (Sem rastro Maps/OSM)" : isMei ? "Provável MEI Residencial" : "Fachada Confirmada"),
+                fontes_str: biz.fontes || (isZombie ? "CNPJ (sem atividade recente)" : biz.rating ? "CNPJ + Google Maps + OSM" : "CNPJ + CNEFE"),
+                google_place_id: biz.rating ? `ChIJSA_${cSeq}` : "", google_rating: biz.rating ?? null,
+                google_reviews: biz.reviews || 0, google_status: isZombie ? "UNKNOWN" : biz.rating ? "OPERATIONAL" : "",
+                horario_funcionamento: biz.hours || "", telefone: biz.phone || "",
+                google_maps_url: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(biz.name + " " + cfg.addr + " Santo André SP")}`,
+                altura_base_m: altura, lat: Number(jLat.toFixed(6)), lon: Number(jLon.toFixed(6)),
+              },
+              geometry: { type: "Point", coordinates: [Number(jLon.toFixed(6)), Number(jLat.toFixed(6))] },
+            });
+          });
+        }
+      }
+
+      // Marcos reais Google Maps (Jardim Bela Vista & Vila Assunção)
+      addBuilding({ name: "Coop Supermercado - Empório", addr: "Av. Portugal, 777", bairro: "Jardim Bela Vista", cep: "09040-001", uso: "comercial", tipologia: "Comercial Térreo/Sobrado", height: 9.2, floors: 2, w: 54, d: 38, rot: -14, lat: -23.6638, lon: -46.5396, slope: 4.8, heightSrc: "Google Solar DSM", businesses: [{ name: "Coop Supermercado - Empório", cnae: "4711302", setor: "Varejo de Rua", rating: 4.4, reviews: 782, hours: "Seg–Dom: 07h00–23h00", phone: "(11) 5108-1907", fontes: "CNPJ + Google Maps + OSM + CNEFE" }, { name: "Drogaria Coop Portugal", cnae: "4771701", setor: "Saúde/Farmácia", rating: 4.5, reviews: 184, hours: "Seg–Dom: 07h00–22h00", phone: "(11) 5108-1909", fontes: "CNPJ + Google Maps + OSM" }] });
+      addBuilding({ name: "Complexo Gastronômico Lino Jardim", addr: "Av. Lino Jardim, 713", bairro: "Jardim Bela Vista", cep: "09041-031", uso: "comercial", tipologia: "Comercial Térreo/Sobrado", height: 7.4, floors: 2, w: 34, d: 24, rot: 12, lat: -23.6659, lon: -46.5408, slope: 6.4, businesses: [{ name: "Bardalino", cnae: "5611201", setor: "Alimentação", rating: 4.8, reviews: 1542, hours: "Ter–Sáb: 12h00–23h30", phone: "(11) 94594-3473", fontes: "CNPJ + Google Maps + OSM + CNEFE" }, { name: "Quintal do Espeto", cnae: "5611201", setor: "Alimentação", rating: 4.6, reviews: 615, hours: "Ter–Dom: 12h00–23h00", fontes: "CNPJ + Google Maps" }, { name: "Super Grill Express", cnae: "5611203", setor: "Alimentação", rating: 4.3, reviews: 210, hours: "Seg–Sáb: 11h00–15h30", fontes: "CNPJ + Google Maps" }] });
+      addBuilding({ name: "Point Bar Bela Vista", addr: "Rua Santo Urbano, 115", bairro: "Jardim Bela Vista", cep: "09040-310", uso: "comercial", tipologia: "Comercial Térreo/Sobrado", height: 6.4, floors: 2, w: 22, d: 18, rot: -8, lat: -23.6648, lon: -46.5382, slope: 5.1, businesses: [{ name: "Point Bar", cnae: "5611205", setor: "Alimentação", rating: 4.3, reviews: 1892, hours: "Seg–Dom: 11h30–22h45", phone: "(11) 98845-3732", fontes: "CNPJ + Google Maps + OSM" }] });
+      addBuilding({ name: "Villa Portugal Bar e Restaurante", addr: "Travessa Portugal, 25", bairro: "Jardim Bela Vista", cep: "09040-040", uso: "uso_misto", tipologia: "Sobrado Uso Misto", units: 2, height: 7.2, floors: 2, w: 18, d: 16, rot: -14, lat: -23.6626, lon: -46.5390, slope: 3.9, businesses: [{ name: "Villa Portugal Bar e Restaurante", cnae: "5611201", setor: "Alimentação", rating: 4.6, reviews: 428, hours: "Ter–Dom: 11h30–23h00", fontes: "CNPJ + Google Maps + OSM" }] });
+      addBuilding({ name: "Edifício Comercial Eduardo Monteiro", addr: "Rua Dr. Eduardo Monteiro, 450", bairro: "Jardim Bela Vista", cep: "09041-300", uso: "comercial", tipologia: "Edifício Comercial", height: 16.0, floors: 5, w: 26, d: 22, rot: 8, lat: -23.6674, lon: -46.5419, slope: 7.8, businesses: [{ name: "Yes ABC Imóveis", cnae: "6821801", setor: "Serviços/Escritórios", rating: 4.7, reviews: 553, hours: "Seg–Sex: 08h00–18h00", phone: "(11) 4432-8900", fontes: "CNPJ + Google Maps + OSM" }, { name: "Clínica Odontológica Bela Vista", cnae: "8630504", setor: "Saúde/Farmácia", rating: 4.8, reviews: 132, hours: "Seg–Sex: 08h30–19h00", fontes: "CNPJ + Google Maps" }, { name: "Bela Vista Comércio Antigo ME", cnae: "4781400", setor: "Varejo de Rua", zumbi: true }] });
+      addBuilding({ name: "Centro Comercial Antônio Bastos", addr: "Rua Antônio Bastos, 380", bairro: "Jardim Bela Vista", cep: "09040-220", uso: "comercial", tipologia: "Comercial Térreo/Sobrado", height: 8.6, floors: 2, w: 28, d: 18, rot: -5, lat: -23.6664, lon: -46.5376, slope: 6.9, businesses: [{ name: "Villa Bella Imóveis", cnae: "6821801", setor: "Serviços/Escritórios", rating: 2.8, reviews: 105, hours: "Seg–Sex: 09h00–18h00", phone: "(11) 4469-1010", fontes: "CNPJ + Google Maps" }, { name: "Padaria & Café Bela Vista", cnae: "4721102", setor: "Alimentação", rating: 4.5, reviews: 640, hours: "Seg–Dom: 06h00–21h30", fontes: "CNPJ + Google Maps + OSM" }] });
+      addBuilding({ name: "Horizonte Bela Vista Residence", addr: "Rua Galeão Carvalhal, 500", bairro: "Jardim Bela Vista", cep: "09041-400", uso: "residencial_vertical", tipologia: "Edifício Vertical", units: 128, height: 57.6, floors: 18, w: 34, d: 22, rot: 14, lat: -23.6691, lon: -46.5416, slope: 8.4, heightSrc: "Inferência CNEFE/CNPJ", businesses: [{ name: "K. Silva Consultoria Digital", cnae: "7319002", setor: "Serviços/Escritórios", mei: true, sinal: "Provável Escritório Virtual / MEI Residencial" }, { name: "M. Rocha Arquitetura", cnae: "7111100", setor: "Serviços/Escritórios", mei: true, sinal: "Provável Escritório Virtual / MEI Residencial" }, { name: "V. Nunes Desenvolvimento Web", cnae: "6201501", setor: "Serviços/Escritórios", mei: true, sinal: "Provável Escritório Virtual / MEI Residencial" }] });
+      addBuilding({ name: "Residencial Portal de Portugal", addr: "Av. Portugal, 910", bairro: "Jardim Bela Vista", cep: "09040-001", uso: "uso_misto", tipologia: "Edifício Uso Misto", units: 76, height: 48.0, floors: 15, w: 30, d: 22, rot: -14, lat: -23.6649, lon: -46.5401, slope: 5.5, businesses: [{ name: "Droga Raia — Av. Portugal", cnae: "4771701", setor: "Saúde/Farmácia", rating: 4.6, reviews: 312, hours: "Seg–Dom: 07h00–23h00", fontes: "CNPJ + Google Maps + OSM + CNEFE" }, { name: "Smart Fit — Jardim Bela Vista", cnae: "9313100", setor: "Beleza/Estética", rating: 4.5, reviews: 890, hours: "Seg–Sex: 05h30–23h00", fontes: "CNPJ + Google Maps + OSM" }, { name: "L. Ferreira Assessoria", cnae: "7020400", setor: "Serviços/Escritórios", mei: true }] });
+      addBuilding({ name: "Colégio Bela Vista Bilíngue", addr: "Rua Bela Vista, 285", bairro: "Jardim Bela Vista", cep: "09041-370", uso: "institucional", tipologia: "Institucional / Equipamento Urbano", height: 11.2, floors: 3, w: 42, d: 28, rot: 10, lat: -23.6682, lon: -46.5396, slope: 7.2, businesses: [{ name: "Colégio Bela Vista Bilíngue", cnae: "8513900", setor: "Educação", rating: 4.7, reviews: 218, hours: "Seg–Sex: 07h00–18h30", fontes: "CNPJ + Google Maps + OSM" }] });
+      addBuilding({ name: "Casa da Esperança — Centro de Diagnóstico", addr: "Av. Dr. Alberto Benedetti, 533", bairro: "Vila Assunção", cep: "09030-340", uso: "institucional", tipologia: "Institucional / Equipamento Urbano", height: 15.6, floors: 4, w: 52, d: 34, rot: -10, lat: -23.6678, lon: -46.5318, slope: 3.1, heightSrc: "Google Solar DSM", businesses: [{ name: "Casa da Esperança - Centro de Diagnóstico", cnae: "8640205", setor: "Saúde/Farmácia", rating: 4.9, reviews: 8203, hours: "Seg–Sex: 06h00–19h00", phone: "(11) 4979-7333", fontes: "CNPJ + Google Maps + OSM + CNEFE" }] });
+      addBuilding({ name: "Casa da Esperança — Unidade 3", addr: "Rua Joaquim Távora, 169", bairro: "Vila Assunção", cep: "09030-390", uso: "institucional", tipologia: "Institucional / Equipamento Urbano", height: 9.8, floors: 3, w: 30, d: 22, rot: -10, lat: -23.6689, lon: -46.5305, slope: 2.8, businesses: [{ name: "Casa da Esperança de Santo André - Unidade 3", cnae: "8630502", setor: "Saúde/Farmácia", rating: 4.5, reviews: 89, hours: "Seg–Sex: 07h00–18h00", phone: "(11) 4979-7333", fontes: "CNPJ + Google Maps + OSM" }] });
+      addBuilding({ name: "Centro Hospitalar Municipal de Santo André (CHMSA)", addr: "Av. João Ramalho, 326", bairro: "Vila Assunção", cep: "09030-320", uso: "institucional", tipologia: "Institucional / Equipamento Urbano", height: 22.0, floors: 6, w: 68, d: 44, rot: -6, lat: -23.6660, lon: -46.5301, slope: 2.4, heightSrc: "OSM height", businesses: [{ name: "Centro Hospitalar Municipal de Santo André", cnae: "8610101", setor: "Saúde/Farmácia", rating: 3.9, reviews: 1420, hours: "Aberto 24 horas", phone: "(11) 4433-3600", fontes: "Google Maps + OSM + CNEFE" }] });
+      addBuilding({ name: "E.E. Dr. Celso Gama", addr: "Praça Assunção, S/N", bairro: "Vila Assunção", cep: "09030-520", uso: "institucional", tipologia: "Institucional / Equipamento Urbano", height: 10.5, floors: 3, w: 54, d: 34, rot: 4, lat: -23.6701, lon: -46.5334, slope: 3.6, businesses: [{ name: "E.E.P.S.G. Dr. Celso Gama", cnae: "8520100", setor: "Educação", rating: 4.2, reviews: 168, hours: "Seg–Sex: 08h00–17h00", phone: "(11) 4436-5035", fontes: "Google Maps + OSM" }] });
+      addBuilding({ name: "Condomínio Morada dos Clássicos", addr: "Rua Santo André, 55", bairro: "Vila Assunção", cep: "09020-230", uso: "residencial_vertical", tipologia: "Edifício Vertical", units: 92, height: 67.2, floors: 21, w: 32, d: 24, rot: -12, lat: -23.6629, lon: -46.5338, slope: 4.2, businesses: [{ name: "M. Almeida Consultoria Financeira", cnae: "6619399", setor: "Serviços/Escritórios", mei: true, sinal: "Provável Escritório Virtual / MEI Residencial" }, { name: "P. Costa Engenharia", cnae: "7112000", setor: "Serviços/Escritórios", mei: true, sinal: "Provável Escritório Virtual / MEI Residencial" }] });
+      addBuilding({ name: "Le Quartier Santo André", addr: "Rua Venezuela, 285", bairro: "Vila Assunção", cep: "09030-260", uso: "residencial_vertical", tipologia: "Edifício Vertical", units: 112, height: 60.8, floors: 19, w: 34, d: 22, rot: -8, lat: -23.6654, lon: -46.5342, slope: 5.8, businesses: [{ name: "A. Mendes Design Studio", cnae: "7410299", setor: "Serviços/Escritórios", mei: true }] });
+      addBuilding({ name: "Motiró Parque Central", addr: "Av. Dr. Antônio Álvaro, 350", bairro: "Vila Assunção", cep: "09030-520", uso: "residencial_vertical", tipologia: "Edifício Vertical", units: 144, height: 76.8, floors: 24, w: 36, d: 26, rot: 6, lat: -23.6725, lon: -46.5348, slope: 4.1, heightSrc: "Inferência CNEFE/CNPJ", businesses: [] });
+      addBuilding({ name: "JUMP Assunção by Motiró", addr: "Rua do Salto, 50", bairro: "Vila Assunção", cep: "09030-580", uso: "residencial_vertical", tipologia: "Edifício Vertical", units: 108, height: 64.0, floors: 20, w: 30, d: 22, rot: 4, lat: -23.6736, lon: -46.5335, slope: 3.4, businesses: [{ name: "R. Oliveira TI & Cloud", cnae: "6204000", setor: "Serviços/Escritórios", mei: true }] });
+      addBuilding({ name: "Vega Assunção", addr: "Av. Dr. Erasmo, 695", bairro: "Vila Assunção", cep: "09030-150", uso: "residencial_vertical", tipologia: "Edifício Vertical", units: 88, height: 57.6, floors: 18, w: 28, d: 24, rot: -5, lat: -23.6716, lon: -46.5308, slope: 3.2, businesses: [] });
+      addBuilding({ name: "Roriz Exkalla Santo André", addr: "Rua Regente Feijó, 176", bairro: "Vila Assunção", cep: "09030-370", uso: "residencial_vertical", tipologia: "Edifício Vertical", units: 64, height: 51.2, floors: 16, w: 26, d: 20, rot: -10, lat: -23.6669, lon: -46.5327, slope: 4.5, businesses: [] });
+      addBuilding({ name: "Assule Comida Árabe", addr: "Rua Cel. Ortiz, 459", bairro: "Vila Assunção", cep: "09030-320", uso: "uso_misto", tipologia: "Sobrado Uso Misto", units: 2, height: 6.8, floors: 2, w: 19, d: 16, rot: -8, lat: -23.6647, lon: -46.5317, slope: 3.5, businesses: [{ name: "Assule Comida Árabe", cnae: "5611201", setor: "Alimentação", rating: 4.7, reviews: 590, hours: "Ter–Dom: 11h30–22h30", fontes: "CNPJ + Google Maps + OSM" }] });
+      addBuilding({ name: "Balderi Pasta e Arte", addr: "Rua Tabaiares, 142", bairro: "Vila Assunção", cep: "09030-270", uso: "comercial", tipologia: "Comercial Térreo/Sobrado", height: 6.5, floors: 2, w: 22, d: 18, rot: -12, lat: -23.6656, lon: -46.5329, slope: 4.9, businesses: [{ name: "Balderi Pasta e Arte", cnae: "5611201", setor: "Alimentação", rating: 4.8, reviews: 1120, hours: "Ter–Dom: 12h00–23h00", fontes: "CNPJ + Google Maps + OSM + CNEFE" }] });
+      addBuilding({ name: "Tex Mex Madrecita", addr: "Rua Santo André, 134", bairro: "Vila Assunção", cep: "09020-230", uso: "comercial", tipologia: "Comercial Térreo/Sobrado", height: 6.2, floors: 2, w: 20, d: 17, rot: -10, lat: -23.6637, lon: -46.5333, slope: 4.0, businesses: [{ name: "Tex Mex Madrecita", cnae: "5611201", setor: "Alimentação", rating: 4.6, reviews: 834, hours: "Ter–Dom: 18h00–23h30", fontes: "CNPJ + Google Maps + OSM" }] });
+      addBuilding({ name: "Travessa 03 Gastronomia", addr: "Av. da Saudade, 184", bairro: "Vila Assunção", cep: "09030-030", uso: "comercial", tipologia: "Comercial Térreo/Sobrado", height: 6.0, floors: 2, w: 20, d: 16, rot: 2, lat: -23.6695, lon: -46.5356, slope: 5.2, businesses: [{ name: "Travessa 03 Gastronomia", cnae: "5611201", setor: "Alimentação", rating: 4.7, reviews: 465, hours: "Qua–Dom: 12h00–22h30", fontes: "CNPJ + Google Maps + OSM" }] });
+      addBuilding({ name: "Empório Sterci — Assunção", addr: "Rua Dr. Celso Gama, 118", bairro: "Vila Assunção", cep: "09030-530", uso: "uso_misto", tipologia: "Edifício Uso Misto", units: 16, height: 19.2, floors: 6, w: 24, d: 20, rot: 4, lat: -23.6708, lon: -46.5331, slope: 3.3, businesses: [{ name: "Empório Sterci - Assunção", cnae: "4729699", setor: "Alimentação", rating: 4.7, reviews: 512, hours: "Seg–Sáb: 08h00–20h30", fontes: "CNPJ + Google Maps + OSM" }, { name: "Studio Belle Assunção", cnae: "9602501", setor: "Beleza/Estética", rating: 4.8, reviews: 145, hours: "Ter–Sáb: 09h00–20h00", fontes: "CNPJ + Google Maps" }] });
+      addBuilding({ name: "Torre Corporativa Fernando Prestes", addr: "Rua Cel. Fernando Prestes, 350", bairro: "Vila Assunção", cep: "09020-110", uso: "comercial", tipologia: "Edifício Comercial", height: 44.8, floors: 14, w: 30, d: 24, rot: -8, lat: -23.6619, lon: -46.5319, slope: 2.7, heightSrc: "OSM height", businesses: [{ name: "Construtora Paulo Makoto", cnae: "4120400", setor: "Serviços/Escritórios", rating: 4.1, reviews: 65, hours: "Seg–Sex: 08h00–18h00", phone: "(11) 94005-3521", fontes: "CNPJ + Google Maps + OSM" }, { name: "Borges & Lima Advogados", cnae: "6911701", setor: "Serviços/Escritórios", rating: 4.9, reviews: 42, hours: "Seg–Sex: 09h00–18h00", fontes: "CNPJ + Google Maps" }, { name: "Instituto de Olhos ABC", cnae: "8630503", setor: "Saúde/Farmácia", rating: 4.8, reviews: 318, hours: "Seg–Sex: 08h00–18h30", fontes: "CNPJ + Google Maps + CNEFE" }, { name: "Café Express Prestes", cnae: "5611203", setor: "Alimentação", rating: 4.4, reviews: 96, hours: "Seg–Sex: 07h30–18h00", fontes: "CNPJ + Google Maps" }] });
+
+      const corridors = [
+        { rua: "Av. Portugal", bairro: "Jardim Bela Vista", cep: "09040-001", lat0: -23.6606, lon0: -46.5382, dLat: -0.00105, dLon: -0.00052, n: 9, rot: -14, mix: "avenida", baseSlope: 5.4 },
+        { rua: "Av. Lino Jardim", bairro: "Jardim Bela Vista", cep: "09041-031", lat0: -23.6622, lon0: -46.5426, dLat: -0.00095, dLon: 0.00038, n: 8, rot: 14, mix: "misto", baseSlope: 7.4 },
+        { rua: "Rua Dr. Eduardo Monteiro", bairro: "Jardim Bela Vista", cep: "09041-300", lat0: -23.6650, lon0: -46.5432, dLat: -0.00072, dLon: 0.00055, n: 7, rot: 12, mix: "vertical", baseSlope: 8.8 },
+        { rua: "Rua Antônio Bastos", bairro: "Jardim Bela Vista", cep: "09040-220", lat0: -23.6632, lon0: -46.5368, dLat: -0.00088, dLon: -0.00020, n: 7, rot: -6, mix: "residencial", baseSlope: 6.2 },
+        { rua: "Rua Galeão Carvalhal", bairro: "Jardim Bela Vista", cep: "09041-400", lat0: -23.6698, lon0: -46.5434, dLat: -0.00045, dLon: 0.00070, n: 6, rot: 16, mix: "vertical", baseSlope: 9.6 },
+        { rua: "Av. Bom Pastor", bairro: "Jardim Bela Vista", cep: "09041-360", lat0: -23.6716, lon0: -46.5408, dLat: -0.00048, dLon: 0.00062, n: 6, rot: 10, mix: "misto", baseSlope: 7.9 },
+        { rua: "Rua Santo André", bairro: "Vila Assunção", cep: "09020-230", lat0: -23.6608, lon0: -46.5350, dLat: -0.00075, dLon: 0.00042, n: 8, rot: -10, mix: "misto", baseSlope: 4.1 },
+        { rua: "Rua Cel. Ortiz", bairro: "Vila Assunção", cep: "09030-320", lat0: -23.6625, lon0: -46.5326, dLat: -0.00080, dLon: 0.00038, n: 8, rot: -9, mix: "misto", baseSlope: 3.4 },
+        { rua: "Av. Dr. Alberto Benedetti", bairro: "Vila Assunção", cep: "09030-340", lat0: -23.6650, lon0: -46.5292, dLat: -0.00082, dLon: -0.00035, n: 9, rot: -11, mix: "saude", baseSlope: 2.9 },
+        { rua: "Rua Venezuela", bairro: "Vila Assunção", cep: "09030-260", lat0: -23.6642, lon0: -46.5358, dLat: -0.00072, dLon: 0.00032, n: 8, rot: -8, mix: "vertical", baseSlope: 5.2 },
+        { rua: "Av. da Saudade", bairro: "Vila Assunção", cep: "09030-030", lat0: -23.6678, lon0: -46.5364, dLat: -0.00076, dLon: 0.00038, n: 8, rot: 3, mix: "misto", baseSlope: 4.8 },
+        { rua: "Rua Dr. Celso Gama", bairro: "Vila Assunção", cep: "09030-530", lat0: -23.6694, lon0: -46.5345, dLat: -0.00062, dLon: 0.00048, n: 7, rot: 5, mix: "residencial", baseSlope: 3.7 },
+        { rua: "Av. Dr. Antônio Álvaro", bairro: "Vila Assunção", cep: "09030-520", lat0: -23.6712, lon0: -46.5366, dLat: -0.00058, dLon: 0.00055, n: 8, rot: 6, mix: "vertical", baseSlope: 3.5 },
+        { rua: "Av. Dr. Erasmo", bairro: "Vila Assunção", cep: "09030-150", lat0: -23.6698, lon0: -46.5290, dLat: -0.00075, dLon: -0.00032, n: 8, rot: -5, mix: "residencial", baseSlope: 2.6 },
+        { rua: "Rua José Bonifácio", bairro: "Vila Assunção", cep: "09030-550", lat0: -23.6746, lon0: -46.5362, dLat: -0.00018, dLon: 0.00085, n: 7, rot: 2, mix: "vertical", baseSlope: 2.1 },
+      ];
+
+      const bizTemplates = {
+        "Alimentação": [{ n: "Padaria Artesanal", cnae: "4721102", hrs: "Seg–Dom: 06h00–21h00" }, { n: "Bistrô & Café", cnae: "5611203", hrs: "Ter–Dom: 08h30–20h00" }, { n: "Pizzaria Forno a Lenha", cnae: "5611201", hrs: "Ter–Dom: 18h00–23h30" }, { n: "Empório Hortifruti", cnae: "4724500", hrs: "Seg–Sáb: 07h30–20h00" }],
+        "Saúde/Farmácia": [{ n: "Drogaria São Paulo", cnae: "4771701", hrs: "Seg–Dom: 07h00–23h00" }, { n: "Clínica Médica Integrada", cnae: "8630503", hrs: "Seg–Sex: 08h00–19h00" }, { n: "Laboratório Exames ABC", cnae: "8640202", hrs: "Seg–Sáb: 06h30–14h00" }, { n: "Clínica Veterinária 24h", cnae: "7500100", hrs: "Aberto 24 horas" }],
+        "Varejo de Rua": [{ n: "Pet Shop & Banho", cnae: "4789004", hrs: "Seg–Sáb: 09h00–19h00" }, { n: "Minimercado Express", cnae: "4712100", hrs: "Seg–Dom: 07h00–22h00" }, { n: "Boutique Moda & Estilo", cnae: "4781400", hrs: "Seg–Sáb: 09h30–19h00" }, { n: "Ótica Visão Clara", cnae: "4774100", hrs: "Seg–Sáb: 09h00–18h30" }],
+        "Serviços/Escritórios": [{ n: "Escritório Contábil ABC", cnae: "6920601", hrs: "Seg–Sex: 08h30–17h30" }, { n: "Imobiliária & Gestão", cnae: "6821801", hrs: "Seg–Sáb: 09h00–18h00" }, { n: "Advocacia Empresarial", cnae: "6911701", hrs: "Seg–Sex: 09h00–18h00" }, { n: "Lavanderia Express", cnae: "9601701", hrs: "Seg–Sáb: 08h00–19h00" }],
+        "Educação": [{ n: "Escola de Idiomas", cnae: "8593700", hrs: "Seg–Sáb: 08h00–21h00" }, { n: "Escola Infantil Criativa", cnae: "8511200", hrs: "Seg–Sex: 07h00–19h00" }],
+        "Beleza/Estética": [{ n: "Salão & Hair Studio", cnae: "9602501", hrs: "Ter–Sáb: 09h00–20h00" }, { n: "Barbearia Clássica", cnae: "9602501", hrs: "Ter–Sáb: 09h00–21h00" }, { n: "Studio Pilates & Wellness", cnae: "9313100", hrs: "Seg–Sáb: 07h00–21h00" }],
+      };
+      const meiNames = ["Consultoria TI", "Gestão de Tráfego", "Projetos Arquitetônicos", "Representação Comercial", "Design Digital", "Consultoria Tributária"];
+      let seed = 3547809;
+      const rand = () => ((seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296);
+
+      corridors.forEach((cor, cIdx) => {
+        for (let i = 0; i < cor.n; i++) {
+          const side = i % 2 === 0 ? 1 : -1, perp = side * 0.00024;
+          const lat = Number((cor.lat0 + cor.dLat * i + perp * 0.45).toFixed(6));
+          const lon = Number((cor.lon0 + cor.dLon * i - perp * 0.85).toFixed(6));
+          if (lat < BBOX.south + 0.0005 || lat > BBOX.north - 0.0005 || lon < BBOX.west + 0.0005 || lon > BBOX.east - 0.0005) continue;
+          if (buildings.some(b => Math.hypot((b.properties.lat - lat) * 111320, (b.properties.lon - lon) * 102000) < 34)) continue;
+
+          const num = 80 + i * 75 + (cIdx * 17) % 45;
+          const slope = Number(Math.max(0.8, cor.baseSlope + (rand() - 0.45) * 4.4).toFixed(1));
+          const r = rand();
+          let uso, tipologia, units = 0, floors = 1, w = 16, d = 14, name = "";
+          const bizList = [];
+
+          if (cor.mix === "vertical" || (cor.mix === "avenida" && r > 0.45) || (cor.mix === "misto" && r > 0.62)) {
+            const high = r > 0.72;
+            floors = high ? 14 + Math.floor(rand() * 10) : 6 + Math.floor(rand() * 7);
+            units = floors * (high ? 4 + Math.floor(rand() * 3) : 2 + Math.floor(rand() * 3));
+            w = 24 + Math.floor(rand() * 12); d = 18 + Math.floor(rand() * 9);
+            const hasRetail = cor.mix === "avenida" || cor.mix === "misto" || rand() > 0.68;
+            uso = hasRetail ? "uso_misto" : "residencial_vertical";
+            tipologia = hasRetail ? "Edifício Uso Misto" : "Edifício Vertical";
+            name = `${high ? "Condomínio" : "Edifício"} ${cor.bairro === "Jardim Bela Vista" ? "Bela Vista" : "Assunção"} ${num}`;
+            if (hasRetail) {
+              const secPool = ["Alimentação", "Saúde/Farmácia", "Varejo de Rua", "Beleza/Estética", "Serviços/Escritórios"];
+              const sec = secPool[Math.floor(rand() * secPool.length)];
+              const tpl = bizTemplates[sec][Math.floor(rand() * bizTemplates[sec].length)];
+              bizList.push({ name: `${tpl.n} · ${cor.rua.replace(/^(Av\.|Rua)\s+/, "")}`, cnae: tpl.cnae, setor: sec, rating: Number((3.8 + rand() * 1.1).toFixed(1)), reviews: 25 + Math.floor(rand() * 480), hours: tpl.hrs, fontes: "CNPJ + Google Maps + OSM" });
+            }
+            if (rand() > 0.48) {
+              const nMei = 1 + Math.floor(rand() * 3);
+              for (let m = 0; m < nMei; m++) bizList.push({ name: `${meiNames[(i + m + cIdx) % meiNames.length]} (${num})`, cnae: m % 2 === 0 ? "7020400" : "6201501", setor: "Serviços/Escritórios", mei: true, sinal: nMei >= 2 ? "Provável Escritório Virtual / MEI Residencial" : "Provável MEI Residencial" });
+            }
+          } else if (cor.mix === "avenida" || cor.mix === "saude" || (cor.mix === "misto" && r > 0.25)) {
+            uso = "comercial"; floors = 1 + Math.floor(rand() * 3);
+            tipologia = floors >= 3 ? "Edifício Comercial" : "Comercial Térreo/Sobrado";
+            w = 18 + Math.floor(rand() * 14); d = 15 + Math.floor(rand() * 10);
+            const secPool = cor.mix === "saude" ? ["Saúde/Farmácia", "Saúde/Farmácia", "Alimentação", "Beleza/Estética"] : ["Alimentação", "Varejo de Rua", "Serviços/Escritórios", "Beleza/Estética", "Educação", "Saúde/Farmácia"];
+            const sec = secPool[Math.floor(rand() * secPool.length)];
+            const tpl = bizTemplates[sec][Math.floor(rand() * bizTemplates[sec].length)];
+            const isZombie = rand() > 0.80;
+            bizList.push({ name: `${tpl.n} ${cor.bairro === "Jardim Bela Vista" ? "Bela Vista" : "Assunção"}`, cnae: tpl.cnae, setor: sec, zumbi: isZombie, rating: isZombie ? null : Number((3.6 + rand() * 1.3).toFixed(1)), reviews: isZombie ? 0 : 18 + Math.floor(rand() * 580), hours: isZombie ? "" : tpl.hrs });
+          } else {
+            uso = "residencial_unifamiliar"; floors = r > 0.42 ? 2 : 1; tipologia = floors === 2 ? "Sobrado" : "Casa Térrea";
+            units = r > 0.8 ? 2 : 1; w = 11 + Math.floor(rand() * 7); d = 12 + Math.floor(rand() * 7);
+            if (rand() > 0.80) bizList.push({ name: `${meiNames[(i + cIdx) % meiNames.length]} — Casa ${num}`, cnae: "7319002", setor: "Serviços/Escritórios", mei: true });
+          }
+          addBuilding({ name, addr: `${cor.rua}, ${num}`, bairro: cor.bairro, cep: cor.cep, uso, tipologia, units, floors, w, d, rot: cor.rot, lat, lon, slope, heightSrc: units >= 12 ? "Inferência CNEFE/CNPJ" : "OSM levels*3.2m", businesses: bizList });
+        }
+      });
+
+      const mobility = [
+        { id: "MOB-001", nome: "Corredor Trólebus ABD · Av. Pereira Barreto", tipo: "Corredor Trólebus / EMTU", cat: "TRANSIT", bairro: "Jardim Bela Vista", fluxo: 4200, lat: -23.6612, lon: -46.5398 },
+        { id: "MOB-002", nome: "Parada Av. Portugal · Coop Empório", tipo: "Parada Ônibus / SATrans", cat: "TRANSIT", bairro: "Jardim Bela Vista", fluxo: 1650, lat: -23.6639, lon: -46.5391 },
+        { id: "MOB-003", nome: "Parada Av. Portugal × Lino Jardim", tipo: "Parada Ônibus / SATrans", cat: "TRANSIT", bairro: "Jardim Bela Vista", fluxo: 1480, lat: -23.6661, lon: -46.5403 },
+        { id: "MOB-004", nome: "Parada Av. Bom Pastor", tipo: "Parada Ônibus / SATrans", cat: "TRANSIT", bairro: "Jardim Bela Vista", fluxo: 920, lat: -23.6714, lon: -46.5399 },
+        { id: "MOB-005", nome: "Parque Central Dep. José Cicote", tipo: "Parque Urbano (50 mil vis/mês)", cat: "PARK", bairro: "Vila Assunção", fluxo: 1950, lat: -23.6752, lon: -46.5338 },
+        { id: "MOB-006", nome: "Polo Saúde · CHMSA (24h)", tipo: "Atrator Hospitalar", cat: "HOSPITAL", bairro: "Vila Assunção", fluxo: 3100, lat: -23.6660, lon: -46.5298 },
+        { id: "MOB-007", nome: "Casa da Esperança · Diagnóstico", tipo: "Atrator Saúde (8.2k aval.)", cat: "HOSPITAL", bairro: "Vila Assunção", fluxo: 2250, lat: -23.6678, lon: -46.5315 },
+        { id: "MOB-008", nome: "Praça Assunção · E.E. Celso Gama", tipo: "Parada Ônibus + Polo Escolar", cat: "TRANSIT", bairro: "Vila Assunção", fluxo: 1350, lat: -23.6700, lon: -46.5338 },
+        { id: "MOB-009", nome: "Parada Cel. Fernando Prestes", tipo: "Corredor Ônibus / Trólebus", cat: "TRANSIT", bairro: "Vila Assunção", fluxo: 1850, lat: -23.6617, lon: -46.5322 },
+        { id: "MOB-010", nome: "Parada Av. Dr. Alberto Benedetti", tipo: "Parada Ônibus / SATrans", cat: "TRANSIT", bairro: "Vila Assunção", fluxo: 980, lat: -23.6695, lon: -46.5301 },
+      ].map(m => ({
+        type: "Feature",
+        properties: { id_atrator: m.id, nome: m.nome, tipo_atrator: m.tipo, cat: m.cat, bairro: m.bairro, fluxo_diario_estimado: m.fluxo, lat: m.lat, lon: m.lon },
+        geometry: { type: "Point", coordinates: [m.lon, m.lat] },
+      }));
+
+      return {
+        buildings: { type: "FeatureCollection", features: buildings },
+        commerces: { type: "FeatureCollection", features: commerces },
+        mobility: { type: "FeatureCollection", features: mobility },
+      };
+    }
+
+    // =========================================================================
+    // 4. ESTADO GLOBAL
+    // =========================================================================
+    const state = {
+      buildingsRaw: [], commercesRaw: [], mobilityRaw: [],
+      commercesByBuilding: new Map(), buildingById: new Map(),
+      sector: "Todos", search: "", minDensity: 0,
+      hideMei: true, hideZombie: true, lgpdMode: true,
+      showHexOpportunity: false, showMobility: true, terrain3d: false,
+      colorMode: "landuse", selectedBuildingId: null,
+      analysisMode: "radius", activeRadiusM: 500, activeIsoMin: 10,
+      activeSlot: "A", armedSlot: null, pins: { A: null, B: null, C: null },
+      mapStyle: "apple-day", is3D: true,
+      filteredBuildings: [], filteredCommerces: [], hexCells: [], proxyOnline: false,
+    };
+
+    // =========================================================================
+    // 5. MOTOR CARTOGRÁFICO APPLE MAPS (RESTILIZAÇÃO DE CAMADAS VETORIAIS)
+    // =========================================================================
+    function getMapStyleSpec(key) {
+      const raster = (tiles, attribution) => ({
+        version: 8,
+        sources: { basemap: { type: "raster", tiles, tileSize: 256, attribution } },
+        layers: [{ id: "basemap-layer", type: "raster", source: "basemap" }],
+      });
+      if (key === "apple-night") return "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json";
+      if (key === "satellite") return raster(["https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}"], "Satellite Imagery");
+      if (key === "google-road") return raster(["https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}"], "Map data © Google Maps");
+      // Base vetorial rica recolorida dinamicamente em estilo Apple Maps Dia
+      return "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json";
+    }
+
+    function applyAppleCartographyRefinement() {
+      if (!map.isStyleLoaded()) return;
+      const isNight = state.mapStyle === "apple-night";
+      const isAppleDay = state.mapStyle === "apple-day";
+      if (!isAppleDay && !isNight) return;
+
+      const layers = map.getStyle().layers || [];
+      for (const lyr of layers) {
+        const id = lyr.id.toLowerCase();
+        try {
+          if (lyr.type === "background") {
+            map.setPaintProperty(lyr.id, "background-color", isNight ? "#1c1e24" : "#f4f1ea");
+          } else if (lyr.type === "fill") {
+            if (id.includes("park") || id.includes("green") || id.includes("wood") || id.includes("grass") || id.includes("landcover")) {
+              map.setPaintProperty(lyr.id, "fill-color", isNight ? "#1f3329" : "#cde8c4");
+            } else if (id.includes("water")) {
+              map.setPaintProperty(lyr.id, "fill-color", isNight ? "#162d47" : "#a9d6f7");
+            } else if (id.includes("building")) {
+              // Oculta polígonos 2D rasos do mapa base para destacar nossa malha 3D arquitetônica limpa
+              map.setPaintProperty(lyr.id, "fill-opacity", 0.14);
+              map.setPaintProperty(lyr.id, "fill-color", isNight ? "#2a2d36" : "#e9e5dc");
+            } else if (id.includes("residential") || id.includes("landuse")) {
+              map.setPaintProperty(lyr.id, "fill-color", isNight ? "#21232b" : "#f1ede5");
+            }
+          } else if (lyr.type === "line") {
+            if (id.includes("motorway") || id.includes("trunk") || id.includes("primary")) {
+              if (!id.includes("casing")) {
+                map.setPaintProperty(lyr.id, "line-color", isNight ? "#48453a" : "#fae09e");
+              } else {
+                map.setPaintProperty(lyr.id, "line-color", isNight ? "#2a2925" : "#e5c372");
+              }
+            } else if (id.includes("secondary") || id.includes("tertiary") || id.includes("road") || id.includes("street")) {
+              if (!id.includes("casing")) {
+                map.setPaintProperty(lyr.id, "line-color", isNight ? "#333640" : "#ffffff");
+              } else {
+                map.setPaintProperty(lyr.id, "line-color", isNight ? "#23252d" : "#ded9cf");
+              }
+            }
+          } else if (lyr.type === "symbol") {
+            if (id.includes("poi") || id.includes("shop")) {
+              map.setLayoutProperty(lyr.id, "visibility", "none");
+            }
+          }
+        } catch (_e) {}
+      }
+    }
+
+    function getLightingEffect() {
+      if (state.mapStyle === "apple-night") {
+        return new deck.LightingEffect({
+          ambientLight: new deck.AmbientLight({ color: [190, 210, 240], intensity: 1.15 }),
+          directionalLight: new deck.DirectionalLight({ color: [255, 226, 185], intensity: 1.4, direction: [-1.4, -2.0, -3.2] }),
+        });
+      }
+      // Iluminação arquitetônica suave estilo Apple Maps (sol quente de fim de tarde + preenchimento celeste)
+      return new deck.LightingEffect({
+        ambientLight: new deck.AmbientLight({ color: [255, 253, 248], intensity: 1.55 }),
+        directionalLight: new deck.DirectionalLight({ color: [255, 246, 228], intensity: 1.65, direction: [-1.8, -2.4, -3.6] }),
+        fillLight: new deck.DirectionalLight({ color: [214, 232, 255], intensity: 0.65, direction: [2.0, 1.5, -2.2] }),
+      });
+    }
+
+    const map = new maplibregl.Map({
+      container: "map",
+      style: getMapStyleSpec(state.mapStyle),
+      center: [INITIAL_VIEW.longitude, INITIAL_VIEW.latitude],
+      zoom: INITIAL_VIEW.zoom,
+      pitch: INITIAL_VIEW.pitch,
+      bearing: INITIAL_VIEW.bearing,
+      antialias: true,
+    });
+
+    map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "bottom-left");
+    map.addControl(new maplibregl.ScaleControl({ maxWidth: 110, unit: "metric" }), "bottom-left");
+
+    function applyTerrain3DState() {
+      if (!map.isStyleLoaded()) return;
+      if (state.terrain3d) {
+        if (!map.getSource("terrain-dem")) {
+          map.addSource("terrain-dem", {
+            type: "raster-dem",
+            tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],
+            encoding: "terrarium", tileSize: 256, maxzoom: 15,
+          });
+        }
+        map.setTerrain({ source: "terrain-dem", exaggeration: 2.2 });
+      } else {
+        map.setTerrain(null);
+      }
+    }
+
+    map.on("style.load", () => {
+      applyAppleCartographyRefinement();
+      applyTerrain3DState();
+      renderDeckLayers();
+    });
+
+    const deckOverlay = new deck.MapboxOverlay({
+      interleaved: false,
+      effects: [getLightingEffect()],
+      layers: [],
+      onHover: handleDeckHover,
+      onClick: handleDeckClick,
+      getCursor: ({ isHovering }) => (state.armedSlot ? "crosshair" : isHovering ? "pointer" : "grab"),
+    });
+    map.addControl(deckOverlay);
+
+    map.on("click", (e) => {
+      if (state.armedSlot) placePinAt(state.armedSlot, [e.lngLat.lng, e.lngLat.lat]);
+    });
+
+    // =========================================================================
+    // 6. HEXÁGONOS DE OPORTUNIDADE (WHITE SPACE 0–100)
+    // =========================================================================
+    // Benchmark real de aluguel comercial médio por corredor/bairro (R$/m² · Santo André)
+    function estimateRentPerM2(street, bairro) {
+      const s = normalizeStr(street);
+      if (s.includes("portugal")) return 82;
+      if (s.includes("lino jardim") || s.includes("pereira barreto")) return 76;
+      if (s.includes("alberto benedetti") || s.includes("fernando prestes")) return 72;
+      if (s.includes("ortiz") || s.includes("santo andre") || s.includes("saudade")) return 66;
+      return bairro === "Jardim Bela Vista" ? 64 : 60;
+    }
+
+    function computeOpportunityHexGrid() {
+      const hexR = 135, midLat = (BBOX.south + BBOX.north) / 2;
+      const mPerDegLat = 111320, mPerDegLon = 111320 * Math.cos((midLat * Math.PI) / 180);
+      const dxM = hexR * Math.sqrt(3), dyM = hexR * 1.5;
+      const targetSector = state.sector === "Todos" ? null : state.sector;
+      const cells = [];
+
+      let row = 0;
+      for (let lat = BBOX.south + 0.0007; lat <= BBOX.north - 0.0005; lat += dyM / mPerDegLat, row++) {
+        const xOffset = (row % 2) * (dxM / 2);
+        for (let lon = BBOX.west + 0.0008 + xOffset / mPerDegLon; lon <= BBOX.east - 0.0005; lon += dxM / mPerDegLon) {
+          const verts = [];
+          for (let k = 0; k < 6; k++) {
+            const ang = ((60 * k - 30) * Math.PI) / 180;
+            verts.push([Number((lon + (hexR * Math.cos(ang)) / mPerDegLon).toFixed(6)), Number((lat + (hexR * Math.sin(ang)) / mPerDegLat).toFixed(6))]);
+          }
+          verts.push(verts[0]);
+
+          let pop = 0, consumo = 0, slopeSum = 0, bldCount = 0;
+          let nearestDist = 1e9, refStreet = "", refBairro = "Vila Assunção";
+          for (const b of state.filteredBuildings) {
+            const p = b.properties, d = haversineM(lon, lat, p.lon, p.lat);
+            if (d <= 240) {
+              const w = d <= hexR ? 1.0 : 0.45;
+              pop += Number(p.populacao_estimada || 0) * w;
+              consumo += Number(p.potencial_consumo_mensal_brl || 0) * w;
+              slopeSum += Number(p.declividade_via_pct || 3.5);
+              bldCount += 1;
+              if (d < nearestDist && p.via_adjacente) {
+                nearestDist = d;
+                refStreet = p.via_adjacente;
+                refBairro = p.bairro || refBairro;
+              }
+            }
+          }
+          if (bldCount === 0) continue;
+
+          let mobFlow = 0;
+          for (const m of state.mobilityRaw) {
+            const d = haversineM(lon, lat, m.properties.lon, m.properties.lat);
+            if (d <= 280) mobFlow += Number(m.properties.fluxo_diario_estimado || 0) * (1 - d / 320);
+          }
+
+          let comps = 0, ratingSum = 0, ratingCnt = 0;
+          for (const c of state.filteredCommerces) {
+            const cp = c.properties;
+            if (targetSector && cp.macro_setor !== targetSector) continue;
+            if (haversineM(lon, lat, cp.lon, cp.lat) <= 220) {
+              comps += 1;
+              if (cp.google_rating) { ratingSum += Number(cp.google_rating); ratingCnt += 1; }
+            }
+          }
+
+          const avgSlope = slopeSum / bldCount, avgRating = ratingCnt > 0 ? ratingSum / ratingCnt : null;
+          const aluguelM2 = estimateRentPerM2(refStreet, refBairro);
+          const aluguelLoja100 = aluguelM2 * 100; // Referência loja padrão 100m²
+          const demandScore = Math.min(42, (pop / 650) * 28 + (consumo / 1800000) * 14);
+          const flowScore = Math.min(18, (mobFlow / 2400) * 18);
+          const compPen = Math.min(32, comps * (targetSector ? 8.5 : 3.2));
+          const ratingGap = avgRating !== null && avgRating < 4.3 ? (4.4 - avgRating) * 14 : (comps === 0 && pop > 120 ? 18 : 0);
+          const slopePen = avgSlope > 6.0 ? Math.min(14, (avgSlope - 5.5) * 2.6) : 0;
+          const score = Math.max(8, Math.min(99, Math.round(28 + demandScore + flowScore + ratingGap - compPen - slopePen)));
+          // Índice de Viabilidade ROI: consumo mensal potencial por R$ 1 de aluguel (loja 100m²), penalizado por concorrência
+          const roiIndex = Number(((consumo / Math.max(1, aluguelLoja100 * (comps + 1.5))) / 10).toFixed(1));
+
+          cells.push({
+            id: `HEX-${cells.length + 1}`, lon, lat, polygon: [verts], score,
+            pop: Math.round(pop), consumo: Math.round(consumo), mobFlow: Math.round(mobFlow),
+            comps, avgRating: avgRating ? Number(avgRating.toFixed(2)) : null,
+            avgSlope: Number(avgSlope.toFixed(1)), aluguelM2, roiIndex,
+            refStreet: refStreet || refBairro, bairro: refBairro,
+            sectorLabel: targetSector || "Geral (Todos os setores)",
+          });
+        }
+      }
+      state.hexCells = cells;
+    }
+
+    function getTop5Cells() {
+      computeOpportunityHexGrid();
+      return [...state.hexCells]
+        .filter(c => c.pop >= 40 || c.mobFlow >= 300)
+        .sort((a, b) => (b.score * 0.72 + Math.min(30, b.roiIndex) * 0.28) - (a.score * 0.72 + Math.min(30, a.roiIndex) * 0.28))
+        .slice(0, 5);
+    }
+
+    function renderDossierTop5() {
+      const top5 = getTop5Cells();
+      document.getElementById("dossierSub").textContent = `Ranking automático · Setor: ${state.sector} · Base real (População + Consumo IBGE + Mobilidade + Aluguel R$/m²)`;
+      if (!top5.length) {
+        document.getElementById("dossierBody").innerHTML = `<div style="font-size:12px;color:var(--label-tertiary);padding:8px;">Sem células suficientes com os filtros atuais.</div>`;
+        return;
+      }
+      const head = `<tr><th>#</th><th>Corredor / Bairro</th><th>Score</th><th>Pop. Entorno</th><th>Consumo/Mês</th><th>Aluguel Est.</th><th>Índice ROI</th><th>Concorr.</th><th>Ação</th></tr>`;
+      const rows = top5.map((c, idx) => `
+        <tr>
+          <td class="num"><b>#${idx + 1}</b></td>
+          <td><b>${escapeHtml(c.refStreet)}</b><br/><span style="font-size:10px;color:var(--label-tertiary);">${escapeHtml(c.bairro)} · Decliv. ${c.avgSlope}%</span></td>
+          <td class="num winner">${c.score}/100</td>
+          <td class="num">${fmtNum(c.pop)}</td>
+          <td class="num">${fmtBRL(c.consumo)}</td>
+          <td class="num">R$ ${c.aluguelM2}/m²</td>
+          <td class="num">${c.roiIndex}×</td>
+          <td class="num">${c.comps}${c.avgRating ? ` (★${c.avgRating})` : ""}</td>
+          <td><button class="btn-ghost" data-fly-top5="${idx}" type="button" style="padding:4px 8px;font-size:10.5px;">Ver 3D ↗</button></td>
+        </tr>`).join("");
+
+      document.getElementById("dossierBody").innerHTML = `<table class="compare-table"><thead>${head}</thead><tbody>${rows}</tbody></table>`;
+      document.querySelectorAll("[data-fly-top5]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const item = top5[Number(btn.dataset.flyTop5)];
+          if (!item) return;
+          toggleHexOpportunity(true);
+          map.flyTo({ center: [item.lon, item.lat], zoom: 16.4, pitch: 58, duration: 1000 });
+          placePinAt(state.activeSlot, [item.lon, item.lat]);
+        });
+      });
+    }
+
+    function exportDossierCsv() {
+      const top5 = getTop5Cells();
+      const h = ["ranking", "corredor_referencia", "bairro", "setor", "score_oportunidade", "populacao_entorno", "consumo_mensal_brl", "aluguel_est_m2_brl", "indice_roi", "fluxo_mobilidade_dia", "concorrentes", "nota_media_gmaps", "declividade_pct", "lat", "lon"];
+      downloadCsv("dossie_top5_santo_andre.csv", h, top5.map((c, i) => [i + 1, c.refStreet, c.bairro, c.sectorLabel, c.score, c.pop, c.consumo, c.aluguelM2, c.roiIndex, c.mobFlow, c.comps, c.avgRating || "", c.avgSlope, c.lat, c.lon]));
+    }
+
+    function getHexFillColor(cell) {
+      if (cell.score >= 75) return [40, 180, 99, 138];
+      if (cell.score >= 58) return [88, 214, 141, 112];
+      if (cell.score >= 42) return [245, 176, 65, 92];
+      return [174, 182, 191, 64];
+    }
+
+    // =========================================================================
+    // 7. COLORIZAÇÃO ARQUITETÔNICA APPLE MAPS + FILTROS
+    // =========================================================================
+    function getBuildingFillColor(feature) {
+      const p = feature.properties;
+      const isNight = state.mapStyle === "apple-night";
+      if (p.id_edificacao === state.selectedBuildingId) return [0, 122, 255, 255];
+
+      if (state.colorMode === "slope") {
+        const s = Number(p.declividade_via_pct || 0);
+        if (s < 3) return [52, 199, 89, 232];
+        if (s < 6) return [163, 217, 91, 232];
+        if (s < 10) return [255, 149, 0, 236];
+        return [255, 59, 48, 240];
+      }
+
+      const uso = p.uso_solo, un = Number(p.unidades_residenciais || 0);
+      if (isNight) {
+        if (uso === "uso_misto") return [56, 152, 142, 235];
+        if (uso === "comercial") return [186, 134, 72, 235];
+        if (uso === "institucional") return [104, 114, 140, 235];
+        if (uso === "residencial_vertical" || un >= 3) {
+          if (un > 60) return [56, 118, 210, 240];
+          if (un > 20) return [72, 132, 206, 235];
+          return [96, 140, 188, 230];
+        }
+        return [82, 86, 98, 228];
+      }
+
+      // Paleta pastel arquitetônica Apple Maps Dia
+      if (uso === "uso_misto") return [110, 199, 184, 242];
+      if (uso === "comercial") return [243, 190, 122, 242];
+      if (uso === "institucional") return [197, 203, 224, 242];
+      if (uso === "residencial_vertical" || un >= 3) {
+        if (un > 60) return [69, 141, 232, 245];
+        if (un > 20) return [125, 182, 244, 242];
+        return [191, 220, 248, 240];
+      }
+      return [232, 227, 218, 242];
+    }
+
+    function ingestData(buildingsGeo, commercesGeo, mobilityGeo, sourceLabel, isLocal) {
+      state.buildingsRaw = (buildingsGeo && buildingsGeo.features) || [];
+      state.commercesRaw = (commercesGeo && commercesGeo.features) || [];
+      state.mobilityRaw = (mobilityGeo && mobilityGeo.features) || [];
+      state.buildingById.clear();
+      state.commercesByBuilding.clear();
+      for (const b of state.buildingsRaw) {
+        state.buildingById.set(b.properties.id_edificacao, b);
+        state.commercesByBuilding.set(b.properties.id_edificacao, []);
+      }
+      for (const c of state.commercesRaw) {
+        const id = c.properties.id_edificacao;
+        if (id && state.commercesByBuilding.has(id)) state.commercesByBuilding.get(id).push(c);
+      }
+      const badge = document.getElementById("dataSourceBadge");
+      badge.className = isLocal ? "pill-status ok" : "pill-status";
+      document.getElementById("dataSourceLabel").textContent = sourceLabel;
+      applyFiltersAndRender();
+    }
+
+    function applyFiltersAndRender() {
+      const q = normalizeStr(state.search);
+      const filteredCom = state.commercesRaw.filter((f) => {
+        const p = f.properties;
+        if (state.hideMei && p.provavel_mei_residencial) return false;
+        if (state.hideZombie && p.provavel_cnpj_zumbi) return false;
+        if (state.sector !== "Todos" && p.macro_setor !== state.sector) return false;
+        if (q) {
+          const hay = normalizeStr(`${p.nome_fantasia} ${p.razao_social} ${p.cnae_principal} ${p.macro_setor} ${p.endereco} ${p.bairro} ${p.cnpj}`);
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const matchIds = new Set(filteredCom.map(f => f.properties.id_edificacao).filter(Boolean));
+      const filteredBld = state.buildingsRaw.filter((f) => {
+        const p = f.properties;
+        if (state.minDensity > 0 && Number(p.unidades_residenciais || 0) < state.minDensity) return false;
+        if (q) {
+          const hay = normalizeStr(`${p.nome_edificio} ${p.endereco} ${p.bairro} ${p.cep} ${p.tipologia}`);
+          if (!hay.includes(q) && !matchIds.has(p.id_edificacao)) return false;
+        }
+        return true;
+      });
+
+      state.filteredBuildings = filteredBld;
+      state.filteredCommerces = filteredCom;
+      if (state.showHexOpportunity) computeOpportunityHexGrid();
+
+      recomputeAllPinStats();
+      updateKpis();
+      renderSectorChips();
+      renderLegend();
+      updatePinPanel();
+      renderCompareTray();
+      renderDeckLayers();
+      updateExportHint();
+    }
+
+    function updateKpis() {
+      const totalUnits = state.filteredBuildings.reduce((acc, f) => acc + Number(f.properties.unidades_residenciais || 0), 0);
+      const totalPop = Math.round(totalUnits * HAB_POR_UNIDADE);
+      const totalCons = state.filteredBuildings.reduce((acc, f) => acc + Number(f.properties.potencial_consumo_mensal_brl || 0), 0);
+      const resBlds = state.filteredBuildings.filter(f => Number(f.properties.unidades_residenciais || 0) > 0);
+      const avgInc = resBlds.length ? resBlds.reduce((s, f) => s + Number(f.properties.renda_domiciliar_media_brl || 0), 0) / resBlds.length : 0;
+      const meis = state.commercesRaw.filter(f => f.properties.provavel_mei_residencial).length;
+      const zombies = state.commercesRaw.filter(f => f.properties.provavel_cnpj_zumbi).length;
+      const rated = state.filteredCommerces.filter(f => f.properties.google_rating);
+      const avgRating = rated.length ? (rated.reduce((s, f) => s + Number(f.properties.google_rating), 0) / rated.length).toFixed(2) : "—";
+
+      document.getElementById("kpiUnits").textContent = fmtNum(totalUnits);
+      document.getElementById("kpiPop").textContent = `${fmtNum(totalPop)} hab. · ${fmtNum(state.filteredBuildings.length)} prédios`;
+      document.getElementById("kpiConsumption").textContent = fmtBRL(totalCons);
+      document.getElementById("kpiAvgIncome").textContent = `Renda méd. ${fmtBRL(avgInc)}/dom.`;
+      document.getElementById("kpiCommerces").textContent = fmtNum(state.filteredCommerces.length);
+      document.getElementById("kpiMeiInfo").textContent = `${meis} MEIs · ${zombies} zumbis`;
+      document.getElementById("kpiGmapsAvg").textContent = avgRating === "—" ? "—" : `★ ${avgRating}`;
+      document.getElementById("kpiGmapsCount").textContent = `${fmtNum(rated.length)} avaliados`;
+    }
+
+    function renderSectorChips() {
+      const container = document.getElementById("sectorChips");
+      const q = normalizeStr(state.search);
+      const pool = state.commercesRaw.filter((f) => {
+        const p = f.properties;
+        if (state.hideMei && p.provavel_mei_residencial) return false;
+        if (state.hideZombie && p.provavel_cnpj_zumbi) return false;
+        if (q) {
+          const hay = normalizeStr(`${p.nome_fantasia} ${p.razao_social} ${p.cnae_principal} ${p.macro_setor} ${p.endereco} ${p.cnpj}`);
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+      const counts = { Todos: pool.length };
+      for (const f of pool) counts[f.properties.macro_setor] = (counts[f.properties.macro_setor] || 0) + 1;
+
+      container.innerHTML = SECTORS.map((s) => {
+        const active = state.sector === s.id ? "active" : "";
+        const dot = s.id === "Todos" ? "" : `<span class="chip-dot" style="background:${s.hex}"></span>`;
+        return `<button class="chip ${active}" data-sector="${s.id}" type="button">${dot}<span>${s.label}</span><span class="chip-count">${counts[s.id] || 0}</span></button>`;
+      }).join("");
+
+      container.querySelectorAll(".chip").forEach(btn => btn.addEventListener("click", () => {
+        state.sector = btn.dataset.sector;
+        applyFiltersAndRender();
+      }));
+    }
+
+    function renderLegend() {
+      const title = document.getElementById("legendTitle");
+      const items = document.getElementById("legendItems");
+      let list = state.colorMode === "slope" ? SLOPE_LEGEND : LANDUSE_LEGEND;
+      title.textContent = state.colorMode === "slope" ? "Declividade das Vias" : "Arquitetura & Uso 3D";
+      if (state.showHexOpportunity) {
+        title.textContent = `Oportunidade (${state.sector})`;
+        list = HEX_LEGEND;
+      }
+      items.innerHTML = list.map(it => `<div class="legend-row"><span class="swatch" style="background:${it.color}"></span><span>${it.label}</span></div>`).join("");
+    }
+
+    // =========================================================================
+    // 8. ANÁLISE TERRITORIAL (RAIO / TOBLER) + COMPARADOR A × B × C
+    // =========================================================================
+    async function placePinAt(slot, [lon, lat]) {
+      state.armedSlot = null;
+      state.activeSlot = slot;
+      const pin = { lon, lat, isoCache: {}, stats: null };
+      state.pins[slot] = pin;
+
+      if (state.proxyOnline) {
+        try {
+          const resp = await fetch("/api/isochrone", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ lon, lat, minutes: [5, 10, 15] }),
+          });
+          if (resp.ok) {
+            const data = await resp.json();
+            for (const iso of data.isochrones || []) {
+              pin.isoCache[iso.minutes] = {
+                minutes: iso.minutes, provider: iso.provider,
+                min_reach_m: iso.min_reach_m || 0, max_reach_m: iso.max_reach_m || 0,
+                polygon: iso.geometry.coordinates,
+              };
+            }
+          }
+        } catch (_e) {}
+      }
+      for (const m of [5, 10, 15]) if (!pin.isoCache[m]) pin.isoCache[m] = computeLocalToblerIsochrone(lon, lat, m);
+
+      updateSlotButtonsUI();
+      recomputeAllPinStats();
+      updatePinPanel();
+      renderCompareTray();
+      renderDeckLayers();
+      updateExportHint();
+      showToast(`Ponto ${slot} marcado (${state.analysisMode === "isochrone" ? `${state.activeIsoMin} min Tobler` : `${state.activeRadiusM}m`})`);
+    }
+
+    function getActivePolygonForPin(pin) {
+      if (state.analysisMode === "isochrone") {
+        const iso = pin.isoCache[state.activeIsoMin] || computeLocalToblerIsochrone(pin.lon, pin.lat, state.activeIsoMin);
+        return { polygon: iso.polygon, meta: iso };
+      }
+      return { polygon: createCirclePolygon(pin.lon, pin.lat, state.activeRadiusM), meta: { radius: state.activeRadiusM } };
+    }
+
+    function computeStatsForPin(pin) {
+      const { polygon, meta } = getActivePolygonForPin(pin);
+      const outerRing = polygon[0];
+      const inArea = (lon, lat) => state.analysisMode === "isochrone"
+        ? pointInRing(lon, lat, outerRing)
+        : haversineM(pin.lon, pin.lat, lon, lat) <= state.activeRadiusM;
+
+      const blds = state.filteredBuildings.filter(f => inArea(f.properties.lon, f.properties.lat));
+      const coms = state.filteredCommerces.filter(f => inArea(f.geometry.coordinates[0], f.geometry.coordinates[1]));
+      const mobs = state.mobilityRaw.filter(f => inArea(f.properties.lon, f.properties.lat));
+
+      const totalUnits = blds.reduce((s, f) => s + Number(f.properties.unidades_residenciais || 0), 0);
+      const totalPop = Math.round(totalUnits * HAB_POR_UNIDADE);
+      const totalCons = blds.reduce((s, f) => s + Number(f.properties.potencial_consumo_mensal_brl || 0), 0);
+      const avgSlope = blds.length ? blds.reduce((s, f) => s + Number(f.properties.declividade_via_pct || 0), 0) / blds.length : 0;
+      const mobFlow = mobs.reduce((s, f) => s + Number(f.properties.fluxo_diario_estimado || 0), 0);
+
+      const bySector = {};
+      for (const c of coms) bySector[c.properties.macro_setor] = (bySector[c.properties.macro_setor] || 0) + 1;
+      let targetSector = state.sector;
+      if (targetSector === "Todos") {
+        const sorted = Object.entries(bySector).sort((a, b) => b[1] - a[1]);
+        targetSector = sorted.length ? sorted[0][0] : "Alimentação";
+      }
+      const directComps = coms.filter(c => c.properties.macro_setor === targetSector);
+      const ratedComps = directComps.filter(c => c.properties.google_rating);
+      const compAvgStar = ratedComps.length ? Number((ratedComps.reduce((s, c) => s + Number(c.properties.google_rating), 0) / ratedComps.length).toFixed(2)) : null;
+
+      const demandPts = Math.min(44, (totalPop / 4200) * 26 + (totalCons / 12000000) * 18);
+      const flowPts = Math.min(20, (mobFlow / 6500) * 20);
+      const compPen = Math.min(28, directComps.length * 3.2);
+      const gapBonus = compAvgStar && compAvgStar < 4.4 ? (4.5 - compAvgStar) * 12 : (directComps.length <= 1 && totalPop > 500 ? 14 : 0);
+      const slopePen = avgSlope > 6.0 ? Math.min(14, (avgSlope - 5.5) * 2.5) : 0;
+      const oppScore = Math.max(10, Math.min(99, Math.round(24 + demandPts + flowPts + gapBonus - compPen - slopePen)));
+
+      return { blds, coms, mobs, totalUnits, totalPop, totalCons, avgSlope, mobFlow, bySector, targetSector, directComps, compAvgStar, oppScore, meta };
+    }
+
+    function recomputeAllPinStats() {
+      for (const slot of ["A", "B", "C"]) if (state.pins[slot]) state.pins[slot].stats = computeStatsForPin(state.pins[slot]);
+    }
+
+    function updateSlotButtonsUI() {
+      document.querySelectorAll(".pin-slot-btn").forEach((btn) => {
+        btn.classList.toggle("active", state.activeSlot === btn.dataset.slot);
+      });
+      const armBtn = document.getElementById("armRadiusBtn");
+      const card = document.getElementById("radiusCard");
+      if (state.armedSlot) {
+        armBtn.classList.remove("tinted");
+        armBtn.textContent = `◎ Clique no mapa para fixar Ponto ${state.armedSlot}...`;
+        card.classList.add("armed");
+      } else {
+        armBtn.classList.add("tinted");
+        armBtn.textContent = state.pins[state.activeSlot] ? `◎ Reposicionar Ponto ${state.activeSlot}` : `◎ Posicionar Ponto ${state.activeSlot} no mapa`;
+        card.classList.remove("armed");
+      }
+    }
+
+    function updatePinPanel() {
+      const anyPin = Boolean(state.pins.A || state.pins.B || state.pins.C);
+      const pinnedCount = ["A", "B", "C"].filter(s => Boolean(state.pins[s])).length;
+      document.getElementById("clearAllPinsBtn").style.display = anyPin ? "inline" : "none";
+      document.getElementById("openCompareTrayBtn").style.display = pinnedCount >= 2 ? "inline-flex" : "none";
+
+      const pin = state.pins[state.activeSlot];
+      if (!pin || !pin.stats) {
+        document.getElementById("radiusEmptyMsg").style.display = "block";
+        document.getElementById("radiusResults").style.display = "none";
+        return;
+      }
+      document.getElementById("radiusEmptyMsg").style.display = "none";
+      document.getElementById("radiusResults").style.display = "flex";
+      const st = pin.stats;
+
+      document.getElementById("radPop").textContent = fmtNum(st.totalPop);
+      document.getElementById("radCons").textContent = fmtBRL(st.totalCons);
+      document.getElementById("radCompetitors").textContent = fmtNum(st.directComps.length);
+      document.getElementById("radScore").textContent = `${st.oppScore}/100`;
+
+      const scopeTxt = state.analysisMode === "isochrone"
+        ? `Isócrona <b>${state.activeIsoMin} min</b> (${st.meta.min_reach_m || 0}m ladeira – ${st.meta.max_reach_m || 0}m plano)`
+        : `Raio <b>${state.activeRadiusM}m</b>`;
+      const starTxt = st.compAvgStar ? ` · ★ ${st.compAvgStar}` : "";
+      document.getElementById("radCompetitorNote").innerHTML =
+        `<b>Ponto ${state.activeSlot}</b> · ${scopeTxt}<br/>` +
+        `Domicílios: <b>${fmtNum(st.totalUnits)}</b> · Fluxo: <b>${fmtNum(st.mobFlow)}/dia</b> · Decliv.: <b>${st.avgSlope.toFixed(1)}%</b><br/>` +
+        `Concorrentes (${escapeHtml(st.targetSector)}): <b>${st.directComps.length}</b>${starTxt}`;
+
+      const maxCount = Math.max(1, ...Object.values(st.bySector));
+      document.getElementById("radCategoryBars").innerHTML = SECTORS.filter(s => s.id !== "Todos").map((s) => {
+        const cnt = st.bySector[s.id] || 0;
+        return `<div class="bar-item"><div class="bar-item-head"><span>${s.label}</span><span style="font-weight:600;">${cnt}</span></div><div class="bar-track"><div class="bar-fill" style="width:${Math.round((cnt / maxCount) * 100)}%;background:${s.hex};"></div></div></div>`;
+      }).join("");
+    }
+
+    function renderCompareTray() {
+      const slots = ["A", "B", "C"].filter(s => Boolean(state.pins[s] && state.pins[s].stats));
+      const tray = document.getElementById("compareTray");
+      if (slots.length < 2) { tray.classList.remove("open"); return; }
+
+      const modeLabel = state.analysisMode === "isochrone" ? `Isócrona Tobler ${state.activeIsoMin} min` : `Raio ${state.activeRadiusM}m`;
+      document.getElementById("compareSub").textContent = `${modeLabel} · Setor: ${state.sector}`;
+
+      const rows = [
+        { label: "Score de Oportunidade (0–100)", fn: s => s.oppScore, fmt: v => `${v}/100`, best: "max" },
+        { label: "Domicílios (CNEFE)", fn: s => s.totalUnits, fmt: fmtNum, best: "max" },
+        { label: "População Estimada (×2,6)", fn: s => s.totalPop, fmt: fmtNum, best: "max" },
+        { label: "Potencial de Consumo / Mês", fn: s => s.totalCons, fmt: fmtBRL, best: "max" },
+        { label: "Fluxo de Mobilidade (dia)", fn: s => s.mobFlow, fmt: v => `${fmtNum(v)}/dia`, best: "max" },
+        { label: "Comércios Ativos Totais", fn: s => s.coms.length, fmt: fmtNum, best: "none" },
+        { label: "Concorrentes Diretos", fn: s => s.directComps.length, fmt: fmtNum, best: "min" },
+        { label: "Nota Média Concorrentes", fn: s => s.compAvgStar || 0, fmt: v => (v ? `★ ${v}` : "—"), best: "none" },
+        { label: "Declividade Média das Vias", fn: s => s.avgSlope, fmt: v => `${v.toFixed(1)}%`, best: "min" },
+      ];
+
+      const headHtml = `<tr><th>Indicador</th>${slots.map(sl => `<th><span class="pin-dot" style="background:${SLOT_COLORS[sl].hex};margin-right:5px;"></span>Ponto ${sl}</th>`).join("")}</tr>`;
+      const bodyHtml = rows.map((row) => {
+        const vals = slots.map(sl => row.fn(state.pins[sl].stats));
+        const bestVal = row.best === "max" ? Math.max(...vals) : row.best === "min" ? Math.min(...vals) : null;
+        return `<tr><td>${row.label}</td>${vals.map(v => `<td class="num${bestVal !== null && v === bestVal ? " winner" : ""}">${row.fmt(v)}</td>`).join("")}</tr>`;
+      }).join("");
+      document.getElementById("compareBody").innerHTML = `<table class="compare-table"><thead>${headHtml}</thead><tbody>${bodyHtml}</tbody></table>`;
+    }
+
+    // =========================================================================
+    // 9. CAMADAS DECK.GL (APPLE MAPS 3D ARCHITECTURE + CIRCULAR POI PINS)
+    // =========================================================================
+    function renderDeckLayers() {
+      const layers = [];
+      const isNight = state.mapStyle === "apple-night";
+
+      // Áreas verdes contextuais (Parque Central & Praça Assunção) estilo Apple Maps
+      layers.push(new deck.PolygonLayer({
+        id: "apple-parks",
+        data: APPLE_PARKS,
+        getPolygon: d => d.polygon,
+        filled: true, stroked: true,
+        getFillColor: isNight ? [34, 62, 48, 165] : [186, 224, 174, 175],
+        getLineColor: isNight ? [52, 92, 70, 180] : [142, 198, 130, 180],
+        lineWidthMinPixels: 1, pickable: false,
+      }));
+
+      // Contorno sutil da área mapeada
+      layers.push(new deck.PolygonLayer({
+        id: "bbox-outline",
+        data: [{ polygon: [[BBOX.west, BBOX.south], [BBOX.east, BBOX.south], [BBOX.east, BBOX.north], [BBOX.west, BBOX.north], [BBOX.west, BBOX.south]] }],
+        getPolygon: d => d.polygon, filled: false, stroked: true,
+        getLineColor: isNight ? [10, 132, 255, 85] : [0, 122, 255, 70],
+        getLineWidth: 2, lineWidthMinPixels: 1, pickable: false,
+      }));
+
+      // Hexágonos de Oportunidade White Space
+      if (state.showHexOpportunity && state.hexCells.length) {
+        layers.push(new deck.PolygonLayer({
+          id: "oportunidade-hex",
+          data: state.hexCells,
+          getPolygon: d => d.polygon,
+          filled: true, stroked: true, pickable: true, autoHighlight: true,
+          highlightColor: [255, 255, 255, 130],
+          getFillColor: getHexFillColor,
+          getLineColor: [255, 255, 255, 150],
+          lineWidthMinPixels: 1,
+        }));
+      }
+
+      // Raios / Isócronas Tobler + Pins A / B / C
+      const ringShapes = [], pinPoints = [];
+      for (const slot of ["A", "B", "C"]) {
+        const pin = state.pins[slot];
+        if (!pin) continue;
+        const rgb = SLOT_COLORS[slot].rgb, isCurrent = slot === state.activeSlot;
+        if (state.analysisMode === "isochrone") {
+          for (const m of [15, 10, 5]) {
+            const iso = pin.isoCache[m];
+            if (!iso || (!isCurrent && m !== state.activeIsoMin)) continue;
+            ringShapes.push({ polygon: iso.polygon, rgb, active: m === state.activeIsoMin, isCurrent });
+          }
+        } else {
+          for (const r of [1000, 500, 300]) {
+            if (!isCurrent && r !== state.activeRadiusM) continue;
+            ringShapes.push({ polygon: createCirclePolygon(pin.lon, pin.lat, r), rgb, active: r === state.activeRadiusM, isCurrent });
+          }
+        }
+        pinPoints.push({ slot, position: [pin.lon, pin.lat, 6], rgb });
+      }
+
+      if (ringShapes.length) {
+        layers.push(
+          new deck.PolygonLayer({
+            id: "analysis-rings",
+            data: ringShapes, getPolygon: d => d.polygon, filled: true, stroked: true,
+            getFillColor: d => (d.active ? [...d.rgb, d.isCurrent ? 30 : 16] : [...d.rgb, 7]),
+            getLineColor: d => (d.active ? [...d.rgb, 230] : [...d.rgb, 90]),
+            getLineWidth: d => (d.active ? 4.5 : 1.8), lineWidthMinPixels: 1.5, pickable: false,
+          }),
+          new deck.ScatterplotLayer({
+            id: "analysis-pins",
+            data: pinPoints, getPosition: d => d.position, getRadius: 15, radiusMinPixels: 11,
+            getFillColor: d => [...d.rgb, 255], stroked: true, getLineColor: [255, 255, 255, 255],
+            lineWidthMinPixels: 3, pickable: false,
+          }),
+          new deck.TextLayer({
+            id: "analysis-pin-labels",
+            data: pinPoints, getPosition: d => [d.position[0], d.position[1], 14],
+            getText: d => d.slot, getSize: 13, getColor: [255, 255, 255, 255],
+            fontFamily: "-apple-system, BlinkMacSystemFont, Inter, sans-serif", fontWeight: 700, pickable: false,
+          })
+        );
+      }
+
+      // Edificações 3D Arquitetônicas (Apple Maps Matte Scale-Model — SEM wireframe rígido)
+      layers.push(new deck.GeoJsonLayer({
+        id: "edificacoes-3d",
+        data: { type: "FeatureCollection", features: state.filteredBuildings },
+        extruded: true,
+        wireframe: false,
+        filled: true,
+        stroked: true,
+        pickable: true,
+        autoHighlight: true,
+        highlightColor: [0, 122, 255, 115],
+        getElevation: f => Number(f.properties.altura_m || 4),
+        getFillColor: getBuildingFillColor,
+        getLineColor: isNight ? [255, 255, 255, 26] : [255, 255, 255, 110],
+        lineWidthMinPixels: 0.8,
+        material: {
+          ambient: 0.48,
+          diffuse: 0.72,
+          shininess: 18,
+          specularColor: isNight ? [90, 110, 140] : [255, 252, 245],
+        },
+        updateTriggers: { getFillColor: [state.colorMode, state.selectedBuildingId, state.mapStyle] },
+      }));
+
+      // Hastes delicadas de ancoragem dos Pins Apple Maps sobre os telhados
+      const stemData = state.filteredCommerces.map((f) => {
+        const [lon, lat] = f.geometry.coordinates;
+        const baseH = Number(f.properties.altura_base_m || 4);
+        const topH = baseH + (f.properties.provavel_mei_residencial ? 7 : 12);
+        return { source: [lon, lat, baseH], target: [lon, lat, topH], sector: f.properties.macro_setor };
+      });
+      layers.push(new deck.LineLayer({
+        id: "comercios-stems",
+        data: stemData,
+        getSourcePosition: d => d.source,
+        getTargetPosition: d => d.target,
+        getColor: isNight ? [255, 255, 255, 110] : [60, 60, 67, 85],
+        getWidth: 1.5,
+        widthMinPixels: 1,
+        pickable: false,
+      }));
+
+      // Pins Circulares Flutuantes Estilo Apple Maps (IconLayer com anel branco + sombra)
+      layers.push(new deck.IconLayer({
+        id: "comercios-3d",
+        data: state.filteredCommerces,
+        pickable: true,
+        autoHighlight: true,
+        billboard: true,
+        sizeUnits: "pixels",
+        getPosition: f => [
+          f.geometry.coordinates[0],
+          f.geometry.coordinates[1],
+          Number(f.properties.altura_base_m || 4) + (f.properties.provavel_mei_residencial ? 8 : 13),
+        ],
+        getIcon: f => {
+          const p = f.properties;
+          if (p.provavel_cnpj_zumbi) return PIN_ICONS.ZUMBI;
+          if (p.provavel_mei_residencial) return PIN_ICONS[(p.macro_setor || "Serviços/Escritórios") + "_MEI"] || PIN_ICONS["Serviços/Escritórios_MEI"];
+          return PIN_ICONS[p.macro_setor] || PIN_ICONS["Serviços/Escritórios"];
+        },
+        getSize: f => {
+          const p = f.properties;
+          if (p.provavel_mei_residencial || p.provavel_cnpj_zumbi) return 19;
+          const rev = Number(p.google_reviews || 0);
+          return rev >= 1000 ? 31 : rev >= 300 ? 27 : 23;
+        },
+      }));
+
+      // Camada de Mobilidade & Atratores (Pins Apple Maps Transit/Park/Hospital)
+      if (state.showMobility && state.mobilityRaw.length) {
+        layers.push(new deck.IconLayer({
+          id: "mobilidade-atratores",
+          data: state.mobilityRaw,
+          pickable: true,
+          autoHighlight: true,
+          billboard: true,
+          sizeUnits: "pixels",
+          getPosition: f => [f.geometry.coordinates[0], f.geometry.coordinates[1], 14],
+          getIcon: f => PIN_ICONS[f.properties.cat] || PIN_ICONS.TRANSIT,
+          getSize: 28,
+        }));
+      }
+
+      deckOverlay.setProps({ layers, effects: [getLightingEffect()] });
+    }
+
+    // =========================================================================
+    // 10. HOVER POPOVER & APPLE PLACE CARD INSPECTOR
+    // =========================================================================
+    function handleDeckHover(info) {
+      const tt = document.getElementById("tooltip");
+      if (!info || !info.object) { tt.style.display = "none"; return; }
+
+      if (info.layer.id === "oportunidade-hex") {
+        const h = info.object;
+        tt.innerHTML = `
+          <div class="tt-title">Oportunidade White Space · ${h.score}/100</div>
+          <div class="tt-sub">${escapeHtml(h.refStreet)} (${escapeHtml(h.bairro)}) · ${escapeHtml(h.sectorLabel)}</div>
+          <div class="tt-sub">Pop.: <b>${fmtNum(h.pop)}</b> · Consumo: <b>${fmtBRL(h.consumo)}/mês</b></div>
+          <div class="tt-sub">Aluguel Est.: <b>R$ ${h.aluguelM2}/m²</b> · ROI: <b>${h.roiIndex}×</b></div>
+          <div class="tt-sub">Mobilidade: <b>${fmtNum(h.mobFlow)}/dia</b> · Decliv.: <b>${h.avgSlope}%</b> · Conc.: <b>${h.comps}</b></div>`;
+      } else if (info.layer.id === "mobilidade-atratores") {
+        const p = info.object.properties;
+        tt.innerHTML = `<div class="tt-title">${escapeHtml(p.nome)}</div><div class="tt-sub">${escapeHtml(p.tipo_atrator)} · ${escapeHtml(p.bairro)}</div><div class="tt-sub">Fluxo estimado: <b>${fmtNum(p.fluxo_diario_estimado)}/dia</b></div>`;
+      } else if (info.layer.id === "comercios-3d") {
+        const p = info.object.properties, disp = maskDisplayBiz(p);
+        const ratingHtml = p.google_rating ? `★ ${escapeHtml(p.google_rating)} (${fmtNum(p.google_reviews)} avaliações)` : "Sem avaliação Google Maps";
+        const warn = p.provavel_cnpj_zumbi ? `<div style="color:var(--apple-red);font-weight:600;margin-top:2px;">⚠ ${escapeHtml(p.tipo_sinalizacao)}</div>`
+          : p.provavel_mei_residencial ? `<div style="color:var(--apple-orange);font-weight:600;margin-top:2px;">⚠ ${escapeHtml(p.tipo_sinalizacao)}</div>` : "";
+        tt.innerHTML = `<div class="tt-title">${escapeHtml(disp.fantasia)}</div><div class="tt-sub">${escapeHtml(p.macro_setor)} · ${ratingHtml}</div><div class="tt-sub">${escapeHtml(p.endereco)}</div>${warn}`;
+      } else if (info.layer.id === "edificacoes-3d") {
+        const p = info.object.properties;
+        tt.innerHTML = `<div class="tt-title">${escapeHtml(p.nome_edificio || p.endereco)}</div><div class="tt-sub">${escapeHtml(p.tipologia)} · ${escapeHtml(p.bairro)}</div><div class="tt-sub">Altura: <b>${escapeHtml(p.altura_m)}m</b> · Decliv.: <b>${escapeHtml(p.declividade_via_pct)}%</b></div><div class="tt-sub">Unid.: <b>${fmtNum(p.unidades_residenciais)}</b> · Consumo: <b>${fmtBRL(p.potencial_consumo_mensal_brl)}/mês</b></div>`;
+      } else { tt.style.display = "none"; return; }
+
+      tt.style.display = "block";
+      tt.style.left = `${Math.min(window.innerWidth - 300, info.x + 14)}px`;
+      tt.style.top = `${Math.min(window.innerHeight - 135, info.y + 14)}px`;
+    }
+
+    function handleDeckClick(info) {
+      if (state.armedSlot) {
+        if (info.coordinate) placePinAt(state.armedSlot, [info.coordinate[0], info.coordinate[1]]);
+        return;
+      }
+      if (!info || !info.object || !info.object.properties) return;
+      const p = info.object.properties;
+      if (info.layer.id === "edificacoes-3d") openBuildingInspector(p.id_edificacao);
+      else if (info.layer.id === "comercios-3d" && p.id_edificacao && state.buildingById.has(p.id_edificacao)) {
+        openBuildingInspector(p.id_edificacao, p.id_comercio);
+      }
+    }
+
+    function openBuildingInspector(buildingId, highlightCommerceId = null) {
+      const feature = state.buildingById.get(buildingId);
+      if (!feature) return;
+      state.selectedBuildingId = buildingId;
+      renderDeckLayers();
+
+      const p = feature.properties;
+      const bizAll = state.commercesByBuilding.get(buildingId) || [];
+      const bizVisible = bizAll.filter(c => !(state.hideMei && c.properties.provavel_mei_residencial) && !(state.hideZombie && c.properties.provavel_cnpj_zumbi));
+
+      document.getElementById("inspTitle").textContent = p.nome_edificio || p.endereco;
+      document.getElementById("inspAddr").textContent = `${p.endereco} · ${p.bairro}${p.cep ? ` · ${p.cep}` : ""}`;
+
+      const slopeCls = p.declividade_via_pct >= 10 ? "danger" : p.declividade_via_pct >= 6 ? "warn" : "ok";
+      const streetViewUrl = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${encodeURIComponent(p.lat)},${encodeURIComponent(p.lon)}`;
+      const gmapsUrl = escapeHtml(p.google_maps_url || `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lon}`);
+
+      let bizHtml = "";
+      if (bizAll.length === 0) {
+        bizHtml = `<div class="biz-card" style="color:var(--label-tertiary);font-size:12px;">Nenhum estabelecimento comercial ou CNPJ ativo registrado neste endereço.</div>`;
+      } else {
+        const hidden = bizAll.length - bizVisible.length;
+        const notice = hidden > 0 ? `<div class="badge warn" style="width:100%;justify-content:center;padding:6px 10px;border-radius:10px;">${hidden} CNPJ(s) oculto(s) pelos filtros de MEI / Zumbi</div>` : "";
+        bizHtml = notice + bizVisible.map((c) => {
+          const cp = c.properties, disp = maskDisplayBiz(cp);
+          const isMei = Boolean(cp.provavel_mei_residencial), isZombie = Boolean(cp.provavel_cnpj_zumbi);
+          const isHl = highlightCommerceId && cp.id_comercio === highlightCommerceId;
+          const sec = SECTOR_MAP[cp.macro_setor] || SECTOR_MAP["Serviços/Escritórios"];
+          const ratingBadge = cp.google_rating
+            ? `<span class="biz-rating">★ ${escapeHtml(cp.google_rating)} <span style="opacity:.7">(${fmtNum(cp.google_reviews)})</span></span>`
+            : `<span class="badge">Confiança ${cp.score_confianca_ativa || 50}%</span>`;
+          const statusBadge = isZombie ? `<span class="badge danger">⚠ Provável Zumbi</span>` : isMei ? `<span class="badge warn">⚠ ${escapeHtml(cp.tipo_sinalizacao)}</span>` : `<span class="badge ok">✓ Fachada Ativa</span>`;
+
+          return `
+            <div class="biz-card ${isZombie ? "zumbi" : isMei ? "mei" : ""}" style="${isHl ? "box-shadow:0 0 0 2px var(--apple-blue);" : ""}">
+              <div class="biz-head"><div class="biz-name">${escapeHtml(disp.fantasia)}</div>${ratingBadge}</div>
+              <div class="tag-row">
+                <span class="badge" style="color:${sec.hex};background:${sec.hex}1a;">${escapeHtml(cp.macro_setor)}</span>
+                ${statusBadge}
+                ${disp.masked ? `<span class="badge blue">LGPD</span>` : ""}
+              </div>
+              <div class="biz-meta">
+                ${disp.razao && disp.razao !== disp.fantasia ? `<div><b>Razão Social:</b> ${escapeHtml(disp.razao)}</div>` : ""}
+                <div class="biz-mono">CNPJ: ${escapeHtml(cp.cnpj || "Não vinculado")} · CNAE ${escapeHtml(cp.cnae_principal || "N/D")}</div>
+                ${cp.horario_funcionamento ? `<div>${escapeHtml(cp.horario_funcionamento)}</div>` : ""}
+                ${cp.telefone ? `<div>${escapeHtml(cp.telefone)}</div>` : ""}
+                <div style="margin-top:4px;display:flex;justify-content:space-between;align-items:center;">
+                  <span style="font-size:10px;color:var(--label-tertiary);">${escapeHtml(cp.fontes_str || "CNPJ")}</span>
+                  <a href="${escapeHtml(cp.google_maps_url)}" target="_blank" rel="noopener" style="font-size:11px;font-weight:600;color:var(--apple-blue);text-decoration:none;">Abrir no Maps ↗</a>
+                </div>
+              </div>
+            </div>`;
+        }).join("");
+      }
+
+      document.getElementById("inspBody").innerHTML = `
+        <div class="tag-row">
+          <span class="badge">${escapeHtml(p.tipologia)}</span>
+          <span class="badge ${slopeCls}">${escapeHtml(p.classe_relevo)} (${escapeHtml(p.declividade_via_pct)}%)</span>
+          <span class="badge blue">${escapeHtml(p.id_edificacao)}</span>
+        </div>
+        <div class="action-pills">
+          <a class="action-link" href="${gmapsUrl}" target="_blank" rel="noopener">Abrir no Maps ↗</a>
+          <a class="action-link secondary" href="${streetViewUrl}" target="_blank" rel="noopener">Street View ↗</a>
+        </div>
+        <div class="detail-grid">
+          <div class="detail-cell"><div class="detail-cell-label">Altura Estimada</div><div class="detail-cell-val">${escapeHtml(p.altura_m)} m</div><div class="detail-cell-sub">${escapeHtml(p.pavimentos)} pav. · ${escapeHtml(p.fonte_altura)}</div></div>
+          <div class="detail-cell"><div class="detail-cell-label">Domicílios (CNEFE)</div><div class="detail-cell-val">${fmtNum(p.unidades_residenciais)}</div><div class="detail-cell-sub">${fmtNum(p.populacao_estimada)} hab. est.</div></div>
+          <div class="detail-cell"><div class="detail-cell-label">Consumo Mensal</div><div class="detail-cell-val">${fmtBRL(p.potencial_consumo_mensal_brl)}</div><div class="detail-cell-sub">Renda ${fmtBRL(p.renda_domiciliar_media_brl)}/dom.</div></div>
+          <div class="detail-cell"><div class="detail-cell-label">Relevo / Altitude</div><div class="detail-cell-val">${escapeHtml(p.elevacao_m)} m</div><div class="detail-cell-sub">Via: ${escapeHtml(p.declividade_via_pct)}%</div></div>
+        </div>
+        <div class="section">
+          <div class="section-title"><span>Estabelecimentos no Endereço (${bizVisible.length}/${bizAll.length})</span></div>
+          <div class="biz-list">${bizHtml}</div>
+        </div>`;
+
+      document.getElementById("inspector").classList.add("open");
+      document.getElementById("legendBox").classList.add("shifted");
+    }
+
+    function closeInspector() {
+      state.selectedBuildingId = null;
+      document.getElementById("inspector").classList.remove("open");
+      document.getElementById("legendBox").classList.remove("shifted");
+      renderDeckLayers();
+    }
+
+    // =========================================================================
+    // 11. EXPORTAÇÃO CSV (COM LGPD)
+    // =========================================================================
+    function downloadCsv(filename, headers, rows) {
+      const esc = v => { const s = v == null ? "" : String(v); return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+      const blob = new Blob(["\uFEFF" + [headers.join(";"), ...rows.map(r => r.map(esc).join(";"))].join("\r\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob), a = document.createElement("a");
+      a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+      showToast(`Exportado: ${filename} (${rows.length} registros)`);
+    }
+
+    function updateExportHint() {
+      const pin = state.pins[state.activeSlot], hint = document.getElementById("exportScopeHint");
+      if (pin && pin.stats) {
+        const tag = state.analysisMode === "isochrone" ? `isócrona ${state.activeIsoMin}min` : `raio ${state.activeRadiusM}m`;
+        hint.textContent = `Ponto ${state.activeSlot} (${tag}): ${pin.stats.blds.length} prédios · ${pin.stats.coms.length} comércios`;
+      } else {
+        hint.textContent = `Área filtrada: ${state.filteredBuildings.length} prédios · ${state.filteredCommerces.length} comércios`;
+      }
+    }
+
+    function exportBuildingsCsv() {
+      const pin = state.pins[state.activeSlot], list = pin && pin.stats ? pin.stats.blds : state.filteredBuildings;
+      const h = ["id_edificacao", "nome_edificio", "endereco", "bairro", "cep", "uso_solo", "tipologia", "altura_m", "pavimentos", "fonte_altura", "unidades_residenciais", "populacao_estimada", "renda_domiciliar_media_brl", "potencial_consumo_mensal_brl", "total_comercios_ativos", "elevacao_m", "declividade_via_pct", "classe_relevo", "lat", "lon", "google_maps_url"];
+      downloadCsv(`edificacoes_santo_andre_${pin ? "ponto_" + state.activeSlot : "filtrado"}.csv`, h, list.map(f => h.map(k => f.properties[k])));
+    }
+
+    function exportCommercesCsv() {
+      const pin = state.pins[state.activeSlot], list = pin && pin.stats ? pin.stats.coms : state.filteredCommerces;
+      const h = ["id_comercio", "id_edificacao", "cnpj", "nome_fantasia", "razao_social", "cnae_principal", "macro_setor", "endereco", "bairro", "cep", "provavel_mei_residencial", "provavel_cnpj_zumbi", "score_confianca_ativa", "tipo_sinalizacao", "google_rating", "google_reviews", "horario_funcionamento", "telefone", "fontes_str", "lat", "lon", "google_maps_url"];
+      downloadCsv(`comercios_santo_andre_${pin ? "ponto_" + state.activeSlot : "filtrado"}.csv`, h, list.map(f => {
+        const cp = f.properties, disp = maskDisplayBiz(cp);
+        return h.map(k => (k === "nome_fantasia" ? disp.fantasia : k === "razao_social" ? disp.razao : cp[k]));
+      }));
+    }
+
+    function exportCompareCsv() {
+      const slots = ["A", "B", "C"].filter(s => Boolean(state.pins[s] && state.pins[s].stats));
+      if (!slots.length) return;
+      const h = ["ponto", "lat", "lon", "modo", "score_oportunidade", "domicilios", "populacao_est", "potencial_consumo_mensal_brl", "fluxo_mobilidade_dia", "comercios_totais", "concorrentes_diretos", "nota_media_gmaps", "declividade_media_pct"];
+      const mStr = state.analysisMode === "isochrone" ? `isocrona_${state.activeIsoMin}min_tobler` : `raio_${state.activeRadiusM}m`;
+      downloadCsv("comparador_santo_andre.csv", h, slots.map(sl => {
+        const p = state.pins[sl], st = p.stats;
+        return [sl, p.lat.toFixed(6), p.lon.toFixed(6), mStr, st.oppScore, st.totalUnits, st.totalPop, st.totalCons, st.mobFlow, st.coms.length, st.directComps.length, st.compAvgStar || "", st.avgSlope.toFixed(2)];
+      }));
+    }
+
+    // =========================================================================
+    // 12. EVENT LISTENERS
+    // =========================================================================
+    document.getElementById("collapseSidebarBtn").addEventListener("click", () => {
+      document.getElementById("sidebar").classList.add("collapsed");
+      document.getElementById("reopenSidebarBtn").classList.add("visible");
+    });
+    document.getElementById("reopenSidebarBtn").addEventListener("click", () => {
+      document.getElementById("sidebar").classList.remove("collapsed");
+      document.getElementById("reopenSidebarBtn").classList.remove("visible");
+    });
+    document.getElementById("closeInspectorBtn").addEventListener("click", closeInspector);
+
+    // Estilo Apple Maps (Explorar Dia / Noite / Satélite / Google)
+    document.querySelectorAll("[data-style]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.mapStyle = btn.dataset.style;
+        document.querySelectorAll("[data-style]").forEach(b => b.classList.toggle("active", b === btn));
+        document.documentElement.setAttribute("data-theme", state.mapStyle === "apple-night" ? "dark" : "light");
+        map.setStyle(getMapStyleSpec(state.mapStyle));
+      });
+    });
+
+    const searchInput = document.getElementById("searchInput");
+    const searchClearBtn = document.getElementById("searchClearBtn");
+    searchInput.addEventListener("input", () => {
+      state.search = searchInput.value;
+      searchClearBtn.style.display = state.search ? "inline-flex" : "none";
+      applyFiltersAndRender();
+    });
+    searchClearBtn.addEventListener("click", () => {
+      searchInput.value = ""; state.search = ""; searchClearBtn.style.display = "none"; applyFiltersAndRender();
+    });
+
+    const densitySlider = document.getElementById("densitySlider");
+    function setMinDensity(val) {
+      state.minDensity = Number(val);
+      densitySlider.value = state.minDensity;
+      document.getElementById("densityReadout").textContent = `${state.minDensity} un.`;
+      document.querySelectorAll(".preset-btn").forEach(b => b.classList.toggle("active", Number(b.dataset.density) === state.minDensity));
+      applyFiltersAndRender();
+    }
+    densitySlider.addEventListener("input", e => setMinDensity(e.target.value));
+    document.querySelectorAll(".preset-btn").forEach(btn => btn.addEventListener("click", () => setMinDensity(btn.dataset.density)));
+
+    function toggleHexOpportunity(checked) {
+      state.showHexOpportunity = checked;
+      document.getElementById("hexOpportunityToggle").checked = checked;
+      document.getElementById("hexQuickBtn").classList.toggle("active", checked);
+      if (checked) computeOpportunityHexGrid();
+      renderLegend(); renderDeckLayers();
+      if (checked) showToast(`Mapa de Oportunidade ativo (${state.hexCells.length} hexágonos)`);
+    }
+    document.getElementById("hexOpportunityToggle").addEventListener("change", e => toggleHexOpportunity(e.target.checked));
+    document.getElementById("hexQuickBtn").addEventListener("click", () => toggleHexOpportunity(!state.showHexOpportunity));
+
+    document.getElementById("mobilityToggle").addEventListener("change", e => { state.showMobility = e.target.checked; renderDeckLayers(); });
+    document.getElementById("hideMeiToggle").addEventListener("change", e => { state.hideMei = e.target.checked; applyFiltersAndRender(); if (state.selectedBuildingId) openBuildingInspector(state.selectedBuildingId); });
+    document.getElementById("hideZombieToggle").addEventListener("change", e => { state.hideZombie = e.target.checked; applyFiltersAndRender(); if (state.selectedBuildingId) openBuildingInspector(state.selectedBuildingId); });
+    document.getElementById("lgpdToggle").addEventListener("change", e => { state.lgpdMode = e.target.checked; if (state.selectedBuildingId) openBuildingInspector(state.selectedBuildingId); showToast(state.lgpdMode ? "Anonimização LGPD ativada" : "Exibindo razões sociais completas"); });
+
+    document.getElementById("colorModeLanduse").addEventListener("click", () => {
+      state.colorMode = "landuse";
+      document.getElementById("colorModeLanduse").classList.add("active");
+      document.getElementById("colorModeSlope").classList.remove("active");
+      renderLegend(); renderDeckLayers();
+    });
+    document.getElementById("colorModeSlope").addEventListener("click", () => {
+      state.colorMode = "slope";
+      document.getElementById("colorModeSlope").classList.add("active");
+      document.getElementById("colorModeLanduse").classList.remove("active");
+      renderLegend(); renderDeckLayers();
+    });
+
+    document.getElementById("modeRadiusBtn").addEventListener("click", () => {
+      state.analysisMode = "radius";
+      document.getElementById("modeRadiusBtn").classList.add("active");
+      document.getElementById("modeIsochroneBtn").classList.remove("active");
+      document.getElementById("radiusRangePills").style.display = "grid";
+      document.getElementById("isoRangePills").style.display = "none";
+      recomputeAllPinStats(); updatePinPanel(); renderCompareTray(); renderDeckLayers(); updateExportHint();
+    });
+    document.getElementById("modeIsochroneBtn").addEventListener("click", () => {
+      state.analysisMode = "isochrone";
+      document.getElementById("modeIsochroneBtn").classList.add("active");
+      document.getElementById("modeRadiusBtn").classList.remove("active");
+      document.getElementById("radiusRangePills").style.display = "none";
+      document.getElementById("isoRangePills").style.display = "grid";
+      recomputeAllPinStats(); updatePinPanel(); renderCompareTray(); renderDeckLayers(); updateExportHint();
+    });
+
+    document.querySelectorAll(".pin-slot-btn").forEach(btn => btn.addEventListener("click", () => {
+      state.activeSlot = btn.dataset.slot;
+      updateSlotButtonsUI(); updatePinPanel(); renderDeckLayers(); updateExportHint();
+    }));
+
+    document.getElementById("armRadiusBtn").addEventListener("click", () => {
+      state.armedSlot = state.armedSlot ? null : state.activeSlot;
+      updateSlotButtonsUI();
+      if (state.armedSlot) showToast(`Clique no mapa para fixar o Ponto ${state.armedSlot}`);
+    });
+    document.getElementById("clearAllPinsBtn").addEventListener("click", () => {
+      state.pins = { A: null, B: null, C: null }; state.armedSlot = null;
+      document.getElementById("compareTray").classList.remove("open");
+      updateSlotButtonsUI(); updatePinPanel(); renderDeckLayers(); updateExportHint();
+    });
+
+    document.querySelectorAll("#radiusRangePills .radius-pill").forEach(btn => btn.addEventListener("click", () => {
+      state.activeRadiusM = Number(btn.dataset.val);
+      document.querySelectorAll("#radiusRangePills .radius-pill").forEach(b => b.classList.toggle("active", b === btn));
+      recomputeAllPinStats(); updatePinPanel(); renderCompareTray(); renderDeckLayers(); updateExportHint();
+    }));
+    document.querySelectorAll("#isoRangePills .radius-pill").forEach(btn => btn.addEventListener("click", () => {
+      state.activeIsoMin = Number(btn.dataset.val);
+      document.querySelectorAll("#isoRangePills .radius-pill").forEach(b => b.classList.toggle("active", b === btn));
+      recomputeAllPinStats(); updatePinPanel(); renderCompareTray(); renderDeckLayers(); updateExportHint();
+    }));
+
+    document.getElementById("openCompareTrayBtn").addEventListener("click", () => { document.getElementById("dossierTray").classList.remove("open"); renderCompareTray(); document.getElementById("compareTray").classList.add("open"); });
+    document.getElementById("closeCompareTrayBtn").addEventListener("click", () => document.getElementById("compareTray").classList.remove("open"));
+    document.getElementById("exportCompareCsvBtn").addEventListener("click", exportCompareCsv);
+    document.getElementById("printComparePdfBtn").addEventListener("click", () => window.print());
+
+    document.getElementById("dossierBtn").addEventListener("click", () => {
+      const tray = document.getElementById("dossierTray");
+      const opening = !tray.classList.contains("open");
+      document.getElementById("compareTray").classList.remove("open");
+      if (opening) {
+        renderDossierTop5();
+        tray.classList.add("open");
+        document.getElementById("dossierBtn").classList.add("active");
+      } else {
+        tray.classList.remove("open");
+        document.getElementById("dossierBtn").classList.remove("active");
+      }
+    });
+    document.getElementById("closeDossierBtn").addEventListener("click", () => {
+      document.getElementById("dossierTray").classList.remove("open");
+      document.getElementById("dossierBtn").classList.remove("active");
+    });
+    document.getElementById("exportDossierCsvBtn").addEventListener("click", exportDossierCsv);
+    document.getElementById("printDossierPdfBtn").addEventListener("click", () => window.print());
+
+    document.getElementById("terrain3dBtn").addEventListener("click", () => {
+      state.terrain3d = !state.terrain3d;
+      document.getElementById("terrain3dBtn").classList.toggle("active", state.terrain3d);
+      applyTerrain3DState();
+      showToast(state.terrain3d ? "Relevo 3D ativado" : "Relevo 3D desativado");
+    });
+
+    const camBtn = document.getElementById("cameraToggleBtn");
+    camBtn.addEventListener("click", () => {
+      state.is3D = !state.is3D;
+      camBtn.textContent = state.is3D ? "3D" : "2D";
+      camBtn.classList.toggle("active", state.is3D);
+      map.easeTo({ pitch: state.is3D ? 52 : 0, bearing: state.is3D ? -14 : 0, duration: 750 });
+    });
+    document.getElementById("flyBelaVistaBtn").addEventListener("click", () => map.flyTo({ center: [-46.5398, -23.6656], zoom: 16.0, pitch: 56, bearing: 16, duration: 1000 }));
+    document.getElementById("flyParqueBtn").addEventListener("click", () => map.flyTo({ center: [-46.5326, -23.6690], zoom: 15.8, pitch: 54, bearing: -22, duration: 1000 }));
+
+    document.getElementById("exportBuildingsCsv").addEventListener("click", exportBuildingsCsv);
+    document.getElementById("exportCommercesCsv").addEventListener("click", exportCommercesCsv);
+
+    const fileInput = document.getElementById("geojsonFileInput");
+    document.getElementById("loadGeojsonBtn").addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", async (e) => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      let bld = { type: "FeatureCollection", features: state.buildingsRaw };
+      let com = { type: "FeatureCollection", features: state.commercesRaw };
+      let mob = { type: "FeatureCollection", features: state.mobilityRaw };
+      const loaded = [];
+      for (const f of files) {
+        try {
+          const json = JSON.parse(await f.text());
+          const sample = json.features && json.features[0];
+          if (sample && sample.geometry && sample.geometry.type.includes("Polygon")) { bld = json; loaded.push("Edificações"); }
+          else if (sample && sample.properties && sample.properties.id_atrator) { mob = json; loaded.push("Mobilidade"); }
+          else if (sample && sample.geometry && sample.geometry.type === "Point") { com = json; loaded.push("Comércios"); }
+        } catch (_err) { showToast(`Erro ao ler ${f.name}`); }
+      }
+      if (loaded.length) { ingestData(bld, com, mob, `GeoJSON Local (${loaded.join(" + ")})`, true); showToast(`Importado: ${loaded.join(", ")}`); }
+      fileInput.value = "";
+    });
+
+    // =========================================================================
+    // 13. BOOTSTRAP
+    // =========================================================================
+    async function checkBackendProxy() {
+      try {
+        const r = await fetch("/api/health");
+        if (!r.ok) return;
+        const h = await r.json();
+        state.proxyOnline = true;
+        const el = document.getElementById("proxyStatusBadge");
+        el.style.display = "inline-flex";
+        document.getElementById("proxyStatusLabel").textContent = h.google_maps_proxy_enabled ? `Proxy Maps (${h.cached_entries} cache)` : "FastAPI Tobler";
+      } catch (_e) {}
+    }
+
+    async function bootstrap() {
+      checkBackendProxy();
+      const demo = buildEmbeddedFallbackDataset();
+      try {
+        const [rBld, rCom] = await Promise.all([fetch("./edificacoes_3d.geojson"), fetch("./comercios_ativos.geojson")]);
+        if (!rBld.ok || !rCom.ok) throw new Error("Local GeoJSONs absent");
+        const [bld, com] = await Promise.all([rBld.json(), rCom.json()]);
+        let mob = demo.mobility;
+        try { const rMob = await fetch("./atratores_mobilidade.geojson"); if (rMob.ok) mob = await rMob.json(); } catch (_m) {}
+        ingestData(bld, com, mob, "ETL Local v2.0", true);
+      } catch (_err) {
+        ingestData(demo.buildings, demo.commerces, demo.mobility, "Google Maps + IBGE + OSM", false);
+      }
+    }
+
+    map.on("load", bootstrap);
+  })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.venv/
+.api_cache.sqlite3
+.cache_etl/
+dados/
+*.zip
+.DS_Store
+.env

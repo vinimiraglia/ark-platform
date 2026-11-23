@@ -1,0 +1,62 @@
+name: ETL Mensal Geoespacial — Santo André 3D
+
+on:
+  schedule:
+    # Executa todo dia 10 do mês às 06:00 UTC (após atualização mensal da Receita Federal)
+    - cron: "0 6 10 * *"
+  workflow_dispatch:
+    inputs:
+      enable_solar_dsm:
+        description: "Ativar Google Solar API DSM para altimetria real"
+        required: false
+        default: "false"
+
+jobs:
+  etl-e-pmtiles:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Instalar dependências geoespaciais
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gdal-bin libgdal-dev
+          pip install -r requirements.txt
+
+      - name: Restaurar cache persistente de geocodificação e Google Places
+        uses: actions/cache@v4
+        with:
+          path: ./saida/.cache_etl
+          key: etl-cache-santo-andre-${{ github.run_id }}
+          restore-keys: |
+            etl-cache-santo-andre-
+
+      - name: Executar Pipeline ETL v2.0 (OSM + Relevo + CNEFE + CNPJ + Google Maps + LGPD)
+        env:
+          GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
+        run: |
+          EXTRA_FLAGS=""
+          if [ "${{ github.event.inputs.enable_solar_dsm }}" = "true" ]; then
+            EXTRA_FLAGS="--enable-solar-dsm"
+          fi
+          python3 etl_santo_andre.py \
+            --output-dir ./saida \
+            ${EXTRA_FLAGS}
+
+      - name: Publicar artefatos GeoJSON otimizados
+        uses: actions/upload-artifact@v4
+        with:
+          name: santo-andre-3d-geojsons
+          path: |
+            ./saida/edificacoes_3d.geojson
+            ./saida/comercios_ativos.geojson
+            ./saida/atratores_mobilidade.geojson
+            ./saida/rede_viaria_relevo.geojson
+          retention-days: 90

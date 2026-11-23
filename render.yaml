@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: atlas-3d-santo-andre
+    runtime: python
+    plan: free
+    buildCommand: pip install fastapi uvicorn
+    startCommand: uvicorn server:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.16
+      - key: GOOGLE_MAPS_API_KEY
+        sync: false
+      - key: ORS_API_KEY
+        sync: false
