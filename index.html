@@ -966,6 +966,7 @@
         <button id="exportBuildingsCsv" class="btn-ghost" type="button">↓ Prédios CSV</button>
         <button id="exportCommercesCsv" class="btn-ghost" type="button">↓ Comércios CSV</button>
       </div>
+      <button id="exportBuildingsGlb" class="btn-apple tinted" type="button" style="width:100%;margin-top:6px;">↓ Exportar Maquete 3D (.GLB)</button>
       <div id="exportScopeHint" class="export-hint">Escopo: toda a área filtrada</div>
     </div>
   </aside>
@@ -980,12 +981,18 @@
     </div>
 
     <div class="capsule">
+      <button id="roamModeBtn" class="cap-btn" type="button" title="Modo Passeio/Drone ao nível da rua (WASD)">Passeio</button>
       <button id="terrain3dBtn" class="cap-btn" type="button" title="Relevo 3D real">⛰ Relevo</button>
       <button id="hexQuickBtn" class="cap-btn" type="button" title="Mapa de Oportunidade">⬡ Oportunidade</button>
       <button id="dossierBtn" class="cap-btn" type="button" title="Dossiê Executivo Top 5 Pontos White Space">★ Top 5</button>
       <button id="cameraToggleBtn" class="cap-btn active" type="button">3D</button>
       <button id="flyBelaVistaBtn" class="cap-btn" type="button">Polo Saúde</button>
       <button id="flyParqueBtn" class="cap-btn" type="button">Parque Central</button>
+    </div>
+
+    <div class="capsule" style="display:flex;align-items:center;gap:6px;padding:0 10px;" title="Simulador de Sol &amp; Iluminação 3D (Santo André)">
+      <span style="font-size:11px;font-weight:600;white-space:nowrap;" id="sunHourReadout">☀ 10:30</span>
+      <input id="sunHourSlider" type="range" min="7" max="17.5" step="0.25" value="10.5" style="width:74px;accent-color:#007AFF;cursor:pointer;" />
     </div>
 
     <div class="capsule">
@@ -1447,7 +1454,7 @@
       analysisMode: "radius", activeRadiusM: 500, activeIsoMin: 10,
       activeSlot: "A", armedSlot: null, pins: { A: null, B: null, C: null },
       wDemand: 1.0, wComp: 1.0, rentBaseM2: 64,
-      mapStyle: "apple-day", is3D: true,
+      mapStyle: "apple-day", is3D: true, sunHour: 10.5, roamMode: false,
       filteredBuildings: [], filteredCommerces: [], hexCells: [], proxyOnline: false,
     };
 
@@ -1515,17 +1522,25 @@
     }
 
     function getLightingEffect() {
+      const t = (state.sunHour - 6) / 12;
+      const elev = Math.max(0.18, Math.sin(Math.PI * Math.max(0.06, Math.min(0.94, t))) * 1.18);
+      const az = (1 - t) * Math.PI;
+      const dx = -Math.cos(az) * Math.cos(elev) * 4.0;
+      const dy = -Math.sin(az) * Math.cos(elev) * 3.0;
+      const dz = -Math.sin(elev) * 4.2;
+      const golden = Math.max(0, 1 - Math.abs(elev - 0.18) / 0.45);
+
       if (state.mapStyle === "apple-night") {
         return new deck.LightingEffect({
           ambientLight: new deck.AmbientLight({ color: [190, 210, 240], intensity: 1.15 }),
-          directionalLight: new deck.DirectionalLight({ color: [255, 226, 185], intensity: 1.4, direction: [-1.4, -2.0, -3.2] }),
+          directionalLight: new deck.DirectionalLight({ color: [255, 226, 185], intensity: 1.4, direction: [dx, dy, dz] }),
         });
       }
-      // Iluminação arquitetônica suave estilo Apple Maps (sol quente de fim de tarde + preenchimento celeste)
+      const sunCol = [255, Math.round(248 - golden * 34), Math.round(232 - golden * 68)];
       return new deck.LightingEffect({
-        ambientLight: new deck.AmbientLight({ color: [255, 253, 248], intensity: 1.55 }),
-        directionalLight: new deck.DirectionalLight({ color: [255, 246, 228], intensity: 1.65, direction: [-1.8, -2.4, -3.6] }),
-        fillLight: new deck.DirectionalLight({ color: [214, 232, 255], intensity: 0.65, direction: [2.0, 1.5, -2.2] }),
+        ambientLight: new deck.AmbientLight({ color: [255, 253, 248], intensity: 1.45 + Math.sin(elev) * 0.2 }),
+        directionalLight: new deck.DirectionalLight({ color: sunCol, intensity: 1.72, direction: [dx, dy, dz] }),
+        fillLight: new deck.DirectionalLight({ color: [210, 230, 255], intensity: 0.62, direction: [-dx * 0.6, -dy * 0.6, -2.2] }),
       });
     }
 
@@ -2420,6 +2435,137 @@
       }));
     }
 
+    // Exportador glTF 2.0 Binário (.GLB) — inspirado no cartesiancs/map3d, com malha mesclada (1 draw call) e relevo SRTM
+    function earcutSimpleGlb(pts) {
+      const n = pts.length;
+      if (n < 3) return [];
+      let area = 0;
+      for (let i = 0; i < n; i++) { const a = pts[i], b = pts[(i + 1) % n]; area += a[0] * b[1] - b[0] * a[1]; }
+      const idx = [];
+      for (let i = 0; i < n; i++) idx.push(area >= 0 ? i : n - 1 - i);
+      const tris = [];
+      const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+      const inTri = (p, a, b, c) => cross(a, b, p) >= -1e-6 && cross(b, c, p) >= -1e-6 && cross(c, a, p) >= -1e-6;
+      let guard = n * n;
+      while (idx.length > 3 && guard-- > 0) {
+        let clipped = false;
+        for (let i = 0; i < idx.length; i++) {
+          const i0 = idx[(i + idx.length - 1) % idx.length], i1 = idx[i], i2 = idx[(i + 1) % idx.length];
+          const a = pts[i0], b = pts[i1], c = pts[i2];
+          if (cross(a, b, c) <= 1e-6) continue;
+          let hit = false;
+          for (let j = 0; j < idx.length; j++) {
+            const k = idx[j];
+            if (k !== i0 && k !== i1 && k !== i2 && inTri(pts[k], a, b, c)) { hit = true; break; }
+          }
+          if (!hit) { tris.push(i0, i1, i2); idx.splice(i, 1); clipped = true; break; }
+        }
+        if (!clipped) break;
+      }
+      if (idx.length === 3) tris.push(idx[0], idx[1], idx[2]);
+      return tris;
+    }
+
+    function exportBuildingsGlb() {
+      const pin = state.pins[state.activeSlot];
+      const list = pin && pin.stats ? pin.stats.blds : state.filteredBuildings;
+      if (!list || !list.length) { showToast("Nenhuma edificação no escopo para exportar .GLB"); return; }
+
+      const lat0 = pin ? pin.lat : INITIAL_VIEW.latitude;
+      const lon0 = pin ? pin.lon : INITIAL_VIEW.longitude;
+      const cosLat = Math.cos(lat0 * Math.PI / 180);
+      const srgbLin = c => { const v = Math.min(1, Math.max(0, c / 255)); return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+
+      const pos = [], norm = [], col = [], indices = [];
+      let vCount = 0;
+      const pushTri = (ax, ay, az, bx, by, bz, cx, cy, cz, r, g, b) => {
+        const ux = bx - ax, uy = by - ay, uz = bz - az, vx = cx - ax, vy = cy - ay, vz = cz - az;
+        let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+        const nl = Math.hypot(nx, ny, nz) || 1;
+        nx /= nl; ny /= nl; nz /= nl;
+        pos.push(ax, ay, az, bx, by, bz, cx, cy, cz);
+        norm.push(nx, ny, nz, nx, ny, nz, nx, ny, nz);
+        col.push(r, g, b, r, g, b, r, g, b);
+        indices.push(vCount, vCount + 1, vCount + 2);
+        vCount += 3;
+      };
+
+      for (const f of list) {
+        const ring = f.geometry && f.geometry.type === "Polygon" ? f.geometry.coordinates[0] : null;
+        if (!ring || ring.length < 4) continue;
+        const pts = ring.slice(0, -1).map(([lon, lat]) => [(lon - lon0) * 111320 * cosLat, (lat - lat0) * 110540]);
+        const rgba = getBuildingFillColor(f) || [220, 220, 220, 255];
+        const lr = srgbLin(rgba[0]), lg = srgbLin(rgba[1]), lb = srgbLin(rgba[2]);
+        const y0 = state.terrain3d ? Math.max(0, (Number(f.properties.elevacao_m) || 757) - 757) : 0;
+        const y1 = y0 + Math.max(2.5, Number(f.properties.altura_m) || 6.4);
+
+        const tris = earcutSimpleGlb(pts);
+        for (let t = 0; t < tris.length; t += 3) {
+          const p0 = pts[tris[t]], p1 = pts[tris[t + 1]], p2 = pts[tris[t + 2]];
+          pushTri(p0[0], y1, -p0[1], p2[0], y1, -p2[1], p1[0], y1, -p1[1], lr, lg, lb);
+        }
+        for (let k = 0; k < pts.length; k++) {
+          const p0 = pts[k], p1 = pts[(k + 1) % pts.length];
+          pushTri(p0[0], y0, -p0[1], p1[0], y0, -p1[1], p1[0], y1, -p1[1], lr * 0.92, lg * 0.92, lb * 0.92);
+          pushTri(p0[0], y0, -p0[1], p1[0], y1, -p1[1], p0[0], y1, -p0[1], lr * 0.92, lg * 0.92, lb * 0.92);
+        }
+      }
+
+      const posArr = new Float32Array(pos), normArr = new Float32Array(norm), colArr = new Float32Array(col), idxArr = new Uint32Array(indices);
+      let minX = Infinity, minY = Infinity, minZ = Infinity, maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+      for (let i = 0; i < posArr.length; i += 3) {
+        const x = posArr[i], y = posArr[i + 1], z = posArr[i + 2];
+        if (x < minX) minX = x; if (x > maxX) maxX = x;
+        if (y < minY) minY = y; if (y > maxY) maxY = y;
+        if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+      }
+      const b0 = posArr.byteLength, b1 = normArr.byteLength, b2 = colArr.byteLength, b3 = idxArr.byteLength;
+      const binLen = (b0 + b1 + b2 + b3 + 3) & ~3;
+      const binBuf = new Uint8Array(binLen);
+      binBuf.set(new Uint8Array(posArr.buffer), 0);
+      binBuf.set(new Uint8Array(normArr.buffer), b0);
+      binBuf.set(new Uint8Array(colArr.buffer), b0 + b1);
+      binBuf.set(new Uint8Array(idxArr.buffer), b0 + b1 + b2);
+
+      const gltf = {
+        asset: { version: "2.0", generator: "Vila Assuncao 3D GIS (IBGE 2022 + SRTM)" },
+        scene: 0, scenes: [{ name: "VilaAssuncao", nodes: [0] }],
+        nodes: [{ name: "VilaAssuncao_3D", mesh: 0 }],
+        materials: [{ name: "AppleMapsMatte", pbrMetallicRoughness: { baseColorFactor: [1, 1, 1, 1], metallicFactor: 0.04, roughnessFactor: 0.86 }, doubleSided: true }],
+        meshes: [{ name: "BuildingsMerged", primitives: [{ attributes: { POSITION: 0, NORMAL: 1, COLOR_0: 2 }, indices: 3, material: 0 }] }],
+        buffers: [{ byteLength: binLen }],
+        bufferViews: [
+          { buffer: 0, byteOffset: 0, byteLength: b0, target: 34962 },
+          { buffer: 0, byteOffset: b0, byteLength: b1, target: 34962 },
+          { buffer: 0, byteOffset: b0 + b1, byteLength: b2, target: 34962 },
+          { buffer: 0, byteOffset: b0 + b1 + b2, byteLength: b3, target: 34963 }
+        ],
+        accessors: [
+          { bufferView: 0, componentType: 5126, count: vCount, type: "VEC3", min: [minX, minY, minZ], max: [maxX, maxY, maxZ] },
+          { bufferView: 1, componentType: 5126, count: vCount, type: "VEC3" },
+          { bufferView: 2, componentType: 5126, count: vCount, type: "VEC3" },
+          { bufferView: 3, componentType: 5125, count: indices.length, type: "SCALAR" }
+        ]
+      };
+      const jsonRaw = new TextEncoder().encode(JSON.stringify(gltf));
+      const jsonLen = (jsonRaw.length + 3) & ~3;
+      const totalLen = 12 + 8 + jsonLen + 8 + binLen;
+      const out = new ArrayBuffer(totalLen), dv = new DataView(out), u8 = new Uint8Array(out);
+      dv.setUint32(0, 0x46546C67, true); dv.setUint32(4, 2, true); dv.setUint32(8, totalLen, true);
+      dv.setUint32(12, jsonLen, true); dv.setUint32(16, 0x4E4F534A, true);
+      u8.set(jsonRaw, 20); for (let i = jsonRaw.length; i < jsonLen; i++) u8[20 + i] = 0x20;
+      const binOff = 20 + jsonLen;
+      dv.setUint32(binOff, binLen, true); dv.setUint32(binOff + 4, 0x004E4942, true);
+      u8.set(binBuf, binOff + 8);
+
+      const fname = `vila_assuncao_3d_${pin ? "ponto_" + state.activeSlot : "filtrado"}.glb`;
+      const blob = new Blob([out], { type: "model/gltf-binary" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a"); a.href = url; a.download = fname; a.click();
+      URL.revokeObjectURL(url);
+      showToast(`Exportado ${fname} (${list.length} prédios · ${(totalLen / 1024).toFixed(0)} KB)`);
+    }
+
     // =========================================================================
     // 12. EVENT LISTENERS
     // =========================================================================
@@ -2607,6 +2753,69 @@
 
     document.getElementById("exportBuildingsCsv").addEventListener("click", exportBuildingsCsv);
     document.getElementById("exportCommercesCsv").addEventListener("click", exportCommercesCsv);
+    document.getElementById("exportBuildingsGlb").addEventListener("click", exportBuildingsGlb);
+
+    // Simulador Solar (07h–17h30) -> LightingEffect dinâmico Deck.gl
+    const sunSlider = document.getElementById("sunHourSlider");
+    const sunReadout = document.getElementById("sunHourReadout");
+    sunSlider.addEventListener("input", () => {
+      state.sunHour = Number(sunSlider.value);
+      const hh = Math.floor(state.sunHour), mm = Math.round((state.sunHour - hh) * 60);
+      sunReadout.textContent = `☀ ${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}`;
+      if (typeof renderDeckLayers === "function") renderDeckLayers();
+      else deckOverlay.setProps({ effects: [getLightingEffect()] });
+    });
+
+    // Modo Passeio / Drone ao nível da rua (WASD / Setas — inspirado em cartesiancs/map3d Car.tsx)
+    const roamKeys = { w: false, s: false, a: false, d: false };
+    let roamVel = 0, roamRaf = null, roamLastTs = 0;
+    const roamBtn = document.getElementById("roamModeBtn");
+    function stepMapRoam(ts) {
+      if (!state.roamMode) { roamRaf = null; return; }
+      const dt = Math.min(0.05, Math.max(0.004, (ts - (roamLastTs || ts)) / 1000));
+      roamLastTs = ts;
+      const accel = 0.00055, maxV = 0.00042, decel = 0.00085;
+      if (roamKeys.w) roamVel = Math.min(maxV, roamVel + accel * dt);
+      else if (roamKeys.s) roamVel = Math.max(-maxV * 0.65, roamVel - accel * dt);
+      else roamVel = roamVel > 0 ? Math.max(0, roamVel - decel * dt) : Math.min(0, roamVel + decel * dt);
+
+      let bearing = map.getBearing();
+      if (roamKeys.a) bearing -= 72 * dt;
+      if (roamKeys.d) bearing += 72 * dt;
+
+      if (Math.abs(roamVel) > 1e-6 || roamKeys.a || roamKeys.d) {
+        const c = map.getCenter();
+        const rad = bearing * Math.PI / 180;
+        const nLat = c.lat + Math.cos(rad) * roamVel * dt * 2.2;
+        const nLng = c.lng + (Math.sin(rad) * roamVel * dt * 2.2) / Math.cos(c.lat * Math.PI / 180);
+        map.jumpTo({ center: [nLng, nLat], bearing, pitch: 70 });
+      }
+      roamRaf = requestAnimationFrame(stepMapRoam);
+    }
+    roamBtn.addEventListener("click", () => {
+      state.roamMode = !state.roamMode;
+      roamBtn.classList.toggle("active", state.roamMode);
+      if (state.roamMode) {
+        roamVel = 0; roamLastTs = performance.now();
+        map.easeTo({ zoom: Math.max(map.getZoom(), 17.4), pitch: 70, duration: 700 });
+        showToast("Modo Passeio ativo: use W/A/S/D ou setas (Esc para sair)");
+        if (!roamRaf) roamRaf = requestAnimationFrame(stepMapRoam);
+      } else {
+        roamVel = 0;
+        map.easeTo({ zoom: Math.min(map.getZoom(), 15.8), pitch: 54, duration: 600 });
+      }
+    });
+    const rKeyMap = { w: "w", arrowup: "w", s: "s", arrowdown: "s", a: "a", arrowleft: "a", d: "d", arrowright: "d" };
+    window.addEventListener("keydown", (e) => {
+      if (document.activeElement && document.activeElement.tagName === "INPUT") return;
+      const k = e.key.toLowerCase();
+      if (k === "escape" && state.roamMode) { roamBtn.click(); return; }
+      if (state.roamMode && rKeyMap[k]) { e.preventDefault(); roamKeys[rKeyMap[k]] = true; }
+    });
+    window.addEventListener("keyup", (e) => {
+      const k = e.key.toLowerCase();
+      if (rKeyMap[k]) roamKeys[rKeyMap[k]] = false;
+    });
 
     const fileInput = document.getElementById("geojsonFileInput");
     document.getElementById("loadGeojsonBtn").addEventListener("click", () => fileInput.click());
