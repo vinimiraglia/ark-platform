@@ -35,6 +35,7 @@ Plataforma geoespacial e imobiliária 3D interativa para **Santo André inteira 
 | Arquivo | Função |
 |---|---|
 | `index.html` / `vila_assuncao_3d.html` | **Aplicação 3D Autossuficiente (WebGL2 + 2D HUD):** contém todo o motor gráfico 3D e a base compactada (`gzip + base64`) dos 53 bairros de Santo André — abre diretamente no navegador ou via FastAPI. |
+| `map-base.html` | HTML de origem que o preview usa para aplicar as atualizações de interface sobre a base dos 53 bairros. |
 | `etl_santo_andre_cidade.py` | **ETL Municipal Completo (53 Bairros):** processa Censo IBGE 2022, CNEFE completo (`3547809_SANTO_ANDRE.zip`), OpenStreetMap, FipeZAP e perfis Google Maps, gerando `dados/santo_andre_cidade.json`. |
 | `etl_residencial_vila_assuncao.py` | **ETL HD Vila Assunção:** gera a malha 3D de alta definição da Vila Assunção (`2.166` lotes, `40` âncoras Google Maps e `22` condomínios à venda). |
 | `etl_fipezap_santo_andre.py` | Série histórica mensal oficial FipeZAP de Santo André (2011–2026) — Venda, Locação e Yield. |
