@@ -1,0 +1,974 @@
+{
+  "campestre|ALAMEDA MBIGUCCI|ALAMEDA SAO CAETANO  1240": {
+    "addresstype": "secondary",
+    "display_name": "Alameda São Caetano, Campestre, Santo André, São Paulo, Região Sudeste, 09070-210, Brasil",
+    "lat": -23.647579,
+    "lon": -46.546035,
+    "precisao": "exata_osm",
+    "query": "Alameda Sao Caetano, 1240, Campestre, Santo André, São Paulo, Brazil"
+  },
+  "campestre|CYRELA HEREDITA|RUA JOAO RIBEIRO  332": {
+    "addresstype": "residential",
+    "display_name": "Rua João Ribeiro, Campestre, Santo André, São Paulo, Região Sudeste, 09070-250, Brasil",
+    "lat": -23.63892,
+    "lon": -46.544573,
+    "precisao": "exata_osm",
+    "query": "Rua Joao Ribeiro, 332, Campestre, Santo André, São Paulo, Brazil"
+  },
+  "campestre|DOURO CAMPESTRE|RUA DAS FIGUEIRAS  2075": {
+    "addresstype": "tertiary",
+    "display_name": "Rua das Figueiras, Campestre, Santo André, São Paulo, Região Sudeste, 09070-250, Brasil",
+    "lat": -23.642231,
+    "lon": -46.543934,
+    "precisao": "exata_osm",
+    "query": "Rua Das Figueiras, 2075, Campestre, Santo André, São Paulo, Brazil"
+  },
+  "campestre|FONTELO CAMPESTRE|RUA LUPERCIO MIRANDA  1776": {
+    "addresstype": "residential",
+    "display_name": "Rua Lupercio Miranda, Campestre, Santo André, São Paulo, Região Sudeste, 09560-340, Brasil",
+    "lat": -23.638635,
+    "lon": -46.550658,
+    "precisao": "exata_osm",
+    "query": "Rua Lupercio Miranda, 1776, Campestre, Santo André, São Paulo, Brazil"
+  },
+  "campestre|HORIZONTE CAMPESTRE|RUA DOS COQUEIROS  1291": {
+    "addresstype": "residential",
+    "display_name": "Rua dos Coqueiros, Jardim Martha, Campestre, Santo André, São Paulo, Região Sudeste, 09550-051, Brasil",
+    "lat": -23.629117,
+    "lon": -46.546618,
+    "precisao": "exata_osm",
+    "query": "Rua Dos Coqueiros, 1291, Campestre, Santo André, São Paulo, Brazil"
+  },
+  "campestre|ICONY CAMPESTRE|RUA PORTO CARRERO  590": {
+    "addresstype": "residential",
+    "display_name": "Rua Porto Carrero, Campestre, Santo André, São Paulo, Região Sudeste, 09070-561, Brasil",
+    "lat": -23.64472,
+    "lon": -46.547475,
+    "precisao": "exata_osm",
+    "query": "Rua Porto Carrero, 590, Campestre, Santo André, São Paulo, Brazil"
+  },
+  "campestre|PARADISO CAMPESTRE|AVENIDA DOM PEDRO II  2814": {
+    "addresstype": "primary",
+    "display_name": "Avenida Dom Pedro II, Campestre, Santo André, São Paulo, Região Sudeste, 09080-001, Brasil",
+    "lat": -23.640359,
+    "lon": -46.541103,
+    "precisao": "exata_osm",
+    "query": "Avenida Dom Pedro Ii, 2814, Campestre, Santo André, São Paulo, Brazil"
+  },
+  "campestre|STILLO PATRIANI|RUA VITORIA REGIA  1381": {
+    "addresstype": "residential",
+    "display_name": "Rua Vitória Régia, Campestre, Santo André, São Paulo, Região Sudeste, 09080-371, Brasil",
+    "lat": -23.632093,
+    "lon": -46.547437,
+    "precisao": "exata_osm",
+    "query": "Rua Vitoria Regia, 1381, Campestre, Santo André, São Paulo, Brazil"
+  },
+  "campestre|VISION CAMPESTRE|RUA VITORIA REGIA  1180": {
+    "addresstype": "residential",
+    "display_name": "Rua Vitória Régia, Campestre, Santo André, São Paulo, Região Sudeste, 09080-320, Brasil",
+    "lat": -23.638371,
+    "lon": -46.543633,
+    "precisao": "exata_osm",
+    "query": "Rua Vitoria Regia, 1180, Campestre, Santo André, São Paulo, Brazil"
+  },
+  "campestre|VISTA CAMPESTRE PATRIANI|RUA ABERNESIA  766": {
+    "addresstype": "residential",
+    "display_name": "Rua Abernésia, Jardim do Sol, Santa Maria, Santo André, São Paulo, Região Sudeste, 09070-060, Brasil",
+    "lat": -23.647174,
+    "lon": -46.551015,
+    "precisao": "exata_osm",
+    "query": "Rua Abernesia, 766, Santo André, São Paulo, Brazil"
+  },
+  "casa-branca|CONECT SANTO ANDRE|RUA ANTONIO CARDOSO FRANCO  320": {
+    "addresstype": "residential",
+    "display_name": "Rua Antônio Cardoso Franco, Vila Vilma, Casa Branca, Santo André, São Paulo, Região Sudeste, 09010-160, Brasil",
+    "lat": -23.661243,
+    "lon": -46.521402,
+    "precisao": "exata_osm",
+    "query": "Rua Antonio Cardoso Franco, 320, Casa Branca, Santo André, São Paulo, Brazil"
+  },
+  "casa-branca|MOTIRO CASA BRANCA|RUA TATUI  233": {
+    "addresstype": "residential",
+    "display_name": "Rua Tatuí, Vila Vilma, Casa Branca, Santo André, São Paulo, Região Sudeste, 09015-620, Brasil",
+    "lat": -23.659927,
+    "lon": -46.519451,
+    "precisao": "exata_osm",
+    "query": "Rua Tatui, 233, Casa Branca, Santo André, São Paulo, Brazil"
+  },
+  "casa-branca|NOVATTO RESIDENCIAL|RUA CASA BRANCA  290": {
+    "addresstype": "residential",
+    "display_name": "Rua Casa Branca, Vila Vilma, Casa Branca, Santo André, São Paulo, Região Sudeste, 09015-620, Brasil",
+    "lat": -23.659373,
+    "lon": -46.519328,
+    "precisao": "exata_osm",
+    "query": "Rua Casa Branca, 290, Casa Branca, Santo André, São Paulo, Brazil"
+  },
+  "casa-branca|SOPHISTIC CASA BRANCA|RUA ALCIDES DE QUEIROS  140": {
+    "addresstype": "residential",
+    "display_name": "Rua Alcides de Queirós, Vila Vilma, Casa Branca, Santo André, São Paulo, Região Sudeste, 09015-620, Brasil",
+    "lat": -23.661172,
+    "lon": -46.521188,
+    "precisao": "exata_osm",
+    "query": "Rua Alcides De Queiros, 140, Casa Branca, Santo André, São Paulo, Brazil"
+  },
+  "centro|EDIFICIO INFINITY|RUA ALMIRANTE TAMANDARE  650": {
+    "addresstype": "residential",
+    "display_name": "Rua Almirante Tamandaré, Vila Bastos, Santo André, São Paulo, Região Sudeste, 09040-160, Brasil",
+    "lat": -23.661487,
+    "lon": -46.531564,
+    "precisao": "exata_osm",
+    "query": "Rua Almirante Tamandare, 650, Santo André, São Paulo, Brazil"
+  },
+  "centro|MERITT CENTRO|RUA BERNARDINO DE CAMPOS  340": {
+    "addresstype": "place",
+    "display_name": "340, Rua Bernardino de Campos, Centro, Santo André, São Paulo, Região Sudeste, 09015-010, Brasil",
+    "lat": -23.655651,
+    "lon": -46.529644,
+    "precisao": "exata_osm",
+    "query": "Rua Bernardino De Campos, 340, Centro, Santo André, São Paulo, Brazil"
+  },
+  "centro|UNICO SANTO ANDRE|RUA GAGO COUTINHO  200": {
+    "lat": null,
+    "lon": null,
+    "precisao": "bairro"
+  },
+  "cidade-sao-jorge|RESIDENCIAL SAO JORGE PARK|RUA ESPIRITO SANTO  520": {
+    "addresstype": "residential",
+    "display_name": "Rua Espírito Santo, Cidade São Jorge, Santo André, São Paulo, Região Sudeste, 09111-660, Brasil",
+    "lat": -23.677234,
+    "lon": -46.487019,
+    "precisao": "exata_osm",
+    "query": "Rua Espirito Santo, 520, Cidade São Jorge, Santo André, São Paulo, Brazil"
+  },
+  "condominio-maracana|CONDOMINIO RESIDENCIAL MARACANA|RUA RAUL DE LEONI  240": {
+    "addresstype": "residential",
+    "display_name": "Rua Raul de Leoni, Jardim Carla, Condominío Maracanã, Santo André, São Paulo, Região Sudeste, 09131-250, Brasil",
+    "lat": -23.693279,
+    "lon": -46.493676,
+    "precisao": "exata_osm",
+    "query": "Rua Raul De Leoni, 240, Condomínio Maracanã, Santo André, São Paulo, Brazil"
+  },
+  "jardim-alvorada|CONDOMINIO JARDIM ALVORADA|RUA ANTONIO SEIXAS LEITE RIBEIRO  21": {
+    "lat": null,
+    "lon": null,
+    "precisao": "bairro"
+  },
+  "jardim-alvorada|RESIDENCIAL OURINHOS|RUA OURINHOS  180": {
+    "addresstype": "tertiary",
+    "display_name": "Rua Ourinhos, Conjunto Habitacional dos Metalúrgicos do ABC, Jardim Alvorada, Santo André, São Paulo, Região Sudeste, 09180-440, Brasil",
+    "lat": -23.693071,
+    "lon": -46.523588,
+    "precisao": "exata_osm",
+    "query": "Rua Ourinhos, 180, Jardim Alvorada, Santo André, São Paulo, Brazil"
+  },
+  "jardim-alzira-franco|CONDOMINIO GUARATINGUETA|AVENIDA GUARATINGUETA  320": {
+    "addresstype": "residential",
+    "display_name": "Avenida Guaratinguetá, Jardim Alzira Franco, Capuava, Santo André, São Paulo, Região Sudeste, 09290-270, Brasil",
+    "lat": -23.652578,
+    "lon": -46.501379,
+    "precisao": "exata_osm",
+    "query": "Avenida Guaratingueta, 320, Jardim Alzira Franco, Santo André, São Paulo, Brazil"
+  },
+  "jardim-bela-vista|BELA VISTA RESIDENCIAL|RUA INDEPENDENCIA  531": {
+    "addresstype": "residential",
+    "display_name": "Rua Independência, Jardim Bela Vista, Santo André, São Paulo, Região Sudeste, 09041-380, Brasil",
+    "lat": -23.66669,
+    "lon": -46.539961,
+    "precisao": "exata_osm",
+    "query": "Rua Independencia, 531, Jardim Bela Vista, Santo André, São Paulo, Brazil"
+  },
+  "jardim-bela-vista|HORIZONTE BELA VISTA|RUA GALEAO CARVALHAL  240": {
+    "addresstype": "residential",
+    "display_name": "Rua Galeão Carvalhal, Jardim Bela Vista, Santo André, São Paulo, Região Sudeste, 09041-380, Brasil",
+    "lat": -23.666917,
+    "lon": -46.539193,
+    "precisao": "exata_osm",
+    "query": "Rua Galeao Carvalhal, 240, Jardim Bela Vista, Santo André, São Paulo, Brazil"
+  },
+  "jardim-bela-vista|RESIDENCIAL PORTUGAL 740|AVENIDA PORTUGAL  740": {
+    "addresstype": "primary",
+    "display_name": "Avenida Portugal, Jardim Bela Vista, Santo André, São Paulo, Região Sudeste, 09040-040, Brasil",
+    "lat": -23.662803,
+    "lon": -46.533164,
+    "precisao": "exata_osm",
+    "query": "Avenida Portugal, 740, Jardim Bela Vista, Santo André, São Paulo, Brazil"
+  },
+  "jardim-bela-vista|RESIDENCIAL VITRUVIO|RUA DA FONTE  125": {
+    "addresstype": "residential",
+    "display_name": "Rua da Fonte, Jardim Bela Vista, Santo André, São Paulo, Região Sudeste, 09041-380, Brasil",
+    "lat": -23.665755,
+    "lon": -46.537081,
+    "precisao": "exata_osm",
+    "query": "Rua Da Fonte, 125, Jardim Bela Vista, Santo André, São Paulo, Brazil"
+  },
+  "jardim-cipreste|RESIDENCIAL CIPRESTE PARK|RUA CABOATA  190": {
+    "addresstype": "residential",
+    "display_name": "Rua Caboatá, Jardim Irene, Jardim Cipreste, Santo André, São Paulo, Região Sudeste, 09784-145, Brasil",
+    "lat": -23.716707,
+    "lon": -46.519075,
+    "precisao": "exata_osm",
+    "query": "Rua Caboata, 190, Jardim Cipreste, Santo André, São Paulo, Brazil"
+  },
+  "jardim-cristiane|VIVA PARK SANTO ANDRE|AVENIDA CONDE FRANCISCO MATARAZZO  180": {
+    "lat": null,
+    "lon": null,
+    "precisao": "bairro"
+  },
+  "jardim-do-estadio|PANORAMA SANTO ANDRE|RUA DOS DOMINICANOS  280": {
+    "lat": null,
+    "lon": null,
+    "precisao": "bairro"
+  },
+  "jardim-ipanema|RESIDENCIAL IPANEMA PARK|RUA PADUA  180": {
+    "addresstype": "residential",
+    "display_name": "Rua Aluísio de Castro, Jardim São Gerônimo, Vila Vitória, Jardim Ipanema, Santo André, São Paulo, Região Sudeste, 09121-650, Brasil",
+    "lat": -23.685316,
+    "lon": -46.503526,
+    "precisao": "exata_osm",
+    "query": "Rua Padua, 180, Jardim Ipanema, Santo André, São Paulo, Brazil"
+  },
+  "jardim-las-vegas|RESIDENCIAL LAS VEGAS RESIDENCE|RUA GIUSEPPE LORENZINI  160": {
+    "addresstype": "residential",
+    "display_name": "Rua Giuseppe Lorenzini, Jardim Milena, Jardim Las Vegas, Santo André, São Paulo, Região Sudeste, 09182-120, Brasil",
+    "lat": -23.698194,
+    "lon": -46.530315,
+    "precisao": "exata_osm",
+    "query": "Rua Giuseppe Lorenzini, 160, Jardim Las Vegas, Santo André, São Paulo, Brazil"
+  },
+  "jardim-santa-cristina|RESIDENCIAL SANTA CRISTINA|RUA MARIA MONTESSORI  210": {
+    "addresstype": "residential",
+    "display_name": "Rua Maria Montessori, Aglomerado Fazendinha, Jardim Santa Cristina, Santo André, São Paulo, Região Sudeste, 09172-030, Brasil",
+    "lat": -23.7006,
+    "lon": -46.516172,
+    "precisao": "exata_osm",
+    "query": "Rua Maria Montessori, 210, Jardim Santa Cristina, Santo André, São Paulo, Brazil"
+  },
+  "jardim-santo-andre-cdhu|CONJUNTO RESIDENCIAL SANTO ANDRE|RUA DOS MISSIONARIOS  260": {
+    "addresstype": "residential",
+    "display_name": "Rua dos Missionários, Jardim Santo André - CDHU, Santo André, São Paulo, Região Sudeste, 09132-520, Brasil",
+    "lat": -23.711858,
+    "lon": -46.495869,
+    "precisao": "exata_osm",
+    "query": "Rua Dos Missionarios, 260, Jardim Santo André CDHU, Santo André, São Paulo, Brazil"
+  },
+  "jardim-santo-andre|RESIDENCIAL JARDIM SANTO ANDRE|RUA DOS VICENTINOS  340": {
+    "addresstype": "residential",
+    "display_name": "Rua dos Vicentinos, Jardim Santo André, Santo André, São Paulo, Região Sudeste, 09132-500, Brasil",
+    "lat": -23.710027,
+    "lon": -46.497627,
+    "precisao": "exata_osm",
+    "query": "Rua Dos Vicentinos, 340, Jardim Santo André, Santo André, São Paulo, Brazil"
+  },
+  "jardim-santo-antonio|RESIDENCIAL SANTO ANTONIO PARK|RUA DOS EUCALIPTOS  240": {
+    "addresstype": "residential",
+    "display_name": "Rua dos Eucaliptos, Vila Alto de Santo André, Jardim Santo Antônio, Santo André, São Paulo, Região Sudeste, 09240-470, Brasil",
+    "lat": -23.629912,
+    "lon": -46.522744,
+    "precisao": "exata_osm",
+    "query": "Rua Dos Eucaliptos, 240, Jardim Santo Antônio, Santo André, São Paulo, Brazil"
+  },
+  "jardim-stella|ESSENCE LIVING RESIDENCIAL|AVENIDA PRESTES MAIA  1450": {
+    "lat": null,
+    "lon": null,
+    "precisao": "bairro"
+  },
+  "jardim-stella|MALAGA RESIDENCIAL PARK|RUA JUPITER  76": {
+    "addresstype": "residential",
+    "display_name": "Rua Júpiter, Vila Assunção, Santo André, São Paulo, Região Sudeste, 09181-730, Brasil",
+    "lat": -23.680092,
+    "lon": -46.528121,
+    "precisao": "exata_osm",
+    "query": "Rua Jupiter, 76, Santo André, São Paulo, Brazil"
+  },
+  "jardim-stella|RESIDENCIAL PARK MONUMENTAL|RUA OTAVIO MARQUES  180": {
+    "addresstype": "residential",
+    "display_name": "Rua Otávio Marques, Vila Eldízia, Vila Alzira, Santo André, São Paulo, Região Sudeste, 09180-000, Brasil",
+    "lat": -23.679287,
+    "lon": -46.525399,
+    "precisao": "exata_osm",
+    "query": "Rua Otavio Marques, 180, Santo André, São Paulo, Brazil"
+  },
+  "jardim-telles-de-menezes|RESIDENCIAL TELLES DE MENEZES|RUA ARIOVALDO TELLES DE MENEZES  220": {
+    "addresstype": "residential",
+    "display_name": "Rua Doutor Ariovaldo Teles de Menezes, Vila Mazzei, Jardim Telles de Menezes, Santo André, São Paulo, Região Sudeste, 09172-450, Brasil",
+    "lat": -23.696318,
+    "lon": -46.508683,
+    "precisao": "exata_osm",
+    "query": "Rua Ariovaldo Telles De Menezes, 220, Jardim Telles de Menezes, Santo André, São Paulo, Brazil"
+  },
+  "jardim|AM FIGUEIRAS|RUA DAS FIGUEIRAS  940": {
+    "addresstype": "primary",
+    "display_name": "Rua das Figueiras, Jardim, Santo André, São Paulo, Região Sudeste, 09070-210, Brasil",
+    "lat": -23.647011,
+    "lon": -46.541061,
+    "precisao": "exata_osm",
+    "query": "Rua Das Figueiras, 940, Jardim, Santo André, São Paulo, Brazil"
+  },
+  "jardim|EPIC SANTO ANDRE PATRIANI|RUA PADRE VIEIRA  620": {
+    "addresstype": "tertiary",
+    "display_name": "Rua Padre Vieira, Jardim, Santo André, São Paulo, Região Sudeste, 09090-760, Brasil",
+    "lat": -23.649891,
+    "lon": -46.536084,
+    "precisao": "exata_osm",
+    "query": "Rua Padre Vieira, 620, Jardim, Santo André, São Paulo, Brazil"
+  },
+  "jardim|GRAND RESORT BY LIVING|AVENIDA INDUSTRIAL  1580": {
+    "addresstype": "primary",
+    "display_name": "Avenida Industrial, Jardim, Santo André, São Paulo, Região Sudeste, 09080-050, Brasil",
+    "lat": -23.642269,
+    "lon": -46.537388,
+    "precisao": "exata_osm",
+    "query": "Avenida Industrial, 1580, Jardim, Santo André, São Paulo, Brazil"
+  },
+  "jardim|HOME PARK JARDIM|ALAMEDA GASPAR NOGUEIRA  162": {
+    "addresstype": "residential",
+    "display_name": "Alameda Gaspar Nogueira, Jardim, Santo André, São Paulo, Região Sudeste, 09080-110, Brasil",
+    "lat": -23.643774,
+    "lon": -46.537469,
+    "precisao": "exata_osm",
+    "query": "Alameda Gaspar Nogueira, 162, Jardim, Santo André, São Paulo, Brazil"
+  },
+  "jardim|HORIZONTE JARDIM|RUA DAS MONCOES  410": {
+    "addresstype": "tertiary",
+    "display_name": "Rua das Monções, Jardim, Santo André, São Paulo, Região Sudeste, 09090-400, Brasil",
+    "lat": -23.6521,
+    "lon": -46.533379,
+    "precisao": "exata_osm",
+    "query": "Rua Das Moncoes, 410, Jardim, Santo André, São Paulo, Brazil"
+  },
+  "jardim|ITA JARDIM|RUA DAS FIGUEIRAS  1180": {
+    "addresstype": "primary",
+    "display_name": "Rua das Figueiras, Jardim, Santo André, São Paulo, Região Sudeste, 09070-210, Brasil",
+    "lat": -23.647011,
+    "lon": -46.541061,
+    "precisao": "exata_osm",
+    "query": "Rua Das Figueiras, 1180, Jardim, Santo André, São Paulo, Brazil"
+  },
+  "jardim|JARDIM DAS OLIVEIRAS|RUA DAS ESMERALDAS  159": {
+    "addresstype": "residential",
+    "display_name": "Rua das Esmeraldas, Jardim, Santo André, São Paulo, Região Sudeste, 09090-770, Brasil",
+    "lat": -23.650681,
+    "lon": -46.532949,
+    "precisao": "exata_osm",
+    "query": "Rua Das Esmeraldas, 159, Jardim, Santo André, São Paulo, Brazil"
+  },
+  "jardim|LE REVE JARDIM|RUA DAS GOIABEIRAS  142": {
+    "addresstype": "residential",
+    "display_name": "Rua das Goiabeiras, Jardim, Santo André, São Paulo, Região Sudeste, 09090-300, Brasil",
+    "lat": -23.649846,
+    "lon": -46.54301,
+    "precisao": "exata_osm",
+    "query": "Rua Das Goiabeiras, 142, Jardim, Santo André, São Paulo, Brazil"
+  },
+  "jardim|LIVING GRAND WISH JARDIM|AVENIDA INDUSTRIAL  1600": {
+    "addresstype": "primary",
+    "display_name": "Avenida Industrial, Jardim, Santo André, São Paulo, Região Sudeste, 09080-000, Brasil",
+    "lat": -23.646755,
+    "lon": -46.53465,
+    "precisao": "exata_osm",
+    "query": "Avenida Industrial, 1600, Jardim, Santo André, São Paulo, Brazil"
+  },
+  "jardim|MAGNO JARDIM PATRIANI|RUA DAVID CAMPISTA  200": {
+    "addresstype": "residential",
+    "display_name": "Rua David Campista, Vila Léa, Vila Guiomar, Santo André, São Paulo, Região Sudeste, 09090-430, Brasil",
+    "lat": -23.656423,
+    "lon": -46.538426,
+    "precisao": "exata_osm",
+    "query": "Rua David Campista, 200, Santo André, São Paulo, Brazil"
+  },
+  "jardim|MOVE JARDIM|AVENIDA INDUSTRIAL  750": {
+    "addresstype": "primary",
+    "display_name": "Avenida Industrial, Jardim, Santo André, São Paulo, Região Sudeste, 09090-770, Brasil",
+    "lat": -23.650549,
+    "lon": -46.532359,
+    "precisao": "exata_osm",
+    "query": "Avenida Industrial, 750, Jardim, Santo André, São Paulo, Brazil"
+  },
+  "jardim|PITANGUEIRAS EXKALLA|RUA DAS PITANGUEIRAS  520": {
+    "addresstype": "tertiary",
+    "display_name": "Rua das Pitangueiras, Jardim, Santo André, São Paulo, Região Sudeste, 09090-300, Brasil",
+    "lat": -23.65107,
+    "lon": -46.544196,
+    "precisao": "exata_osm",
+    "query": "Rua Das Pitangueiras, 520, Jardim, Santo André, São Paulo, Brazil"
+  },
+  "jardim|SPLENDOR JARDIM|RUA DOUTOR RUBENS AWADA  33": {
+    "addresstype": "residential",
+    "display_name": "Rua Doutor Rubens Awada, Jardim, Santo André, São Paulo, Região Sudeste, 09220-520, Brasil",
+    "lat": -23.64442,
+    "lon": -46.534634,
+    "precisao": "exata_osm",
+    "query": "Rua Doutor Rubens Awada, 33, Jardim, Santo André, São Paulo, Brazil"
+  },
+  "jardim|TERRAZZO JARDIM|RUA DAS PALMEIRAS  680": {
+    "addresstype": "secondary",
+    "display_name": "Rua das Palmeiras, Jardim, Santo André, São Paulo, Região Sudeste, 09080-110, Brasil",
+    "lat": -23.649681,
+    "lon": -46.536849,
+    "precisao": "exata_osm",
+    "query": "Rua Das Palmeiras, 680, Jardim, Santo André, São Paulo, Brazil"
+  },
+  "jardim|VEGA JARDIM|RUA ALMIRANTE PROTOGENES  360": {
+    "addresstype": "residential",
+    "display_name": "Rua Almirante Protógenes, Jardim, Santo André, São Paulo, Região Sudeste, 09070-230, Brasil",
+    "lat": -23.651312,
+    "lon": -46.536511,
+    "precisao": "exata_osm",
+    "query": "Rua Almirante Protogenes, 360, Jardim, Santo André, São Paulo, Brazil"
+  },
+  "miami-riviera|CONDOMINIO PARQUE MIAMI RIVIERA|ESTRADA DO PEDROSO  2480": {
+    "addresstype": "secondary",
+    "display_name": "Estrada do Pedroso, Jardim Riviera, Miami Riviera, Santo André, São Paulo, Região Sudeste, 09133-070, Brasil",
+    "lat": -23.746299,
+    "lon": -46.496201,
+    "precisao": "exata_osm",
+    "query": "Estrada Do Pedroso, 2480, Miami / Riviera, Santo André, São Paulo, Brazil"
+  },
+  "paraiso|GOLDEN LIFE PARAISO|RUA JUAZEIRO  343": {
+    "addresstype": "residential",
+    "display_name": "Rua Juazeiro, Paraíso, Santo André, São Paulo, Região Sudeste, 09190-615, Brasil",
+    "lat": -23.672715,
+    "lon": -46.533938,
+    "precisao": "exata_osm",
+    "query": "Rua Juazeiro, 343, Paraíso, Santo André, São Paulo, Brazil"
+  },
+  "paraiso|LANDSCAPE PARAISO|AVENIDA PEREIRA BARRETO  1180": {
+    "addresstype": "primary",
+    "display_name": "Avenida Pereira Barreto, Paraíso, Santo André, São Paulo, Região Sudeste, 09190-690, Brasil",
+    "lat": -23.672989,
+    "lon": -46.536465,
+    "precisao": "exata_osm",
+    "query": "Avenida Pereira Barreto, 1180, Paraíso, Santo André, São Paulo, Brazil"
+  },
+  "paraiso|VIDABELLA LORENZINI|RUA MACAUBA  100": {
+    "addresstype": "residential",
+    "display_name": "Rua Macaúba, Paraíso, Santo André, São Paulo, Região Sudeste, 09190-690, Brasil",
+    "lat": -23.674235,
+    "lon": -46.534329,
+    "precisao": "exata_osm",
+    "query": "Rua Macauba, 100, Paraíso, Santo André, São Paulo, Brazil"
+  },
+  "parque-capuava|RESIDENCIAL CAPUAVA CLUB|RUA EVANGELISTA DE SOUZA  420": {
+    "addresstype": "secondary",
+    "display_name": "Rua Evangelista de Souza, Parque Capuava, Capuava, Santo André, São Paulo, Região Sudeste, 09270-570, Brasil",
+    "lat": -23.643069,
+    "lon": -46.488883,
+    "precisao": "exata_osm",
+    "query": "Rua Evangelista De Souza, 420, Parque Capuava, Santo André, São Paulo, Brazil"
+  },
+  "parque-das-nacoes|MIRANTE VALVERDE|RUA ESPANHA  428": {
+    "addresstype": "residential",
+    "display_name": "Rua Espanha, 2º Subdistrito, Santo André, São Paulo, Região Sudeste, 09210-270, Brasil",
+    "lat": -23.636605,
+    "lon": -46.525178,
+    "precisao": "exata_osm",
+    "query": "Rua Espanha, 428, Parque das Nações, Santo André, São Paulo, Brazil"
+  },
+  "parque-das-nacoes|RESIDENCIAL CORDOBA|RUA ESPANHA  260": {
+    "addresstype": "residential",
+    "display_name": "Rua Espanha, 2º Subdistrito, Santo André, São Paulo, Região Sudeste, 09210-270, Brasil",
+    "lat": -23.636605,
+    "lon": -46.525178,
+    "precisao": "exata_osm",
+    "query": "Rua Espanha, 260, Parque das Nações, Santo André, São Paulo, Brazil"
+  },
+  "parque-das-nacoes|RESIDENCIAL ITALIA NACOES|RUA ESTADOS UNIDOS  65": {
+    "lat": null,
+    "lon": null,
+    "precisao": "bairro"
+  },
+  "parque-erasmo-assuncao|IMPACTUS MBIGUCCI|RUA LOMBROSO  190": {
+    "addresstype": "residential",
+    "display_name": "Rua Lombroso, Vila Bartira, Vila Curuçá, Capuava, Santo André, São Paulo, Região Sudeste, 09271-400, Brasil",
+    "lat": -23.640282,
+    "lon": -46.508941,
+    "precisao": "exata_osm",
+    "query": "Rua Lombroso, 190, Santo André, São Paulo, Brazil"
+  },
+  "parque-jacatuba|FOLLOW SANTO ANDRE|AVENIDA MARTIM FRANCISCO  840": {
+    "lat": null,
+    "lon": null,
+    "precisao": "bairro"
+  },
+  "parque-jacatuba|IMPACTUS MBIGUCCI|RUA LOMBROSO  190": {
+    "addresstype": "residential",
+    "display_name": "Rua Lombroso, Vila Bartira, Vila Curuçá, Capuava, Santo André, São Paulo, Região Sudeste, 09271-400, Brasil",
+    "lat": -23.640282,
+    "lon": -46.508941,
+    "precisao": "exata_osm",
+    "query": "Rua Lombroso, 190, Parque Jaçatuba, Santo André, São Paulo, Brazil"
+  },
+  "parque-joao-ramalho|MIRANTE PARAUNA|AVENIDA ANDRE RAMALHO  420": {
+    "addresstype": "secondary",
+    "display_name": "Avenida André Ramalho, Jardim Nice, Parque João Ramalho, Capuava, Santo André, São Paulo, Região Sudeste, 09290-610, Brasil",
+    "lat": -23.64403,
+    "lon": -46.50851,
+    "precisao": "exata_osm",
+    "query": "Avenida Andre Ramalho, 420, Parque João Ramalho, Santo André, São Paulo, Brazil"
+  },
+  "parque-marajoara|RESIDENCIAL PARQUE MARAJOARA|RUA BENEDITO MONTENEGRO  280": {
+    "addresstype": "residential",
+    "display_name": "Rua Benedito Montenegro, Parque Marajoara, Santo André, São Paulo, Região Sudeste, 09112-115, Brasil",
+    "lat": -23.665848,
+    "lon": -46.488102,
+    "precisao": "exata_osm",
+    "query": "Rua Benedito Montenegro, 280, Parque Marajoara, Santo André, São Paulo, Brazil"
+  },
+  "parque-novo-oratorio|RESIDENCIAL DAS NACOES ORATORIO|AVENIDA DAS NACOES  2120": {
+    "addresstype": "primary",
+    "display_name": "Avenida das Nações, Parque Novo Oratório, Capuava, Santo André, São Paulo, Região Sudeste, 09260-210, Brasil",
+    "lat": -23.633635,
+    "lon": -46.502862,
+    "precisao": "exata_osm",
+    "query": "Avenida Das Nacoes, 2120, Parque Novo Oratório, Santo André, São Paulo, Brazil"
+  },
+  "parque-oratorio|RESIDENCIAL EVORA|AVENIDA NEVADA  510": {
+    "addresstype": "secondary",
+    "display_name": "Avenida Nevada, Jardim Oratório, 2º Subdistrito, Santo André, São Paulo, Região Sudeste, 03928-180, Brasil",
+    "lat": -23.626055,
+    "lon": -46.508255,
+    "precisao": "exata_osm",
+    "query": "Avenida Nevada, 510, Parque Oratório, Santo André, São Paulo, Brazil"
+  },
+  "recreio-da-borda-do-campo|RESIDENCIAL RECREIO BORDA DO CAMPO|RUA HARPIA  220": {
+    "addresstype": "residential",
+    "display_name": "Rua Harpia, Recreio da Borda do Campo, Santo André, São Paulo, Região Sudeste, 09134-180, Brasil",
+    "lat": -23.738484,
+    "lon": -46.473141,
+    "precisao": "exata_osm",
+    "query": "Rua Harpia, 220, Recreio da Borda do Campo, Santo André, São Paulo, Brazil"
+  },
+  "santa-terezinha|BEETHOVEN MBIGUCCI|PRACA CARLOS ABONDANTE  110": {
+    "addresstype": "park",
+    "display_name": "Praça Carlos Abondante, 2º Subdistrito, Santo André, São Paulo, Região Sudeste, Brasil",
+    "lat": -23.639914,
+    "lon": -46.530122,
+    "precisao": "rua_osm",
+    "query": "Praca Carlos Abondante, Santa Terezinha, Santo André, São Paulo, Brazil"
+  },
+  "santa-terezinha|GRAND VIVAZ ESTACAO TAMANDUATEI 2|AVENIDA DOS ESTADOS  2150": {
+    "addresstype": "trunk",
+    "display_name": "Avenida dos Estados, Casas Populares, 2º Subdistrito, Santo André, São Paulo, Região Sudeste, 09220-520, Brasil",
+    "lat": -23.644478,
+    "lon": -46.531144,
+    "precisao": "exata_osm",
+    "query": "Avenida Dos Estados, 2150, Santa Terezinha, Santo André, São Paulo, Brazil"
+  },
+  "santa-terezinha|MOBILITA PATRIANI|ALAMEDA SAO BERNARDO  143": {
+    "addresstype": "residential",
+    "display_name": "Alameda São Bernardo, Casas Populares, 2º Subdistrito, Santo André, São Paulo, Região Sudeste, 09210-700, Brasil",
+    "lat": -23.633928,
+    "lon": -46.534951,
+    "precisao": "exata_osm",
+    "query": "Alameda Sao Bernardo, 143, Santa Terezinha, Santo André, São Paulo, Brazil"
+  },
+  "santa-terezinha|SONATA MBIGUCCI|PRACA CARLOS ABONDANTE  80": {
+    "addresstype": "park",
+    "display_name": "Praça Carlos Abondante, 2º Subdistrito, Santo André, São Paulo, Região Sudeste, Brasil",
+    "lat": -23.639914,
+    "lon": -46.530122,
+    "precisao": "rua_osm",
+    "query": "Praca Carlos Abondante, Santa Terezinha, Santo André, São Paulo, Brazil"
+  },
+  "sitio-dos-vianas|RESIDENCIAL SITIO DOS VIANAS|RUA PAULO EMILIO SALLES GOMES  150": {
+    "addresstype": "residential",
+    "display_name": "Rua Paulo Emilio Salles Gomes, Jardim Irene, Santo André, São Paulo, Região Sudeste, 09170-580, Brasil",
+    "lat": -23.708965,
+    "lon": -46.512274,
+    "precisao": "exata_osm",
+    "query": "Rua Paulo Emilio Salles Gomes, 150, Sítio dos Vianas, Santo André, São Paulo, Brazil"
+  },
+  "vila-alzira|RESIDENCIAL VILLAGGIO ALZIRA|RUA RIBEIRO GUIMARAES  120": {
+    "addresstype": "residential",
+    "display_name": "Rua Ribeiro Guimarães, Vila Leopoldina, Vila Alzira, Santo André, São Paulo, Região Sudeste, 09015-400, Brasil",
+    "lat": -23.667752,
+    "lon": -46.517548,
+    "precisao": "exata_osm",
+    "query": "Rua Ribeiro Guimaraes, 120, Vila Alzira, Santo André, São Paulo, Brazil"
+  },
+  "vila-alzira|VIDA HOME RESORT VILA ALZIRA|AVENIDA ANDRADE NEVES  119": {
+    "addresstype": "secondary",
+    "display_name": "Avenida Andrade Neves, Vila Leopoldina, Vila Alzira, Santo André, São Paulo, Região Sudeste, 09195-070, Brasil",
+    "lat": -23.672843,
+    "lon": -46.518226,
+    "precisao": "exata_osm",
+    "query": "Avenida Andrade Neves, 119, Vila Alzira, Santo André, São Paulo, Brazil"
+  },
+  "vila-assuncao|ALLURE PATRIANI|PRACA ASSUNCAO  100": {
+    "addresstype": "tertiary",
+    "display_name": "Praça Assunção, Bairro da Glória, Vila Assunção, Santo André, São Paulo, Região Sudeste, 09030-520, Brasil",
+    "lat": -23.672252,
+    "lon": -46.527392,
+    "precisao": "exata_osm",
+    "query": "Praca Assuncao, 100, Vila Assunção, Santo André, São Paulo, Brazil"
+  },
+  "vila-assuncao|JUMP ASSUNCAO BY MOTIRO|RUA DO SALTO  50": {
+    "addresstype": "residential",
+    "display_name": "Rua do Salto, Vila Assunção, Santo André, São Paulo, Região Sudeste, 09030-010, Brasil",
+    "lat": -23.676729,
+    "lon": -46.524381,
+    "precisao": "exata_osm",
+    "query": "Rua Do Salto, 50, Vila Assunção, Santo André, São Paulo, Brazil"
+  },
+  "vila-assuncao|MAGNO ASSUNCAO PATRIANI|RUA BELEM  250": {
+    "addresstype": "residential",
+    "display_name": "Rua Belém, Bairro da Glória, Vila Assunção, Santo André, São Paulo, Região Sudeste, 09030-030, Brasil",
+    "lat": -23.671071,
+    "lon": -46.522658,
+    "precisao": "exata_osm",
+    "query": "Rua Belem, 250, Vila Assunção, Santo André, São Paulo, Brazil"
+  },
+  "vila-assuncao|MOTIRO ASSUNCAO|RUA PADRE CAPRA  271": {
+    "addresstype": "residential",
+    "display_name": "Rua Padre Capra, Bairro da Glória, Vila Assunção, Santo André, São Paulo, Região Sudeste, 09020-270, Brasil",
+    "lat": -23.667858,
+    "lon": -46.523925,
+    "precisao": "exata_osm",
+    "query": "Rua Padre Capra, 271, Vila Assunção, Santo André, São Paulo, Brazil"
+  },
+  "vila-assuncao|MOTIRO PARQUE CENTRAL|AVENIDA DOUTOR ANTONIO ALVARO  350": {
+    "addresstype": "tertiary",
+    "display_name": "Avenida Doutor Antônio Álvaro, Bairro da Glória, Vila Assunção, Santo André, São Paulo, Região Sudeste, 09030-520, Brasil",
+    "lat": -23.674067,
+    "lon": -46.526519,
+    "precisao": "exata_osm",
+    "query": "Avenida Doutor Antonio Alvaro, 350, Vila Assunção, Santo André, São Paulo, Brazil"
+  },
+  "vila-assuncao|MY PLACE PATRIANI|RUA JUQUIA  585": {
+    "addresstype": "secondary",
+    "display_name": "Rua Juquiá, Vila Assunção, Santo André, São Paulo, Região Sudeste, 09185-220, Brasil",
+    "lat": -23.681869,
+    "lon": -46.530082,
+    "precisao": "exata_osm",
+    "query": "Rua Juquia, 585, Vila Assunção, Santo André, São Paulo, Brazil"
+  },
+  "vila-assuncao|ORION VILA ASSUNCAO PATRIANI|AVENIDA DOUTOR ERASMO  480": {
+    "addresstype": "tertiary",
+    "display_name": "Avenida Doutor Erasmo, Bairro da Glória, Vila Assunção, Santo André, São Paulo, Região Sudeste, 09030-340, Brasil",
+    "lat": -23.669853,
+    "lon": -46.526086,
+    "precisao": "exata_osm",
+    "query": "Avenida Doutor Erasmo, 480, Vila Assunção, Santo André, São Paulo, Brazil"
+  },
+  "vila-assuncao|PONTO VILA ASSUNCAO|RUA JAVAES  140": {
+    "addresstype": "tertiary",
+    "display_name": "Rua Javaés, Vila Assunção, Santo André, São Paulo, Região Sudeste, 09181-730, Brasil",
+    "lat": -23.67941,
+    "lon": -46.528755,
+    "precisao": "exata_osm",
+    "query": "Rua Javaes, 140, Vila Assunção, Santo André, São Paulo, Brazil"
+  },
+  "vila-assuncao|RORIZ VILA ASSUNCAO|RUA REGENTE FEIJO  609": {
+    "addresstype": "residential",
+    "display_name": "Rua Regente Feijó, Bairro da Glória, Vila Assunção, Santo André, São Paulo, Região Sudeste, 09030-340, Brasil",
+    "lat": -23.66956,
+    "lon": -46.525274,
+    "precisao": "exata_osm",
+    "query": "Rua Regente Feijo, 609, Vila Assunção, Santo André, São Paulo, Brazil"
+  },
+  "vila-assuncao|TOP LIFE VIEW|RUA JAVRI  181": {
+    "addresstype": "residential",
+    "display_name": "Rua Javri, Vila Assunção, Santo André, São Paulo, Região Sudeste, 09181-730, Brasil",
+    "lat": -23.678859,
+    "lon": -46.526875,
+    "precisao": "exata_osm",
+    "query": "Rua Javri, 181, Vila Assunção, Santo André, São Paulo, Brazil"
+  },
+  "vila-assuncao|VEGA ASSUNCAO|AVENIDA DOUTOR ERASMO  695": {
+    "addresstype": "tertiary",
+    "display_name": "Avenida Doutor Erasmo, Bairro da Glória, Vila Assunção, Santo André, São Paulo, Região Sudeste, 09030-010, Brasil",
+    "lat": -23.673331,
+    "lon": -46.525242,
+    "precisao": "exata_osm",
+    "query": "Avenida Doutor Erasmo, 695, Vila Assunção, Santo André, São Paulo, Brazil"
+  },
+  "vila-assuncao|VILLA ANTINORI|RUA SANTO ANDRE  535": {
+    "addresstype": "residential",
+    "display_name": "Rua Santo André, Vila Santa Teresa, Vila Assunção, Santo André, São Paulo, Região Sudeste, 09030-320, Brasil",
+    "lat": -23.663625,
+    "lon": -46.528004,
+    "precisao": "exata_osm",
+    "query": "Rua Santo Andre, 535, Vila Assunção, Santo André, São Paulo, Brazil"
+  },
+  "vila-bastos|AM LAURA|AVENIDA LINO JARDIM  363": {
+    "addresstype": "building",
+    "display_name": "Le Jardin, 363, Avenida Lino Jardim, Vila Bastos, Santo André, São Paulo, Região Sudeste, 09041-031, Brasil",
+    "lat": -23.659477,
+    "lon": -46.536382,
+    "precisao": "exata_osm",
+    "query": "Avenida Lino Jardim, 363, Vila Bastos, Santo André, São Paulo, Brazil"
+  },
+  "vila-bastos|NEW WAY SANTO ANDRE|RUA CORUMBA  180": {
+    "addresstype": "residential",
+    "display_name": "Rua Corumbá, Vila Alice, Santo André, São Paulo, Região Sudeste, 09041-150, Brasil",
+    "lat": -23.661893,
+    "lon": -46.544743,
+    "precisao": "exata_osm",
+    "query": "Rua Corumba, 180, Santo André, São Paulo, Brazil"
+  },
+  "vila-bastos|SIRIUS VILA BASTOS PATRIANI|RUA DOUTOR MESSUTI  339": {
+    "addresstype": "building",
+    "display_name": "Condomínio Sirius, 339, Rua Doutor Messuti, Vila Bastos, Santo André, São Paulo, Região Sudeste, 09041-160, Brasil",
+    "lat": -23.657786,
+    "lon": -46.536264,
+    "precisao": "exata_osm",
+    "query": "Rua Doutor Messuti, 339, Vila Bastos, Santo André, São Paulo, Brazil"
+  },
+  "vila-bastos|STAY VILA BASTOS PATRIANI|AVENIDA PORTUGAL  400": {
+    "addresstype": "place",
+    "display_name": "400, Avenida Portugal, Vila Bastos, Santo André, São Paulo, Região Sudeste, 09040-000, Brasil",
+    "lat": -23.659578,
+    "lon": -46.531802,
+    "precisao": "exata_osm",
+    "query": "Avenida Portugal, 400, Vila Bastos, Santo André, São Paulo, Brazil"
+  },
+  "vila-camilopolis|RESIDENCIAL PARQUE CAMILOPOLIS|AVENIDA ACRE  420": {
+    "lat": null,
+    "lon": null,
+    "precisao": "bairro"
+  },
+  "vila-camilopolis|VIBE UTINGA|AVENIDA DA PAZ  680": {
+    "addresstype": "secondary",
+    "display_name": "Avenida da Paz, 2º Subdistrito, Santo André, São Paulo, Região Sudeste, 09220-370, Brasil",
+    "lat": -23.623385,
+    "lon": -46.540097,
+    "precisao": "exata_osm",
+    "query": "Avenida Da Paz, 680, Santo André, São Paulo, Brazil"
+  },
+  "vila-curuca|AIMBERE ONE|RUA AIMBERE  410": {
+    "addresstype": "residential",
+    "display_name": "Rua Aimberê, Jardim Monte Líbano, Vila Curuçá, Capuava, Santo André, São Paulo, Região Sudeste, 09290-730, Brasil",
+    "lat": -23.645763,
+    "lon": -46.518995,
+    "precisao": "exata_osm",
+    "query": "Rua Aimbere, 410, Vila Curuçá, Santo André, São Paulo, Brazil"
+  },
+  "vila-curuca|FORMA ARQ   DESIGN|RUA ARUJA  449": {
+    "addresstype": "residential",
+    "display_name": "Rua Arujá, Jardim Monte Líbano, Vila Curuçá, Capuava, Santo André, São Paulo, Região Sudeste, 09291-250, Brasil",
+    "lat": -23.644597,
+    "lon": -46.5163,
+    "precisao": "exata_osm",
+    "query": "Rua Aruja, 449, Vila Curuçá, Santo André, São Paulo, Brazil"
+  },
+  "vila-curuca|RESIDENCIAL SAO RAFAEL|AVENIDA ITAMARATI  920": {
+    "addresstype": "primary",
+    "display_name": "Avenida Itamarati, Jardim Monte Líbano, Vila Curuçá, Capuava, Santo André, São Paulo, Região Sudeste, 09290-610, Brasil",
+    "lat": -23.642301,
+    "lon": -46.510728,
+    "precisao": "exata_osm",
+    "query": "Avenida Itamarati, 920, Vila Curuçá, Santo André, São Paulo, Brazil"
+  },
+  "vila-floresta|BALCONY RESIDENCIAL|RUA ANDARAI  376": {
+    "addresstype": "tertiary",
+    "display_name": "Rua Andaraí, Vila Lilica, Vila Floresta, Santo André, São Paulo, Região Sudeste, 09190-360, Brasil",
+    "lat": -23.669545,
+    "lon": -46.539911,
+    "precisao": "exata_osm",
+    "query": "Rua Andarai, 376, Vila Floresta, Santo André, São Paulo, Brazil"
+  },
+  "vila-gilda|DIMENSION PRIME SANTO ANDRE|RUA AVANHANDAVA  13": {
+    "addresstype": "residential",
+    "display_name": "Rua Avanhandava, Vila Boa Vista, Vila Gilda, Santo André, São Paulo, Região Sudeste, 09190-400, Brasil",
+    "lat": -23.670665,
+    "lon": -46.536769,
+    "precisao": "exata_osm",
+    "query": "Rua Avanhandava, 13, Vila Gilda, Santo André, São Paulo, Brazil"
+  },
+  "vila-gilda|LE QUARTIER   LE MONDE|RUA CAMINHO DO PILAR  401": {
+    "addresstype": "secondary",
+    "display_name": "Rua Caminho do Pilar, Vila Boa Vista, Vila Gilda, Santo André, São Paulo, Região Sudeste, 09190-360, Brasil",
+    "lat": -23.669968,
+    "lon": -46.538798,
+    "precisao": "exata_osm",
+    "query": "Rua Caminho Do Pilar, 401, Vila Gilda, Santo André, São Paulo, Brazil"
+  },
+  "vila-gilda|THE ADDRESS SANTO ANDRE|RUA AVANHANDAVA  50": {
+    "addresstype": "residential",
+    "display_name": "Rua Avanhandava, Vila Boa Vista, Vila Gilda, Santo André, São Paulo, Região Sudeste, 09190-400, Brasil",
+    "lat": -23.670665,
+    "lon": -46.536769,
+    "precisao": "exata_osm",
+    "query": "Rua Avanhandava, 50, Vila Gilda, Santo André, São Paulo, Brazil"
+  },
+  "vila-guiomar|AUREA PATRIANI|RUA DAVID CAMPISTA  264": {
+    "addresstype": "residential",
+    "display_name": "Rua David Campista, Vila Léa, Vila Guiomar, Santo André, São Paulo, Região Sudeste, 09090-430, Brasil",
+    "lat": -23.656423,
+    "lon": -46.538426,
+    "precisao": "exata_osm",
+    "query": "Rua David Campista, 264, Vila Guiomar, Santo André, São Paulo, Brazil"
+  },
+  "vila-guiomar|ELO SANTO ANDRE BY CURY|RUA COROADOS  57": {
+    "lat": null,
+    "lon": null,
+    "precisao": "bairro"
+  },
+  "vila-guiomar|NEW WAY SANTO ANDRE|RUA CORUMBA  180": {
+    "addresstype": "tertiary",
+    "display_name": "Rua Corumbá, Vila Guiomar, Santo André, São Paulo, Região Sudeste, 09041-090, Brasil",
+    "lat": -23.660225,
+    "lon": -46.543485,
+    "precisao": "exata_osm",
+    "query": "Rua Corumba, 180, Vila Guiomar, Santo André, São Paulo, Brazil"
+  },
+  "vila-helena|RESIDENCIAL REGENTE FEIJO HELENA|RUA REGENTE FEIJO  340": {
+    "addresstype": "residential",
+    "display_name": "Rua Regente Feijó, Bairro da Glória, Vila Assunção, Santo André, São Paulo, Região Sudeste, 09030-340, Brasil",
+    "lat": -23.66956,
+    "lon": -46.525274,
+    "precisao": "exata_osm",
+    "query": "Rua Regente Feijo, 340, Santo André, São Paulo, Brazil"
+  },
+  "vila-homero-thon|BROOKFIELD CENTURY PLAZA|RUA GIOVANNI BATTISTA PIRELLI  397": {
+    "addresstype": "trunk",
+    "display_name": "Rua Giovanni Battista Pirelli, Vila Homero Thon, Santo André, São Paulo, Região Sudeste, 09110-971, Brasil",
+    "lat": -23.664431,
+    "lon": -46.508534,
+    "precisao": "exata_osm",
+    "query": "Rua Giovanni Battista Pirelli, 397, Vila Homero Thon, Santo André, São Paulo, Brazil"
+  },
+  "vila-homero-thon|UP RESORT SANTO ANDRE|AVENIDA GIOVANNI BATTISTA PIRELLI  520": {
+    "lat": null,
+    "lon": null,
+    "precisao": "bairro"
+  },
+  "vila-humaita|AURA HUMAITA|AVENIDA QUEIROS FILHO  520": {
+    "addresstype": "secondary",
+    "display_name": "Avenida Queirós Filho, Vila Tijuco Preto, Vila Humaitá, Santo André, São Paulo, Região Sudeste, 09121-250, Brasil",
+    "lat": -23.672609,
+    "lon": -46.504243,
+    "precisao": "exata_osm",
+    "query": "Avenida Queiros Filho, 520, Vila Humaitá, Santo André, São Paulo, Brazil"
+  },
+  "vila-humaita|RESIDENCIAL GIUSEPPE MARTINELLI|RUA HUMAITA  310": {
+    "addresstype": "residential",
+    "display_name": "Rua Dom Aquino, Vila Tijuco Preto, Vila Humaitá, Santo André, São Paulo, Região Sudeste, 09121-250, Brasil",
+    "lat": -23.671645,
+    "lon": -46.501571,
+    "precisao": "exata_osm",
+    "query": "Rua Humaita, 310, Vila Humaitá, Santo André, São Paulo, Brazil"
+  },
+  "vila-joao-ramalho|RESIDENCIAL VILA JOAO RAMALHO|ESTRADA CATA PRETA  480": {
+    "addresstype": "tertiary",
+    "display_name": "Estrada Cata Preta, Vila João Ramalho, Santo André, São Paulo, Região Sudeste, 09170-340, Brasil",
+    "lat": -23.708442,
+    "lon": -46.504576,
+    "precisao": "exata_osm",
+    "query": "Estrada Cata Preta, 480, Vila João Ramalho, Santo André, São Paulo, Brazil"
+  },
+  "vila-linda|RESIDENCIAL DO VALLE|AVENIDA CARIJOS  1920": {
+    "lat": null,
+    "lon": null,
+    "precisao": "bairro"
+  },
+  "vila-lucinda|RESIDENCIAL MARTIM LUCINDA|AVENIDA MARTIM FRANCISCO  1150": {
+    "addresstype": "secondary",
+    "display_name": "Avenida Martim Francisco, Vila Regina, 2º Subdistrito, Santo André, São Paulo, Região Sudeste, 09230-200, Brasil",
+    "lat": -23.631896,
+    "lon": -46.514068,
+    "precisao": "exata_osm",
+    "query": "Avenida Martim Francisco, 1150, Vila Lucinda, Santo André, São Paulo, Brazil"
+  },
+  "vila-metalurgica|GRAND VIVAZ ESTACAO TAMANDUATEI 2|AVENIDA DOS ESTADOS  2150": {
+    "addresstype": "trunk",
+    "display_name": "Avenida dos Estados, 2º Subdistrito, Santo André, São Paulo, Região Sudeste, 09220-000, Brasil",
+    "lat": -23.632076,
+    "lon": -46.537388,
+    "precisao": "exata_osm",
+    "query": "Avenida Dos Estados, 2150, Santo André, São Paulo, Brazil"
+  },
+  "vila-metalurgica|MALAHUIA RESIDENCIAL|AVENIDA VARSOVIA  850": {
+    "addresstype": "secondary",
+    "display_name": "Avenida Varsóvia, Vila Metalúrgica, Santo André, São Paulo, Região Sudeste, 09220-610, Brasil",
+    "lat": -23.631331,
+    "lon": -46.53116,
+    "precisao": "exata_osm",
+    "query": "Avenida Varsovia, 850, Vila Metalúrgica, Santo André, São Paulo, Brazil"
+  },
+  "vila-metalurgica|VIBE UTINGA|AVENIDA DA PAZ  680": {
+    "addresstype": "secondary",
+    "display_name": "Avenida da Paz, 2º Subdistrito, Santo André, São Paulo, Região Sudeste, 09220-370, Brasil",
+    "lat": -23.623664,
+    "lon": -46.540426,
+    "precisao": "exata_osm",
+    "query": "Avenida Da Paz, 680, Vila Metalúrgica, Santo André, São Paulo, Brazil"
+  },
+  "vila-palmares|RESIDENCIAL VIP ESSENCIA|AVENIDA PALMARES  640": {
+    "addresstype": "tertiary",
+    "display_name": "Avenida Palmares, Vila Palmares, Santo André, São Paulo, Região Sudeste, 09061-410, Brasil",
+    "lat": -23.648611,
+    "lon": -46.563087,
+    "precisao": "exata_osm",
+    "query": "Avenida Palmares, 640, Vila Palmares, Santo André, São Paulo, Brazil"
+  },
+  "vila-palmares|YEP  SANTO ANDRE|RUA ISABEL  210": {
+    "addresstype": "residential",
+    "display_name": "Rua Isabel, Vila Palmares, Santo André, São Paulo, Região Sudeste, 09572-000, Brasil",
+    "lat": -23.646651,
+    "lon": -46.558679,
+    "precisao": "exata_osm",
+    "query": "Rua Isabel, 210, Vila Palmares, Santo André, São Paulo, Brazil"
+  },
+  "vila-pires|YOUR RESIDENCE CLUB|RUA COTOXO  325": {
+    "addresstype": "residential",
+    "display_name": "Rua Cotoxó, Vila Pires, Santo André, São Paulo, Região Sudeste, 09195-230, Brasil",
+    "lat": -23.674141,
+    "lon": -46.515791,
+    "precisao": "exata_osm",
+    "query": "Rua Cotoxo, 325, Vila Pires, Santo André, São Paulo, Brazil"
+  },
+  "vila-scarpelli|SKY SANTO ANDRE PATRIANI|AVENIDA ATLANTICA  410": {
+    "addresstype": "secondary",
+    "display_name": "Avenida Atlântica, Vila Valparaíso, Santo André, São Paulo, Região Sudeste, 09060-140, Brasil",
+    "lat": -23.66837,
+    "lon": -46.550013,
+    "precisao": "exata_osm",
+    "query": "Avenida Atlantica, 410, Santo André, São Paulo, Brazil"
+  },
+  "vila-scarpelli|VIP GALES|RUA VICENTE DE CARVALHO  198": {
+    "lat": null,
+    "lon": null,
+    "precisao": "bairro"
+  },
+  "vila-suica|RESIDENCIAL VILA SUICA CLUB|RUA PIO XII  280": {
+    "addresstype": "residential",
+    "display_name": "Rua Pio XII, Vila Suíça, Santo André, São Paulo, Região Sudeste, 09130-240, Brasil",
+    "lat": -23.693746,
+    "lon": -46.498959,
+    "precisao": "exata_osm",
+    "query": "Rua Pio Xii, 280, Vila Suíça, Santo André, São Paulo, Brazil"
+  },
+  "vila-valparaiso|FOR LIFE TERRACE|RUA ATIBAIA  610": {
+    "addresstype": "residential",
+    "display_name": "Rua Atibaia, Vila Valparaíso, Santo André, São Paulo, Região Sudeste, 09060-140, Brasil",
+    "lat": -23.668477,
+    "lon": -46.547871,
+    "precisao": "exata_osm",
+    "query": "Rua Atibaia, 610, Vila Valparaíso, Santo André, São Paulo, Brazil"
+  },
+  "vila-valparaiso|IMAGINE SANTO ANDRE|RUA ATIBAIA  480": {
+    "addresstype": "residential",
+    "display_name": "Rua Atibaia, Vila Valparaíso, Santo André, São Paulo, Região Sudeste, 09060-140, Brasil",
+    "lat": -23.668477,
+    "lon": -46.547871,
+    "precisao": "exata_osm",
+    "query": "Rua Atibaia, 480, Vila Valparaíso, Santo André, São Paulo, Brazil"
+  },
+  "vila-valparaiso|SKY SANTO ANDRE PATRIANI|AVENIDA ATLANTICA  410": {
+    "addresstype": "secondary",
+    "display_name": "Avenida Atlântica, Vila Valparaíso, Santo André, São Paulo, Região Sudeste, 09060-140, Brasil",
+    "lat": -23.66837,
+    "lon": -46.550013,
+    "precisao": "exata_osm",
+    "query": "Avenida Atlantica, 410, Vila Valparaíso, Santo André, São Paulo, Brazil"
+  },
+  "vila-valparaiso|WINE RESIDENCIAL|RUA CRUZEIRO  33": {
+    "addresstype": "residential",
+    "display_name": "Rua Cruzeiro, Vila Valparaíso, Santo André, São Paulo, Região Sudeste, 09060-140, Brasil",
+    "lat": -23.670513,
+    "lon": -46.548751,
+    "precisao": "exata_osm",
+    "query": "Rua Cruzeiro, 33, Vila Valparaíso, Santo André, São Paulo, Brazil"
+  }
+}

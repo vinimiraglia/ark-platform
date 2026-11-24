@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ListingDataFeed xmlns="http://www.vivareal.com/schemas/1.0/VRSync" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <Header>
+    <Provider>Imobiliária Parceira Santo André</Provider>
+    <Email>integracao@imobiliaria-abc.com.br</Email>
+    <PublishDate>2026-11-24T12:00:00</PublishDate>
+  </Header>
+  <Listings>
+    <Listing>
+      <ListingID>SA-APRIORI-101</ListingID>
+      <Title>Magno Assunção Patriani — 2 Suítes Varanda Gourmet</Title>
+      <TransactionType>For Sale</TransactionType>
+      <DetailViewUrl>https://www.aprioriimoveis.com.br/</DetailViewUrl>
+      <Media>
+        <Item medium="image" primary="true">https://www.construtorapatriani.com.br/_next/image?url=https%3A%2F%2Fd1l3zvrqp603kj.cloudfront.net%2Fmobile_magno_assuncao_limpa_3b7bcad3f0.jpg&amp;w=1200&amp;q=75</Item>
+      </Media>
+      <Details>
+        <PropertyType>Residential / Apartment</PropertyType>
+        <DevelopmentLevel>Em construção</DevelopmentLevel>
+        <BuildingName>Magno Assunção Patriani</BuildingName>
+        <Description>Apartamento novo em construção na Rua Belém com 2 suítes, lavabo, depósito privativo e vaga SUV.</Description>
+        <ListPrice currency="BRL">845000</ListPrice>
+        <PropertyAdministrationFee currency="BRL">830</PropertyAdministrationFee>
+        <YearlyTax currency="BRL">2300</YearlyTax>
+        <LivingArea unit="square metres">72</LivingArea>
+        <Bedrooms>2</Bedrooms>
+        <Suites>2</Suites>
+        <Bathrooms>3</Bathrooms>
+        <Garage type="Parking Space">2</Garage>
+      </Details>
+      <Location>
+        <Country abbreviation="BR">Brasil</Country>
+        <State abbreviation="SP">São Paulo</State>
+        <City>Santo André</City>
+        <Neighborhood>Vila Assunção</Neighborhood>
+        <Address>Rua Belém</Address>
+        <StreetNumber>250</StreetNumber>
+        <Latitude>-23.671071</Latitude>
+        <Longitude>-46.522659</Longitude>
+      </Location>
+      <ContactInfo>
+        <Name>Apriori Imóveis</Name>
+      </ContactInfo>
+    </Listing>
+    <Listing>
+      <ListingID>SA-ELITE-204</ListingID>
+      <Title>Pitangueiras Exkalla — Alto Padrão Bairro Jardim</Title>
+      <TransactionType>For Sale</TransactionType>
+      <DetailViewUrl>https://www.elitenegocios.com.br/</DetailViewUrl>
+      <Details>
+        <PropertyType>Residential / Apartment</PropertyType>
+        <DevelopmentLevel>Em construção</DevelopmentLevel>
+        <BuildingName>Pitangueiras Exkalla</BuildingName>
+        <Description>3 suítes amplas no Bairro Jardim com 3 vagas determinadas e lazer de clube.</Description>
+        <ListPrice currency="BRL">2150000</ListPrice>
+        <PropertyAdministrationFee currency="BRL">2100</PropertyAdministrationFee>
+        <YearlyTax currency="BRL">5900</YearlyTax>
+        <LivingArea unit="square metres">153</LivingArea>
+        <Bedrooms>3</Bedrooms>
+        <Suites>3</Suites>
+        <Bathrooms>4</Bathrooms>
+        <Garage type="Parking Space">3</Garage>
+      </Details>
+      <Location>
+        <Country abbreviation="BR">Brasil</Country>
+        <State abbreviation="SP">São Paulo</State>
+        <City>Santo André</City>
+        <Neighborhood>Jardim</Neighborhood>
+        <Address>Rua das Pitangueiras</Address>
+        <StreetNumber>520</StreetNumber>
+        <Latitude>-23.647850</Latitude>
+        <Longitude>-46.537820</Longitude>
+      </Location>
+      <ContactInfo>
+        <Name>Elite Negócios Imobiliários</Name>
+      </ContactInfo>
+    </Listing>
+    <Listing>
+      <ListingID>SA-GUAIRA-309</ListingID>
+      <Title>Vista Campestre Patriani — 3 Suítes 2 Varandas</Title>
+      <TransactionType>For Sale</TransactionType>
+      <DetailViewUrl>https://guairaimoveis.com.br/</DetailViewUrl>
+      <Details>
+        <PropertyType>Residential / Apartment</PropertyType>
+        <DevelopmentLevel>Lançamento</DevelopmentLevel>
+        <BuildingName>Vista Campestre Patriani</BuildingName>
+        <Description>134 m² com ventilação cruzada, depósito privativo e vaga Steve Jobs no Campestre.</Description>
+        <ListPrice currency="BRL">1620000</ListPrice>
+        <PropertyAdministrationFee currency="BRL">1620</PropertyAdministrationFee>
+        <YearlyTax currency="BRL">4500</YearlyTax>
+        <LivingArea unit="square metres">134</LivingArea>
+        <Bedrooms>3</Bedrooms>
+        <Suites>3</Suites>
+        <Bathrooms>4</Bathrooms>
+        <Garage type="Parking Space">2</Garage>
+      </Details>
+      <Location>
+        <Country abbreviation="BR">Brasil</Country>
+        <State abbreviation="SP">São Paulo</State>
+        <City>Santo André</City>
+        <Neighborhood>Campestre</Neighborhood>
+        <Address>Rua Abernésia</Address>
+        <StreetNumber>766</StreetNumber>
+        <Latitude>-23.638420</Latitude>
+        <Longitude>-46.545180</Longitude>
+      </Location>
+      <ContactInfo>
+        <Name>Guaíra Imóveis</Name>
+      </ContactInfo>
+    </Listing>
+  </Listings>
+</ListingDataFeed>

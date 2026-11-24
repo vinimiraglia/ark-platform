@@ -10,6 +10,14 @@ on:
         description: "Ativar Google Solar API DSM para altimetria real"
         required: false
         default: "false"
+      vrsync_feed_url:
+        description: "URL opcional de feed XML CanalPro/VRSync de imobiliária parceira"
+        required: false
+        default: ""
+      refresh_nominatim_geocode:
+        description: "Consultar Nominatim OSM para novos endereços não cacheados"
+        required: false
+        default: "true"
 
 jobs:
   etl-e-pmtiles:
@@ -30,10 +38,13 @@ jobs:
           sudo apt-get install -y gdal-bin libgdal-dev tesseract-ocr tesseract-ocr-por poppler-utils
           pip install -r requirements.txt
 
-      - name: Restaurar cache persistente de geocodificação e Google Places
+      - name: Restaurar cache persistente de geocodificação, DEM SRTM e Google Places
         uses: actions/cache@v4
         with:
-          path: ./saida/.cache_etl
+          path: |
+            ./saida/.cache_etl
+            ./geocoding_empreendimentos_cache.json
+            ./relevo_srtm_cache.json
           key: etl-cache-santo-andre-${{ github.run_id }}
           restore-keys: |
             etl-cache-santo-andre-
@@ -54,8 +65,31 @@ jobs:
             --output-dir ./saida \
             ${EXTRA_FLAGS}
           python3 etl_zoneamento_viabilidade.py || true
+          if ls ./dados/itbi*.csv >/dev/null 2>&1; then
+            python3 etl_itbi_santo_andre.py --input "$(ls ./dados/itbi*.csv | head -n 1)" || true
+          fi
 
-      - name: Publicar artefatos GeoJSON otimizados
+      - name: Importar feeds XML CanalPro/VRSync, geocodificar e enriquecer relevo/POIs/LUOS
+        env:
+          VRSYNC_FEED_URL: ${{ github.event.inputs.vrsync_feed_url || secrets.VRSYNC_FEED_URL }}
+        run: |
+          VRSYNC_ARGS=""
+          if [ -n "${VRSYNC_FEED_URL}" ]; then
+            python3 importar_feed_vrsync.py --url "${VRSYNC_FEED_URL}" --output ./dados/vrsync_importados.json || true
+          elif [ -d "./dados/feeds" ] && ls ./dados/feeds/*.xml >/dev/null 2>&1; then
+            python3 importar_feed_vrsync.py --input ./dados/feeds --output ./dados/vrsync_importados.json || true
+          fi
+          if [ -f "./dados/vrsync_importados.json" ]; then
+            VRSYNC_ARGS="--vrsync-json ./dados/vrsync_importados.json"
+          fi
+          GEO_FLAG=""
+          if [ "${{ github.event.inputs.refresh_nominatim_geocode }}" != "false" ]; then
+            GEO_FLAG="--geocode"
+          fi
+          python3 atualizar_base_imobiliaria.py ${GEO_FLAG} ${VRSYNC_ARGS} --sync-mirror
+          python3 enriquecer_dados_santo_andre.py --sync-mirror
+
+      - name: Publicar artefatos GeoJSON e catálogo imobiliário atualizados
         uses: actions/upload-artifact@v4
         with:
           name: santo-andre-3d-geojsons
@@ -65,4 +99,7 @@ jobs:
             ./saida/atratores_mobilidade.geojson
             ./saida/rede_viaria_relevo.geojson
             ./dados/benchmark_bairros_ibge2022.json
+            ./catalogo_imobiliario_santo_andre.json
+            ./geocoding_empreendimentos_cache.json
+            ./relevo_srtm_cache.json
           retention-days: 90
