@@ -1066,13 +1066,40 @@ Artwork cropped and resized as WebP for the map.
                 <div class="text-[10.5px] ink-muted truncate">Sobrevoo panorâmico pelos destaques da cidade</div>
               </div>
             </button>
+            <button onclick="closeLayersMenu(); openOpportunitiesView()" class="w-full px-2.5 py-2 rounded-xl soft-hover flex items-center gap-2.5 text-left transition">
+              <span class="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-600 flex items-center justify-center shrink-0">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+              </span>
+              <div class="min-w-0 flex-1">
+                <div class="text-xs font-semibold ink-main">🔥 Radar de Oportunidades</div>
+                <div class="text-[10.5px] ink-muted truncate">Ranking dos melhores negócios hoje em Santo André</div>
+              </div>
+            </button>
+            <button onclick="closeLayersMenu(); openFinalistsModal()" class="w-full px-2.5 py-2 rounded-xl soft-hover flex items-center gap-2.5 text-left transition">
+              <span class="w-8 h-8 rounded-lg bg-cyan-500/15 text-cyan-600 flex items-center justify-center shrink-0">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></svg>
+              </span>
+              <div class="min-w-0 flex-1">
+                <div class="text-xs font-semibold ink-main">⚖️ Comparar Finalistas (<span id="menuFinCnt">0</span>/3)</div>
+                <div class="text-[10.5px] ink-muted truncate">Lado a lado: custo 5 anos, parcela e vencedor financeiro</div>
+              </div>
+            </button>
+            <button onclick="closeLayersMenu(); openEvalModal()" class="w-full px-2.5 py-2 rounded-xl soft-hover flex items-center gap-2.5 text-left transition">
+              <span class="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-600 flex items-center justify-center shrink-0">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+              </span>
+              <div class="min-w-0 flex-1">
+                <div class="text-xs font-semibold ink-main">Avaliar Preço (Raio-X de Compra)</div>
+                <div class="text-[10.5px] ink-muted truncate">Descubra se qualquer anúncio está barato, justo ou caro</div>
+              </div>
+            </button>
             <button onclick="closeLayersMenu(); openImportModal()" class="w-full px-2.5 py-2 rounded-xl soft-hover flex items-center gap-2.5 text-left transition">
               <span class="w-8 h-8 rounded-lg bg-violet-500/15 text-violet-600 flex items-center justify-center shrink-0">
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
               </span>
               <div class="min-w-0 flex-1">
                 <div class="text-xs font-semibold ink-main">Importar Imóvel Real</div>
-                <div class="text-[10.5px] ink-muted truncate">Subir CSV / JSON e auditar contra o FipeZAP</div>
+                <div class="text-[10.5px] ink-muted truncate">Subir CSV / JSON / XML VRSync e auditar no mapa 3D</div>
               </div>
             </button>
           </div>
@@ -1296,6 +1323,121 @@ Artwork cropped and resized as WebP for the map.
       </div>
     </div>
 
+    <!-- External Listing Buy X-Ray Evaluator Modal (Raio-X de Compra · Maçã com Maçã) -->
+    <div id="evalModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="tesla-card rounded-2xl w-full max-w-2xl overflow-hidden fade-in">
+        <div class="px-5 py-4 border-b bdr-soft flex items-center justify-between gap-3">
+          <div>
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-emerald-600">Raio-X de Compra · Ajuste Maçã com Maçã (Santo André)</div>
+            <h2 class="text-base font-bold ink-main mt-0.5">🩺 Avaliador de Preço — Esse imóvel vale a compra?</h2>
+          </div>
+          <button onclick="closeEvalModal()" class="w-8 h-8 rounded-lg soft-hover ink-muted flex items-center justify-center shrink-0">✕</button>
+        </div>
+        <div class="p-5 max-h-[82vh] overflow-y-auto scroll-thin grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+          <!-- Coluna Esquerda: Dados do Anúncio -->
+          <div class="space-y-2.5">
+            <div class="text-[11px] font-bold uppercase tracking-wider ink-muted">1. Cole os dados do anúncio</div>
+            <div>
+              <label class="block text-[10.5px] font-medium ink-muted mb-1">Bairro em Santo André</label>
+              <select id="evalBairro" onchange="updateEvalModalCalc()" class="field-in text-xs"></select>
+            </div>
+            <div>
+              <label class="block text-[10.5px] font-medium ink-muted mb-1">Empreendimento / Condomínio (opcional — cruza com nossa base)</label>
+              <input id="evalCondo" type="text" oninput="updateEvalModalCalc()" class="field-in" placeholder="Ex.: Magno Assunção, Pitangueiras..." />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[10.5px] font-medium ink-muted mb-1">Preço pedido (R$)</label>
+                <input id="evalPreco" type="number" min="80000" step="5000" value="780000" oninput="updateEvalModalCalc()" class="field-in font-mono" />
+              </div>
+              <div>
+                <label class="block text-[10.5px] font-medium ink-muted mb-1">Área privativa (m²)</label>
+                <input id="evalM2" type="number" min="18" max="1200" value="84" oninput="updateEvalModalCalc()" class="field-in font-mono" />
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block text-[10.5px] font-medium ink-muted mb-1">Cond./mês (R$)</label>
+                <input id="evalCond" type="number" min="0" step="50" value="950" oninput="updateEvalModalCalc()" class="field-in font-mono" />
+              </div>
+              <div>
+                <label class="block text-[10.5px] font-medium ink-muted mb-1">Dorms</label>
+                <input id="evalDorms" type="number" min="1" max="6" value="3" oninput="updateEvalModalCalc()" class="field-in font-mono" />
+              </div>
+              <div>
+                <label class="block text-[10.5px] font-medium ink-muted mb-1">Vagas</label>
+                <input id="evalVagas" type="number" min="0" max="6" value="2" oninput="updateEvalModalCalc()" class="field-in font-mono" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[10.5px] font-medium ink-muted mb-1">Idade do prédio</label>
+                <select id="evalIdade" onchange="updateEvalModalCalc()" class="field-in text-xs">
+                  <option value="novo">Novo / Na planta / ≤ 5 anos</option>
+                  <option value="seminovo" selected>Seminovo (6 a 15 anos)</option>
+                  <option value="maduro">Maduro (16 a 25 anos)</option>
+                  <option value="antigo">Antigo (25+ anos)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[10.5px] font-medium ink-muted mb-1">Conservação / Reforma</label>
+                <select id="evalEstado" onchange="updateEvalModalCalc()" class="field-in text-xs">
+                  <option value="reformado">Reformado / Planejados</option>
+                  <option value="bom" selected>Bom estado (pronto)</option>
+                  <option value="reforma_leve">Reforma leve (~R$ 1k/m²)</option>
+                  <option value="reforma_total">Reforma total (~R$ 2,4k/m²)</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[10.5px] font-medium ink-muted mb-1">Andar &amp; Face Solar</label>
+                <select id="evalPos" onchange="updateEvalModalCalc()" class="field-in text-xs">
+                  <option value="alto_norte">Andar alto · Sol manhã (+5%)</option>
+                  <option value="padrao" selected>Andar médio · Padrão</option>
+                  <option value="baixo_sul">Baixo / Térreo / Face Sul (-5%)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[10.5px] font-medium ink-muted mb-1">Lazer &amp; Estrutura</label>
+                <select id="evalLazer" onchange="updateEvalModalCalc()" class="field-in text-xs">
+                  <option value="clube">Condomínio Clube (+4%)</option>
+                  <option value="padrao" selected>Padrão c/ elevador</option>
+                  <option value="sem_cond">Sem elevador / Sem cond. (-7%)</option>
+                </select>
+              </div>
+            </div>
+            <div class="pt-1 flex gap-1.5">
+              <button onclick="addEvaluatedToFinalists()" class="flex-1 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-[11px] transition">⚖️ Add Finalista</button>
+              <button onclick="saveEvaluatedListingToMap()" class="flex-1 py-2 rounded-xl btn-emerald text-[11px]">★ Salvar no Mapa</button>
+              <button onclick="closeEvalModal()" class="px-2.5 py-2 rounded-xl btn-secondary text-[11px]">✕</button>
+            </div>
+          </div>
+
+          <!-- Coluna Direita: Diagnóstico em Tempo Real -->
+          <div id="evalResultBox" class="space-y-2.5"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Side-by-Side Finalists Buy Comparator Modal (2 ou 3 Finalistas) -->
+    <div id="finalistsModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="tesla-card rounded-2xl w-full max-w-4xl overflow-hidden fade-in">
+        <div class="px-5 py-4 border-b bdr-soft flex items-center justify-between gap-3">
+          <div>
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-cyan-600">Decisão de Compra · Custo Real 5 Anos + Parcela + Raio-X</div>
+            <h2 class="text-base font-bold ink-main mt-0.5">⚖️ Comparador de Finalistas (até 3 imóveis lado a lado)</h2>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button onclick="closeFinalistsModal(); openOpportunitiesView()" class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 text-amber-700 text-[11px] font-semibold hover:bg-amber-500/25 transition">🔥 + Radar</button>
+            <button onclick="closeFinalistsModal(); openEvalModal()" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-700 text-[11px] font-semibold hover:bg-emerald-500/25 transition">🩺 + Anúncio Externo</button>
+            <button onclick="closeFinalistsModal()" class="w-8 h-8 rounded-lg soft-hover ink-muted flex items-center justify-center">✕</button>
+          </div>
+        </div>
+        <div id="finalistsBody" class="p-5 max-h-[82vh] overflow-y-auto scroll-thin text-xs space-y-3"></div>
+      </div>
+    </div>
+
     <!-- Loading Overlay, Tooltip & Toast -->
     <div id="loadingOverlay" class="fixed inset-0 z-50 flex items-center justify-center bg-[#E9EEF4]">
       <div class="text-center space-y-2.5">
@@ -1433,7 +1575,13 @@ Artwork cropped and resized as WebP for the map.
       saleMinVagas: 0,         // 0=Qualquer | 1 | 2
       saleStage: '',           // ''=Todos | 'lancamento' | 'em_obras' | 'pronto'
       salePriceBand: '',       // ''=Todos | 'abaixo' | 'dentro' | 'acima'
-      agenciesView: false,     // Diretório de Imobiliárias & Empreendimentos Reais
+      xrayEstado: 'bom',       // 'reformado' | 'bom' | 'reforma_leve' | 'reforma_total'
+      xrayPos: 'padrao',       // 'alto_norte' | 'padrao' | 'baixo_sul'
+      finalists: [],           // Até 3 imóveis finalistas para comparação de compra lado a lado
+      oppMaxPrice: 0,          // Filtro de orçamento no Radar de Oportunidades
+      oppMinDorms: 0,          // Filtro de dormitórios no Radar de Oportunidades
+      oppStage: '',            // Filtro de estágio no Radar de Oportunidades
+      agenciesView: false,     // Diretório de Imobiliárias, Empreendimentos & Oportunidades
       agenciesTab: 'empreendimentos', // 'empreendimentos' | 'imobiliarias'
       agenciesStage: '',       // '' | 'lancamento' | 'em_obras' | 'pronto'
       agenciesType: '',        // '' | 'local' | 'rede' | 'construtora' | 'portal'
@@ -1593,6 +1741,329 @@ Artwork cropped and resized as WebP for the map.
               <div class="text-[9px] ink-muted">Alug. ~R$ ${String(alugM2).replace('.',',')}/m²</div>
             </div>
           </div>
+        </div>`;
+    }
+    function computeAdjustedFairValuation(p) {
+      const slug = p.slug || 'vila-assuncao';
+      const br = BAIRROS.find(x => x.slug === slug) || { name: 'Santo André', precoM2: 7988, alugM2: 40 };
+      const m2 = Math.max(18, Number(p.m2) || 75);
+      const preco = Math.max(60000, Number(p.preco) || 550000);
+      const vagas = Math.max(0, Number(p.vagas ?? 1));
+      const cond = Math.max(0, Number(p.cond ?? Math.round(m2 * 10)));
+      const idade = p.idade || 'seminovo';
+      const estado = p.estado || 'bom';
+      const pos = p.pos || 'padrao';
+      const lazer = p.lazer || 'padrao';
+      const flood = Number(p.flood || 0);
+      const noise = Number(p.noise || 0);
+      const viewRisk = p.viewRisk || 'Baixo';
+
+      // 1) Base regional (combinando comparáveis reais do bairro + FipeZAP)
+      let baseM2 = Number(p.regMedM2 || 0);
+      const empsBairro = ((DATA && DATA.empreendimentos_reais) || []).filter(e => e.slug === slug && e.pm2Med);
+      if (!baseM2) {
+        if (empsBairro.length >= 2) {
+          const sorted = empsBairro.map(e => e.pm2Med).sort((a, c) => a - c);
+          const medEmp = sorted[sorted.length >> 1];
+          baseM2 = Math.round(0.55 * medEmp + 0.45 * (br.precoM2 || 7988));
+        } else {
+          baseM2 = Math.round(br.precoM2 || 7988);
+        }
+      }
+
+      // Match opcional com empreendimento específico do catálogo (para comparar dentro do próprio prédio!)
+      let matchedEmp = p.matchedEmp || null;
+      if (!matchedEmp && p.condo && String(p.condo).trim().length >= 4) {
+        const q = String(p.condo).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+        matchedEmp = empsBairro.find(e => String(e.nome || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().includes(q.slice(0, 12)))
+          || ((DATA && DATA.empreendimentos_reais) || []).find(e => String(e.nome || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().includes(q.slice(0, 12)))
+          || null;
+      }
+
+      // 2) Ajustes "Maçã com Maçã" transparentes
+      const fatores = [];
+      let mult = 1.0;
+
+      const idadeMap = {
+        novo:     { pct: 0.14,  txt: '+14% prédio novo/obra' },
+        seminovo: { pct: 0.04,  txt: '+4% seminovo (6–15a)' },
+        maduro:   { pct: -0.06, txt: '-6% maduro (16–25a)' },
+        antigo:   { pct: -0.15, txt: '-15% antigo (25+a)' },
+      };
+      const idObj = idadeMap[idade] || idadeMap.seminovo;
+      mult += idObj.pct;
+      fatores.push({ txt: idObj.txt, tone: idObj.pct >= 0 ? 'pos' : 'neg' });
+
+      if (lazer === 'clube') { mult += 0.04; fatores.push({ txt: '+4% lazer clube', tone: 'pos' }); }
+      else if (lazer === 'sem_cond') { mult -= 0.07; fatores.push({ txt: '-7% sem elevador/lazer', tone: 'neg' }); }
+
+      if (pos === 'alto_norte') { mult += 0.05; fatores.push({ txt: '+5% andar alto/manhã', tone: 'pos' }); }
+      else if (pos === 'baixo_sul') { mult -= 0.05; fatores.push({ txt: '-5% andar baixo/sul', tone: 'neg' }); }
+
+      if (estado === 'reformado') { mult += 0.06; fatores.push({ txt: '+6% reformado/planej.', tone: 'pos' }); }
+
+      if (flood >= 2) { mult -= 0.09; fatores.push({ txt: '-9% alagamento crítico', tone: 'warn' }); }
+      else if (flood === 1) { mult -= 0.04; fatores.push({ txt: '-4% atenção drenagem', tone: 'warn' }); }
+      if (viewRisk === 'Alto') { mult -= 0.04; fatores.push({ txt: '-4% risco perda vista', tone: 'warn' }); }
+      if (noise >= 2) { mult -= 0.03; fatores.push({ txt: '-3% eixo viário ruidoso', tone: 'warn' }); }
+
+      // Vagas vs. padrão esperado para a metragem
+      const expectedVagas = m2 <= 65 ? 1 : (m2 <= 130 ? 2 : 3);
+      const diffVagas = vagas - expectedVagas;
+      const vagasAdjBrl = Math.max(-90000, Math.min(110000, diffVagas * 55000));
+      if (diffVagas !== 0) {
+        fatores.push({
+          txt: `${diffVagas > 0 ? '+' : '-'}${fmtCompactBRL(Math.abs(vagasAdjBrl))} (${Math.abs(diffVagas)} vaga${Math.abs(diffVagas)>1?'s':''} ${diffVagas>0?'extra':'a menos'})`,
+          tone: diffVagas > 0 ? 'pos' : 'neg',
+        });
+      }
+
+      const justoMed = Math.max(90000, Math.round(baseM2 * m2 * Math.max(0.65, mult) + vagasAdjBrl));
+      const justoMin = Math.round(justoMed * 0.94);
+      const justoMax = Math.round(justoMed * 1.06);
+
+      // 3) Custo oculto do condomínio + reforma real
+      const condRefM2 = idade === 'novo' ? 11.2 : (lazer === 'sem_cond' ? 3.5 : 10.2);
+      const condRefMes = Math.round(condRefM2 * m2);
+      const deltaCondMes = Math.round(cond - condRefMes);
+      // Valor presente equivalente (taxa real 0,65%/mês -> ~154x diferença mensal)
+      const condImpactoBrl = Math.round(deltaCondMes * 154);
+      const reformaBrl = estado === 'reforma_total' ? Math.round(m2 * 2400) : (estado === 'reforma_leve' ? Math.round(m2 * 1000) : 0);
+
+      if (deltaCondMes >= 160) {
+        fatores.push({ txt: `⚠ Cond. +${fmtBRL(deltaCondMes)}/mês (~+${fmtCompactBRL(condImpactoBrl)} equiv.)`, tone: 'warn' });
+      } else if (deltaCondMes <= -160) {
+        fatores.push({ txt: `✓ Cond. enxuto (-${fmtBRL(Math.abs(deltaCondMes))}/mês)`, tone: 'pos' });
+      }
+      if (reformaBrl > 0) {
+        fatores.push({ txt: `Reforma est. +${fmtCompactBRL(reformaBrl)}`, tone: 'warn' });
+      }
+
+      // Preço efetivo econômico (soma reforma + excesso de condomínio se caro)
+      const precoEfetivo = preco + reformaBrl + Math.max(0, condImpactoBrl);
+      const deltaJustoPct = Number((((precoEfetivo - justoMed) / Math.max(1, justoMed)) * 100).toFixed(1));
+      const deltaNominalPct = Number((((preco - justoMed) / Math.max(1, justoMed)) * 100).toFixed(1));
+
+      // Score de Oportunidade de Compra (0 a 100)
+      const scoreCompra = Math.max(12, Math.min(98, Math.round(72 - deltaJustoPct * 1.85)));
+      let decisao, decCls, decIcon;
+      if (deltaJustoPct <= -9)       { decisao = 'Excelente oportunidade de compra'; decIcon = '🔥'; decCls = 'bg-emerald-500/18 text-emerald-700 border border-emerald-500/35'; }
+      else if (deltaJustoPct <= -3)  { decisao = 'Bom preço (abaixo do justo ajustado)'; decIcon = '↓'; decCls = 'bg-emerald-500/12 text-emerald-700 border border-emerald-500/25'; }
+      else if (deltaJustoPct <= 6)   { decisao = 'Preço justo (dentro do praticado)'; decIcon = '✓'; decCls = 'bg-[#3E6AE1]/12 text-[#3E6AE1] border border-[#3E6AE1]/25'; }
+      else if (deltaJustoPct <= 14)  { decisao = 'Um pouco esticado — vale negociar'; decIcon = '↑'; decCls = 'bg-amber-500/16 text-amber-700 border border-amber-500/35'; }
+      else                           { decisao = 'Caro / fora do preço ajustado'; decIcon = '⚠'; decCls = 'bg-rose-500/16 text-rose-700 border border-rose-500/35'; }
+
+      // Faixa sugerida de contraproposta (descontando eventual reforma + excesso de condomínio)
+      const alvoJustoLiquido = Math.max(80000, justoMed - reformaBrl - Math.round(Math.max(0, condImpactoBrl) * 0.5));
+      const ofertaInicial = Math.round(Math.min(preco * 0.94, alvoJustoLiquido * 0.93) / 1000) * 1000;
+      const tetoRecomendado = Math.round(Math.min(preco, alvoJustoLiquido * 1.04) / 1000) * 1000;
+
+      // Comprar x Alugar (Yield real)
+      const alugM2 = Number(p.alugM2 || br.alugM2 || 40);
+      const alugMes = Math.round(m2 * alugM2);
+      const yieldAnual = Number((((alugMes * 12) / Math.max(1, precoEfetivo)) * 100).toFixed(2));
+      const buyRentTxt = yieldAnual >= 6.2
+        ? 'Yield forte — compra compensa frente ao aluguel'
+        : (yieldAnual >= 4.8 ? 'Equilibrado p/ moradia própria (negocie 5%–8%)' : 'Aluguel proporcionalmente mais barato — só feche com desconto');
+
+      const pm2 = Math.round(preco / m2);
+      const empCompDelta = matchedEmp && matchedEmp.pm2Med
+        ? Number((((pm2 - matchedEmp.pm2Med) / Math.max(1, matchedEmp.pm2Med)) * 100).toFixed(1))
+        : null;
+
+      // 4) Teste "Cabe no Meu Bolso?" (Caixa Dia 1 + Parcela + Cond + IPTU + Renda Mínima + MCMV / SBPE + TCO 5 anos)
+      let finLinha = 'SBPE + FGTS', finTaxaAA = 10.8, finAnos = 35, finCls = 'bg-[#3E6AE1]/12 text-[#3E6AE1] border border-[#3E6AE1]/25';
+      if (preco <= 350000) {
+        finLinha = 'MCMV Faixa 1–3'; finTaxaAA = 7.9; finAnos = 35; finCls = 'bg-emerald-500/18 text-emerald-700 border border-emerald-500/35';
+      } else if (preco <= 500000) {
+        finLinha = 'MCMV Faixa 4'; finTaxaAA = 9.5; finAnos = 35; finCls = 'bg-emerald-500/12 text-emerald-700 border border-emerald-500/25';
+      } else if (preco > 1500000) {
+        finLinha = 'SBPE Bancário'; finTaxaAA = 11.4; finAnos = 30; finCls = 'bg-amber-500/15 text-amber-700 border border-amber-500/30';
+      }
+      const entrada20 = Math.round(preco * 0.20);
+      const docsItbi = Math.round(preco * (preco <= 500000 ? 0.038 : 0.048)); // ITBI SA + RGI + Escritura
+      const caixaDia1 = entrada20 + docsItbi + reformaBrl;
+      const financiado = Math.max(0, preco - entrada20);
+      const taxaMes = (finTaxaAA / 100) / 12;
+      const nMeses = finAnos * 12;
+      const parcelaFin = financiado > 0
+        ? Math.round(financiado * (taxaMes * Math.pow(1 + taxaMes, nMeses)) / Math.max(1e-9, Math.pow(1 + taxaMes, nMeses) - 1))
+        : 0;
+      const iptuMes = Math.round((m2 * Number(p.iptuM2 || 24)) / 12);
+      const custoMensalTotal = parcelaFin + cond + iptuMes;
+      const rendaMinima = Math.round(Math.max(parcelaFin / 0.30, custoMensalTotal / 0.35) / 100) * 100;
+      const tco5y = preco + docsItbi + reformaBrl + (cond + iptuMes) * 60;
+
+      return {
+        br, m2, preco, pm2, cond, condRefMes, deltaCondMes, condImpactoBrl, reformaBrl, precoEfetivo,
+        justoMin, justoMed, justoMax, deltaJustoPct, deltaNominalPct, scoreCompra,
+        decisao, decIcon, decCls, ofertaInicial, tetoRecomendado,
+        alugMes, yieldAnual, buyRentTxt, fatores, matchedEmp, empCompDelta, baseM2,
+        finLinha, finTaxaAA, finAnos, finCls, entrada20, docsItbi, caixaDia1,
+        parcelaFin, iptuMes, custoMensalTotal, rendaMinima, tco5y,
+      };
+    }
+
+    function renderEvalDiagnosisHtml(res, compact = false) {
+      const pctPos = Math.max(3, Math.min(97, ((res.deltaJustoPct + 25) / 50) * 100));
+      const signJ = `${res.deltaJustoPct >= 0 ? '+' : ''}${res.deltaJustoPct.toFixed(1).replace('.', ',')}%`;
+      const toneCls = t => t === 'pos' ? 'bg-emerald-500/12 text-emerald-700' : (t === 'warn' ? 'bg-rose-500/12 text-rose-700' : 'soft-box ink-muted');
+      return `
+        <div class="space-y-2.5 text-xs">
+          <div class="p-3 rounded-xl soft-box-border space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <div class="text-[10px] font-bold uppercase tracking-wider ink-muted">Veredito · Maçã com Maçã</div>
+                <div class="text-xs font-bold ink-main mt-0.5">${res.decIcon} ${res.decisao}</div>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="text-[9.5px] ink-muted">Score Compra</div>
+                <div class="text-base font-extrabold font-mono ${res.scoreCompra >= 70 ? 'text-emerald-600' : (res.scoreCompra >= 52 ? 'text-[#3E6AE1]' : 'text-rose-600')}">${res.scoreCompra}<span class="text-[10px] font-normal ink-muted">/100</span></div>
+              </div>
+            </div>
+            <div class="relative pt-1">
+              <div class="h-2 rounded-full overflow-hidden flex">
+                <div class="h-full bg-emerald-500/75" style="width:32%"></div>
+                <div class="h-full bg-emerald-400/55" style="width:12%"></div>
+                <div class="h-full bg-[#3E6AE1]/55" style="width:18%"></div>
+                <div class="h-full bg-amber-500/65" style="width:16%"></div>
+                <div class="h-full bg-rose-500/75" style="width:22%"></div>
+              </div>
+              <div class="absolute top-0 -translate-x-1/2 pointer-events-none" style="left:${pctPos.toFixed(1)}%">
+                <div class="w-3.5 h-3.5 rounded-full border-2 border-white shadow-md bg-[#171A20]"></div>
+              </div>
+              <div class="flex justify-between text-[9.5px] font-mono ink-muted mt-1">
+                <span>Oportunidade</span><span>Custo efetivo: ${signJ} vs. justo</span><span>Caro</span>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5 pt-0.5">
+              <div class="p-2 rounded-lg soft-box">
+                <div class="text-[9.5px] ink-muted">Faixa Justa Ajustada</div>
+                <div class="font-mono font-bold text-[11.5px] text-emerald-600">${fmtCompactBRL(res.justoMin)} – ${fmtCompactBRL(res.justoMax)}</div>
+                <div class="text-[9.5px] ink-muted">Alvo: ${fmtBRL(res.justoMed)}</div>
+              </div>
+              <div class="p-2 rounded-lg soft-box">
+                <div class="text-[9.5px] ink-muted">Custo Real (c/ cond. + ref.)</div>
+                <div class="font-mono font-bold text-[11.5px] ink-main">${fmtBRL(res.precoEfetivo)}</div>
+                <div class="text-[9.5px] ink-muted">Pedido: ${fmtBRL(res.preco)} (${fmtBRL(res.pm2)}/m²)</div>
+              </div>
+            </div>
+            ${res.matchedEmp && res.empCompDelta !== null ? `
+              <div class="p-2 rounded-lg bg-amber-500/10 border border-amber-500/25 flex items-center justify-between gap-2 text-[10.5px]">
+                <span class="truncate">🏢 <strong>${escapeHtml(res.matchedEmp.nome)}</strong> (med. ${fmtBRL(res.matchedEmp.pm2Med)}/m²)</span>
+                <span class="font-mono font-bold shrink-0 ${res.empCompDelta <= 0 ? 'text-emerald-600' : 'text-rose-600'}">${res.empCompDelta >= 0 ? '+' : ''}${res.empCompDelta.toFixed(1).replace('.',',')}% vs. prédio</span>
+              </div>` : ''}
+          </div>
+
+          <!-- 3. Teste Cabe no Meu Bolso (Dia 1 + Custo Mensal + Renda Mínima + MCMV/SBPE) -->
+          <div class="p-3 rounded-xl soft-box-border space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10.5px] font-bold ink-main">💰 Cabe no Meu Bolso?</span>
+              <span class="px-1.5 py-0.5 rounded-full text-[9.5px] font-bold shrink-0 ${res.finCls}">${res.finLinha} · ${String(res.finTaxaAA).replace('.',',')}% a.a.</span>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5 text-center text-[10px]">
+              <div class="p-1.5 rounded-lg soft-box" title="Entrada 20% (${fmtBRL(res.entrada20)}) + ITBI/Cartório (${fmtBRL(res.docsItbi)})${res.reformaBrl ? ` + Reforma (${fmtBRL(res.reformaBrl)})` : ''}">
+                <div class="text-[9px] ink-muted">Caixa Dia 1</div>
+                <div class="font-mono font-bold ink-main">${fmtCompactBRL(res.caixaDia1)}</div>
+                <div class="text-[8.5px] ink-muted">Entr. + Docs${res.reformaBrl ? '+Ref.' : ''}</div>
+              </div>
+              <div class="p-1.5 rounded-lg soft-box" title="Parcela ${fmtBRL(res.parcelaFin)} + Cond. ${fmtBRL(res.cond)} + IPTU ${fmtBRL(res.iptuMes)}">
+                <div class="text-[9px] ink-muted">Custo Mensal</div>
+                <div class="font-mono font-bold text-[#3E6AE1]">${fmtBRL(res.custoMensalTotal)}</div>
+                <div class="text-[8.5px] ink-muted">Parc.+Cond.+IPTU</div>
+              </div>
+              <div class="p-1.5 rounded-lg soft-box" title="Regra bancária de 30% da renda na parcela / 35% no custo mensal total">
+                <div class="text-[9px] ink-muted">Renda Mínima</div>
+                <div class="font-mono font-bold text-emerald-600">${fmtCompactBRL(res.rendaMinima)}</div>
+                <div class="text-[8.5px] ink-muted">Familiar/mês</div>
+              </div>
+            </div>
+            <div class="text-[9.5px] ink-muted flex items-center justify-between">
+              <span>Entrada 20%: ${fmtCompactBRL(res.entrada20)} · ITBI/Cart.: ~${fmtCompactBRL(res.docsItbi)}</span>
+              <span class="font-mono">TCO 5a: ${fmtCompactBRL(res.tco5y)}</span>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-xl bg-emerald-500/8 border border-emerald-500/25 space-y-1">
+            <div class="flex items-center justify-between text-[10.5px]">
+              <span class="font-bold text-emerald-700">💬 Sugestão de Negociação</span>
+              <span class="font-mono font-bold text-emerald-700">Oferta: ${fmtBRL(res.ofertaInicial)}</span>
+            </div>
+            <div class="text-[10.5px] ink-muted leading-snug">
+              Comece ofertando em torno de <strong class="ink-main">${fmtBRL(res.ofertaInicial)}</strong> e evite ultrapassar o teto ajustado de <strong class="ink-main">${fmtBRL(res.tetoRecomendado)}</strong>.
+            </div>
+          </div>
+
+          <div class="p-2.5 rounded-xl soft-box space-y-1 text-[10.5px]">
+            <div class="flex items-center justify-between">
+              <span class="font-semibold ink-main">⚖️ Comprar × Alugar</span>
+              <span class="font-mono font-bold ${res.yieldAnual >= 5.8 ? 'text-emerald-600' : 'text-amber-600'}">Yield ${String(res.yieldAnual).replace('.',',')}%/ano</span>
+            </div>
+            <div class="ink-muted">Aluguel est.: <strong>${fmtBRL(res.alugMes)}/mês</strong> · ${res.buyRentTxt}</div>
+          </div>
+
+          ${!compact ? `
+            <div class="space-y-1">
+              <div class="text-[10px] font-bold uppercase tracking-wider ink-muted">Fatores que ajustaram o preço justo</div>
+              <div class="flex flex-wrap gap-1">
+                ${res.fatores.map(f => `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${toneCls(f.tone)}">${escapeHtml(f.txt)}</span>`).join('')}
+              </div>
+            </div>` : `
+            <div class="flex flex-wrap gap-1">
+              ${res.fatores.slice(0, 6).map(f => `<span class="px-1.5 py-0.5 rounded-full text-[9.5px] font-semibold ${toneCls(f.tone)}">${escapeHtml(f.txt)}</span>`).join('')}
+            </div>`}
+        </div>`;
+    }
+
+    function renderBuyXrayBlock(b, v) {
+      const ui = Math.min(state.finUnitIdx || 0, Math.max(0, (v.un || []).length - 1));
+      const u = v.un[ui] || v.un[0];
+      if (!u) return '';
+      const [m2, dorms, , vagas, preco, cond] = u;
+      const slug = state.activeBairro ? state.activeBairro.slug : 'vila-assuncao';
+      const bench = computeBuildingPriceBench(b, v);
+      const z = computeBuildingZoning(b, state.activeBairro);
+      const idade = (v.estagio === 'lancamento' || v.estagio === 'em_obras') ? 'novo' : 'seminovo';
+      const lazerMode = (v.lazer && v.lazer.length >= 4) ? 'clube' : 'padrao';
+      const res = computeAdjustedFairValuation({
+        slug, m2, preco, dorms, vagas, cond, idade,
+        estado: state.xrayEstado || 'bom',
+        pos: state.xrayPos || 'padrao',
+        lazer: lazerMode,
+        flood: b.flood || 0,
+        noise: b.noise || 0,
+        viewRisk: z ? z.viewRisk : 'Baixo',
+        regMedM2: bench.regMedM2,
+        alugM2: v.alug_m2 || b.alugM2 || 40,
+      });
+      return `
+        <div class="p-3 rounded-xl soft-box-border space-y-2.5 text-xs">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="text-[10.5px] font-bold uppercase tracking-wider text-emerald-600">🩺 Raio-X de Compra · Unidade ${m2}m²</div>
+              <div class="text-[10px] ink-muted">Ajusta por idade, vagas, condomínio, reforma e riscos</div>
+            </div>
+            <button onclick="openEvalModalFromBuilding(${b.idx}, ${ui})" class="px-2 py-1 rounded-lg bg-[#3E6AE1]/12 text-[#3E6AE1] hover:bg-[#3E6AE1]/20 text-[10px] font-semibold shrink-0 transition">Simular outro ↗</button>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <div class="space-y-1">
+              <div class="text-[9.5px] ink-muted font-medium">Conservação</div>
+              <div class="grid grid-cols-3 gap-1">
+                ${[['bom','Bom'],['reforma_leve','Leve'],['reforma_total','Total']].map(([k,lbl]) => `
+                  <button onclick="setXrayEstado('${k}')" class="chip-choice ${state.xrayEstado===k?'active':''} py-1 rounded-md text-[9.5px] font-semibold text-center">${lbl}</button>
+                `).join('')}
+              </div>
+            </div>
+            <div class="space-y-1">
+              <div class="text-[9.5px] ink-muted font-medium">Andar &amp; Sol</div>
+              <div class="grid grid-cols-3 gap-1">
+                ${[['alto_norte','Alto/Sol'],['padrao','Médio'],['baixo_sul','Baixo/Sul']].map(([k,lbl]) => `
+                  <button onclick="setXrayPos('${k}')" class="chip-choice ${state.xrayPos===k?'active':''} py-1 rounded-md text-[9.5px] font-semibold text-center">${lbl}</button>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+          ${renderEvalDiagnosisHtml(res, true)}
         </div>`;
     }
     function hasActiveSaleFilters() {
@@ -6507,7 +6978,56 @@ Artwork cropped and resized as WebP for the map.
         </div>`;
     }
 
-    // Diretório de Empreendimentos Reais & Imobiliárias de Santo André
+    // Diretório de Oportunidades, Empreendimentos Reais & Imobiliárias de Santo André
+    function getAllCityOpportunityUnits() {
+      if (DATA && DATA._oppCache) return DATA._oppCache;
+      const list = [];
+      const details = (DATA && DATA.details) || {};
+      const bySlug = {};
+      for (const b of BAIRROS) bySlug[b.slug] = b;
+      for (const emp of ((DATA && DATA.empreendimentos_reais) || [])) {
+        const det = details[emp.slug];
+        if (!det) continue;
+        const rows = det.hd ? det.b : det.bc;
+        const r = rows && rows[emp.idx];
+        if (!r) continue;
+        const v = det.hd ? r[25] : r[14];
+        if (!v || !v.un || !v.un.length) continue;
+        const br = bySlug[emp.slug] || { name: emp.bairro, precoM2: 7988, alugM2: 40 };
+        const idade = (v.estagio === 'lancamento' || v.estagio === 'em_obras') ? 'novo' : 'seminovo';
+        const lazerMode = (v.lazer && v.lazer.length >= 4) ? 'clube' : 'padrao';
+        const floodVal = det.hd ? (r[12] || 0) : (r[16] || 0);
+        const noiseVal = det.hd ? (r[11] || 0) : (r[17] || 0);
+        const regMedM2 = (v.bench && v.bench.reg_med_m2) || br.precoM2 || 7988;
+        v.un.forEach((u, ui) => {
+          const [m2, dorms, suites, vagas, preco, cond, fonte, dest] = u;
+          const res = computeAdjustedFairValuation({
+            slug: emp.slug, m2, preco, dorms, vagas, cond, idade,
+            estado: 'bom', pos: 'padrao', lazer: lazerMode,
+            flood: floodVal, noise: noiseVal, viewRisk: 'Baixo',
+            regMedM2, alugM2: v.alug_m2 || br.alugM2 || 40, iptuM2: v.iptu_m2 || 24,
+          });
+          list.push({
+            key: `${emp.slug}:${emp.idx}:${ui}`,
+            slug: emp.slug, bairro: br.name || emp.bairro, idx: emp.idx, ui,
+            nome: emp.nome, construtora: emp.construtora, endereco: emp.endereco,
+            estagio: emp.estagio, entrega: emp.entrega || 'Pronto',
+            m2, dorms, suites, vagas, preco, cond, fonte, dest,
+            idade, lazer: lazerMode, iptuM2: v.iptu_m2 || 24,
+            alugM2: v.alug_m2 || br.alugM2 || 40, regMedM2,
+            flood: floodVal, noise: noiseVal,
+            res,
+          });
+        });
+      }
+      list.sort((a, b) => (b.res.scoreCompra - a.res.scoreCompra) || (a.res.deltaJustoPct - b.res.deltaJustoPct));
+      if (DATA) DATA._oppCache = list;
+      return list;
+    }
+    window.openOpportunitiesView = () => openAgenciesView('oportunidades', '');
+    window.setOppMaxPrice = v => { state.oppMaxPrice = state.oppMaxPrice === v ? 0 : v; renderAgenciesView(); };
+    window.setOppMinDorms = v => { state.oppMinDorms = state.oppMinDorms === v ? 0 : v; renderAgenciesView(); };
+    window.setOppStage = st => { state.oppStage = state.oppStage === st ? '' : st; renderAgenciesView(); };
     window.openAgenciesView = (tab = 'empreendimentos', stage = '') => {
       state.agenciesView = true;
       state.favoritesView = false;
@@ -6520,11 +7040,12 @@ Artwork cropped and resized as WebP for the map.
     window.setAgenciesStage = st => { state.agenciesStage = state.agenciesStage === st ? '' : st; renderAgenciesView(); };
     window.setAgenciesType = tp => { state.agenciesType = state.agenciesType === tp ? '' : tp; renderAgenciesView(); };
     window.setAgenciesQuery = q => { state.agenciesQuery = q || ''; renderAgenciesView(); };
-    window.flyToRealEmpreendimento = (slug, bIdx) => {
+    window.flyToRealEmpreendimento = (slug, bIdx, unitIdx = 0) => {
       state.agenciesView = false;
       const selectTarget = () => {
         if (!BUILDINGS[bIdx]) return;
         state.showForSale = true;
+        state.finUnitIdx = Number(unitIdx) || 0;
         selectResidence(bIdx);
       };
       if (state.level !== 'bairro' || !state.activeBairro || state.activeBairro.slug !== slug) {
@@ -6542,17 +7063,94 @@ Artwork cropped and resized as WebP for the map.
       const tab = state.agenciesTab || 'empreendimentos';
       const qNorm = String(state.agenciesQuery || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 
-      setCardHeaderIcon('#b8892b', `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/><path d="M9 9h.01M9 13h.01M9 17h.01"/></svg>`);
+      setCardHeaderIcon(tab === 'oportunidades' ? '#059669' : '#b8892b', `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/><path d="M9 9h.01M9 13h.01M9 17h.01"/></svg>`);
       document.getElementById('cardEyebrow').textContent = `Base Atualizada · Santo André · ${emps.length} Empreendimentos · ${imobs.length} Imobiliárias`;
-      document.getElementById('cardTitle').textContent = tab === 'empreendimentos' ? 'Empreendimentos Reais' : 'Imobiliárias & Construtoras';
+      document.getElementById('cardTitle').textContent = tab === 'oportunidades'
+        ? '🔥 Top Oportunidades Hoje'
+        : (tab === 'empreendimentos' ? 'Empreendimentos Reais' : 'Imobiliárias & Construtoras');
 
       const tabsRow = document.getElementById('cardTabsRow');
       if (!state.cardCollapsed) tabsRow.classList.remove('hidden');
       tabsRow.innerHTML = `
-        <button onclick="setAgenciesTab('empreendimentos')" class="card-tab ${tab==='empreendimentos'?'active':''}">🏢 Empreendimentos (${emps.length})</button>
-        <button onclick="setAgenciesTab('imobiliarias')" class="card-tab ${tab==='imobiliarias'?'active':''}">🤝 Imobiliárias (${imobs.length})</button>`;
+        <button onclick="setAgenciesTab('oportunidades')" class="card-tab ${tab==='oportunidades'?'active':''}">🔥 Oportunidades</button>
+        <button onclick="setAgenciesTab('empreendimentos')" class="card-tab ${tab==='empreendimentos'?'active':''}">🏢 Prédios (${emps.length})</button>
+        <button onclick="setAgenciesTab('imobiliarias')" class="card-tab ${tab==='imobiliarias'?'active':''}">🤝 Imob. (${imobs.length})</button>`;
 
-      if (tab === 'empreendimentos') {
+      if (tab === 'oportunidades') {
+        const allOpps = getAllCityOpportunityUnits();
+        const filtered = allOpps.filter(it => {
+          if (state.oppMaxPrice && it.preco > state.oppMaxPrice) return false;
+          if (state.oppMinDorms && it.dorms < state.oppMinDorms) return false;
+          if (state.oppStage && it.estagio !== state.oppStage) return false;
+          if (qNorm) {
+            const hay = `${it.nome} ${it.bairro} ${it.construtora} ${it.res.finLinha}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+            if (!hay.includes(qNorm)) return false;
+          }
+          return true;
+        });
+        const topList = filtered.slice(0, 35);
+        document.getElementById('cardBody').innerHTML = `
+          <div class="space-y-2 text-xs">
+            <input type="search" value="${escapeHtml(state.agenciesQuery)}" oninput="setAgenciesQuery(this.value)" placeholder="Filtrar por bairro, prédio ou MCMV..." class="w-full px-3 py-2 rounded-xl soft-box text-xs outline-none focus:ring-2 focus:ring-emerald-500/40" />
+            <div class="grid grid-cols-4 gap-1">
+              ${[[0,'Todos'],[400000,'≤ 400k'],[700000,'≤ 700k'],[1100000,'≤ 1,1M']].map(([v,lbl]) => `
+                <button onclick="setOppMaxPrice(${v})" class="chip-choice chip-sale ${state.oppMaxPrice===v?'active':''} py-1 rounded-lg text-[10px] font-semibold text-center">${lbl}</button>
+              `).join('')}
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <div class="grid grid-cols-3 gap-1">
+                ${[[0,'Todos'],[2,'2+ d'],[3,'3+ d']].map(([v,lbl]) => `
+                  <button onclick="setOppMinDorms(${v})" class="chip-choice chip-sale ${state.oppMinDorms===v?'active':''} py-1 rounded-lg text-[10px] font-semibold text-center">${lbl}</button>
+                `).join('')}
+              </div>
+              <div class="grid grid-cols-3 gap-1">
+                ${[['','Todos'],['pronto','Pronto'],['em_obras','Obras']].map(([st,lbl]) => `
+                  <button onclick="setOppStage('${st}')" class="chip-choice chip-sale ${state.oppStage===st?'active':''} py-1 rounded-lg text-[10px] font-semibold text-center">${lbl}</button>
+                `).join('')}
+              </div>
+            </div>
+            <div class="flex items-center justify-between text-[10.5px] ink-muted">
+              <span><strong>${filtered.length}</strong> unidades ranqueadas por Score Compra</span>
+              <button onclick="openFinalistsModal()" class="font-bold text-cyan-600 hover:underline">⚖️ Finalistas (${(state.finalists || []).length}/3)</button>
+            </div>
+            <div class="space-y-2 max-h-[340px] overflow-y-auto scroll-thin pr-0.5">
+              ${topList.map((it, rank) => {
+                const r = it.res;
+                const isFin = isFinalistKey(it.key);
+                const signD = `${r.deltaJustoPct >= 0 ? '+' : ''}${r.deltaJustoPct.toFixed(1).replace('.', ',')}%`;
+                return `
+                  <div class="p-2.5 rounded-xl soft-box-border space-y-1.5">
+                    <div class="flex items-start justify-between gap-2">
+                      <div class="min-w-0">
+                        <div class="font-bold text-xs truncate"><span class="text-emerald-600 font-mono">#${rank + 1}</span> ${escapeHtml(it.nome)}</div>
+                        <div class="text-[10px] ink-muted truncate">${escapeHtml(it.bairro)} · ${it.m2}m² · ${it.dorms} dorms · ${it.vagas} vg</div>
+                      </div>
+                      <div class="text-right shrink-0">
+                        <span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold font-mono ${r.scoreCompra >= 75 ? 'bg-emerald-500/18 text-emerald-700' : 'bg-[#3E6AE1]/15 text-[#3E6AE1]'}">${r.scoreCompra}/100</span>
+                      </div>
+                    </div>
+                    <div class="flex items-center justify-between gap-1.5 text-[11px]">
+                      <span class="font-bold text-emerald-600">${fmtBRL(it.preco)} <span class="font-mono text-[10px] font-normal ink-muted">(${fmtBRL(r.pm2)}/m²)</span></span>
+                      <span class="px-1.5 py-0.5 rounded text-[9.5px] font-bold ${r.decCls}">${r.decIcon} ${signD} vs. justo</span>
+                    </div>
+                    <div class="text-[10px] ink-muted flex items-center justify-between gap-1">
+                      <span>Justo: <strong class="ink-main">${fmtCompactBRL(r.justoMin)}–${fmtCompactBRL(r.justoMax)}</strong></span>
+                      <span class="px-1.5 py-0.5 rounded ${r.finCls} text-[9px] font-bold">${r.finLinha}</span>
+                    </div>
+                    <div class="text-[9.5px] ink-muted flex items-center justify-between">
+                      <span>Dia 1: <strong class="ink-main">${fmtCompactBRL(r.caixaDia1)}</strong> · Mensal: <strong class="ink-main">${fmtBRL(r.custoMensalTotal)}</strong></span>
+                      <span class="font-mono">Yield ${String(r.yieldAnual).replace('.',',')}%</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-1.5 pt-0.5">
+                      <button onclick="flyToRealEmpreendimento('${it.slug}', ${it.idx}, ${it.ui})" class="py-1.5 rounded-lg btn-secondary text-[10.5px] font-semibold">Ver no Mapa 3D →</button>
+                      <button onclick="toggleFinalistByOppKey('${it.key}')" class="py-1.5 rounded-lg ${isFin ? 'bg-cyan-600 text-white font-semibold' : 'bg-cyan-500/12 text-cyan-700 hover:bg-cyan-500/20 font-semibold'} text-[10.5px] transition">${isFin ? '✓ Nos Finalistas' : '⚖️ + Finalista'}</button>
+                    </div>
+                  </div>`;
+              }).join('') || '<div class="p-4 text-center ink-muted">Nenhuma oportunidade encontrada com esses filtros.</div>'}
+            </div>
+            <button onclick="state.agenciesView=false; renderSectionOverview()" class="w-full py-1.5 rounded-xl text-[11.5px] ink-muted soft-hover">← Voltar ao painel do mapa</button>
+          </div>`;
+      } else if (tab === 'empreendimentos') {
         const filtered = emps.filter(e => {
           if (state.agenciesStage && e.estagio !== state.agenciesStage) return false;
           if (qNorm) {
@@ -6728,9 +7326,20 @@ Artwork cropped and resized as WebP for the map.
           const realEmpCnt = city.real_empreendimentos_total || (DATA.empreendimentos_reais || []).length || 95;
           const imobCnt = city.imobiliarias_total || (DATA.imobiliarias || []).length || 30;
 
+          const finCnt = (state.finalists || []).length;
           document.getElementById('cardEyebrow').textContent = `Camada 1 · Visão Cidade · ${city.bairros_total || 53} Bairros · ${fmtNum(city.buildings_total || 10012)} prédios`;
           document.getElementById('cardTitle').textContent = 'Santo André';
           document.getElementById('cardBody').innerHTML = `
+            <div class="grid grid-cols-2 gap-1.5">
+              <button onclick="openOpportunitiesView()" class="p-2 rounded-xl bg-emerald-500/14 border border-emerald-500/35 hover:bg-emerald-500/22 text-left transition">
+                <div class="text-[11px] font-bold text-emerald-700">🔥 Top Oportunidades</div>
+                <div class="text-[10px] ink-muted truncate">Ranking Score Compra hoje</div>
+              </button>
+              <button onclick="openFinalistsModal()" class="p-2 rounded-xl bg-cyan-500/12 border border-cyan-500/35 hover:bg-cyan-500/20 text-left transition">
+                <div class="text-[11px] font-bold text-cyan-700">⚖️ Finalistas (${finCnt}/3)</div>
+                <div class="text-[10px] ink-muted truncate">Comparar 2–3 lado a lado</div>
+              </button>
+            </div>
             <div class="grid grid-cols-2 gap-1.5">
               <button onclick="openAgenciesView('empreendimentos','')" class="p-2 rounded-xl bg-amber-500/14 border border-amber-500/35 hover:bg-amber-500/22 text-left transition">
                 <div class="text-[11px] font-bold text-amber-700">🏢 Empreendimentos (${realEmpCnt})</div>
@@ -6742,15 +7351,22 @@ Artwork cropped and resized as WebP for the map.
               </button>
             </div>
             <div class="grid grid-cols-2 gap-1.5">
-              <button onclick="openAdvisorView()" class="p-2 rounded-xl bg-emerald-500/12 border border-emerald-500/35 hover:bg-emerald-500/20 text-left transition">
+              <button onclick="openAdvisorView()" class="p-2 rounded-xl soft-box hover:bg-emerald-500/15 text-left transition">
                 <div class="text-[11px] font-bold text-emerald-600">🎯 Onde Morar?</div>
                 <div class="text-[10px] ink-muted truncate">Top 5 bairros p/ você</div>
               </button>
               <button onclick="openImportModal()" class="p-2 rounded-xl soft-box hover:bg-[#3E6AE1]/15 text-left transition">
                 <div class="text-[11px] font-bold ink-main">📥 Importar Imóvel${customCnt ? ` (${customCnt})` : ''}</div>
-                <div class="text-[10px] ink-muted truncate">CSV/JSON · Auditar FipeZAP</div>
+                <div class="text-[10px] ink-muted truncate">CSV/JSON/XML · Auditar</div>
               </button>
             </div>
+            <button onclick="openEvalModal()" class="w-full p-2.5 rounded-xl bg-gradient-to-r from-emerald-500/14 to-[#3E6AE1]/12 border border-emerald-500/35 hover:border-emerald-500/60 flex items-center justify-between gap-2 text-left transition">
+              <div class="min-w-0">
+                <div class="text-[11.5px] font-bold ink-main">🩺 Avaliar Preço de Qualquer Anúncio</div>
+                <div class="text-[10px] ink-muted truncate">Raio-X Maçã com Maçã · Bolso, condomínio &amp; proposta</div>
+              </div>
+              <span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold shrink-0">Avaliar →</span>
+            </button>
 
             ${state.cityCompareA ? `
               <div class="p-2.5 rounded-xl bg-[#3E6AE1]/10 border border-[#3E6AE1]/35 flex items-center justify-between gap-2 text-xs">
@@ -6836,13 +7452,17 @@ Artwork cropped and resized as WebP for the map.
             <button onclick="enterCityView()" class="py-2 px-2 rounded-xl soft-box hover:bg-[#3E6AE1]/15 flex items-center justify-center gap-1 text-[11px] font-semibold transition">
               <span class="text-[#3E6AE1]">←</span><span>Cidade</span>
             </button>
-            <button onclick="openAgenciesView('empreendimentos','')" class="py-2 px-2 rounded-xl bg-amber-500/14 border border-amber-500/35 hover:bg-amber-500/22 flex items-center justify-center gap-1 text-[11px] font-semibold text-amber-700 transition">
-              <span>🏢</span><span>Catálogo</span>
+            <button onclick="openOpportunitiesView()" class="py-2 px-2 rounded-xl bg-amber-500/14 border border-amber-500/35 hover:bg-amber-500/22 flex items-center justify-center gap-1 text-[11px] font-semibold text-amber-700 transition">
+              <span>🔥</span><span>Top Radar</span>
             </button>
-            <button onclick="openAgenciesView('imobiliarias','')" class="py-2 px-2 rounded-xl bg-[#3E6AE1]/10 border border-[#3E6AE1]/30 hover:bg-[#3E6AE1]/18 flex items-center justify-center gap-1 text-[11px] font-semibold text-[#3E6AE1] transition">
-              <span>🤝</span><span>Imobil.</span>
+            <button onclick="openFinalistsModal()" class="py-2 px-2 rounded-xl bg-cyan-500/12 border border-cyan-500/30 hover:bg-cyan-500/20 flex items-center justify-center gap-1 text-[11px] font-semibold text-cyan-700 transition">
+              <span>⚖️</span><span>Final. (${(state.finalists || []).length}/3)</span>
             </button>
           </div>
+          <button onclick="openEvalModal()" class="w-full py-2 px-3 rounded-xl bg-emerald-500/12 border border-emerald-500/30 hover:bg-emerald-500/20 flex items-center justify-between gap-2 text-[11px] font-semibold text-emerald-700 transition">
+            <span>🩺 Avaliar preço de anúncio em ${escapeHtml(br ? br.name : 'Santo André')}</span>
+            <span class="text-[10px]">Raio-X →</span>
+          </button>
 
           ${brCommute ? `
             <div class="p-2.5 rounded-xl soft-box flex items-center justify-between text-[11px] gap-2">
@@ -7660,6 +8280,8 @@ Artwork cropped and resized as WebP for the map.
 
           ${renderPriceThermometerBlock(b, v)}
 
+          ${renderBuyXrayBlock(b, v)}
+
           <div class="space-y-2">
             ${v.un.map((u, ui) => {
               const [m2, dorms, suites, vagas, preco, cond, fonte, dest] = u;
@@ -7674,6 +8296,7 @@ Artwork cropped and resized as WebP for the map.
               const isSim = state.finUnitIdx === ui;
               const uKey = `${curSlug}:${b.idx}:${ui}`;
               const isUFav = isFavKey(uKey);
+              const isUFin = isFinalistKey(uKey);
               const matchesFilter = unitMatchesSaleFilter(u);
               return `
                 <div class="p-3 rounded-xl soft-box-border ${isSim ? '!border-emerald-500/50' : ''} ${!matchesFilter ? 'opacity-50' : ''} space-y-1.5">
@@ -7690,10 +8313,11 @@ Artwork cropped and resized as WebP for the map.
                     <span>Cond. ${fmtBRL(cond)}/mês · ${escapeHtml(dest)}</span>
                     <span class="px-1.5 py-0.5 rounded soft-box text-[10px] font-medium">${escapeHtml(fonte)}</span>
                   </div>
-                  <div class="grid grid-cols-3 gap-1.5 pt-0.5">
-                    <button onclick="setFinUnit(${ui})" class="py-1.5 rounded-lg ${isSim ? 'btn-emerald' : 'btn-secondary'} text-[10.5px]">${isSim ? '✓ Simulando' : 'Simular'}</button>
-                    <button onclick="toggleFavUnit(${b.idx}, ${ui}, event)" class="py-1.5 rounded-lg ${isUFav ? 'bg-rose-600 text-white font-semibold' : 'btn-secondary'} text-[10.5px]">${isUFav ? '♥ Salvo' : '♡ Favoritar'}</button>
-                    <button onclick="openDossierWithUnit(${b.idx}, ${ui})" class="py-1.5 rounded-lg btn-secondary text-[10.5px]">Dossiê PDF</button>
+                  <div class="grid grid-cols-4 gap-1 pt-0.5">
+                    <button onclick="setFinUnit(${ui})" class="py-1.5 rounded-lg ${isSim ? 'btn-emerald' : 'btn-secondary'} text-[10px]">${isSim ? '✓ Raio-X' : 'Raio-X'}</button>
+                    <button onclick="toggleFinalistUnit(${b.idx}, ${ui})" class="py-1.5 rounded-lg ${isUFin ? 'bg-cyan-600 text-white font-semibold' : 'btn-secondary'} text-[10px]" title="Adicionar ao Comparador de Finalistas">${isUFin ? '✓ Final.' : '⚖️ Final.'}</button>
+                    <button onclick="toggleFavUnit(${b.idx}, ${ui}, event)" class="py-1.5 rounded-lg ${isUFav ? 'bg-rose-600 text-white font-semibold' : 'btn-secondary'} text-[10px]">${isUFav ? '♥ Salvo' : '♡ Salvar'}</button>
+                    <button onclick="openDossierWithUnit(${b.idx}, ${ui})" class="py-1.5 rounded-lg btn-secondary text-[10px]">PDF</button>
                   </div>
                 </div>`;
             }).join('')}
@@ -8928,6 +9552,301 @@ Artwork cropped and resized as WebP for the map.
       showToast('Imóvel real salvo e auditado no FipeZAP!');
       openImportedListing(slug);
     };
+
+    // =========================================================================
+    // 6D. RAIO-X DE COMPRA & AVALIADOR DE ANÚNCIO EXTERNO (MAÇÃ COM MAÇÃ)
+    // =========================================================================
+    window.setXrayEstado = est => {
+      state.xrayEstado = est || 'bom';
+      if (state.selectedBuilding) renderResidenceCard(state.selectedBuilding);
+    };
+    window.setXrayPos = pos => {
+      state.xrayPos = pos || 'padrao';
+      if (state.selectedBuilding) renderResidenceCard(state.selectedBuilding);
+    };
+    window.openEvalModal = (prefill = null) => {
+      const sel = document.getElementById('evalBairro');
+      const cur = (prefill && prefill.slug) || (state.activeBairro ? state.activeBairro.slug : 'vila-assuncao');
+      if (sel && !sel.options.length) {
+        sel.innerHTML = [...BAIRROS].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+          .map(b => `<option value="${b.slug}">${escapeHtml(b.name)} (${fmtBRL(b.precoM2)}/m²)</option>`).join('');
+      }
+      if (sel) sel.value = cur;
+      if (prefill) {
+        if (prefill.condo != null) document.getElementById('evalCondo').value = prefill.condo;
+        if (prefill.preco != null) document.getElementById('evalPreco').value = prefill.preco;
+        if (prefill.m2 != null)    document.getElementById('evalM2').value = prefill.m2;
+        if (prefill.cond != null)  document.getElementById('evalCond').value = prefill.cond;
+        if (prefill.dorms != null) document.getElementById('evalDorms').value = prefill.dorms;
+        if (prefill.vagas != null) document.getElementById('evalVagas').value = prefill.vagas;
+        if (prefill.idade)         document.getElementById('evalIdade').value = prefill.idade;
+        if (prefill.estado)        document.getElementById('evalEstado').value = prefill.estado;
+        if (prefill.pos)           document.getElementById('evalPos').value = prefill.pos;
+        if (prefill.lazer)         document.getElementById('evalLazer').value = prefill.lazer;
+      }
+      updateEvalModalCalc();
+      document.getElementById('evalModal').classList.remove('hidden');
+    };
+    window.openEvalModalFromBuilding = (bIdx, ui = 0) => {
+      const b = BUILDINGS[bIdx];
+      if (!b || !b.vendas || !b.vendas.un || !b.vendas.un[ui]) { openEvalModal(); return; }
+      const v = b.vendas, u = v.un[ui];
+      openEvalModal({
+        slug: state.activeBairro ? state.activeBairro.slug : 'vila-assuncao',
+        condo: v.nome || '',
+        m2: u[0], dorms: u[1], vagas: u[3], preco: u[4], cond: u[5],
+        idade: (v.estagio === 'lancamento' || v.estagio === 'em_obras') ? 'novo' : 'seminovo',
+        estado: state.xrayEstado || 'bom',
+        pos: state.xrayPos || 'padrao',
+        lazer: (v.lazer && v.lazer.length >= 4) ? 'clube' : 'padrao',
+      });
+    };
+    window.closeEvalModal = () => { document.getElementById('evalModal').classList.add('hidden'); };
+    window.updateEvalModalCalc = () => {
+      const box = document.getElementById('evalResultBox');
+      if (!box) return;
+      const slug = document.getElementById('evalBairro')?.value || 'vila-assuncao';
+      const condo = document.getElementById('evalCondo')?.value.trim() || '';
+      const preco = Number(document.getElementById('evalPreco')?.value) || 650000;
+      const m2 = Number(document.getElementById('evalM2')?.value) || 75;
+      const cond = Number(document.getElementById('evalCond')?.value) || 0;
+      const dorms = Number(document.getElementById('evalDorms')?.value) || 2;
+      const vagas = Number(document.getElementById('evalVagas')?.value) || 1;
+      const idade = document.getElementById('evalIdade')?.value || 'seminovo';
+      const estado = document.getElementById('evalEstado')?.value || 'bom';
+      const pos = document.getElementById('evalPos')?.value || 'padrao';
+      const lazer = document.getElementById('evalLazer')?.value || 'padrao';
+      const res = computeAdjustedFairValuation({ slug, condo, preco, m2, cond, dorms, vagas, idade, estado, pos, lazer });
+      box.innerHTML = `<div class="text-[11px] font-bold uppercase tracking-wider ink-muted">2. Diagnóstico Raio-X em Tempo Real</div>` + renderEvalDiagnosisHtml(res, false);
+    };
+    window.saveEvaluatedListingToMap = () => {
+      const slug = document.getElementById('evalBairro')?.value || 'vila-assuncao';
+      const condo = document.getElementById('evalCondo')?.value.trim() || 'Anúncio Avaliado (Raio-X)';
+      const preco = Math.max(60000, Number(document.getElementById('evalPreco')?.value) || 650000);
+      const m2 = Math.max(18, Number(document.getElementById('evalM2')?.value) || 75);
+      const cond = Math.max(0, Number(document.getElementById('evalCond')?.value) || 750);
+      const dorms = Math.max(1, Number(document.getElementById('evalDorms')?.value) || 2);
+      const vagas = Math.max(0, Number(document.getElementById('evalVagas')?.value) || 1);
+      state.customListings.unshift({
+        id: Date.now(), slug, addr: condo, condo, m2, dorms, suites: dorms >= 3 ? 1 : 0, vagas, preco, cond,
+        link: '', fonte: '🩺 Avaliado Raio-X', estagio: document.getElementById('evalIdade')?.value === 'novo' ? 'em_obras' : 'pronto',
+      });
+      saveCustomListings();
+      closeEvalModal();
+      showToast('Anúncio avaliado salvo e destacado no Mapa 3D!');
+      openImportedListing(slug);
+    };
+
+    // =========================================================================
+    // 6E. COMPARADOR DE FINALISTAS (ATÉ 3 IMÓVEIS LADO A LADO + VENCEDOR)
+    // =========================================================================
+    const FINALISTS_KEY = 'sa3d_finalists_v1';
+    function syncFinalistsCountDOM() {
+      const el = document.getElementById('menuFinCnt');
+      if (el) el.textContent = String((state.finalists || []).length);
+    }
+    function loadFinalists() {
+      try {
+        const raw = localStorage.getItem(FINALISTS_KEY);
+        const arr = raw ? JSON.parse(raw) : [];
+        state.finalists = Array.isArray(arr) ? arr.slice(0, 3) : [];
+      } catch (e) { state.finalists = []; }
+      syncFinalistsCountDOM();
+    }
+    function saveFinalists() {
+      try { localStorage.setItem(FINALISTS_KEY, JSON.stringify((state.finalists || []).slice(0, 3))); } catch (e) {}
+      syncFinalistsCountDOM();
+    }
+    function isFinalistKey(k) {
+      return (state.finalists || []).some(f => f.key === k);
+    }
+    function upsertFinalist(entry) {
+      const arr = state.finalists || [];
+      const existingIdx = arr.findIndex(f => f.key === entry.key);
+      if (existingIdx >= 0) {
+        arr.splice(existingIdx, 1);
+        saveFinalists();
+        showToast('Removido dos Finalistas');
+        return false;
+      }
+      if (arr.length >= 3) {
+        arr.shift();
+        showToast('Limite de 3 finalistas — o mais antigo foi substituído');
+      }
+      arr.push(entry);
+      state.finalists = arr;
+      saveFinalists();
+      showToast(`Adicionado aos Finalistas (${arr.length}/3) — clique em ⚖️ para comparar!`);
+      return true;
+    }
+    window.toggleFinalistUnit = (bIdx, ui = 0) => {
+      const b = BUILDINGS[bIdx];
+      if (!b || !b.vendas || !b.vendas.un || !b.vendas.un[ui]) return;
+      const v = b.vendas, u = v.un[ui];
+      const slug = state.activeBairro ? state.activeBairro.slug : 'vila-assuncao';
+      const br = state.activeBairro || BAIRROS.find(x => x.slug === slug) || { name: slug, precoM2: 7988, alugM2: 40 };
+      const bench = computeBuildingPriceBench(b, v);
+      const z = computeBuildingZoning(b, br);
+      upsertFinalist({
+        key: `${slug}:${bIdx}:${ui}`,
+        slug, bairro: br.name, bIdx, ui,
+        nome: v.nome || b.addr,
+        m2: u[0], dorms: u[1], vagas: u[3], preco: u[4], cond: u[5],
+        idade: (v.estagio === 'lancamento' || v.estagio === 'em_obras') ? 'novo' : 'seminovo',
+        estado: state.xrayEstado || 'bom',
+        pos: state.xrayPos || 'padrao',
+        lazer: (v.lazer && v.lazer.length >= 4) ? 'clube' : 'padrao',
+        flood: b.flood || 0, noise: b.noise || 0, viewRisk: z ? z.viewRisk : 'Baixo',
+        regMedM2: bench.regMedM2, alugM2: v.alug_m2 || b.alugM2 || br.alugM2 || 40, iptuM2: v.iptu_m2 || 24,
+      });
+      if (state.selectedBuilding) renderResidenceCard(state.selectedBuilding);
+      else if (state.agenciesView) renderAgenciesView();
+      else renderSectionOverview();
+    };
+    window.toggleFinalistByOppKey = key => {
+      const it = getAllCityOpportunityUnits().find(x => x.key === key);
+      if (!it) return;
+      upsertFinalist({
+        key: it.key, slug: it.slug, bairro: it.bairro, bIdx: it.idx, ui: it.ui,
+        nome: it.nome, m2: it.m2, dorms: it.dorms, vagas: it.vagas, preco: it.preco, cond: it.cond,
+        idade: it.idade, estado: 'bom', pos: 'padrao', lazer: it.lazer,
+        flood: it.flood || 0, noise: it.noise || 0, viewRisk: 'Baixo',
+        regMedM2: it.regMedM2, alugM2: it.alugM2, iptuM2: it.iptuM2,
+      });
+      if (state.agenciesView) renderAgenciesView();
+    };
+    window.addEvaluatedToFinalists = () => {
+      const slug = document.getElementById('evalBairro')?.value || 'vila-assuncao';
+      const br = BAIRROS.find(x => x.slug === slug) || { name: slug, precoM2: 7988, alugM2: 40 };
+      const condo = document.getElementById('evalCondo')?.value.trim() || `Anúncio ${br.name}`;
+      const preco = Math.max(60000, Number(document.getElementById('evalPreco')?.value) || 650000);
+      const m2 = Math.max(18, Number(document.getElementById('evalM2')?.value) || 75);
+      const cond = Math.max(0, Number(document.getElementById('evalCond')?.value) || 750);
+      const dorms = Math.max(1, Number(document.getElementById('evalDorms')?.value) || 2);
+      const vagas = Math.max(0, Number(document.getElementById('evalVagas')?.value) || 1);
+      const idade = document.getElementById('evalIdade')?.value || 'seminovo';
+      const estado = document.getElementById('evalEstado')?.value || 'bom';
+      const pos = document.getElementById('evalPos')?.value || 'padrao';
+      const lazer = document.getElementById('evalLazer')?.value || 'padrao';
+      upsertFinalist({
+        key: `ext:${slug}:${condo.slice(0, 18)}:${m2}:${preco}`,
+        slug, bairro: br.name, bIdx: null, ui: 0,
+        nome: condo, m2, dorms, vagas, preco, cond,
+        idade, estado, pos, lazer, flood: 0, noise: 0, viewRisk: 'Baixo',
+        alugM2: br.alugM2 || 40, iptuM2: 24, isExternal: true,
+      });
+      closeEvalModal();
+      openFinalistsModal();
+    };
+    window.removeFinalist = key => {
+      state.finalists = (state.finalists || []).filter(f => f.key !== key);
+      saveFinalists();
+      renderFinalistsModalBody();
+      if (state.agenciesView) renderAgenciesView();
+      else if (state.selectedBuilding) renderResidenceCard(state.selectedBuilding);
+      else renderSectionOverview();
+    };
+    window.openFinalistsModal = () => {
+      renderFinalistsModalBody();
+      document.getElementById('finalistsModal').classList.remove('hidden');
+    };
+    window.closeFinalistsModal = () => { document.getElementById('finalistsModal').classList.add('hidden'); };
+    function renderFinalistsModalBody() {
+      const box = document.getElementById('finalistsBody');
+      if (!box) return;
+      const items = (state.finalists || []).map(f => ({ ...f, val: computeAdjustedFairValuation({ ...f, condo: f.nome }) }));
+      if (!items.length) {
+        box.innerHTML = `
+          <div class="p-6 rounded-2xl soft-box text-center space-y-2.5">
+            <div class="text-2xl">⚖️</div>
+            <div class="text-sm font-bold ink-main">Nenhum finalista selecionado ainda</div>
+            <div class="text-xs ink-muted max-w-md mx-auto">Adicione até <strong>3 imóveis</strong> clicando em <strong>⚖️ Final.</strong> em qualquer unidade do mapa, no <strong>🔥 Radar de Oportunidades</strong> ou no <strong>🩺 Avaliador de Anúncio Externo</strong> para ver qual compensa mais em 5 anos.</div>
+            <div class="flex items-center justify-center gap-2 pt-1">
+              <button onclick="closeFinalistsModal(); openOpportunitiesView()" class="px-3.5 py-2 rounded-xl btn-emerald text-xs">🔥 Abrir Radar de Oportunidades</button>
+              <button onclick="closeFinalistsModal(); openEvalModal()" class="px-3.5 py-2 rounded-xl btn-secondary text-xs">🩺 Avaliar Anúncio Externo</button>
+            </div>
+          </div>`;
+        return;
+      }
+
+      // Determina o vencedor financeiro automático (maior Score Compra; desempate pelo menor TCO 5 anos)
+      const ranked = [...items].sort((a, b) => (b.val.scoreCompra - a.val.scoreCompra) || (a.val.tco5y - b.val.tco5y));
+      const winner = ranked[0];
+      const runnerUp = ranked[1] || null;
+      const tcoDiff = runnerUp ? (runnerUp.val.tco5y - winner.val.tco5y) : 0;
+      const mesDiff = runnerUp ? (runnerUp.val.custoMensalTotal - winner.val.custoMensalTotal) : 0;
+
+      const bestScore = Math.max(...items.map(x => x.val.scoreCompra));
+      const bestPm2 = Math.min(...items.map(x => x.val.pm2));
+      const bestDia1 = Math.min(...items.map(x => x.val.caixaDia1));
+      const bestMensal = Math.min(...items.map(x => x.val.custoMensalTotal));
+      const bestTco = Math.min(...items.map(x => x.val.tco5y));
+      const bestYield = Math.max(...items.map(x => x.val.yieldAnual));
+      const hi = cond => cond && items.length >= 2 ? 'text-emerald-600 font-extrabold' : 'ink-main font-semibold';
+
+      const rowsSpec = [
+        ['Score Compra', it => `<span class="font-mono ${hi(it.val.scoreCompra === bestScore)}">${it.val.scoreCompra}/100</span> <span class="px-1.5 py-0.5 rounded text-[9px] font-bold ${it.val.decCls}">${it.val.decIcon}</span>`],
+        ['Preço Pedido', it => `<span class="font-mono font-bold">${fmtBRL(it.preco)}</span> <span class="ink-muted">(${fmtBRL(it.val.pm2)}/m²)</span>`],
+        ['Faixa Justa Ajustada', it => `<span class="font-mono text-emerald-600 font-semibold">${fmtCompactBRL(it.val.justoMin)} – ${fmtCompactBRL(it.val.justoMax)}</span>`],
+        ['Desvio Efetivo vs. Justo', it => `<span class="font-mono ${it.val.deltaJustoPct <= 0 ? 'text-emerald-600 font-bold' : 'text-rose-600 font-bold'}">${it.val.deltaJustoPct >= 0 ? '+' : ''}${it.val.deltaJustoPct.toFixed(1).replace('.', ',')}%</span>`],
+        ['Custo Real (c/ cond. + ref.)', it => `<span class="font-mono ${hi(it.val.precoEfetivo === Math.min(...items.map(x => x.val.precoEfetivo)))}">${fmtBRL(it.val.precoEfetivo)}</span>`],
+        ['Caixa Dia 1 (à vista)', it => `<span class="font-mono ${hi(it.val.caixaDia1 === bestDia1)}">${fmtBRL(it.val.caixaDia1)}</span>`],
+        ['Custo Mensal Total', it => `<span class="font-mono ${hi(it.val.custoMensalTotal === bestMensal)}">${fmtBRL(it.val.custoMensalTotal)}/mês</span> <span class="text-[9.5px] ink-muted">(Cond. ${fmtBRL(it.cond)})</span>`],
+        ['Renda Mín. & Linha', it => `<span class="font-mono font-semibold">${fmtCompactBRL(it.val.rendaMinima)}/mês</span> · <span class="px-1 py-0.5 rounded text-[9px] font-bold ${it.val.finCls}">${it.val.finLinha}</span>`],
+        ['Custo Total 5 Anos (TCO)', it => `<span class="font-mono ${hi(it.val.tco5y === bestTco)}">${fmtBRL(it.val.tco5y)}</span>`],
+        ['Comprar × Alugar (Yield)', it => `<span class="font-mono ${hi(it.val.yieldAnual === bestYield)}">${String(it.val.yieldAnual).replace('.', ',')}%/ano</span> <span class="ink-muted">(~${fmtBRL(it.val.alugMes)}/mês)</span>`],
+        ['Proposta Inicial Sugerida', it => `<span class="font-mono font-bold text-emerald-600">${fmtBRL(it.val.ofertaInicial)}</span>`],
+      ];
+
+      box.innerHTML = `
+        ${items.length >= 2 ? `
+          <div class="p-3.5 rounded-xl bg-gradient-to-r from-emerald-500/14 to-cyan-500/12 border border-emerald-500/35 flex items-start justify-between gap-3">
+            <div class="space-y-0.5">
+              <div class="text-[10.5px] font-bold uppercase tracking-wider text-emerald-700">🏆 Vencedor Financeiro Automático</div>
+              <div class="text-sm font-bold ink-main">${escapeHtml(winner.nome)} (${winner.m2} m² · ${escapeHtml(winner.bairro)}) — Score ${winner.val.scoreCompra}/100</div>
+              <div class="text-[11px] ink-muted">
+                ${tcoDiff > 5000 ? `Economiza cerca de <strong class="text-emerald-700">${fmtCompactBRL(tcoDiff)}</strong> no Custo Total em 5 anos` : 'Melhor relação preço ajustado × qualidade do lote'}
+                ${mesDiff > 80 ? ` e <strong class="text-emerald-700">${fmtBRL(mesDiff)}/mês</strong> no bolso` : ''} frente ao 2º colocado (${escapeHtml(runnerUp.nome)}).
+              </div>
+            </div>
+            ${winner.bIdx !== null && winner.bIdx !== undefined ? `<button onclick="closeFinalistsModal(); flyToRealEmpreendimento('${winner.slug}', ${winner.bIdx}, ${winner.ui || 0})" class="px-2.5 py-1.5 rounded-lg btn-emerald text-[10.5px] shrink-0">Ver no 3D →</button>` : ''}
+          </div>` : `
+          <div class="p-2.5 rounded-xl soft-box text-[11px] ink-muted">Adicione mais 1 ou 2 imóveis (via <strong>🔥 + Radar</strong> ou <strong>🩺 + Anúncio Externo</strong>) para ativar o vencedor financeiro automático lado a lado.</div>`}
+
+        <div class="overflow-x-auto">
+          <table class="w-full border-collapse text-[11px]">
+            <thead>
+              <tr class="border-b bdr-soft">
+                <th class="py-2 pr-2 text-left text-[10px] uppercase tracking-wider ink-muted w-[155px]">Critério de Decisão</th>
+                ${items.map(it => `
+                  <th class="py-2 px-2 text-left align-top min-w-[185px] ${items.length >= 2 && it.key === winner.key ? 'bg-emerald-500/8 rounded-t-xl' : ''}">
+                    <div class="flex items-start justify-between gap-1.5">
+                      <div class="min-w-0">
+                        <div class="font-bold text-xs ink-main truncate">${items.length >= 2 && it.key === winner.key ? '🏆 ' : ''}${escapeHtml(it.nome)}</div>
+                        <div class="text-[10px] font-normal ink-muted truncate">${escapeHtml(it.bairro)} · ${it.m2}m² · ${it.dorms}d · ${it.vagas}vg</div>
+                      </div>
+                      <button onclick="removeFinalist('${it.key.replace(/'/g, "\\'")}')" class="w-5 h-5 rounded soft-hover text-rose-500 text-[10px] shrink-0" title="Remover">✕</button>
+                    </div>
+                  </th>`).join('')}
+              </tr>
+            </thead>
+            <tbody>
+              ${rowsSpec.map(([label, fn]) => `
+                <tr class="border-b bdr-soft/60">
+                  <td class="py-2 pr-2 text-[10.5px] font-medium ink-muted">${label}</td>
+                  ${items.map(it => `<td class="py-2 px-2 ${items.length >= 2 && it.key === winner.key ? 'bg-emerald-500/5' : ''}">${fn(it)}</td>`).join('')}
+                </tr>`).join('')}
+              <tr>
+                <td class="py-2 pr-2 text-[10.5px] font-medium ink-muted align-top">Fatores &amp; Alertas</td>
+                ${items.map(it => `
+                  <td class="py-2 px-2 align-top ${items.length >= 2 && it.key === winner.key ? 'bg-emerald-500/5 rounded-b-xl' : ''}">
+                    <div class="flex flex-wrap gap-1">${it.val.fatores.slice(0, 5).map(f => `<span class="px-1.5 py-0.5 rounded-full text-[9.5px] font-semibold ${f.tone==='pos'?'bg-emerald-500/12 text-emerald-700':(f.tone==='warn'?'bg-rose-500/12 text-rose-700':'soft-box ink-muted')}">${escapeHtml(f.txt)}</span>`).join('')}</div>
+                  </td>`).join('')}
+              </tr>
+            </tbody>
+          </table>
+        </div>`;
+    }
     window.toggleResSun = () => { state.resSunOpen = !state.resSunOpen; if (state.selectedBuilding) renderResidenceCard(state.selectedBuilding); };
     window.onSunInput = v => {
       state.sunHour = Number(v);
@@ -9763,6 +10682,7 @@ Artwork cropped and resized as WebP for the map.
         unpackData(await loadEmbeddedData());
         loadFavoritesFromStorage();
         loadCustomListings();
+        loadFinalists();
         setupUI();
         enterCityView({ instant: true });
         mapUi?.ready();
