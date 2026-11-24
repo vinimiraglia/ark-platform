@@ -19,10 +19,11 @@ Plataforma geoespacial e imobiliária 3D interativa para **Santo André inteira 
 ### 2. Design Apple Maps 3D (Detailed City Experience)
 - **Arquitetura em Calcário & Sandstone:** Edifícios em paleta quente de marfim, arenito e travertino (`#F2EAE0`, `#EBE0D3`, `#E3D8CB`) com **coroas/áticos escalonados** no topo das torres verticais.
 - **Parques Vibrantes, Árvores 3D Volumétricas & Água Azul-Ciano:** Gramados em verde vivo (`#8EDE68`), árvores 3D multi-esféricas nos parques e avenidas, lagos e rios em azul-ciano (`#65C7F4`) e horizonte azul-celeste (`#DCEAF7`).
-- **Callouts Flutuantes Apple Maps:** Pin circular colorido por categoria + tipografia colorida em 1–2 linhas com halo branco espesso flutuando sobre os edifícios.
+- **Barra Ark:** Marca à esquerda, cidade e bairro no centro, busca e filtros à direita com ícones Reicon Outline.
+- **Marcadores de locais:** Ilustrações Reicon 3D com contornos na cor de cada categoria. Os mesmos ícones aparecem nos filtros, nos resultados de busca e nas fichas.
 
 ### 3. Prédios Residenciais & Catálogo `"● À Venda"` (`179 Condomínios · 419 Unidades`)
-- **Diferenciação Visual 3D:** Destaque arquitetônico e borda de cobertura em verde-esmeralda, **pílulas de preço flutuantes clicáveis no topo dos prédios** (`● R$ 540k · 2`) e filtro rápido **`● À Venda`**.
+- **Destaques à venda:** Prédios com gradiente azul e setas 3D clicáveis acima das coberturas. O filtro **`À venda`** concentra essas oportunidades no mapa.
 - **Ficha do Condomínio & Aba `● À Venda (N)`:** Nome do condomínio, padrão, ano, pavimentos, taxa de condomínio/IPTU, itens de lazer, lista de apartamentos disponíveis (preço, R$/m² vs. FipeZAP da quadra, área, dormitórios/suítes/vagas), simulação em 1 clique no **Dossiê do Corretor (PDF)** e links para VivaReal e QuintoAndar.
 
 ### 4. Perfis Públicos do Google Maps (`732 Estabelecimentos`)
