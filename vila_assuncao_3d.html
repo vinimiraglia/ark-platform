@@ -1066,6 +1066,15 @@ Artwork cropped and resized as WebP for the map.
                 <div class="text-[10.5px] ink-muted truncate">Sobrevoo panorâmico pelos destaques da cidade</div>
               </div>
             </button>
+            <button id="btnHoloReplay" onclick="closeLayersMenu(); replayHoloAssembly()" class="w-full px-2.5 py-2 rounded-xl soft-hover flex items-center gap-2.5 text-left transition">
+              <span class="w-8 h-8 rounded-lg bg-sky-500/15 text-sky-500 flex items-center justify-center shrink-0">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>
+              </span>
+              <div class="min-w-0 flex-1">
+                <div class="text-xs font-semibold ink-main">✨ Montagem Holográfica 3D</div>
+                <div class="text-[10.5px] ink-muted truncate">Rever efeito radial montando a cidade do centro às bordas</div>
+              </div>
+            </button>
             <button onclick="closeLayersMenu(); openOpportunitiesView()" class="w-full px-2.5 py-2 rounded-xl soft-hover flex items-center gap-2.5 text-left transition">
               <span class="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-600 flex items-center justify-center shrink-0">
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
@@ -1439,7 +1448,7 @@ Artwork cropped and resized as WebP for the map.
     </div>
 
     <!-- Loading Overlay, Tooltip & Toast -->
-    <div id="loadingOverlay" class="fixed inset-0 z-50 flex items-center justify-center bg-[#E9EEF4]">
+    <div id="loadingOverlay" class="fixed inset-0 z-50 flex items-center justify-center bg-[#E9EEF4] transition-opacity duration-300">
       <div class="text-center space-y-2.5">
         <div class="w-3 h-3 rounded-full bg-[#171A20] mx-auto animate-pulse"></div>
         <div class="text-sm font-semibold text-[#171A20]">Santo André · 53 Bairros 3D</div>
@@ -1448,6 +1457,15 @@ Artwork cropped and resized as WebP for the map.
     </div>
     <div id="tooltip" class="hidden fixed z-40 pointer-events-none tesla-card rounded-2xl p-3 text-xs ink-main w-[264px] shadow-2xl"></div>
     <div id="toast" class="hidden fixed bottom-16 left-1/2 -translate-x-1/2 z-50 bg-[#171A20] text-white border border-white/15 rounded-full px-4 py-2 shadow-xl text-xs font-medium fade-in"></div>
+    <button id="holoBuildBadge" type="button" onclick="finishHoloAssembly()" title="Clique para concluir imediatamente"
+      class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-40 tesla-glass rounded-full pl-3.5 pr-3 py-1.5 shadow-xl flex items-center gap-2.5 text-[11px] font-semibold ink-main transition-opacity duration-300 cursor-pointer">
+      <span class="w-2 h-2 rounded-full bg-sky-400 shadow-[0_0_8px_#38BDF8] animate-pulse shrink-0"></span>
+      <span id="holoBuildLabel" class="whitespace-nowrap">Montando Santo André 3D</span>
+      <span class="w-16 h-1 rounded-full bg-slate-400/25 overflow-hidden shrink-0">
+        <span id="holoBuildBar" class="block h-full rounded-full bg-gradient-to-r from-sky-400 via-cyan-300 to-amber-300" style="width:0%"></span>
+      </span>
+      <span class="text-[10px] ink-muted font-medium">Pular</span>
+    </button>
   <div class="map-attribution"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a> · IBGE</div></main>
 
   <script>
@@ -2179,6 +2197,148 @@ Artwork cropped and resized as WebP for the map.
     function compileShader(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; }
     function createProgram(vs, fs) { const p = gl.createProgram(); gl.attachShader(p, compileShader(gl.VERTEX_SHADER, vs)); gl.attachShader(p, compileShader(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p); return p; }
 
+    // =========================================================================
+    // 3A. HOLOGRAPHIC RADIAL CITY-ASSEMBLY ENGINE (CENTER -> EDGES)
+    // =========================================================================
+    const holoBuild = {
+      active: false,
+      elapsed: 0,
+      duration: 4.2,
+      centerWx: -410,
+      centerWy: -120,
+      maxRadius: 9600,
+      band: 1550,
+      radius: 0,
+      progress: 1,
+      mode: 'city', // 'city' | 'bairro'
+      camGlide: false,
+      camStart: null,
+      camEnd: null,
+    };
+
+    function updateHoloBadgeUI() {
+      const badge = document.getElementById('holoBuildBadge');
+      const bar = document.getElementById('holoBuildBar');
+      const lbl = document.getElementById('holoBuildLabel');
+      if (!badge) return;
+      if (!holoBuild.active) {
+        badge.classList.add('hidden');
+        return;
+      }
+      badge.classList.remove('hidden');
+      badge.style.opacity = holoBuild.progress > 0.90 ? String(Math.max(0, (1 - holoBuild.progress) / 0.10)) : '1';
+      if (bar) bar.style.width = `${Math.min(100, Math.round(holoBuild.progress * 100))}%`;
+      if (lbl) {
+        lbl.textContent = holoBuild.mode === 'city'
+          ? 'Montando Santo André 3D · 53 bairros'
+          : `Montando ${state.activeBairro ? state.activeBairro.name : 'bairro'} 3D`;
+      }
+    }
+
+    function startHoloAssembly(mode = 'city', opts = {}) {
+      if (saleReducedMotion.matches && !opts.force) {
+        finishHoloAssembly();
+        return;
+      }
+      holoBuild.active = true;
+      holoBuild.mode = mode;
+      holoBuild.elapsed = 0;
+      holoBuild.progress = 0;
+      if (mode === 'city') {
+        holoBuild.duration = opts.duration || 4.2;
+        holoBuild.centerWx = typeof opts.cx === 'number' ? opts.cx : -410;
+        holoBuild.centerWy = typeof opts.cy === 'number' ? opts.cy : -120;
+        holoBuild.maxRadius = 9600;
+        holoBuild.band = 1550;
+        holoBuild.radius = 80;
+        if (opts.cameraGlide) {
+          holoBuild.camGlide = true;
+          holoBuild.camStart = { x: -410, y: -120, dist: 5680, yaw: 0.22, pitch: 0.63 };
+          holoBuild.camEnd   = { x: -410, y: -120, dist: 4950, yaw: 0.38, pitch: 0.71 };
+          cam.x = cam.targetX = holoBuild.camStart.x;
+          cam.y = cam.targetY = holoBuild.camStart.y;
+          cam.dist = cam.targetDist = holoBuild.camStart.dist;
+          cam.yaw = cam.targetYaw = holoBuild.camStart.yaw;
+          cam.pitch = cam.targetPitch = holoBuild.camStart.pitch;
+        } else {
+          holoBuild.camGlide = false;
+        }
+      } else {
+        holoBuild.duration = opts.duration || 2.0;
+        holoBuild.centerWx = typeof opts.cx === 'number' ? opts.cx : 0;
+        holoBuild.centerWy = typeof opts.cy === 'number' ? opts.cy : 0;
+        holoBuild.maxRadius = 1750;
+        holoBuild.band = 420;
+        holoBuild.radius = 40;
+        holoBuild.camGlide = false;
+      }
+      updateHoloBadgeUI();
+      needsRender = true;
+    }
+
+    function finishHoloAssembly() {
+      const wasActive = holoBuild.active;
+      if (holoBuild.camGlide && holoBuild.camEnd) {
+        cam.targetX = holoBuild.camEnd.x;
+        cam.targetY = holoBuild.camEnd.y;
+        cam.targetDist = holoBuild.camEnd.dist;
+        cam.targetYaw = holoBuild.camEnd.yaw;
+        cam.targetPitch = holoBuild.camEnd.pitch;
+      }
+      holoBuild.active = false;
+      holoBuild.camGlide = false;
+      holoBuild.progress = 1;
+      holoBuild.radius = holoBuild.maxRadius + holoBuild.band + 500;
+      updateHoloBadgeUI();
+      if (wasActive) {
+        shadowDirty = true;
+        needsRender = true;
+      }
+    }
+    window.finishHoloAssembly = finishHoloAssembly;
+
+    function stepHoloAssembly(dt) {
+      if (!holoBuild.active) return;
+      holoBuild.elapsed += dt;
+      const t = Math.min(1, holoBuild.elapsed / Math.max(0.2, holoBuild.duration));
+      holoBuild.progress = t;
+      // Rich radial expansion: crisp detail in the dense center first, then sweeping smoothly to the outer horizon
+      const easeR = 0.34 * t + 0.66 * (t * t);
+      const startR = holoBuild.mode === 'city' ? 80 : 40;
+      holoBuild.radius = startR + (holoBuild.maxRadius + holoBuild.band + 260) * easeR;
+      if (holoBuild.camGlide && holoBuild.camStart && holoBuild.camEnd) {
+        const ec = 1 - Math.pow(1 - t, 3);
+        const lerp = (a, b) => a + (b - a) * ec;
+        cam.x = cam.targetX = lerp(holoBuild.camStart.x, holoBuild.camEnd.x);
+        cam.y = cam.targetY = lerp(holoBuild.camStart.y, holoBuild.camEnd.y);
+        cam.dist = cam.targetDist = lerp(holoBuild.camStart.dist, holoBuild.camEnd.dist);
+        cam.yaw = cam.targetYaw = lerp(holoBuild.camStart.yaw, holoBuild.camEnd.yaw);
+        cam.pitch = cam.targetPitch = lerp(holoBuild.camStart.pitch, holoBuild.camEnd.pitch);
+      }
+      updateHoloBadgeUI();
+      if (t >= 1) {
+        finishHoloAssembly();
+      }
+    }
+
+    function holoRevealAlpha(wx, wy) {
+      if (!holoBuild.active) return 1.0;
+      const d = Math.hypot(wx - holoBuild.centerWx, wy - holoBuild.centerWy);
+      const p = (holoBuild.radius - d) / Math.max(1, holoBuild.band);
+      return Math.max(0, Math.min(1, (p - 0.50) / 0.38));
+    }
+
+    window.replayHoloAssembly = () => {
+      if (state.flyoverActive) stopFlyoverTour(false);
+      if (state.level === 'city') {
+        startHoloAssembly('city', { force: true, cameraGlide: true, duration: 4.2 });
+      } else {
+        const cx = state.selectedBuilding ? state.selectedBuilding.x : 0;
+        const cy = state.selectedBuilding ? state.selectedBuilding.y : 0;
+        startHoloAssembly('bairro', { force: true, cx, cy, duration: 2.3 });
+      }
+    };
+
     function initWebGL2() {
       gl = glCanvas.getContext('webgl2', { antialias: true, alpha: false, preserveDrawingBuffer: true });
       if (!gl) throw new Error('WebGL2 indisponível.');
@@ -2190,22 +2350,48 @@ Artwork cropped and resized as WebP for the map.
         layout(location=2) in vec3 aColor;
         layout(location=3) in vec3 aMeta; // x = vertical AO, y = emissive glow, z = height (m) or material tag (-1 solar, -2 car paint, -3 car glass, -4 warm glazing, -5 contact shadow)
         uniform mat4 uVP, uLightVP;
-        out vec3 vNorm, vColor, vWorldPos, vMeta;
+        uniform vec4 uBuild;      // cx, cz, waveRadius, bandWidth
+        uniform float uBuildMode; // 0 = off, 1 = ground/terrain, 2 = city 3D structures, 3 = bairro 3D structures
+        out vec3 vNorm, vColor, vWorldPos, vOrigPos, vMeta;
         out vec4 vShadowPos;
+        out float vBuildP;
         void main(){
-          vWorldPos = aPos; vNorm = aNorm; vColor = aColor; vMeta = aMeta;
-          vShadowPos = uLightVP * vec4(aPos, 1.0);
-          gl_Position = uVP * vec4(aPos, 1.0);
+          vec3 pos = aPos;
+          vOrigPos = aPos;
+          vBuildP = 1.0;
+          if (uBuildMode > 0.5) {
+            float bDist = length(aPos.xz - uBuild.xy);
+            // Smooth continuous organic wave ripple (keeps every building roof 100% flat while rippling naturally)
+            float freq = (uBuildMode > 2.5) ? 0.011 : 0.0026;
+            float ripple = (sin(aPos.x * freq + aPos.z * freq * 0.78) * 0.55 + cos(aPos.x * freq * 1.45 - aPos.z * freq * 1.32) * 0.45) * uBuild.w * 0.11;
+            float p = clamp((uBuild.z - (bDist + (uBuildMode > 1.5 ? ripple : 0.0))) / max(1.0, uBuild.w), 0.0, 1.0);
+            vBuildP = p;
+            if (uBuildMode > 1.5 && uBuildMode < 2.5) {
+              // City 3D architectural extrusion rising from y=0 with subtle precision lock-in settle
+              float rise = smoothstep(0.04, 0.72, p);
+              float settle = sin(rise * 3.14159265) * 0.048 * (1.0 - smoothstep(0.62, 1.0, p));
+              pos.y = aPos.y * max(0.001, rise + settle);
+            } else if (uBuildMode > 2.5) {
+              // Bairro 3D holographic emergence rising out of terrain surface
+              float rise = smoothstep(0.04, 0.76, p);
+              pos.y = aPos.y - (1.0 - rise) * 24.0;
+            }
+          }
+          vWorldPos = pos; vNorm = aNorm; vColor = aColor; vMeta = aMeta;
+          vShadowPos = uLightVP * vec4(pos, 1.0);
+          gl_Position = uVP * vec4(pos, 1.0);
         }`,
       `#version 300 es
         precision highp float;
-        in vec3 vNorm, vColor, vWorldPos, vMeta;
+        in vec3 vNorm, vColor, vWorldPos, vOrigPos, vMeta;
         in vec4 vShadowPos;
+        in float vBuildP;
         uniform vec3 uSunDir, uSunColor, uAmbientSky, uAmbientGround, uFogColor, uEyePos, uSpotColor;
         uniform vec4 uSpotlight; // x, z, radius, strength
+        uniform vec4 uBuild;     // cx, cz, waveRadius, bandWidth
         uniform vec2 uFogRange;
         uniform float uEnableShadows, uPulse, uNight;
-        uniform float uSaleTime;
+        uniform float uSaleTime, uBuildMode, uBuildTime;
         uniform sampler2D uShadowMap;
         out vec4 fragColor;
 
@@ -2220,6 +2406,8 @@ Artwork cropped and resized as WebP for the map.
         }
 
         void main(){
+          if (uBuildMode > 1.5 && vBuildP <= 0.025) discard;
+
           // Soft projected contact shadow quads for cars & architectural scale figures
           if (vMeta.z < -4.5) {
             float fogS = smoothstep(uFogRange.x, uFogRange.y, length(uEyePos - vWorldPos));
@@ -2227,8 +2415,14 @@ Artwork cropped and resized as WebP for the map.
             return;
           }
 
+          float bDistG = length(vWorldPos.xz - uBuild.xy);
+          float pGround = (uBuildMode > 0.5 && uBuildMode < 1.5)
+            ? clamp((uBuild.z - bDistG) / max(1.0, uBuild.w), 0.0, 1.0)
+            : vBuildP;
+
           vec3 N = normalize(vNorm), L = normalize(uSunDir), V = normalize(uEyePos - vWorldPos);
           float ndl = max(dot(N, L), 0.0), sh = calcShadow(vShadowPos, ndl);
+          if (uBuildMode > 0.5) sh *= smoothstep(0.50, 0.95, pGround);
           vec3 hemi = mix(uAmbientGround, uAmbientSky, N.y * 0.5 + 0.5);
           vec3 H = normalize(L + V);
           float ndh = max(dot(N, H), 0.0);
@@ -2336,6 +2530,42 @@ Artwork cropped and resized as WebP for the map.
             col = mix(col, emCol, (isSaleGeom ? 0.26 : 0.52) * emission) + emCol * glow;
           }
 
+          // Holographic Radial City-Assembly Shader (Electric Cyan Blueprint -> Champagne-Gold Sweep -> Solid Maquette)
+          if (uBuildMode > 0.5) {
+            vec3 holoCyan = mix(vec3(0.18, 0.66, 0.98), vec3(0.28, 0.84, 1.0), uNight);
+            vec3 holoGold = vec3(0.99, 0.89, 0.60);
+            if (uBuildMode < 1.5) {
+              // Ground & parks table: quiet blueprint grid ahead of wave + luminous dual radial scanner ring
+              vec3 blueprintBase = mix(vec3(0.896, 0.912, 0.934), vec3(0.055, 0.074, 0.112), uNight);
+              col = mix(blueprintBase, col, smoothstep(0.05, 0.74, pGround));
+              float gScale = (uBuild.w > 800.0) ? 320.0 : 90.0;
+              vec2 gCell = abs(fract((vWorldPos.xz - uBuild.xy) / gScale - 0.5) - 0.5) / max(vec2(0.002), fwidth(vWorldPos.xz / gScale));
+              float gLine = 1.0 - min(min(gCell.x, gCell.y), 1.0);
+              float aheadVis = (1.0 - smoothstep(0.25, 0.94, pGround)) * exp(-max(0.0, bDistG - uBuild.z) / max(1.0, uBuild.w * 2.1));
+              col = mix(col, holoCyan, gLine * aheadVis * mix(0.22, 0.44, uNight));
+              float ringLead = exp(-pow((bDistG - uBuild.z) / max(1.0, uBuild.w * 0.065), 2.0));
+              float ringGold = exp(-pow((bDistG - (uBuild.z - uBuild.w * 0.30)) / max(1.0, uBuild.w * 0.22), 2.0));
+              float ringHalo = exp(-pow((bDistG - uBuild.z) / max(1.0, uBuild.w * 0.18), 2.0));
+              col = mix(col, holoCyan, ringLead * mix(0.55, 0.85, uNight));
+              col += holoCyan * ringHalo * mix(0.12, 0.28, uNight) + holoGold * ringGold * mix(0.18, 0.34, uNight);
+            } else if (vBuildP < 0.995) {
+              // 3D buildings, landmarks & trees: rising luminous holographic sweep (inspired by "À Venda" towers)
+              float holo = 1.0 - smoothstep(0.16, 0.96, vBuildP);
+              float goldMix = smoothstep(0.20, 0.64, vBuildP);
+              vec3 holoTint = mix(holoCyan, holoGold, goldMix);
+              float scanPhase = fract(vOrigPos.y * 0.14 - uBuildTime * 2.1 + dot(vOrigPos.xz, vec2(0.0024, 0.0018)));
+              float scanBand = 1.0 - smoothstep(0.03, 0.24, abs(scanPhase - 0.5));
+              float fineLines = 0.5 + 0.5 * sin(vOrigPos.y * 1.75 - uBuildTime * 9.5);
+              float holoRim = pow(1.0 - max(dot(N, V), 0.0), 2.0);
+              float roofFlash = smoothstep(0.70, 1.0, N.y) * exp(-pow((vBuildP - 0.60) / 0.16, 2.0));
+              vec3 holoBody = mix(col, holoTint, holo * mix(0.48, 0.72, uNight));
+              holoBody += holoTint * holo * (scanBand * 0.44 + fineLines * 0.08 + holoRim * 0.55);
+              holoBody += holoGold * roofFlash * mix(0.46, 0.68, uNight);
+              float emerge = smoothstep(0.025, 0.17, vBuildP);
+              col = mix(mix(uFogColor, holoCyan, mix(0.42, 0.68, uNight)), holoBody, emerge);
+            }
+          }
+
           float fog = smoothstep(uFogRange.x, uFogRange.y, length(uEyePos - vWorldPos));
           fragColor = vec4(mix(col, uFogColor, fog * 0.74), 1.0);
         }`);
@@ -2364,8 +2594,9 @@ Artwork cropped and resized as WebP for the map.
         in vec4 vShadowPos;
         uniform vec3 uFogColor, uEyePos, uSpotColor;
         uniform vec4 uSpotlight;
+        uniform vec4 uBuild;
         uniform vec2 uFogRange;
-        uniform float uEnableShadows, uPulse, uNight;
+        uniform float uEnableShadows, uPulse, uNight, uBuildMode, uBuildTime;
         uniform sampler2D uShadowMap;
         out vec4 fragColor;
         float roadShadow(vec4 sp){
@@ -2378,7 +2609,14 @@ Artwork cropped and resized as WebP for the map.
           return s / 9.0;
         }
         void main(){
-          float sh = roadShadow(vShadowPos);
+          float roadP = 1.0;
+          float roadD = 0.0;
+          if (uBuildMode > 0.5) {
+            roadD = length(vWorldPos.xz - uBuild.xy);
+            roadP = clamp((uBuild.z - roadD) / max(1.0, uBuild.w * 0.84), 0.0, 1.0);
+            if (roadP <= 0.02) discard;
+          }
+          float sh = roadShadow(vShadowPos) * smoothstep(0.50, 0.95, roadP);
           vec3 col = vColor * (1.0 - sh * mix(0.11, 0.22, uNight));
           if (uSpotlight.w > 0.01) {
             float d = length(vWorldPos.xz - uSpotlight.xy);
@@ -2387,6 +2625,12 @@ Artwork cropped and resized as WebP for the map.
             float outer = smoothstep(uSpotlight.z * 2.5, uSpotlight.z * 0.30, d);
             col *= mix(1.0, mix(0.86, 0.66, uNight) + mix(0.14, 0.34, uNight) * outer, uSpotlight.w);
             col = mix(col, mix(col, uSpotColor, 0.50), bloom * 0.38 * uSpotlight.w) + mix(uSpotColor, vec3(0.78, 0.94, 1.0), 0.35) * core * (mix(0.24, 0.46, uNight) + 0.06 * uPulse) * uSpotlight.w;
+          }
+          if (uBuildMode > 0.5 && roadP < 0.995) {
+            float trace = 1.0 - smoothstep(0.06, 0.82, roadP);
+            float pulseWave = 0.78 + 0.22 * sin(roadD * 0.022 - uBuildTime * 7.5);
+            vec3 traceCol = mix(vec3(0.20, 0.74, 1.0), vec3(0.99, 0.89, 0.60), smoothstep(0.18, 0.62, roadP));
+            col = mix(col, traceCol, trace * mix(0.70, 0.88, uNight)) + traceCol * trace * pulseWave * mix(0.22, 0.44, uNight);
           }
           float fog = smoothstep(uFogRange.x, uFogRange.y, length(uEyePos - vWorldPos));
           fragColor = vec4(mix(col, uFogColor, fog * 0.74), 1.0);
@@ -2397,17 +2641,46 @@ Artwork cropped and resized as WebP for the map.
         layout(location=0) in vec3 aPos;
         layout(location=1) in vec3 aColor;
         uniform mat4 uVP;
+        uniform vec4 uBuild;
+        uniform float uBuildMode;
         out vec3 vColor, vWorldPos;
-        void main(){ vWorldPos = aPos; vColor = aColor; gl_Position = uVP * vec4(aPos, 1.0); }`,
+        out float vEdgeP;
+        void main(){
+          vec3 pos = aPos;
+          vEdgeP = 1.0;
+          if (uBuildMode > 0.5) {
+            float d = length(aPos.xz - uBuild.xy);
+            // Wireframe contours lead the solid buildings slightly like a holographic blueprint skeleton
+            float p = clamp(((uBuild.z + uBuild.w * 0.24) - d) / max(1.0, uBuild.w * 0.92), 0.0, 1.0);
+            vEdgeP = p;
+            if (uBuildMode > 1.5 && uBuildMode < 2.5) {
+              float riseE = smoothstep(0.02, 0.56, p);
+              pos.y = aPos.y * max(0.001, riseE);
+            } else if (uBuildMode > 2.5) {
+              float riseE = smoothstep(0.02, 0.62, p);
+              pos.y = aPos.y - (1.0 - riseE) * 24.0;
+            }
+          }
+          vWorldPos = pos; vColor = aColor; gl_Position = uVP * vec4(pos, 1.0);
+        }`,
       `#version 300 es
         precision highp float;
         in vec3 vColor, vWorldPos;
+        in float vEdgeP;
         uniform vec3 uFogColor, uEyePos;
         uniform vec2 uFogRange;
+        uniform float uBuildMode, uNight;
         out vec4 fragColor;
         void main(){
+          if (uBuildMode > 0.5 && vEdgeP <= 0.02) discard;
+          vec3 col = vColor;
+          if (uBuildMode > 0.5 && vEdgeP < 0.995) {
+            float wire = 1.0 - smoothstep(0.18, 0.95, vEdgeP);
+            vec3 wireCol = mix(vec3(0.22, 0.78, 1.0), vec3(0.99, 0.89, 0.60), smoothstep(0.24, 0.72, vEdgeP));
+            col = mix(col, wireCol, wire * mix(0.85, 0.96, uNight));
+          }
           float fog = smoothstep(uFogRange.x * 0.85, uFogRange.y * 0.95, length(uEyePos - vWorldPos));
-          fragColor = vec4(mix(vColor, uFogColor, fog * 0.82), 1.0);
+          fragColor = vec4(mix(col, uFogColor, fog * 0.82), 1.0);
         }`);
 
       shadowTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, shadowTex);
@@ -5072,6 +5345,10 @@ Artwork cropped and resized as WebP for the map.
       gl.viewport(0,0,glCanvas.width,glCanvas.height); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS);
       gl.clearColor(fogCol[0], fogCol[1], fogCol[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
+      const holoOn = holoBuild.active;
+      const buildVec = [holoBuild.centerWx, -holoBuild.centerWy, holoBuild.radius, holoBuild.band];
+      const mainBuildModeLoc = gl.getUniformLocation(mainProg, 'uBuildMode');
+
       gl.useProgram(mainProg);
       gl.uniformMatrix4fv(gl.getUniformLocation(mainProg,'uVP'), false, vp);
       gl.uniformMatrix4fv(gl.getUniformLocation(mainProg,'uLightVP'), false, shadowVP);
@@ -5084,6 +5361,8 @@ Artwork cropped and resized as WebP for the map.
       gl.uniform3fv(gl.getUniformLocation(mainProg,'uEyePos'), eye);
       gl.uniform4fv(gl.getUniformLocation(mainProg,'uSpotlight'), spot);
       gl.uniform3fv(gl.getUniformLocation(mainProg,'uSpotColor'), spotCol);
+      gl.uniform4fv(gl.getUniformLocation(mainProg,'uBuild'), buildVec);
+      gl.uniform1f(gl.getUniformLocation(mainProg,'uBuildTime'), animTime);
       gl.uniform1f(gl.getUniformLocation(mainProg,'uPulse'), pulse);
       gl.uniform1f(gl.getUniformLocation(mainProg,'uSaleTime'), saleReducedMotion.matches ? -1 : animTime);
       gl.uniform1f(gl.getUniformLocation(mainProg,'uNight'), nVal);
@@ -5092,9 +5371,11 @@ Artwork cropped and resized as WebP for the map.
       gl.uniform1i(gl.getUniformLocation(mainProg,'uShadowMap'), 0);
 
       if (isCity) {
+        gl.uniform1f(mainBuildModeLoc, holoOn ? 1.0 : 0.0);
         if (cityTerrainMesh) { gl.bindVertexArray(cityTerrainMesh.vao); gl.drawArrays(gl.TRIANGLES, 0, cityTerrainMesh.count); }
+        gl.uniform1f(mainBuildModeLoc, holoOn ? 2.0 : 0.0);
         if (cityDistrictMesh) { gl.bindVertexArray(cityDistrictMesh.vao); gl.drawArrays(gl.TRIANGLES, 0, cityDistrictMesh.count); }
-        if (state.showLife && cityTrafficMesh && cityTrafficMesh.count > 0) {
+        if (state.showLife && cityTrafficMesh && cityTrafficMesh.count > 0 && (!holoOn || holoBuild.progress > 0.55)) {
           gl.bindVertexArray(cityTrafficMesh.vao); gl.drawArrays(gl.TRIANGLES, 0, cityTrafficMesh.count);
         }
         if (cityEdgeMesh) {
@@ -5103,6 +5384,9 @@ Artwork cropped and resized as WebP for the map.
           gl.uniform3fv(gl.getUniformLocation(edgeProg,'uFogColor'), fogCol);
           gl.uniform2fv(gl.getUniformLocation(edgeProg,'uFogRange'), fogRange);
           gl.uniform3fv(gl.getUniformLocation(edgeProg,'uEyePos'), eye);
+          gl.uniform4fv(gl.getUniformLocation(edgeProg,'uBuild'), buildVec);
+          gl.uniform1f(gl.getUniformLocation(edgeProg,'uBuildMode'), holoOn ? 2.0 : 0.0);
+          gl.uniform1f(gl.getUniformLocation(edgeProg,'uNight'), nVal);
           gl.bindVertexArray(cityEdgeMesh.vao);
           gl.drawArrays(gl.LINES, 0, cityEdgeMesh.count);
         }
@@ -5115,6 +5399,9 @@ Artwork cropped and resized as WebP for the map.
           gl.uniform3fv(gl.getUniformLocation(roadProg,'uEyePos'), eye);
           gl.uniform4fv(gl.getUniformLocation(roadProg,'uSpotlight'), spot);
           gl.uniform3fv(gl.getUniformLocation(roadProg,'uSpotColor'), spotCol);
+          gl.uniform4fv(gl.getUniformLocation(roadProg,'uBuild'), buildVec);
+          gl.uniform1f(gl.getUniformLocation(roadProg,'uBuildMode'), holoOn ? 1.0 : 0.0);
+          gl.uniform1f(gl.getUniformLocation(roadProg,'uBuildTime'), animTime);
           gl.uniform1f(gl.getUniformLocation(roadProg,'uPulse'), pulse);
           gl.uniform1f(gl.getUniformLocation(roadProg,'uNight'), nVal);
           gl.uniform1f(gl.getUniformLocation(roadProg,'uEnableShadows'), state.showShadows ? 1.0 : 0.0);
@@ -5126,25 +5413,31 @@ Artwork cropped and resized as WebP for the map.
         return;
       }
 
+      gl.uniform1f(mainBuildModeLoc, holoOn ? 1.0 : 0.0);
       if (terrainMesh) { gl.bindVertexArray(terrainMesh.vao); gl.drawArrays(gl.TRIANGLES, 0, terrainMesh.count); }
       if (parkMesh) { gl.bindVertexArray(parkMesh.vao); gl.drawArrays(gl.TRIANGLES, 0, parkMesh.count); }
+      gl.uniform1f(mainBuildModeLoc, holoOn ? 3.0 : 0.0);
       if (urbanDetailMesh) { gl.bindVertexArray(urbanDetailMesh.vao); gl.drawArrays(gl.TRIANGLES, 0, urbanDetailMesh.count); }
       if (buildingMesh) { gl.bindVertexArray(buildingMesh.vao); gl.drawArrays(gl.TRIANGLES, 0, buildingMesh.count); }
       if (treeMesh) { gl.bindVertexArray(treeMesh.vao); gl.drawArrays(gl.TRIANGLES, 0, treeMesh.count); }
-      if (state.showLife && trafficMesh && trafficMesh.count > 0) { gl.bindVertexArray(trafficMesh.vao); gl.drawArrays(gl.TRIANGLES, 0, trafficMesh.count); }
+      if (state.showLife && trafficMesh && trafficMesh.count > 0 && (!holoOn || holoBuild.progress > 0.55)) { gl.bindVertexArray(trafficMesh.vao); gl.drawArrays(gl.TRIANGLES, 0, trafficMesh.count); }
 
-      const markerMesh = updateSaleMarkerMesh();
+      const markerMesh = (!holoOn || holoBuild.progress > 0.72) ? updateSaleMarkerMesh() : null;
       if ((roofEdgeMesh && cam.dist < 1850) || markerMesh) {
         gl.useProgram(edgeProg);
         gl.uniformMatrix4fv(gl.getUniformLocation(edgeProg,'uVP'), false, vp);
         gl.uniform3fv(gl.getUniformLocation(edgeProg,'uFogColor'), fogCol);
         gl.uniform2fv(gl.getUniformLocation(edgeProg,'uFogRange'), fogRange);
         gl.uniform3fv(gl.getUniformLocation(edgeProg,'uEyePos'), eye);
+        gl.uniform4fv(gl.getUniformLocation(edgeProg,'uBuild'), buildVec);
+        gl.uniform1f(gl.getUniformLocation(edgeProg,'uNight'), nVal);
         if (roofEdgeMesh && cam.dist < 1850) {
+          gl.uniform1f(gl.getUniformLocation(edgeProg,'uBuildMode'), holoOn ? 3.0 : 0.0);
           gl.bindVertexArray(roofEdgeMesh.vao);
           gl.drawArrays(gl.LINES, 0, roofEdgeMesh.count);
         }
         if (markerMesh) {
+          gl.uniform1f(gl.getUniformLocation(edgeProg,'uBuildMode'), 0.0);
           gl.bindVertexArray(markerMesh.vao);
           gl.drawArrays(gl.TRIANGLES, 0, markerMesh.count);
         }
@@ -5158,6 +5451,9 @@ Artwork cropped and resized as WebP for the map.
       gl.uniform3fv(gl.getUniformLocation(roadProg,'uEyePos'), eye);
       gl.uniform4fv(gl.getUniformLocation(roadProg,'uSpotlight'), spot);
       gl.uniform3fv(gl.getUniformLocation(roadProg,'uSpotColor'), spotCol);
+      gl.uniform4fv(gl.getUniformLocation(roadProg,'uBuild'), buildVec);
+      gl.uniform1f(gl.getUniformLocation(roadProg,'uBuildMode'), holoOn ? 1.0 : 0.0);
+      gl.uniform1f(gl.getUniformLocation(roadProg,'uBuildTime'), animTime);
       gl.uniform1f(gl.getUniformLocation(roadProg,'uPulse'), pulse);
       gl.uniform1f(gl.getUniformLocation(roadProg,'uNight'), nVal);
       gl.uniform1f(gl.getUniformLocation(roadProg,'uEnableShadows'), state.showShadows ? 1.0 : 0.0);
@@ -5482,6 +5778,66 @@ Artwork cropped and resized as WebP for the map.
       };
     }
 
+    function drawHoloWaveRing(ctx, night) {
+      if (!holoBuild.active) return;
+      const t = holoBuild.progress;
+      const fade = Math.sin(Math.min(1, t) * Math.PI) * (1 - Math.max(0, (t - 0.80) / 0.20));
+      if (fade <= 0.01) return;
+      const cx = holoBuild.centerWx, cy = holoBuild.centerWy;
+      const isCity = holoBuild.mode === 'city';
+      const zRing = isCity ? 8 : 4;
+
+      const strokeCircle = (rad, strokeStyle, lineW, dash = null, blur = 0, blurCol = '') => {
+        if (rad <= 5) return;
+        const N = 84;
+        ctx.save();
+        if (dash) ctx.setLineDash(dash);
+        ctx.lineWidth = lineW;
+        ctx.strokeStyle = strokeStyle;
+        if (blur > 0) { ctx.shadowColor = blurCol || strokeStyle; ctx.shadowBlur = blur; }
+        ctx.beginPath();
+        let started = false;
+        for (let i = 0; i <= N; i++) {
+          const a = (i / N) * Math.PI * 2;
+          const wx = cx + Math.cos(a) * rad, wy = cy + Math.sin(a) * rad;
+          const wz = isCity ? zRing : (sampleGroundY(wx, wy) + zRing);
+          const p = project3D(wx, wy, wz);
+          if (!p) { started = false; continue; }
+          if (!started) { ctx.moveTo(p[0], p[1]); started = true; }
+          else ctx.lineTo(p[0], p[1]);
+        }
+        ctx.stroke();
+        ctx.restore();
+      };
+
+      const rLead = holoBuild.radius;
+      const rGold = Math.max(0, holoBuild.radius - holoBuild.band * 0.32);
+
+      // Leading Electric-Cyan Holographic Scanner Ring
+      strokeCircle(rLead, `rgba(56, 189, 248, ${(night ? 0.68 : 0.56) * fade})`, 2.2, null, 12, 'rgba(56, 189, 248, 0.85)');
+      strokeCircle(rLead * 1.012, `rgba(186, 230, 253, ${(night ? 0.42 : 0.34) * fade})`, 1.0, [10, 8], 0);
+      // Trailing Champagne-Gold Solidification Harmonic Ring (echoes the "À Venda" towers)
+      if (rGold > 40) {
+        strokeCircle(rGold, `rgba(248, 214, 132, ${(night ? 0.58 : 0.48) * fade})`, 1.8, null, 10, 'rgba(248, 214, 132, 0.75)');
+      }
+
+      // Subtle central origin pulse during the initial ignition phase (t < 0.35)
+      if (t < 0.36) {
+        const coreFade = (1 - t / 0.36);
+        const pC = project3D(cx, cy, isCity ? 18 : sampleGroundY(cx, cy) + 8);
+        if (pC) {
+          ctx.save();
+          const gr = ctx.createRadialGradient(pC[0], pC[1], 2, pC[0], pC[1], 56 * (0.6 + t * 2.2));
+          gr.addColorStop(0, `rgba(255, 244, 206, ${0.85 * coreFade})`);
+          gr.addColorStop(0.45, `rgba(56, 189, 248, ${0.48 * coreFade})`);
+          gr.addColorStop(1, 'rgba(56, 189, 248, 0)');
+          ctx.fillStyle = gr;
+          ctx.beginPath(); ctx.arc(pC[0], pC[1], 56 * (0.6 + t * 2.2), 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+      }
+    }
+
     function renderHud() {
       hud.clearRect(0, 0, W, H);
       projectedPins = [];
@@ -5496,6 +5852,9 @@ Artwork cropped and resized as WebP for the map.
         hud.fillRect(0, 0, W, 96);
       }
 
+      // Draw expanding 3D-projected holographic scanner ring when city/bairro is assembling
+      if (holoBuild.active) drawHoloWaveRing(hud, night);
+
       // =======================================================================
       // CAMADA 1: VISÃO CIDADE (SANTO ANDRÉ INTEIRA · 53 BAIRROS IBGE)
       // =======================================================================
@@ -5505,9 +5864,12 @@ Artwork cropped and resized as WebP for the map.
 
         // 0. Italic Water Labels ("Rio Tamanduateí" & "Represa Billings")
         const drawWaterLabel = (wx, wy, txt, rot) => {
+          const rev = holoRevealAlpha(wx, wy);
+          if (rev <= 0.03) return;
           const pW = project3D(wx, wy, 10);
           if (!pW || pW[0] < 70 || pW[0] > W - 70 || pW[1] < 55 || pW[1] > H - 55) return;
           hud.save();
+          hud.globalAlpha = rev;
           hud.translate(pW[0], pW[1]); hud.rotate(rot);
           hud.font = 'italic 600 11px "Inter Tight", sans-serif';
           hud.textAlign = 'center'; hud.textBaseline = 'middle';
@@ -5588,12 +5950,17 @@ Artwork cropped and resized as WebP for the map.
 
         // 0d. 5 Hero 3D Architectural Landmark Circular Medallions (Apple Maps DCE Signature!)
         for (const lm of HERO_CITY_LANDMARKS) {
+          const rev = holoRevealAlpha(lm.cx, lm.cy);
+          if (rev <= 0.03) continue;
           const p = project3D(lm.cx, lm.cy, 128);
           if (!p || p[0] < 44 || p[0] > W - 44 || p[1] < 58 || p[1] > H - 52) continue;
           const med = drawHeroLandmarkMedallion(hud, p[0], p[1], lm, night);
           if (!overlapsBox(med.bx, med.by, med.boxW, med.boxH, 4)) {
             placedBoxes.push({ x: med.bx, y: med.by, w: med.boxW, h: med.boxH });
+            hud.save();
+            hud.globalAlpha = rev;
             med.draw();
+            hud.restore();
             projectedPins.push({ type: 'landmark', obj: lm, x: med.bx - 2, y: med.by - 2, w: med.boxW + 4, h: med.boxH + 4 });
           }
         }
@@ -5606,13 +5973,18 @@ Artwork cropped and resized as WebP for the map.
           if (!state.activeCats.has(h.cat)) continue;
           if (state.selectedHighlight && state.selectedHighlight.id === h.id) continue;
           if (HERO_CITY_LANDMARKS.some(lm => Math.hypot(h.x - lm.cx, h.y - lm.cy) < 220)) continue;
+          const rev = holoRevealAlpha(h.x, h.y);
+          if (rev <= 0.03) continue;
           const p = project3D(h.x, h.y, 92);
           if (!p || p[0] < 28 || p[0] > W - 90 || p[1] < 54 || p[1] > H - 40) continue;
           const callout = drawAppleMapsCallout(hud, p[0], p[1], h.cat, h.name, true, night, 1.0);
           if (!overlapsBox(callout.bx, callout.by, callout.boxW, callout.boxH, 5)) {
             placedBoxes.push({ x: callout.bx, y: callout.by, w: callout.boxW, h: callout.boxH });
             cityPlacesDrawn++;
+            hud.save();
+            hud.globalAlpha = rev;
             callout.draw();
+            hud.restore();
             projectedPins.push({ type: 'highlight', obj: h, x: callout.bx - 2, y: callout.by - 2, w: callout.boxW + 4, h: callout.boxH + 4 });
           }
         }
@@ -5632,6 +6004,8 @@ Artwork cropped and resized as WebP for the map.
         for (const br of orderedBairros) {
           if (isAppleCity && districtLabels >= (W < 700 ? Math.ceil(districtLimit * 0.55) : districtLimit) &&
               br.slug !== state.hoveredBairroSlug && !state.advisorView) continue;
+          const rev = holoRevealAlpha(br.cx, br.cy);
+          if (rev <= 0.03) continue;
           const st = getCityBairroStyle(br);
           const p = project3D(br.cx, br.cy, st.h + (isAppleCity ? 42 : 48));
           if (!p || p[0] < 36 || p[0] > W - 36 || p[1] < 58 || p[1] > H - 44) continue;
@@ -5668,6 +6042,7 @@ Artwork cropped and resized as WebP for the map.
             placedBoxes.push({ x: bx, y: by, w: boxW, h: boxH });
 
             hud.save();
+            hud.globalAlpha = rev;
             hud.textAlign = 'center'; hud.textBaseline = 'middle';
             hud.lineJoin = 'round'; hud.miterLimit = 2;
             const halo = night ? 'rgba(15, 20, 29, 0.94)' : 'rgba(255, 255, 255, 0.96)';
@@ -5698,6 +6073,7 @@ Artwork cropped and resized as WebP for the map.
           placedBoxes.push({ x: bx, y: by, w: pillW, h: pillH });
 
           hud.save();
+          hud.globalAlpha = rev;
           hud.shadowColor = night ? 'rgba(0,0,0,0.5)' : 'rgba(15,23,42,0.16)';
           hud.shadowBlur = 9; hud.shadowOffsetY = 2.5;
           drawRoundRect(hud, bx, by, pillW, pillH, pillH / 2);
@@ -5721,7 +6097,7 @@ Artwork cropped and resized as WebP for the map.
           projectedPins.push({ type: 'bairro', obj: br, x: bx - 2, y: by - 2, w: pillW + 4, h: pillH + 4 });
         }
 
-        if (state.showRoadLabels && state.cityLens === 'apple' && cam.dist < 4500) {
+        if (state.showRoadLabels && state.cityLens === 'apple' && cam.dist < 4500 && (!holoBuild.active || holoBuild.progress > 0.65)) {
           cityStreetLabels ||= collectStreetLabels(getCityRoadNetwork(), true);
           drawStreetLabels(cityStreetLabels, night, true, overlapsBox, W < 700 ? 4 : 8);
         }
@@ -6030,13 +6406,15 @@ Artwork cropped and resized as WebP for the map.
         if (cam.dist > 1200 && !isTier1(h) && state.activeCats.size > 1) continue;
         if (!state.activeCats.has(h.cat)) continue;
         if (state.selectedHighlight && state.selectedHighlight.id === h.id) continue;
+        const rev = holoRevealAlpha(h.x, h.y);
+        if (rev <= 0.03) continue;
         const p = project3D(h.x, h.y, sampleGroundY(h.x, h.y) + 14);
         if (!p || p[0] < 20 || p[0] > W-40 || p[1] < 24 || p[1] > H-24) continue;
         const tier1 = isTier1(h);
         const wantCallout = !hasFocus && (tier1 || cam.dist < 780);
 
         if (wantCallout) {
-          const callout = drawAppleMapsCallout(hud, p[0], p[1], h.cat, h.name, tier1, night, hasFocus ? 0.45 : 1.0);
+          const callout = drawAppleMapsCallout(hud, p[0], p[1], h.cat, h.name, tier1, night, (hasFocus ? 0.45 : 1.0) * rev);
           if (!overlapsBox(callout.bx, callout.by, callout.boxW, callout.boxH, tier1 ? 2 : 5)) {
             placedBoxes.push({ x: callout.bx, y: callout.by, w: callout.boxW, h: callout.boxH });
             callout.draw();
@@ -6054,19 +6432,21 @@ Artwork cropped and resized as WebP for the map.
         placedBoxes.push({ x: bx, y: by, w: bw, h: bh });
 
         hud.save();
-        if (hasFocus) hud.globalAlpha = 0.45;
+        hud.globalAlpha = (hasFocus ? 0.45 : 1.0) * rev;
         drawCategoryBadge(hud, h.cat, p[0], p[1], r);
         hud.restore();
         projectedPins.push({ type: 'highlight', obj: h, x: bx-3, y: by-3, w: bw+6, h: bh+6 });
       }
 
       // 5b. Clickable Floating Rooftop Emerald Badges for Residential Buildings with Apartments For Sale ("À Venda")
-      if (state.showRoadLabels && cam.dist < 1100) drawStreetLabels(ROAD_LABELS, night, false, overlapsBox, W < 700 ? 6 : 12);
+      if (state.showRoadLabels && cam.dist < 1100 && (!holoBuild.active || holoBuild.progress > 0.65)) drawStreetLabels(ROAD_LABELS, night, false, overlapsBox, W < 700 ? 6 : 12);
 
       if (state.showForSale && state.section === 'imoveis' && (cam.dist < 620 || (state.profile === 'venda' && cam.dist < 1100))) {
         const curSlug = state.activeBairro ? state.activeBairro.slug : 'vila-assuncao';
         for (const b of RES_BUILDINGS) {
           if (!isHighlightedSale(b)) continue;
+          const rev = holoRevealAlpha(b.x, b.y);
+          if (rev <= 0.03) continue;
           const matchUnits = getMatchingSaleUnits(b);
           if (state.selectedBuilding && state.selectedBuilding.idx === b.idx) continue;
           const marker = saleMarkers.find(m => m.building === b);
@@ -6083,7 +6463,7 @@ Artwork cropped and resized as WebP for the map.
           placedBoxes.push({ x: bx, y: by, w: pillW, h: pillH });
 
           hud.save();
-          if (hasFocus) hud.globalAlpha = 0.55;
+          hud.globalAlpha = (hasFocus ? 0.55 : 1.0) * rev;
           hud.strokeStyle = '#C8AE74'; hud.lineWidth = 1.4;
           hud.beginPath(); hud.moveTo(p[0], by + pillH); hud.lineTo(p[0], by + pillH + 5); hud.stroke();
           hud.shadowColor = 'rgba(20,25,35,0.26)'; hud.shadowBlur = 9; hud.shadowOffsetY = 2;
@@ -6304,6 +6684,7 @@ Artwork cropped and resized as WebP for the map.
         resetLayerCamera(!!opts.instant);
       }
       rebuildAllGpuMeshes();
+      if (!opts.keepHolo && holoBuild.active) finishHoloAssembly();
       updateDockLegend();
       renderQuickFilterBar();
       if (state.cityComparingView && state.cityCompareA && state.cityCompareB) renderCityCompareView();
@@ -6419,6 +6800,8 @@ Artwork cropped and resized as WebP for the map.
       renderQuickFilterBar();
       if (state.section !== 'imoveis') renderSectionOverview();
       else clearMapSelection();
+      if (!state.flyoverActive) startHoloAssembly('bairro', { duration: 1.85 });
+      else if (holoBuild.active) finishHoloAssembly();
       needsRender = true;
     };
 
@@ -9956,15 +10339,16 @@ Artwork cropped and resized as WebP for the map.
         }
       });
 
-      document.getElementById('btnZoomIn').onclick = () => { cam.targetDist = Math.max(zoomLimits()[0], cam.targetDist * 0.76); needsRender = true; };
-      document.getElementById('btnZoomOut').onclick = () => { cam.targetDist = Math.min(zoomLimits()[1], cam.targetDist * 1.3); needsRender = true; };
-      document.getElementById('btnResetView').onclick = () => { resetLayerCamera(); needsRender = true; };
-      document.getElementById('btnTilt').onclick = function() { const to2 = cam.targetPitch < 1.32; cam.targetPitch = to2 ? 1.48 : 0.62; this.textContent = to2 ? '2D' : '3D'; needsRender = true; };
+      document.getElementById('btnZoomIn').onclick = () => { holoBuild.camGlide = false; cam.targetDist = Math.max(zoomLimits()[0], cam.targetDist * 0.76); needsRender = true; };
+      document.getElementById('btnZoomOut').onclick = () => { holoBuild.camGlide = false; cam.targetDist = Math.min(zoomLimits()[1], cam.targetDist * 1.3); needsRender = true; };
+      document.getElementById('btnResetView').onclick = () => { holoBuild.camGlide = false; resetLayerCamera(); needsRender = true; };
+      document.getElementById('btnTilt').onclick = function() { holoBuild.camGlide = false; const to2 = cam.targetPitch < 1.32; cam.targetPitch = to2 ? 1.48 : 0.62; this.textContent = to2 ? '2D' : '3D'; needsRender = true; };
 
       let dragging = false, rotating = false, movedPx = 0, lx = 0, ly = 0;
       glCanvas.addEventListener('contextmenu', e => e.preventDefault());
       glCanvas.addEventListener('pointerdown', e => {
         if (state.flyoverActive) stopFlyoverTour(false);
+        holoBuild.camGlide = false;
         dragging = true; rotating = e.button === 2 || e.shiftKey; movedPx = 0; lx = e.clientX; ly = e.clientY; glCanvas.setPointerCapture(e.pointerId);
       });
       glCanvas.addEventListener('pointermove', e => {
@@ -10069,13 +10453,14 @@ Artwork cropped and resized as WebP for the map.
           if (state.level === 'bairro') enterCityView();
         }
       });
-      glCanvas.addEventListener('wheel', e => { e.preventDefault(); const [lo, hi] = zoomLimits(); cam.targetDist = Math.max(lo, Math.min(hi, cam.targetDist * (e.deltaY > 0 ? 1.14 : 1/1.14))); needsRender = true; }, { passive: false });
+      glCanvas.addEventListener('wheel', e => { e.preventDefault(); holoBuild.camGlide = false; const [lo, hi] = zoomLimits(); cam.targetDist = Math.max(lo, Math.min(hi, cam.targetDist * (e.deltaY > 0 ? 1.14 : 1/1.14))); needsRender = true; }, { passive: false });
       window.addEventListener('resize', resize);
     }
 
     function frame(ts) {
       const dt = Math.min(0.05, Math.max(0.004, (ts - lastFrameTs) / 1000)); lastFrameTs = ts; animTime += dt;
       if (state.flyoverActive) stepFlyoverTour(dt);
+      if (holoBuild.active) stepHoloAssembly(dt);
       const hasFocus = !!(state.selectedBuilding || state.selectedHighlight || state.comparingView || state.activeWalkRoute);
       const targetFocus = hasFocus ? 1.0 : 0.0;
       if (Math.abs(focusAnim - targetFocus) > 0.004) {
@@ -10095,7 +10480,7 @@ Artwork cropped and resized as WebP for the map.
       }
       const moved = Math.abs(cam.x-cam.targetX)>0.15 || Math.abs(cam.y-cam.targetY)>0.15 || Math.abs(cam.dist-cam.targetDist)>0.4 || Math.abs(cam.yaw-cam.targetYaw)>0.0008 || Math.abs(cam.pitch-cam.targetPitch)>0.0008;
       if (moved) { cam.x+=(cam.targetX-cam.x)*0.22; cam.y+=(cam.targetY-cam.y)*0.22; cam.dist+=(cam.targetDist-cam.dist)*0.22; cam.yaw+=(cam.targetYaw-cam.yaw)*0.22; cam.pitch+=(cam.targetPitch-cam.pitch)*0.22; needsRender = true; }
-      if (state.level === 'city' && state.showShadows && (Math.hypot(cam.x - lastCityShadowCam.x, cam.y - lastCityShadowCam.y) > 220 || Math.abs(cam.dist - lastCityShadowCam.dist) > 450)) {
+      if (state.level === 'city' && state.showShadows && !holoBuild.active && (Math.hypot(cam.x - lastCityShadowCam.x, cam.y - lastCityShadowCam.y) > 220 || Math.abs(cam.dist - lastCityShadowCam.dist) > 450)) {
         shadowDirty = true;
       }
       if (geomDirty && DATA) rebuildAllGpuMeshes();
@@ -10104,9 +10489,9 @@ Artwork cropped and resized as WebP for the map.
       const lifeOn = bairroLifeOn || cityLifeOn;
       if (bairroLifeOn && DATA && gl) updateTrafficGpuMesh(dt);
       if (cityLifeOn && DATA && gl) updateCityTrafficGpuMesh(dt);
-      if ((needsRender || hasFocus || lifeOn || state.flyoverActive || state.activeWalkRoute || saleMotionDue(ts)) && DATA && gl) {
+      if ((needsRender || holoBuild.active || hasFocus || lifeOn || state.flyoverActive || state.activeWalkRoute || saleMotionDue(ts)) && DATA && gl) {
         lastMapDraw = ts;
-        needsRender = moved || state.sunPlaying || state.flyoverActive || !!state.activeWalkRoute;
+        needsRender = moved || holoBuild.active || state.sunPlaying || state.flyoverActive || !!state.activeWalkRoute;
         const sun = getSunState(state.sunHour);
         renderWebGL(sun); renderHud(); mapUi?.drawStreetFocus();
       }
@@ -10686,7 +11071,12 @@ Artwork cropped and resized as WebP for the map.
         setupUI();
         enterCityView({ instant: true });
         mapUi?.ready();
-        document.getElementById('loadingOverlay').classList.add('hidden');
+        startHoloAssembly('city', { cameraGlide: true, duration: 4.2 });
+        const ov = document.getElementById('loadingOverlay');
+        if (ov) {
+          ov.classList.add('opacity-0', 'pointer-events-none');
+          setTimeout(() => ov.classList.add('hidden'), 320);
+        }
         requestAnimationFrame(frame);
       } catch (err) {
         document.getElementById('loadingOverlay').innerHTML = `<div class="tesla-card rounded-2xl p-5 text-xs text-rose-600">Erro: ${err.message}</div>`;
