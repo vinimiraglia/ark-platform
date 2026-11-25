@@ -30,6 +30,14 @@
     }
     .material-symbols-rounded.ms-fill { font-variation-settings: 'FILL' 1, 'wght' 450, 'GRAD' 0, 'opsz' 24; }
     .material-symbols-rounded.hidden { display: none !important; }
+    .map-cat-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 9999px;
+      flex: none;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.16);
+    }
     :root, html, html.dark, html.light, body {
       --bg-page: #DCEAF7;
       --ink: #171A20;
@@ -783,8 +791,9 @@ body[data-map-first] #quickFilterBar {
 .map-filter-option:hover { background: var(--map-quiet); }
 .map-filter-caption { display: flex; align-items: center; min-width: 0; gap: 6px; }
 .map-filter-caption > svg,
-.map-filter-caption > .material-symbols-rounded { flex: none; overflow: visible; }
-.map-filter-caption > span:not(.material-symbols-rounded) { overflow: hidden; text-overflow: ellipsis; }
+.map-filter-caption > .material-symbols-rounded,
+.map-filter-caption > .map-cat-badge { flex: none; overflow: visible; }
+.map-filter-caption > span:not(.material-symbols-rounded):not(.map-cat-badge) { overflow: hidden; text-overflow: ellipsis; }
 .map-filter-caption > .map-category-art { background: #fff; padding: 1px; border-radius: 5px; }
 .map-filter-check { display: grid; place-items: center; flex: 0 0 14px; visibility: hidden; }
 .map-filter-option[aria-pressed='true'] { background: var(--bar-focus); color: var(--bar-accent); font-weight: 640; }
@@ -1745,22 +1754,26 @@ Artwork cropped and resized as WebP for the map.
       return Object.hasOwn(categoryMaterialIcons, cat) ? categoryMaterialIcons[cat] : categoryMaterialIcons.storefront;
     }
 
-    function categoryIconMarkup(cat, size = 18) {
-      const col = CAT_META[cat]?.color || '#5f6368';
-      const iconSize = Math.max(14, Math.round(size * 0.92));
-      return '<span class="material-symbols-rounded ms-fill" aria-hidden="true" style="font-size:' + iconSize + 'px;width:' + size + 'px;height:' + size + 'px;color:' + col + '">' + categoryMaterialName(cat) + '</span>';
+    function categoryIconMarkup(cat, size = 22, badge = true) {
+      const col = placeMarkerColor(cat) || CAT_META[cat]?.color || '#5f6368';
+      if (!badge) {
+        const iconSize = Math.max(13, Math.round(size * 0.95));
+        return '<span class="material-symbols-rounded ms-fill" aria-hidden="true" style="font-size:' + iconSize + 'px;width:' + size + 'px;height:' + size + 'px;color:#fff">' + categoryMaterialName(cat) + '</span>';
+      }
+      const iconSize = Math.max(12, Math.round(size * 0.64));
+      return '<span class="map-cat-badge" aria-hidden="true" style="width:' + size + 'px;height:' + size + 'px;background:' + col + '"><span class="material-symbols-rounded ms-fill" style="font-size:' + iconSize + 'px;width:' + iconSize + 'px;height:' + iconSize + 'px;color:#fff">' + categoryMaterialName(cat) + '</span></span>';
     }
 
-    function drawCategoryIcon(ctx, cat, cx, cy, size, accent = false) {
+    function drawCategoryIcon(ctx, cat, cx, cy, size, onColor = true) {
       if (materialFontReady || document.fonts?.check('500 16px "Material Symbols Rounded"')) {
         materialFontReady = true;
         const night = isNight();
-        const glyphSize = Math.round(size * 0.86);
+        const glyphSize = Math.round(size * 0.84);
         ctx.save();
         ctx.font = `500 ${glyphSize}px "Material Symbols Rounded"`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillStyle = accent ? placeMarkerColor(cat) : (night ? (CAT_META[cat]?.nightText || '#E2E8F0') : (CAT_META[cat]?.color || '#3C4043'));
+        ctx.fillStyle = onColor ? '#FFFFFF' : (night ? (CAT_META[cat]?.nightText || '#E2E8F0') : (CAT_META[cat]?.color || '#3C4043'));
         ctx.fillText(categoryMaterialName(cat), cx, cy + 0.5);
         ctx.restore();
         return;
@@ -1778,32 +1791,32 @@ Artwork cropped and resized as WebP for the map.
         return;
       }
       ctx.save();
-      ctx.fillStyle = placeMarkerColor(cat);
+      ctx.fillStyle = onColor ? '#FFFFFF' : placeMarkerColor(cat);
       ctx.beginPath(); ctx.arc(cx, cy, 2.5, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     }
 
     function drawCategoryBadge(ctx, cat, x, y, r, pointer = false, accent = false) {
       const night = isNight();
-      const color = accent ? placeMarkerColor(cat) : (night ? 'rgba(203, 213, 225, 0.36)' : 'rgba(60, 64, 67, 0.22)');
+      const bg = placeMarkerColor(cat);
       ctx.save();
-      ctx.shadowColor = night ? 'rgba(0, 0, 0, 0.38)' : 'rgba(60, 64, 67, 0.20)';
+      ctx.shadowColor = night ? 'rgba(0, 0, 0, 0.42)' : 'rgba(15, 23, 42, 0.24)';
       ctx.shadowBlur = 7;
       ctx.shadowOffsetY = 2;
       if (pointer) {
-        ctx.fillStyle = accent ? color : (night ? 'rgba(30, 38, 52, 0.94)' : 'rgba(255, 255, 255, 0.96)');
+        ctx.fillStyle = bg;
         ctx.beginPath();
         ctx.moveTo(x - 3.2, y + r - 1);
         ctx.lineTo(x, y + r + 3.2);
         ctx.lineTo(x + 3.2, y + r - 1);
         ctx.closePath(); ctx.fill();
       }
-      ctx.fillStyle = night ? 'rgba(24, 31, 44, 0.94)' : 'rgba(255, 255, 255, 0.96)';
+      ctx.fillStyle = bg;
       ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
       ctx.shadowColor = 'transparent';
-      ctx.strokeStyle = color;
-      ctx.lineWidth = accent ? 1.6 : 1.1; ctx.stroke();
-      drawCategoryIcon(ctx, cat, x, y, r * 1.48, accent);
+      ctx.strokeStyle = night ? 'rgba(255, 255, 255, 0.86)' : 'rgba(255, 255, 255, 0.96)';
+      ctx.lineWidth = accent ? 2.0 : 1.5; ctx.stroke();
+      drawCategoryIcon(ctx, cat, x, y, r * 1.44, true);
       ctx.restore();
     }
 
@@ -6052,12 +6065,12 @@ Artwork cropped and resized as WebP for the map.
       ctx.bezierCurveTo(pPin[0] - 19, py - 16, pPin[0] - 20, py - 44, pPin[0], py - 44);
       ctx.bezierCurveTo(pPin[0] + 20, py - 44, pPin[0] + 19, py - 16, pPin[0], py);
       ctx.closePath();
-      ctx.fillStyle = isCat ? '#fff' : colorHex; ctx.fill();
-      ctx.lineWidth = 3.0; ctx.strokeStyle = isCat ? colorHex : '#fff'; ctx.stroke();
+      ctx.fillStyle = colorHex; ctx.fill();
+      ctx.lineWidth = 3.0; ctx.strokeStyle = '#fff'; ctx.stroke();
       ctx.restore();
 
       if (isCat) {
-        drawCategoryIcon(ctx, catOrScore, pPin[0], py - 27, 22);
+        drawCategoryIcon(ctx, catOrScore, pPin[0], py - 27, 22, true);
       } else {
         ctx.fillStyle = '#FFFFFF'; ctx.font = '700 12px "Inter Tight", sans-serif';
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -8496,7 +8509,7 @@ Artwork cropped and resized as WebP for the map.
               const cm = CAT_META[c], items = activePool.filter(h => h.cat === c), on = state.activeCats.has(c);
               return `<div class="py-2 flex items-center justify-between gap-2">
                 <button onclick="toggleCat('${c}')" class="flex items-center gap-2.5 text-left min-w-0">
-                  <span class="w-7 h-7 rounded-full text-white flex items-center justify-center shrink-0 shadow-sm transition" style="background:${on ? cm.color : '#94A3B8'}">${categoryIconMarkup(c, 14)}</span>
+                  <span class="w-7 h-7 rounded-full text-white flex items-center justify-center shrink-0 shadow-sm transition" style="background:${on ? cm.color : '#94A3B8'}">${categoryIconMarkup(c, 16, false)}</span>
                   <div class="min-w-0"><div class="text-xs font-semibold ${on ? 'ink-main' : 'ink-muted opacity-60'}">${cm.label}</div><div class="text-[10.5px] ink-muted">${items.length} ${items.length===1?'local':'locais'}</div></div>
                 </button>
                 ${items[0] ? `<button onclick="selectHighlight(${items[0].id})" class="px-2.5 py-1 rounded-full btn-secondary text-[11px] shrink-0">Ver Perfil</button>` : ''}
@@ -9230,7 +9243,7 @@ Artwork cropped and resized as WebP for the map.
               const isAct = state.activeWalkRoute && state.activeWalkRoute.toHl && state.activeWalkRoute.toHl.id === h.id;
               return `<div class="py-2 flex items-center justify-between gap-2 px-1">
                 <button onclick="selectHighlight(${h.id})" class="flex items-center gap-2.5 min-w-0 flex-1 text-left soft-hover rounded-lg p-1 transition">
-                  <span class="w-7 h-7 rounded-full text-white flex items-center justify-center shrink-0 shadow-sm" style="background:${m.color}">${categoryIconMarkup(h.cat, 13)}</span>
+                  <span class="w-7 h-7 rounded-full text-white flex items-center justify-center shrink-0 shadow-sm" style="background:${m.color}">${categoryIconMarkup(h.cat, 16, false)}</span>
                   <div class="min-w-0"><div class="text-xs font-semibold truncate">${escapeHtml(h.name.split('—')[0].trim())}</div><div class="text-[10.5px] ink-muted">${m.short} · ${distM} m</div></div>
                 </button>
                 <button onclick="startWalkRoute(${b.idx}, ${h.id}, event)" class="px-2.5 py-1 rounded-lg ${isAct ? 'bg-[#1F96FF] text-white' : 'soft-box hover:bg-[#3E6AE1]/15 text-[#3E6AE1]'} text-[11px] font-bold shrink-0 transition">🚶 ${min} min</button>
@@ -9820,7 +9833,7 @@ Artwork cropped and resized as WebP for the map.
         ? 'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=' + h.lat.toFixed(6) + ',' + h.lon.toFixed(6) : '';
       const nearest = state.level === 'bairro' ? findBuildingForHighlight(h) : null;
       const source = h.gm?.src?.startsWith('CNEFE/IBGE') ? 'CNEFE · Censo 2022 (IBGE)' : 'Cadastro do mapa';
-      setCardHeaderIcon('color-mix(in srgb, ' + placeMarkerColor(h.cat) + ' 12%, white)', categoryIconMarkup(h.cat, 27));
+      setCardHeaderIcon(placeMarkerColor(h.cat), categoryIconMarkup(h.cat, 19, false));
       document.getElementById('cardTabsRow').classList.add('hidden');
       document.getElementById('cardEyebrow').textContent = category + ' · ' + bairroName;
       document.getElementById('cardTitle').textContent = h.name;
