@@ -1286,6 +1286,119 @@ body[data-map-first] #infoCard[data-card-size='details'] #cardBody {
 .map-detail-links a:hover { text-decoration: underline; }
 .map-detail-source { padding: 6px 0 4px; color: var(--ink-muted); line-height: 1.4; font-size: 11.5px; }
 
+.map-filter-realty {
+  border-top: 1px solid var(--map-divider);
+  padding: 14px 0 14px;
+  display: grid;
+  gap: 12px;
+}
+.map-filter-realty h3 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 680;
+  letter-spacing: -0.01em;
+}
+.map-filter-field { display: grid; gap: 6px; }
+.map-filter-sublabel { font-size: 11.5px; font-weight: 560; color: var(--ink-muted); }
+.map-pill-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.map-pill-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 100px;
+  border: 1px solid var(--map-border);
+  background: var(--map-surface);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 560;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease, transform 0.14s cubic-bezier(0.2, 0, 0, 1);
+}
+.map-pill-chip:hover { border-color: var(--ink); }
+.map-pill-chip:active { transform: scale(0.95); }
+.map-pill-chip[aria-pressed='true'] {
+  background: var(--map-quiet);
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+  font-weight: 660;
+}
+
+.map-list-fab {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--map-bottom) + 18px);
+  transform: translateX(-50%);
+  z-index: 35;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 20px;
+  border-radius: 100px;
+  border: 1px solid rgb(255 255 255 / 12%);
+  background: var(--pill-active-bg);
+  color: var(--pill-active-ink);
+  font-size: 13.5px;
+  font-weight: 640;
+  letter-spacing: -0.01em;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 18%), 0 10px 28px rgb(0 0 0 / 16%);
+  cursor: pointer;
+  pointer-events: auto;
+  transition: transform 0.16s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.2s ease, opacity 0.18s ease;
+}
+.map-list-fab:hover {
+  transform: translateX(-50%) scale(1.03);
+  box-shadow: 0 6px 16px rgb(0 0 0 / 24%), 0 14px 34px rgb(0 0 0 / 20%);
+}
+.map-list-fab:active { transform: translateX(-50%) scale(0.96); }
+.map-list-fab[hidden] { display: none !important; }
+
+.prop-list-sort {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--map-divider);
+}
+.prop-listing-card {
+  width: 100%;
+  text-align: left;
+  padding: 14px 15px;
+  border-radius: 16px;
+  background: var(--map-surface);
+  border: 1px solid var(--map-border);
+  display: grid;
+  gap: 6px;
+  cursor: pointer;
+  transition: border-color 0.16s ease, box-shadow 0.18s ease, transform 0.14s cubic-bezier(0.2, 0, 0, 1);
+}
+.prop-listing-card:hover {
+  border-color: var(--ink);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 8%);
+}
+.prop-listing-card:active { transform: scale(0.99); }
+.prop-back-list {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px 0 9px;
+  border-radius: 100px;
+  border: 1px solid var(--map-border);
+  background: var(--map-surface);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.14s cubic-bezier(0.2, 0, 0, 1);
+}
+.prop-back-list:hover { border-color: var(--ink); background: var(--map-quiet); }
+.prop-back-list:active { transform: scale(0.96); }
+
 body[data-map-first] #bottomDock {
   display: flex !important;
   bottom: var(--map-bottom);
@@ -2231,6 +2344,8 @@ Artwork cropped and resized as WebP for the map.
       // 3. Favoritos / Shortlist de Imóveis
       favorites: [],           // [{ key, slug, bairroName, idx, ui, title, addr, m2, dorms, vagas, preco, precoM2, score }]
       favoritesView: false,    // Exibe Sacola de Favoritos no #infoCard
+      listingsView: false,     // Exibe Lista de Empreendimentos do Bairro sincronizada com o mapa 3D
+      listingsSort: 'price',   // 'price' | 'pm2' | 'units'
       // 4. Comparador Lado a Lado entre Bairros (Visão Cidade)
       cityCompareA: null,      // bairro objeto A
       cityCompareB: null,      // bairro objeto B
@@ -2726,6 +2841,31 @@ Artwork cropped and resized as WebP for the map.
         if (bench.verdict.band !== state.salePriceBand) return [];
       }
       return hasActiveSaleFilters() ? b.vendas.un.filter(unitMatchesSaleFilter) : b.vendas.un;
+    }
+    function countMatchingRealEstate() {
+      let blds = 0, units = 0;
+      if (state.level === 'bairro') {
+        for (const b of RES_BUILDINGS) {
+          const m = getMatchingSaleUnits(b);
+          if (m.length) { blds++; units += m.length; }
+        }
+        return { blds, units };
+      }
+      if (!DATA || !DATA.details) return { blds: 0, units: 0 };
+      const activeF = hasActiveSaleFilters();
+      for (const slug of Object.keys(DATA.details)) {
+        const det = DATA.details[slug];
+        const list = det.hd ? (det.b || []) : (det.bc || []);
+        const vIdx = det.hd ? 25 : 14;
+        for (const raw of list) {
+          const v = raw[vIdx];
+          if (!v || !v.un || !v.un.length) continue;
+          if (state.saleStage && (v.estagio || 'pronto') !== state.saleStage) continue;
+          const matched = activeF ? v.un.filter(unitMatchesSaleFilter) : v.un;
+          if (matched.length) { blds++; units += matched.length; }
+        }
+      }
+      return { blds, units };
     }
 
     // Favorites Shortlist Persistence
@@ -8019,43 +8159,53 @@ Artwork cropped and resized as WebP for the map.
     };
 
     // Advanced Sale Filter Handlers
+    function applySaleFilterChange() {
+      const cardEl = document.getElementById('infoCard');
+      const wasHidden = cardEl && cardEl.classList.contains('hidden');
+      if (hasActiveSaleFilters()) state.showForSale = true;
+      if (state.level === 'bairro') buildBuildingsGpuMesh();
+      if (state.listingsView && state.level === 'bairro') {
+        renderListingsView();
+      } else if (!state.selectedBuilding && !state.selectedHighlight) {
+        renderSectionOverview();
+        if (wasHidden && cardEl) cardEl.classList.add('hidden');
+      }
+      renderQuickFilterBar();
+      needsRender = true;
+    }
     window.setSaleMaxPrice = v => {
       const n = Number(v) || 0;
-      state.saleMaxPrice = state.saleMaxPrice === n ? 0 : n;
-      if (hasActiveSaleFilters()) state.showForSale = true;
-      buildBuildingsGpuMesh(); renderSectionOverview(); renderQuickFilterBar(); needsRender = true;
+      state.saleMaxPrice = (n === 0 || state.saleMaxPrice === n) ? 0 : n;
+      applySaleFilterChange();
     };
     window.setSaleMinDorms = v => {
       const n = Number(v) || 0;
-      state.saleMinDorms = state.saleMinDorms === n ? 0 : n;
-      if (hasActiveSaleFilters()) state.showForSale = true;
-      buildBuildingsGpuMesh(); renderSectionOverview(); renderQuickFilterBar(); needsRender = true;
+      state.saleMinDorms = (n === 0 || state.saleMinDorms === n) ? 0 : n;
+      applySaleFilterChange();
     };
     window.setSaleMinArea = v => {
       const n = Number(v) || 0;
-      state.saleMinArea = state.saleMinArea === n ? 0 : n;
-      if (hasActiveSaleFilters()) state.showForSale = true;
-      buildBuildingsGpuMesh(); renderSectionOverview(); renderQuickFilterBar(); needsRender = true;
+      state.saleMinArea = (n === 0 || state.saleMinArea === n) ? 0 : n;
+      applySaleFilterChange();
     };
     window.setSaleMinVagas = v => {
       const n = Number(v) || 0;
-      state.saleMinVagas = state.saleMinVagas === n ? 0 : n;
-      if (hasActiveSaleFilters()) state.showForSale = true;
-      buildBuildingsGpuMesh(); renderSectionOverview(); renderQuickFilterBar(); needsRender = true;
+      state.saleMinVagas = (n === 0 || state.saleMinVagas === n) ? 0 : n;
+      applySaleFilterChange();
     };
     window.setSaleStage = st => {
-      state.saleStage = state.saleStage === st ? '' : st;
-      if (hasActiveSaleFilters()) state.showForSale = true;
-      buildBuildingsGpuMesh(); renderSectionOverview(); renderQuickFilterBar(); needsRender = true;
+      const val = String(st || '');
+      state.saleStage = (!val || state.saleStage === val) ? '' : val;
+      applySaleFilterChange();
     };
     window.setSalePriceBand = band => {
-      state.salePriceBand = state.salePriceBand === band ? '' : band;
-      if (hasActiveSaleFilters()) state.showForSale = true;
-      buildBuildingsGpuMesh(); renderSectionOverview(); renderQuickFilterBar(); needsRender = true;
+      const val = String(band || '');
+      state.salePriceBand = (!val || state.salePriceBand === val) ? '' : val;
+      applySaleFilterChange();
     };
     window.resetSaleFilters = () => {
       state.saleMaxPrice = 0; state.saleMinDorms = 0; state.saleMinArea = 0; state.saleMinVagas = 0; state.saleStage = ''; state.salePriceBand = '';
-      buildBuildingsGpuMesh(); renderSectionOverview(); renderQuickFilterBar(); needsRender = true;
+      applySaleFilterChange();
     };
 
     function renderAdvancedSaleFilterBlock(matchBldsCount, matchUnitsCount) {
@@ -9314,10 +9464,140 @@ Artwork cropped and resized as WebP for the map.
         </div>`;
     }
 
+    window.openListingsView = () => {
+      if (state.level !== 'bairro') return;
+      state.selectedBuilding = null;
+      state.selectedHighlight = null;
+      state.highlightBuildingIdx = null;
+      state.comparingView = false;
+      state.favoritesView = false;
+      state.advisorView = false;
+      state.agenciesView = false;
+      state.listingsView = true;
+      openCard(true);
+      renderListingsView();
+      buildBuildingsGpuMesh();
+      renderQuickFilterBar();
+      needsRender = true;
+    };
+
+    window.setListingsSort = sort => {
+      state.listingsSort = sort || 'price';
+      if (state.listingsView) renderListingsView();
+    };
+
+    window.hoverListingCard = idx => {
+      const next = (idx == null || idx < 0) ? null : idx;
+      if (state.hoveredBuildingIdx !== next) {
+        state.hoveredBuildingIdx = next;
+        if (state.level === 'bairro') buildBuildingsGpuMesh();
+        needsRender = true;
+      }
+    };
+
+    function renderListingsView() {
+      const bName = state.activeBairro ? state.activeBairro.name : 'Vila Assunção';
+      const curSlug = state.activeBairro ? state.activeBairro.slug : 'vila-assuncao';
+      const items = [];
+      let totalUnits = 0;
+      for (const b of RES_BUILDINGS) {
+        const matchUnits = getMatchingSaleUnits(b);
+        if (!matchUnits.length) continue;
+        totalUnits += matchUnits.length;
+        const prices = matchUnits.map(u => u[4]).filter(Boolean);
+        const minPrice = Math.min(...prices);
+        const maxPrice = Math.max(...prices);
+        const areas = matchUnits.map(u => u[0]).filter(Boolean);
+        const minArea = Math.min(...areas), maxArea = Math.max(...areas);
+        const dorms = matchUnits.map(u => u[1]).filter(Boolean);
+        const minD = Math.min(...dorms), maxD = Math.max(...dorms);
+        const avgPm2 = Math.round(matchUnits.reduce((s, u) => s + (u[4] / Math.max(1, u[0])), 0) / matchUnits.length);
+        items.push({ b, v: b.vendas, matchUnits, minPrice, maxPrice, minArea, maxArea, minD, maxD, avgPm2 });
+      }
+      if (state.listingsSort === 'pm2') items.sort((a, b) => a.avgPm2 - b.avgPm2);
+      else if (state.listingsSort === 'units') items.sort((a, b) => b.matchUnits.length - a.matchUnits.length || a.minPrice - b.minPrice);
+      else items.sort((a, b) => a.minPrice - b.minPrice);
+
+      setCardHeaderIcon('#222222', mapControlIcon('list', 18));
+      document.getElementById('cardEyebrow').textContent = `${items.length} ${items.length === 1 ? 'empreendimento' : 'empreendimentos'} · ${totalUnits} ${totalUnits === 1 ? 'unidade' : 'unidades'}`;
+      document.getElementById('cardTitle').textContent = `Imóveis em ${bName}`;
+      mapUi?.selectPanel('home', 'listings:' + curSlug, '');
+      document.getElementById('cardTabsRow').classList.add('hidden');
+
+      const hasF = hasActiveSaleFilters();
+      const sortOpts = [
+        ['price', 'Menor preço'],
+        ['pm2', 'Menor R$/m²'],
+        ['units', 'Mais unidades']
+      ];
+      const sortHtml = `
+        <div class="prop-list-sort">
+          ${sortOpts.map(([k, lbl]) => `
+            <button type="button" onclick="setListingsSort('${k}')" class="map-pill-chip" aria-pressed="${state.listingsSort === k ? 'true' : 'false'}">${lbl}</button>
+          `).join('')}
+          ${hasF ? `<button type="button" onclick="resetSaleFilters()" class="map-pill-chip" style="border-style:dashed">Limpar filtros</button>` : ''}
+        </div>`;
+
+      const listHtml = items.length ? `
+        <div class="space-y-2.5 pt-3">
+          ${items.map(({ b, v, matchUnits, minPrice, minArea, maxArea, minD, maxD, avgPm2 }) => {
+            const stMeta = getStageMeta(v.estagio || 'pronto');
+            const isFav = isBuildingFavorited(curSlug, b.idx);
+            const areaTxt = minArea === maxArea ? `${minArea} m²` : `${minArea}–${maxArea} m²`;
+            const dormTxt = minD === maxD ? `${minD} dorm${minD > 1 ? 's' : ''}` : `${minD}–${maxD} dorms`;
+            return `
+              <div class="prop-listing-card"
+                   role="button" tabindex="0"
+                   onmouseenter="hoverListingCard(${b.idx})"
+                   onmouseleave="hoverListingCard(null)"
+                   onclick="hoverListingCard(null); selectResidence(${b.idx})"
+                   onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();hoverListingCard(null);selectResidence(${b.idx});}">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <span class="px-2 py-0.5 rounded-full text-[10.5px] font-semibold ${stMeta.cls}">${stMeta.label}</span>
+                    <span class="text-[11px] ink-muted truncate">${matchUnits.length} ${matchUnits.length === 1 ? 'unid.' : 'unids.'}</span>
+                  </div>
+                  <button type="button" onclick="toggleFavBuilding(${b.idx}, event)" class="prop-unit-save ${isFav ? 'is-active' : ''}" title="${isFav ? 'Remover dos salvos' : 'Salvar empreendimento'}">
+                    ${mapControlIcon('heart', 13, isFav)}
+                  </button>
+                </div>
+                <div class="min-w-0">
+                  <div class="text-[15px] font-bold ink-main leading-snug truncate">${escapeHtml(v.nome)}</div>
+                  <div class="text-[12px] ink-muted truncate">${escapeHtml(v.construtora || b.addr)}</div>
+                </div>
+                <div class="flex items-baseline justify-between gap-2 pt-1">
+                  <div>
+                    <span class="text-[11px] ink-muted">A partir de </span>
+                    <span class="text-[15.5px] font-bold font-mono ink-main tracking-tight">${fmtBRL(minPrice)}</span>
+                  </div>
+                  <span class="text-[11.5px] font-mono ink-muted">~${fmtBRL(avgPm2)}/m²</span>
+                </div>
+                <div class="text-[12px] ink-muted flex items-center justify-between gap-2">
+                  <span>${areaTxt} · ${dormTxt}</span>
+                  <span class="text-[11.5px] font-semibold ink-main">Ver detalhes →</span>
+                </div>
+              </div>`;
+          }).join('')}
+        </div>` : `
+        <div class="py-8 text-center space-y-3">
+          <div class="text-[15px] font-semibold ink-main">Nenhum imóvel com esses filtros</div>
+          <div class="text-[12.5px] ink-muted leading-relaxed">Tente ampliar o preço máximo, dormitórios ou estágio da obra para ver mais opções em ${escapeHtml(bName)}.</div>
+          <button type="button" onclick="resetSaleFilters()" class="prop-link-primary">Limpar filtros</button>
+        </div>`;
+
+      document.getElementById('cardBody').innerHTML = `
+        <div>
+          ${sortHtml}
+          ${listHtml}
+        </div>`;
+      syncCardCollapse();
+    }
+
     window.selectResidence = idx => {
       const b = BUILDINGS[idx]; if (!b) return;
       state.selectedBuilding = b; state.selectedHighlight = null; state.highlightBuildingIdx = null;
-      state.comparingView = false; state.favoritesView = false; state.advisorView = false;
+      state.comparingView = false; state.favoritesView = false; state.advisorView = false; state.listingsView = false;
+      state.hoveredBuildingIdx = null;
       if (state.activeWalkRoute && (!state.activeWalkRoute.fromBld || state.activeWalkRoute.fromBld.idx !== b.idx)) {
         state.activeWalkRoute = null;
       }
@@ -9377,9 +9657,15 @@ Artwork cropped and resized as WebP for the map.
         v && v.iptu_m2 ? `IPTU ~R$ ${v.iptu_m2}/m²` : ''
       ].filter(Boolean).join(' · ');
 
+      const listCounts = state.level === 'bairro' ? countMatchingRealEstate() : { blds: 0 };
+      const backToListHtml = listCounts.blds > 0
+        ? `<div><button type="button" onclick="openListingsView()" class="prop-back-list">${mapControlIcon('arrowBack', 15)}<span>Lista de ${escapeHtml(bName)} (${listCounts.blds})</span></button></div>`
+        : '';
+
       // 1. Informações do Empreendimento + Ações Rápidas
       const overviewHtml = `
         <div class="prop-section space-y-3.5">
+          ${backToListHtml}
           ${fotoHtml}
           <div class="space-y-1.5">
             ${stMeta ? `<div class="flex flex-wrap items-center gap-1.5">
@@ -9819,6 +10105,7 @@ Artwork cropped and resized as WebP for the map.
       saveFavoritesToStorage();
       renderQuickFilterBar();
       if (state.selectedBuilding && state.selectedBuilding.idx === b.idx) renderResidenceCard(b);
+      else if (state.listingsView) renderListingsView();
       needsRender = true;
     };
 
@@ -9848,26 +10135,27 @@ Artwork cropped and resized as WebP for the map.
         renderSectionOverview();
         return;
       }
+      state.listingsView = false;
       state.favoritesView = true;
       renderFavoritesView();
       renderQuickFilterBar();
     };
 
     function renderFavoritesView() {
-      mapUi?.resetPanel();
       openCard(true);
-      setCardHeaderIcon('#E11D48', mapControlIcon('heart', 18, true));
+      setCardHeaderIcon('#222222', mapControlIcon('heart', 18, true));
       document.getElementById('cardTabsRow').classList.add('hidden');
-      document.getElementById('cardEyebrow').textContent = `Shortlist Imobiliária · ${state.favorites.length} ${state.favorites.length === 1 ? 'imóvel salvo' : 'imóveis salvos'}`;
-      document.getElementById('cardTitle').textContent = 'Sacola de Favoritos';
+      document.getElementById('cardEyebrow').textContent = `Imóveis salvos · ${state.favorites.length} ${state.favorites.length === 1 ? 'opção' : 'opções'}`;
+      document.getElementById('cardTitle').textContent = 'Salvos';
+      mapUi?.selectPanel('home', 'favorites', '');
 
       if (!state.favorites.length) {
         document.getElementById('cardBody').innerHTML = `
-          <div class="p-4 rounded-xl soft-box text-center space-y-2 text-xs">
-            <div class="text-2xl text-rose-500">♡</div>
-            <div class="font-semibold">Sua sacola de favoritos está vazia</div>
-            <div class="ink-muted leading-relaxed">Ao explorar qualquer prédio residencial ou apartamento à venda nos 53 bairros de Santo André, clique em <b>♡ Favoritar</b> para salvar e comparar suas opções.</div>
-            <button onclick="state.favoritesView=false; renderSectionOverview()" class="mt-2 px-4 py-2 rounded-xl btn-primary text-xs">Explorar Imóveis no Mapa</button>
+          <div class="py-8 text-center space-y-3">
+            <div class="inline-flex items-center justify-center w-11 h-11 rounded-full border bdr-soft ink-main mx-auto">${mapControlIcon('heart', 22)}</div>
+            <div class="text-[15px] font-semibold ink-main">Nenhum imóvel salvo ainda</div>
+            <div class="text-[12.5px] ink-muted leading-relaxed">Ao explorar empreendimentos nos 53 bairros de Santo André, toque em <b>Salvar</b> para montar sua seleção e comparar valores.</div>
+            <button type="button" onclick="state.favoritesView=false; document.getElementById('infoCard').classList.add('hidden')" class="prop-link-primary">Explorar no mapa</button>
           </div>`;
         return;
       }
@@ -9875,26 +10163,38 @@ Artwork cropped and resized as WebP for the map.
       const avgM2 = Math.round(state.favorites.reduce((s, f) => s + f.precoM2, 0) / state.favorites.length);
       const minP = Math.min(...state.favorites.map(f => f.preco));
       document.getElementById('cardBody').innerHTML = `
-        <div class="grid grid-cols-2 gap-2">
-          <div class="p-2.5 rounded-xl soft-box"><div class="text-[10px] ink-muted">A partir de</div><div class="text-sm font-bold text-emerald-600 mt-0.5">${fmtBRL(minP)}</div></div>
-          <div class="p-2.5 rounded-xl soft-box"><div class="text-[10px] ink-muted">Média m² salvos</div><div class="text-sm font-bold mt-0.5">${fmtBRL(avgM2)}/m²</div></div>
-        </div>
-        <div class="space-y-1.5 max-h-[270px] overflow-y-auto scroll-thin pr-0.5">
-          ${state.favorites.map(f => `
-            <div onclick="goToFavoriteItem('${f.key}')" class="p-2.5 rounded-xl soft-box-border soft-hover cursor-pointer flex items-start justify-between gap-2 transition">
-              <div class="min-w-0">
-                <div class="text-xs font-bold truncate flex items-center gap-1"><span class="text-rose-500">♥</span><span>${escapeHtml(f.title)}</span></div>
-                <div class="text-[10.5px] ink-muted truncate">${escapeHtml(f.addr)} · ${escapeHtml(f.bairroName)}</div>
-                <div class="text-[11px] font-mono font-semibold text-emerald-600 mt-0.5">${fmtBRL(f.preco)} · ${f.m2}m² · ${fmtBRL(f.precoM2)}/m²</div>
-              </div>
-              <button onclick="removeFavoriteByKey('${f.key}', event)" class="w-6 h-6 rounded-md soft-hover ink-muted text-xs shrink-0">✕</button>
-            </div>`).join('')}
-        </div>
-        <div class="grid grid-cols-2 gap-2 pt-1">
-          <button onclick="copyFavoritesSummary()" class="py-2 rounded-xl btn-secondary text-xs">Copiar Resumo</button>
-          <button onclick="downloadFavoritesHtml()" class="py-2 rounded-xl btn-primary text-xs">Exportar PDF/HTML</button>
-        </div>
-        <button onclick="state.favoritesView=false; renderSectionOverview()" class="w-full py-1.5 rounded-xl text-[11.5px] ink-muted soft-hover">← Voltar ao painel do mapa</button>`;
+        <div class="space-y-4">
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="prop-unit-card">
+              <div class="text-[11.5px] ink-muted">A partir de</div>
+              <div class="text-[16px] font-bold font-mono ink-main">${fmtBRL(minP)}</div>
+            </div>
+            <div class="prop-unit-card">
+              <div class="text-[11.5px] ink-muted">Média m² salvos</div>
+              <div class="text-[16px] font-bold font-mono ink-main">${fmtBRL(avgM2)}/m²</div>
+            </div>
+          </div>
+          <div class="space-y-2.5">
+            ${state.favorites.map(f => `
+              <div onclick="goToFavoriteItem('${f.key}')" class="prop-listing-card">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="text-[14.5px] font-bold ink-main truncate">${escapeHtml(f.title)}</div>
+                    <div class="text-[12px] ink-muted truncate">${escapeHtml(f.addr)} · ${escapeHtml(f.bairroName)}</div>
+                  </div>
+                  <button type="button" onclick="removeFavoriteByKey('${f.key}', event)" class="map-icon-button shrink-0" style="width:28px;height:28px" title="Remover">${mapControlIcon('close', 16)}</button>
+                </div>
+                <div class="flex items-baseline justify-between gap-2 pt-0.5">
+                  <span class="text-[15px] font-bold font-mono ink-main">${fmtBRL(f.preco)}</span>
+                  <span class="text-[11.5px] font-mono ink-muted">${f.m2} m² · ${fmtBRL(f.precoM2)}/m²</span>
+                </div>
+              </div>`).join('')}
+          </div>
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button type="button" onclick="copyFavoritesSummary()" class="prop-action-btn">Copiar resumo</button>
+            <button type="button" onclick="downloadFavoritesHtml()" class="prop-link-primary justify-center">Exportar lista</button>
+          </div>
+        </div>`;
     }
 
     window.copyFavoritesSummary = () => {
@@ -11257,6 +11557,7 @@ Artwork cropped and resized as WebP for the map.
       track: 'track_changes',
       compare: 'compare_arrows',
       arrowBack: 'arrow_back',
+      list: 'format_list_bulleted',
     };
     function mapControlIcon(kind, size = 18, filled = false) {
       const glyph = Object.hasOwn(mapControlIcons, kind) ? mapControlIcons[kind] : kind;
@@ -11355,12 +11656,37 @@ Artwork cropped and resized as WebP for the map.
       nav.querySelector('[data-section="imoveis"]').textContent = 'Resumo';
       updateIcon(favorites.querySelector('svg'), 'heart', 17);
       nav.append(favorites);
+
+      const pillMarkup = (attr, entries) => entries.map(([val, lbl]) =>
+        `<button type="button" class="map-pill-chip" data-${attr}="${val}" aria-pressed="false">${lbl}</button>`
+      ).join('');
+      const realtyFilter = make('section', 'map-filter-realty',
+        '<h3>Imóveis à venda</h3>' +
+        '<div class="map-filter-field"><span class="map-filter-sublabel">Preço máximo</span><div class="map-pill-row">' +
+          pillMarkup('sale-price', [[0, 'Qualquer'], [650000, 'Até 650k'], [950000, 'Até 950k'], [1400000, 'Até 1,4M']]) +
+        '</div></div>' +
+        '<div class="map-filter-field"><span class="map-filter-sublabel">Dormitórios</span><div class="map-pill-row">' +
+          pillMarkup('sale-dorms', [[0, 'Qualquer'], [1, '1+'], [2, '2+'], [3, '3+'], [4, '4+']]) +
+        '</div></div>' +
+        '<div class="map-filter-field"><span class="map-filter-sublabel">Estágio da obra</span><div class="map-pill-row">' +
+          pillMarkup('sale-stage', [['', 'Todos'], ['lancamento', 'Lançamento'], ['em_obras', 'Em obras'], ['pronto', 'Pronto']]) +
+        '</div></div>'
+      );
+      realtyFilter.addEventListener('click', event => {
+        const btn = event.target.closest('.map-pill-chip');
+        if (!btn) return;
+        if (btn.dataset.salePrice !== undefined) setSaleMaxPrice(Number(btn.dataset.salePrice));
+        else if (btn.dataset.saleDorms !== undefined) setSaleMinDorms(Number(btn.dataset.saleDorms));
+        else if (btn.dataset.saleStage !== undefined) setSaleStage(btn.dataset.saleStage);
+      });
+
       const localFilter = make('section', 'map-filter-categories', '<h3>Locais no mapa</h3>');
       localFilter.append(categories);
       const filterScroll = make('div', 'map-filter-scroll');
-      filterScroll.append(nav, localFilter, group('Camadas', layerRows), group('Ferramentas', toolRows), group('Visualização', camera));
+      filterScroll.append(nav, realtyFilter, localFilter, group('Camadas', layerRows), group('Ferramentas', toolRows), group('Visualização', camera));
       const filterFooter = make('div', 'map-filter-footer',
         '<button type="button" class="map-filter-clear">Limpar tudo</button><button type="button" class="map-filter-apply">Aplicar</button>');
+      const filterApplyBtn = filterFooter.querySelector('.map-filter-apply');
       filterFooter.querySelector('.map-filter-clear').onclick = () => {
         const wasHidden = card.classList.contains('hidden');
         state.activeCats = new Set(Object.keys(CAT_META));
@@ -11377,16 +11703,27 @@ Artwork cropped and resized as WebP for the map.
         state.salePriceBand = '';
         if (state.level === 'city') buildCityGpuMeshes();
         else buildBuildingsGpuMesh();
-        renderSectionOverview();
-        if (wasHidden) card.classList.add('hidden');
+        if (state.listingsView && state.level === 'bairro') renderListingsView();
+        else {
+          renderSectionOverview();
+          if (wasHidden) card.classList.add('hidden');
+        }
         renderQuickFilterBar();
         needsRender = true;
       };
-      filterFooter.querySelector('.map-filter-apply').onclick = () => {
+      filterApplyBtn.onclick = () => {
         filter.classList.add('hidden');
         filterButton.focus();
       };
       filter.replaceChildren(filterHeading, filterScroll, filterFooter);
+
+      const listFab = make('button', 'map-list-fab', mapControlIcon('list', 18) + '<span>Mostrar lista</span>');
+      listFab.id = 'mapListFab';
+      listFab.type = 'button';
+      listFab.hidden = true;
+      listFab.setAttribute('aria-label', 'Mostrar lista de imóveis do bairro');
+      listFab.onclick = () => { closeSearch(); closeBairroDropdown(); filter.classList.add('hidden'); openListingsView(); };
+      map.append(listFab);
 
       const searchButton = make('button', 'map-toolbar-button', mapControlIcon('search', 20));
       searchButton.type = 'button';
@@ -11771,11 +12108,13 @@ Artwork cropped and resized as WebP for the map.
         bairroName.textContent = bairro?.name || '';
         bairroTrigger.setAttribute('aria-label', bairro ? `Bairro ${bairro.name} · Trocar bairro` : 'Trocar bairro');
         place.hidden = !bairro;
+        state.listingsView = false;
         closeBairroDropdown();
         if (bairro && !state.flyoverActive) {
           recents = [bairro.slug, ...recents.filter(slug => slug !== bairro.slug)].slice(0, 4);
           try { localStorage.setItem(recentKey, JSON.stringify(recents)); } catch {}
         }
+        syncListFab();
       }
 
       function streetSelection(row) {
@@ -11887,12 +12226,31 @@ Artwork cropped and resized as WebP for the map.
         }
       });
 
+      const holoBadge = get('holoBuildBadge');
+      function syncListFab() {
+        if (!DATA) { listFab.hidden = true; return; }
+        const inBairro = state.level === 'bairro';
+        const cardHidden = card.classList.contains('hidden');
+        const holoVisible = holoBadge && !holoBadge.classList.contains('hidden');
+        const { blds } = inBairro ? countMatchingRealEstate() : { blds: 0 };
+        const show = inBairro && cardHidden && !holoVisible && !state.flyoverActive && blds > 0;
+        listFab.hidden = !show;
+        if (show) {
+          const label = `Mostrar lista · ${blds} ${blds === 1 ? 'imóvel' : 'imóveis'}`;
+          listFab.querySelector('span:last-child').textContent = label;
+          listFab.setAttribute('aria-label', label);
+        }
+      }
+      if (holoBadge) {
+        new MutationObserver(syncListFab).observe(holoBadge, { attributes: true, attributeFilter: ['class'] });
+      }
+
       function renderFilters() {
         if (!DATA) return;
         const all = Object.keys(CAT_META);
         const categoryActive = state.activeCats.size !== all.length;
         const city = state.level === 'city';
-        const advanced = city ? 0 : [state.saleMaxPrice, state.saleMinDorms, state.saleMinArea, state.saleMinVagas, state.saleStage, state.salePriceBand].filter(Boolean).length;
+        const advanced = [state.saleMaxPrice, state.saleMinDorms, state.saleMinArea, state.saleMinVagas, state.saleStage, state.salePriceBand].filter(Boolean).length;
         const sale = city ? state.cityLens === 'venda' : state.profile === 'venda' || advanced > 0;
         const lens = city ? state.cityLens !== 'apple' : state.profile !== 'todos' || state.lens !== 'apple';
         const count = Number(categoryActive) + Number(lens) + Number(state.section !== 'imoveis') + advanced;
@@ -11916,9 +12274,21 @@ Artwork cropped and resized as WebP for the map.
             : categoryActive && state.activeCats.size === 1 && state.activeCats.has(action);
           button.setAttribute('aria-pressed', String(pressed));
         }
+        for (const button of realtyFilter.querySelectorAll('[data-sale-price]')) {
+          button.setAttribute('aria-pressed', String(Number(button.dataset.salePrice) === (state.saleMaxPrice || 0)));
+        }
+        for (const button of realtyFilter.querySelectorAll('[data-sale-dorms]')) {
+          button.setAttribute('aria-pressed', String(Number(button.dataset.saleDorms) === (state.saleMinDorms || 0)));
+        }
+        for (const button of realtyFilter.querySelectorAll('[data-sale-stage]')) {
+          button.setAttribute('aria-pressed', String(button.dataset.saleStage === (state.saleStage || '')));
+        }
+        const { blds } = countMatchingRealEstate();
+        filterApplyBtn.textContent = blds === 1 ? 'Mostrar 1 imóvel' : `Mostrar ${blds} imóveis`;
         for (const button of filter.querySelectorAll('[data-layer-sec]')) {
           button.setAttribute('aria-pressed', String(button.dataset.layerSec === state.section));
         }
+        syncListFab();
       }
       categories.addEventListener('click', event => {
         const which = event.target.closest('[data-map-filter]')?.dataset.mapFilter;
@@ -11937,6 +12307,10 @@ Artwork cropped and resized as WebP for the map.
       }, { capture: true });
       new MutationObserver(() => filterButton.setAttribute('aria-expanded', String(!filter.classList.contains('hidden'))))
         .observe(filter, { attributes: true, attributeFilter: ['class'] });
+      new MutationObserver(() => {
+        if (card.classList.contains('hidden')) state.listingsView = false;
+        syncListFab();
+      }).observe(card, { attributes: true, attributeFilter: ['class'] });
       document.addEventListener('pointerdown', event => {
         if (!finder.contains(event.target)) closeSearch();
         if (!place.contains(event.target)) closeBairroDropdown();
