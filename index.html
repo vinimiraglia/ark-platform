@@ -6,6 +6,7 @@
   <title>Santo André 3D — Inteligência Urbana &amp; Imobiliária</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,400..800;1,400..700&display=swap" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..600,0..1,-25..200&display=swap" />
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <style>
@@ -75,7 +76,7 @@
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
       background: var(--bg-page) !important; color: var(--ink) !important;
-      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      font-family: "Inter Tight", sans-serif;
       transition: background 0.35s ease, color 0.25s ease;
     }
     #mapWrap { background: var(--bg-page); }
@@ -228,8 +229,8 @@ body[data-map-first] {
   font-family: var(--map-font);
 }
 
-[data-map-first] :is(button, input, select, textarea, .font-mono) { font-family: var(--map-font); }
-[data-map-first] .font-mono { font-variant-numeric: tabular-nums; }
+:is(html, body, button, input, select, textarea, code, pre, kbd, .font-mono, .font-sans) { font-family: "Inter Tight", sans-serif !important; }
+.font-mono { font-variant-numeric: tabular-nums; }
 
 body[data-map-first].night-mode {
   --map-surface: #171717;
@@ -2724,27 +2725,29 @@ Artwork cropped and resized as WebP for the map.
             spec += fresnel * 0.08 * (1.0 - uNight * 0.4);
           }
 
-          // Architectural facade floor bands, crisp plinth AO & subtle Tesla warm interior glazing bays
+          // Refined architectural facade articulation: grounded base plinth AO, delicate floor-slab lines & glass curtain bands
           float archMod = 1.0;
           vec3 warmGlow = vec3(0.0);
           if (vMeta.z > 0.05 && abs(N.y) < 0.45) {
-            float plinth = mix(0.89, 1.0, smoothstep(0.0, 2.2, vMeta.z));
-            float storyWave = smoothstep(0.86, 0.985, abs(sin(vMeta.z * 0.98)));
-            float storyMask = smoothstep(2.8, 4.2, vMeta.z);
-            archMod = plinth * (1.0 - storyWave * storyMask * mix(0.042, 0.085, uNight));
+            float plinth = mix(0.84, 1.0, smoothstep(0.0, 2.8, vMeta.z));
+            float storyWave = smoothstep(0.84, 0.985, abs(sin(vMeta.z * 0.98)));
+            float storyMask = smoothstep(3.0, 4.6, vMeta.z);
+            archMod = plinth * (1.0 - storyWave * storyMask * mix(0.055, 0.095, uNight));
 
-            // Warm Tesla architectural lobby glazing & sunlit glass ribbons with delicate dark mullions
+            // Architectural glazing: cool reflective sky-slate bands by day, soft warm golden interior glow at night
             if (vMeta.y >= 0.0 && vMeta.y < 0.05) {
               float horzCoord = abs(N.x) > abs(N.z) ? vWorldPos.z : vWorldPos.x;
-              float mullion = smoothstep(0.84, 0.96, abs(sin(horzCoord * 1.45)));
-              float bldHash = fract(sin(dot(floor(vWorldPos.xz * 0.04), vec2(12.9898, 78.233))) * 43758.5453);
-              float groundLobby = (1.0 - smoothstep(2.9, 3.6, vMeta.z)) * smoothstep(0.35, 0.85, vMeta.z);
-              float upperRibbon = smoothstep(0.42, 0.72, sin(vMeta.z * 1.96)) * smoothstep(4.2, 6.0, vMeta.z) * step(0.48, bldHash);
-              float glassMask = clamp(groundLobby * step(0.28, bldHash) + upperRibbon * 0.62, 0.0, 1.0);
-              vec3 interiorAmber = mix(vec3(0.99, 0.88, 0.64), vec3(1.0, 0.84, 0.52), uNight);
-              vec3 glassPane = mix(interiorAmber, vec3(0.32, 0.35, 0.40), mullion * 0.58);
-              baseCol = mix(baseCol, glassPane, glassMask * mix(0.56, 0.72, uNight));
-              warmGlow = interiorAmber * glassMask * (1.0 - mullion * 0.65) * mix(0.24, 0.58, uNight);
+              float mullion = smoothstep(0.82, 0.95, abs(sin(horzCoord * 1.38)));
+              float bldHash = fract(sin(dot(floor(vWorldPos.xz * 0.035), vec2(12.9898, 78.233))) * 43758.5453);
+              float groundLobby = (1.0 - smoothstep(2.8, 3.5, vMeta.z)) * smoothstep(0.45, 0.90, vMeta.z);
+              float upperRibbon = smoothstep(0.38, 0.74, sin(vMeta.z * 1.96)) * smoothstep(5.0, 7.2, vMeta.z) * step(0.42, bldHash);
+              float glassMask = clamp(groundLobby * step(0.35, bldHash) * 0.75 + upperRibbon * 0.52, 0.0, 1.0);
+              vec3 dayGlass = mix(vec3(0.68, 0.75, 0.83), vec3(0.84, 0.89, 0.95), fresnel * 0.55 + 0.25);
+              vec3 nightAmber = vec3(1.0, 0.85, 0.56);
+              vec3 paneTone = mix(dayGlass, nightAmber, uNight);
+              vec3 glassPane = mix(paneTone, vec3(0.42, 0.46, 0.52), mullion * mix(0.36, 0.62, uNight));
+              baseCol = mix(baseCol, glassPane, glassMask * mix(0.42, 0.70, uNight));
+              warmGlow = nightAmber * glassMask * (1.0 - mullion * 0.65) * (uNight * 0.48 + groundLobby * 0.05);
             }
           }
 
@@ -3107,7 +3110,7 @@ Artwork cropped and resized as WebP for the map.
     }
 
     // Tesla Architectural Maquette studio alabaster, matte white & cool platinum palette
-    const APPLE_SANDSTONE_PALETTE = [[252,253,255],[244,246,249],[238,241,246],[249,250,252],[233,236,242],[246,247,250]];
+    const APPLE_SANDSTONE_PALETTE = [[253,253,254],[247,246,243],[242,244,248],[250,249,246],[237,240,245],[245,246,249]];
 
     function getBuildingStyle(b) {
       const night = isNight();
@@ -3313,7 +3316,7 @@ Artwork cropped and resized as WebP for the map.
       const polygonColumn = detail?.hd ? 23 : 15;
       const rows = detail?.hd ? detail.b : detail?.bc;
       const withFootprints = (rows || []).filter(row => row[polygonColumn]?.length >= 6);
-      const step = Math.max(1, Math.ceil(withFootprints.length / (detail?.hd ? 320 : 128)));
+      const step = Math.max(1, Math.ceil(withFootprints.length / (detail?.hd ? 460 : 220)));
       const volumes = [];
       if (withFootprints.length >= 24) {
         for (let i = 0; i < withFootprints.length; i += step) {
@@ -3346,13 +3349,14 @@ Artwork cropped and resized as WebP for the map.
       const night = isNight();
       const isApple = state.cityLens === 'apple';
 
-      // 1. Tesla Architectural Maquette Studio Base (#EAECEF) + Sculpted Frosted-Stone Parks + Serene Ice-Slate Water
-      const bgR = night ? 18/255 : 231/255, bgG = night ? 23/255 : 233/255, bgB = night ? 32/255 : 237/255;
+      // 1. Refined Architectural Maquette Base (#EEF0F3) + Lush Parks + Luminous Sky-Cyan Water
+      const bgR = night ? 14/255 : 238/255, bgG = night ? 20/255 : 240/255, bgB = night ? 32/255 : 243/255;
       const x0 = -10500, x1 = 12500, z0 = -10500, z1 = 13500;
-      const tPos = [x0,0,z0, x1,0,z1, x1,0,z0,  x0,0,z0, x0,0,z1, x1,0,z1];
-      const tNrm = [0,1,0, 0,1,0, 0,1,0,  0,1,0, 0,1,0, 0,1,0];
-      const tCol = [bgR,bgG,bgB, bgR,bgG,bgB, bgR,bgG,bgB,  bgR,bgG,bgB, bgR,bgG,bgB, bgR,bgG,bgB];
-      const tMet = [1,0,0, 1,0,0, 1,0,0,  1,0,0, 1,0,0, 1,0,0];
+      const tPos = new F32Builder(32768), tNrm = new F32Builder(32768), tCol = new F32Builder(32768), tMet = new F32Builder(32768);
+      tPos.push(x0,0,z0, x1,0,z1, x1,0,z0,  x0,0,z0, x0,0,z1, x1,0,z1);
+      tNrm.push(0,1,0, 0,1,0, 0,1,0,  0,1,0, 0,1,0, 0,1,0);
+      tCol.push(bgR,bgG,bgB, bgR,bgG,bgB, bgR,bgG,bgB,  bgR,bgG,bgB, bgR,bgG,bgB, bgR,bgG,bgB);
+      tMet.push(1,0,0, 1,0,0, 1,0,0,  1,0,0, 1,0,0, 1,0,0);
 
       const pushTerrainPoly = (pts2d, y, rgb, ao = 1.0) => {
         if (!pts2d || pts2d.length < 3) return;
@@ -3458,11 +3462,18 @@ Artwork cropped and resized as WebP for the map.
       pushTerrainPoly(billingsRing, 1.15, quayCol, 1.01);
       pushTerrainPoly([[-3500,-5680],[2800,-5920],[6300,-5480],[7100,-8500],[-4700,-8500]], 1.38, waterCol, 1.04);
 
-      cityTerrainMesh = uploadMesh(new Float32Array(tPos), new Float32Array(tNrm), new Float32Array(tCol), new Float32Array(tMet));
+      cityTerrainMesh = uploadMesh(tPos.out(), tNrm.out(), tCol.out(), tMet.out());
 
-      // 2. City 3D Architecture Mesh: Alabaster Urban Fabric + Solar Panel Roofs + Frosted Monochrome Trees + 5 Tesla-Style Hero Landmarks
-      const pos = [], norm = [], col = [], meta = [];
-      const edgePos = [], edgeCol = [];
+      // 2. City 3D Architecture Mesh: Dense Continuous Urban Fabric + Refined Architectural Roofs + Lush Trees + 5 Hero Landmarks
+      const pos = new F32Builder(262144), norm = new F32Builder(262144), col = new F32Builder(262144), meta = new F32Builder(262144);
+      const edgePos = new F32Builder(65536), edgeCol = new F32Builder(65536);
+      const cityOcc = new Set();
+      const markOcc = (x, y) => cityOcc.add(gridKey(Math.floor(x / 52), Math.floor(y / 52)));
+      const isOcc = (x, y) => {
+        const cx = Math.floor(x / 52), cy = Math.floor(y / 52);
+        for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) if (cityOcc.has(gridKey(cx + dx, cy + dy))) return true;
+        return false;
+      };
       const solarCol = night ? [0.11, 0.16, 0.25] : [0.20, 0.25, 0.34];
       const pushTri = (ax,ay,az,bx,by,bz,cx,cy,cz,nx,ny,nz,r,g,b, aoA,aoB,aoC, em, hA = 0, hB = 0, hC = 0) => {
         pos.push(ax,ay,az,bx,by,bz,cx,cy,cz);
@@ -3592,14 +3603,14 @@ Artwork cropped and resized as WebP for the map.
 
         let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
         for (const p of pts) { if (p[0]<minX) minX=p[0]; if (p[0]>maxX) maxX=p[0]; if (p[1]<minY) minY=p[1]; if (p[1]>maxY) maxY=p[1]; }
-        const isCore = br.hd || br.precoM2 >= 7700 || br.slug === 'centro' || br.slug === 'parque-das-nacoes';
-        const gridStep = isCore ? 148 : 192;
+        const isCore = br.hd || br.precoM2 >= 7600 || br.slug === 'centro' || br.slug === 'parque-das-nacoes';
+        const gridStep = isCore ? 104 : 132;
         const bY0 = Math.max(0.4, y1);
         const baseAng = ((bi * 37) % 10) * 0.08 - 0.36;
         const caG = Math.cos(baseAng), saG = Math.sin(baseAng);
-        const towerProb = Math.min(0.32, Math.max(0.05, br.verts / 420));
+        const towerProb = Math.min(0.30, Math.max(0.05, br.verts / 420));
         let bCount = 0;
-        const maxBlds = isCore ? 78 : 52;
+        const maxBlds = isCore ? 125 : 88;
 
         if (isApple) {
           let added = 0;
@@ -3609,18 +3620,16 @@ Artwork cropped and resized as WebP for the map.
             const roof = floor + volume.height;
             const palette = APPLE_SANDSTONE_PALETTE[(bi * 3 + added) % APPLE_SANDSTONE_PALETTE.length];
             const [red, green, blue] = isHov ? [0.76, 0.86, 0.98]
-              : night ? [0.21, 0.26, 0.35] : palette.map(value => value / 255);
-            const hasSolar = !isHov && ((added + bi * 5) % 4 === 0) && volume.height >= 6.0;
-            const roofRed = hasSolar ? solarCol[0] : Math.min(1, red * 1.03);
-            const roofGreen = hasSolar ? solarCol[1] : Math.min(1, green * 1.03);
-            const roofBlue = hasSolar ? solarCol[2] : Math.min(1, blue * 1.03);
-            const rTag = hasSolar ? -1 : 0;
+              : night ? [0.22, 0.27, 0.36] : palette.map(value => value / 255);
+            const roofRed = Math.min(1, red * 1.03);
+            const roofGreen = Math.min(1, green * 1.03);
+            const roofBlue = Math.min(1, blue * 1.03);
             for (let t = 0; t < volume.triangles.length; t += 3) {
               const a = volume.points[volume.triangles[t]];
               const b = volume.points[volume.triangles[t + 1]];
               const c = volume.points[volume.triangles[t + 2]];
               pushTri(a[0], roof, -a[1], c[0], roof, -c[1], b[0], roof, -b[1],
-                0, 1, 0, roofRed, roofGreen, roofBlue, 1.04, 1.04, 1.04, st.em * .25, rTag, rTag, rTag);
+                0, 1, 0, roofRed, roofGreen, roofBlue, 1.04, 1.04, 1.04, st.em * .25, 0, 0, 0);
             }
             for (let i = 0; i < volume.points.length; i++) {
               const a = volume.points[i], b = volume.points[(i + 1) % volume.points.length];
@@ -3631,61 +3640,108 @@ Artwork cropped and resized as WebP for the map.
               pushTri(a[0], floor, -a[1], b[0], roof, -b[1], a[0], roof, -a[1],
                 nx / length, 0, nz / length, red, green, blue, .86, 1, 1, st.em * .25, 0, volume.height, volume.height);
             }
+            markOcc(volume.x, volume.y);
             added++;
           }
-          if (added) continue;
         }
 
         const gx0 = Math.floor((minX - br.cx) / gridStep), gx1 = Math.ceil((maxX - br.cx) / gridStep);
         const gy0 = Math.floor((minY - br.cy) / gridStep), gy1 = Math.ceil((maxY - br.cy) / gridStep);
         for (let gx = gx0; gx <= gx1 && bCount < maxBlds; gx++) {
           for (let gy = gy0; gy <= gy1 && bCount < maxBlds; gy++) {
-            const jx = (rndC() - 0.5) * gridStep * 0.24;
-            const jy = (rndC() - 0.5) * gridStep * 0.24;
+            const jx = (rndC() - 0.5) * gridStep * 0.22;
+            const jy = (rndC() - 0.5) * gridStep * 0.22;
             const lx = gx * gridStep + jx, ly = gy * gridStep + jy;
             let bx = br.cx + lx * caG - ly * saG;
             let by = br.cy + lx * saG + ly * caG;
-            if (!pointInPoly(bx, by, pts) || isNearParkOrWater(bx, by)) continue;
+            if (!pointInPoly(bx, by, pts) || isNearParkOrWater(bx, by) || isOcc(bx, by)) continue;
             if (HERO_CITY_LANDMARKS.some(lm => Math.hypot(bx - lm.cx, by - lm.cy) < 135)) continue;
 
             const j = bCount++;
             const distCenter = Math.hypot(bx - br.cx, by - br.cy);
-            const isTower = (distCenter < 520 && rndC() < towerProb) || (isCore && j < 10 && j % 2 === 0);
+            const isTower = (distCenter < 520 && rndC() < towerProb) || (isCore && j < 8 && j % 2 === 0);
             const isCourtyard = !isTower && (j % 3 === 0);
             const bh = isTower
-              ? (44 + ((j * 23 + bi * 11) % 70) * (br.precoM2 / 7800))
-              : (13 + ((j * 7 + bi * 3) % 16));
-            const bw = isTower ? (22 + (j % 3) * 5) : (isCourtyard ? (44 + (j % 3) * 10) : (32 + (j % 4) * 8));
-            const bd = isTower ? (20 + ((j + 1) % 3) * 4) : (20 + ((j + 2) % 3) * 6);
+              ? (38 + ((j * 23 + bi * 11) % 62) * (br.precoM2 / 7800))
+              : (11 + ((j * 7 + bi * 3) % 15));
+            const bw = isTower ? (20 + (j % 3) * 5) : (isCourtyard ? (36 + (j % 3) * 8) : (26 + (j % 4) * 7));
+            const bd = isTower ? (18 + ((j + 1) % 3) * 4) : (18 + ((j + 2) % 3) * 5);
             let ang = baseAng + (j % 4 === 0 ? Math.PI * 0.5 : 0);
-            const ns = nearestRoadSeg(bx, by, 140);
+            const ns = nearestRoadSeg(bx, by, 160);
             if (ns) {
               ang = ns.ang + (j % 4 === 0 ? Math.PI * 0.5 : 0);
-              const clear = ns.w + 4 + (j % 4 === 0 ? bw : bd);
+              const clear = ns.w + 5 + (j % 4 === 0 ? bw : bd);
               if (ns.d < clear) {
                 const sx = ns.d > 0.01 ? (bx - ns.px) / ns.d : -Math.sin(ns.ang), sy = ns.d > 0.01 ? (by - ns.py) / ns.d : Math.cos(ns.ang);
                 bx = ns.px + sx * clear; by = ns.py + sy * clear;
               }
             }
+            if (isNearParkOrWater(bx, by)) continue;
             const pal = APPLE_SANDSTONE_PALETTE[(bi * 3 + j) % APPLE_SANDSTONE_PALETTE.length];
-            const tintSale = br.saleUnits > 0 && isTower && j < 3 && !night && state.showForSale;
             const brC = isHov
               ? [0.74, 0.86, 0.98]
-              : (night ? (isTower ? [0.24, 0.30, 0.40] : [0.18, 0.22, 0.30]) : (tintSale ? [0.85, 0.91, 0.98] : [pal[0]/255, pal[1]/255, pal[2]/255]));
-            const hasSolar = !isHov && !tintSale && ((j + bi) % 3 === 0);
+              : (night ? (isTower ? [0.24, 0.30, 0.40] : [0.18, 0.22, 0.30]) : [pal[0]/255, pal[1]/255, pal[2]/255]);
 
-            pushBoxRot(bx, bY0, -by, bw, bd, bh, ang, brC[0], brC[1], brC[2], st.em * 0.4, isTower, hasSolar ? -1 : 0);
+            pushBoxRot(bx, bY0, -by, bw, bd, bh, ang, brC[0], brC[1], brC[2], st.em * 0.4, isTower, 0);
             if (isCourtyard) {
-              const wingOff = bw * 0.55;
-              const wx = bx + Math.cos(ang) * wingOff - Math.sin(ang) * bd * 0.7;
-              const wy = by + Math.sin(ang) * wingOff + Math.cos(ang) * bd * 0.7;
-              pushBoxRot(wx, bY0, -wy, bd * 0.85, bw * 0.55, bh * 0.86, ang, brC[0]*0.98, brC[1]*0.98, brC[2]*0.98, st.em * 0.4, false, hasSolar ? -1 : 0);
-            } else if (isTower && bh > 50) {
-              pushBoxRot(bx, bY0 + bh, -by, bw * 0.56, bd * 0.56, 12, ang, Math.min(1, brC[0]*1.03), Math.min(1, brC[1]*1.03), Math.min(1, brC[2]*1.03), st.em * 0.4, false, -1);
+              const wingOff = bw * 0.54;
+              const wx = bx + Math.cos(ang) * wingOff - Math.sin(ang) * bd * 0.68;
+              const wy = by + Math.sin(ang) * wingOff + Math.cos(ang) * bd * 0.68;
+              pushBoxRot(wx, bY0, -wy, bd * 0.82, bw * 0.52, bh * 0.84, ang, brC[0]*0.98, brC[1]*0.98, brC[2]*0.98, st.em * 0.4, false, 0);
+            } else if (isTower && bh > 46) {
+              const crownTone = night ? [0.30, 0.37, 0.48] : [0.89, 0.91, 0.94];
+              pushBoxRot(bx, bY0 + bh, -by, bw * 0.58, bd * 0.58, 9.5, ang, crownTone[0], crownTone[1], crownTone[2], st.em * 0.4, false, 0);
             }
-            if (j % 5 === 0) {
-              pushCityTree(bx + bw + 18, by + 16, bY0, 0.62 + (j % 3) * 0.14, bi + j, j % 10 === 0);
+            markOcc(bx, by);
+            if (j % 6 === 0) {
+              pushCityTree(bx + bw + 16, by + 14, bY0, 0.58 + (j % 3) * 0.14, bi + j, j % 12 === 0);
             }
+          }
+        }
+      }
+
+      // 2a-bis. Continuous Metropolitan Infill between neighborhood polygons so no urban zone ever appears empty
+      {
+        const fillStep = 128;
+        let infIdx = 0;
+        for (let gx = -3200; gx <= 4200; gx += fillStep) {
+          for (let gy = -4200; gy <= 4600; gy += fillStep) {
+            const jx = (rndC() - 0.5) * 38, jy = (rndC() - 0.5) * 38;
+            let bx = gx + jx, by = gy + jy;
+            if (isOcc(bx, by) || isNearParkOrWater(bx, by)) continue;
+            if (HERO_CITY_LANDMARKS.some(lm => Math.hypot(bx - lm.cx, by - lm.cy) < 145)) continue;
+            // Only populate within the real urbanized metropolitan envelope of Santo André
+            let minB = 1e9;
+            for (let k = 0; k < BAIRROS.length; k++) {
+              const d = Math.hypot(bx - BAIRROS[k].cx, by - BAIRROS[k].cy);
+              if (d < minB) minB = d;
+            }
+            if (minB > 980) continue;
+            const bw = 24 + (infIdx % 4) * 6;
+            const bd = 16 + ((infIdx + 2) % 3) * 5;
+            const bh = 9 + (infIdx % 5) * 3.4;
+            let ang = ((infIdx * 13) % 4) * 0.14 - 0.2;
+            const ns = nearestRoadSeg(bx, by, 240);
+            if (ns) {
+              ang = ns.ang + (infIdx % 3 === 0 ? Math.PI * 0.5 : 0);
+              const clear = ns.w + 6 + Math.max(bw, bd);
+              if (ns.d < clear) {
+                const sx = ns.d > 0.01 ? (bx - ns.px) / ns.d : -Math.sin(ns.ang), sy = ns.d > 0.01 ? (by - ns.py) / ns.d : Math.cos(ns.ang);
+                bx = ns.px + sx * clear; by = ns.py + sy * clear;
+                if (isNearParkOrWater(bx, by) || isOcc(bx, by)) continue;
+              }
+            }
+            const pal = APPLE_SANDSTONE_PALETTE[infIdx % APPLE_SANDSTONE_PALETTE.length];
+            const c = night ? [0.17, 0.21, 0.29] : [pal[0]/255, pal[1]/255, pal[2]/255];
+            pushBoxRot(bx, 0.5, -by, bw, bd, bh, ang, c[0], c[1], c[2], 0, false, 0);
+            if (infIdx % 4 === 0) {
+              pushBoxRot(bx + Math.cos(ang) * (bw * 0.72), 0.5, -(by + Math.sin(ang) * (bw * 0.72)), bd * 0.85, bw * 0.55, bh * 0.78, ang, c[0]*0.98, c[1]*0.98, c[2]*0.98, 0, false, 0);
+            }
+            if (infIdx % 7 === 0) {
+              pushCityTree(bx - Math.sin(ang) * (bd + 14), by + Math.cos(ang) * (bd + 14), 0.6, 0.52 + (infIdx % 3) * 0.1, infIdx, false);
+            }
+            markOcc(bx, by);
+            infIdx++;
           }
         }
       }
@@ -3836,11 +3892,11 @@ Artwork cropped and resized as WebP for the map.
         }
       }
 
-      cityDistrictMesh = pos.length ? uploadMesh(new Float32Array(pos), new Float32Array(norm), new Float32Array(col), new Float32Array(meta)) : null;
-      cityEdgeMesh = edgePos.length ? uploadMesh(new Float32Array(edgePos), null, new Float32Array(edgeCol)) : null;
+      cityDistrictMesh = pos.length ? uploadMesh(pos.out(), norm.out(), col.out(), meta.out()) : null;
+      cityEdgeMesh = edgePos.length ? uploadMesh(edgePos.out(), null, edgeCol.out()) : null;
 
-      // Render crisp Tesla studio roads: pure-white sidewalk trim, satin light-silver asphalt & crisp white dashed lane lines
-      const rPos = [], rCol = [];
+      // Render crisp architectural roadways: bright alabaster sidewalk trim + clearly legible slate-concrete asphalt
+      const rPos = new F32Builder(131072), rCol = new F32Builder(131072);
       const streetColorsNow = streetColors(night, true);
       drawStreetMesh(rPos, rCol, network, cityStreetWidths, streetColorsNow.edge, roadBaseY, 1.8, false);
       drawStreetMesh(rPos, rCol, network, cityStreetWidths, streetColorsNow.surface, roadBaseY + 0.55, 0, false);
@@ -3879,7 +3935,7 @@ Artwork cropped and resized as WebP for the map.
           acc += l;
         }
       }
-      cityRoadMesh = rPos.length ? uploadMesh(new Float32Array(rPos), null, new Float32Array(rCol)) : null;
+      cityRoadMesh = rPos.length ? uploadMesh(rPos.out(), null, rCol.out()) : null;
       if (typeof initCityTraffic === 'function') initCityTraffic(network);
     }
 
@@ -3974,6 +4030,44 @@ Artwork cropped and resized as WebP for the map.
       }
       // A city corridor is a simplified copy when a detail way has the same endpoints and name.
       for (const road of CITY_ROADS) addRoad(road.pts, rank(road.cls), road.name, 0, 0, true);
+      // Fill isolated roadless gaps inside the urbanized envelope with clean local street connectors
+      const roadCells = new Set();
+      for (const r of roads) {
+        for (let i = 0; i < r.pts.length - 1; i++) {
+          const a = r.pts[i], b = r.pts[i + 1];
+          const steps = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 120));
+          for (let k = 0; k <= steps; k++) {
+            const x = a[0] + (b[0] - a[0]) * (k / steps), y = a[1] + (b[1] - a[1]) * (k / steps);
+            roadCells.add(gridKey(Math.floor(x / 210), Math.floor(y / 210)));
+          }
+        }
+      }
+      const hasRoadNear = (x, y) => roadCells.has(gridKey(Math.floor(x / 210), Math.floor(y / 210)));
+      const parkHoles = [[-475,-967,420,300],[-1091,1956,280,210],[1407,3128,300,230],[428,-287,210,180],[-979,-1912,240,190],[650,-4850,1200,720]];
+      const riverLine = [[-4200,5200],[-2550,3600],[-1450,2450],[-450,1450],[580,480],[1680,-480],[2950,-1580],[4600,-3050]];
+      const nearRiverGap = (x, y) => {
+        for (let i = 0; i < riverLine.length - 1; i++) {
+          const a = riverLine[i], b = riverLine[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx*dx + dy*dy || 1;
+          const t = Math.max(0, Math.min(1, ((x - a[0])*dx + (y - a[1])*dy) / l2));
+          if (Math.hypot(x - (a[0] + t*dx), y - (a[1] + t*dy)) < 290) return true;
+        }
+        return false;
+      };
+      const inParkHole = (x, y) => y < -5200 || nearRiverGap(x, y) || parkHoles.some(p => Math.hypot((x - p[0]) / p[2], (y - p[1]) / p[3]) < 1.0);
+      for (let gx = -3000; gx <= 4000; gx += 230) {
+        for (let gy = -4000; gy <= 4400; gy += 230) {
+          if (hasRoadNear(gx, gy) || inParkHole(gx, gy)) continue;
+          let nearB = false;
+          for (let k = 0; k < BAIRROS.length; k++) {
+            if (Math.hypot(gx - BAIRROS[k].cx, gy - BAIRROS[k].cy) < 920) { nearB = true; break; }
+          }
+          if (!nearB) continue;
+          const ang = (((gx * 7 + gy * 13) & 3) * 0.08) - 0.12;
+          const c = Math.cos(ang) * 118, sn = Math.sin(ang) * 118;
+          roads.push({ cls: 2, name: '', pts: [[gx - c, gy - sn], [gx + c, gy + sn]] });
+          roads.push({ cls: 2, name: '', pts: [[gx + sn, gy - c], [gx - sn, gy + c]] });
+        }
+      }
       _cityNetCache = roads.sort((a, b) => b.cls - a.cls);
       return _cityNetCache;
     }
@@ -4017,13 +4111,13 @@ Artwork cropped and resized as WebP for the map.
 
     function streetColors(night, city) {
       return night ? {
-        edge: [[0.20, 0.24, 0.30], [0.18, 0.22, 0.28], [0.16, 0.20, 0.25]],
-        surface: [[0.28, 0.32, 0.38], [0.24, 0.28, 0.34], [0.20, 0.24, 0.29]],
+        edge: [[0.22, 0.27, 0.36], [0.19, 0.24, 0.32], [0.16, 0.20, 0.28]],
+        surface: [[0.15, 0.19, 0.26], [0.12, 0.16, 0.22], [0.10, 0.13, 0.19]],
       } : {
-        // Pure-white architectural sidewalk curb apron + pale satin-concrete Tesla studio roadway
-        edge: [[0.985, 0.988, 0.994], [0.980, 0.984, 0.990], [0.975, 0.979, 0.986]],
-        surface: city ? [[0.855, 0.868, 0.884], [0.892, 0.902, 0.916], [0.922, 0.930, 0.942]]
-          : [[0.840, 0.854, 0.872], [0.878, 0.890, 0.906], [0.910, 0.919, 0.932]],
+        // Crisp bright porcelain sidewalk curbs + clearly legible satin slate-concrete roadways
+        edge: [[0.988, 0.990, 0.995], [0.982, 0.986, 0.992], [0.976, 0.980, 0.988]],
+        surface: city ? [[0.755, 0.785, 0.832], [0.804, 0.828, 0.864], [0.848, 0.868, 0.896]]
+          : [[0.745, 0.776, 0.824], [0.798, 0.824, 0.860], [0.842, 0.862, 0.892]],
       };
     }
 
@@ -4246,10 +4340,10 @@ Artwork cropped and resized as WebP for the map.
         }
         park = Math.min(1, Math.pow(park, 0.65));
         const elevTint = Math.min(0.014, y * 0.00035);
-        // Studio alabaster ground + vibrant spring-lime park lawn (#A5DF75)
-        const baseR = (night ? 21/255 : 231/255) + elevTint * (night ? 0.4 : 0.4);
-        const baseG = (night ? 26/255 : 233/255) + elevTint * (night ? 0.4 : 0.4);
-        const baseB = (night ? 36/255 : 237/255) + elevTint * (night ? 0.5 : 0.35);
+        // Refined warm porcelain ground + vibrant spring-lime park lawn (#A5DF75)
+        const baseR = (night ? 16/255 : 238/255) + elevTint * 0.35;
+        const baseG = (night ? 22/255 : 240/255) + elevTint * 0.35;
+        const baseB = (night ? 34/255 : 243/255) + elevTint * 0.30;
         const grnR = night ? 28/255 : 165/255, grnG = night ? 68/255 : 223/255, grnB = night ? 44/255 : 117/255;
         return [baseR + (grnR - baseR)*park, baseG + (grnG - baseG)*park, baseB + (grnB - baseB)*park];
       };
@@ -4690,14 +4784,17 @@ Artwork cropped and resized as WebP for the map.
           const p0=pts[tris[t]], p1=pts[tris[t+1]], p2=pts[tris[t+2]];
           pushTri(p0[0],y1,-p0[1], p2[0],y1,-p2[1], p1[0],y1,-p1[1], 0,1,0, Math.min(1,r*1.04),Math.min(1,g*1.04),Math.min(1,bl*1.04), 1.04,1.04,1.04, em, 0,0,0);
         }
-        // Tesla Solar Roof inset array framed cleanly inside the white parapet rim on ~32% of non-sale buildings
-        const hasSolar = !forSale && em === 0 && ((b.idx * 7 + (b.isRes ? 1 : 0)) % 3 === 0) && (b.area || 0) >= 85;
-        if (hasSolar && !crown) {
-          const sPts = pts.map(p => [b.x + (p[0] - b.x) * 0.78, b.y + (p[1] - b.y) * 0.78]);
-          const ySol = y1 + 0.22;
+        // Refined recessed architectural roof terrace deck framed inside crisp parapet rim
+        const hasTerrace = !forSale && em === 0 && (b.area || 0) >= 110 && !crown;
+        if (hasTerrace) {
+          const sPts = pts.map(p => [b.x + (p[0] - b.x) * 0.82, b.y + (p[1] - b.y) * 0.82]);
+          const ySol = y1 + 0.18;
+          const trR = night ? 0.19 : Math.max(0.84, r * 0.95);
+          const trG = night ? 0.23 : Math.max(0.85, g * 0.95);
+          const trB = night ? 0.31 : Math.max(0.87, bl * 0.96);
           for (let t = 0; t < tris.length; t += 3) {
             const p0 = sPts[tris[t]], p1 = sPts[tris[t+1]], p2 = sPts[tris[t+2]];
-            pushTri(p0[0],ySol,-p0[1], p2[0],ySol,-p2[1], p1[0],ySol,-p1[1], 0,1,0, solarCol[0],solarCol[1],solarCol[2], 1.04,1.04,1.04, 0, -1,-1,-1);
+            pushTri(p0[0],ySol,-p0[1], p2[0],ySol,-p2[1], p1[0],ySol,-p1[1], 0,1,0, trR,trG,trB, 1.01,1.01,1.01, 0, 0,0,0);
           }
         }
         // Crisp architectural roof parapet edges (Holographic Blue on listed properties)
@@ -4719,11 +4816,10 @@ Artwork cropped and resized as WebP for the map.
           const crownPts = crown;
           const y2 = crownTop;
           const cr = Math.min(1, r * 1.03), cg = Math.min(1, g * 1.03), cb = Math.min(1, bl * 1.03);
-          const crownSolar = hasSolar;
-          const topR = crownSolar ? solarCol[0] : Math.min(1, cr * 1.04);
-          const topG = crownSolar ? solarCol[1] : Math.min(1, cg * 1.04);
-          const topB = crownSolar ? solarCol[2] : Math.min(1, cb * 1.04);
-          const topTag = crownSolar ? -1 : 0;
+          const topR = night ? Math.min(1, cr * 1.12) : Math.min(1, cr * 1.03);
+          const topG = night ? Math.min(1, cg * 1.12) : Math.min(1, cg * 1.03);
+          const topB = night ? Math.min(1, cb * 1.15) : Math.min(1, cb * 1.04);
+          const topTag = 0;
           for (let t = 0; t < tris.length; t += 3) {
             const p0 = crownPts[tris[t]], p1 = crownPts[tris[t+1]], p2 = crownPts[tris[t+2]];
             pushTri(p0[0],y2,-p0[1], p2[0],y2,-p2[1], p1[0],y2,-p1[1], 0,1,0, topR,topG,topB, 1.05,1.05,1.05, em, topTag,topTag,topTag);
@@ -4733,6 +4829,53 @@ Artwork cropped and resized as WebP for the map.
             let nx = -(z1 - z0), nz = (x1 - x0), nl = Math.hypot(nx, nz) || 1; nx /= nl; nz /= nl;
             pushTri(x0,y1,z0, x1,y1,z1, x1,y2,z1, nx,0,nz, cr*0.93,cg*0.93,cb*0.93, 0.89,0.89,1.04, em, 0,0,0);
             pushTri(x0,y1,z0, x1,y2,z1, x0,y2,z0, nx,0,nz, cr*0.93,cg*0.93,cb*0.93, 0.89,1.04,1.04, em, 0,0,0);
+          }
+        }
+      }
+      // Contextual perimeter architectural blocks filling sparse outer zones of the bairro (non-interactive context)
+      {
+        const bGridCtx = makePointGrid(BUILDINGS, 36);
+        const rGridCtx = localRoadSegGrid();
+        const inParkCtx = (wx, wy) => PARK_ZONES.some(pz => Math.hypot((wx - pz.x) / (pz.rx + 28), (wy - pz.y) / (pz.ry + 28)) < 1.0);
+        let ctxIdx = 0;
+        for (let gx = -980; gx <= 980; gx += 46) {
+          for (let gy = -1080; gy <= 1080; gy += 46) {
+            const hsh = Math.abs((gx * 73856093) ^ (gy * 19349663));
+            const wx = gx + ((hsh % 13) - 6) * 1.4;
+            const wy = gy + (((hsh >> 4) % 13) - 6) * 1.4;
+            if (inParkCtx(wx, wy)) continue;
+            if (!bGridCtx(wx, wy, 28, b => (b.x - wx)**2 + (b.y - wy)**2 >= 784)) continue;
+            // Align to nearby street, and require a road within 42m so blocks follow the real street fabric
+            let bestD2 = 1764, bestSeg = null;
+            rGridCtx.visit(wx, wy, 42, sg => {
+              const dx = sg.bx - sg.ax, dy = sg.by - sg.ay, l2 = dx*dx + dy*dy || 1;
+              const t = Math.max(0, Math.min(1, ((wx - sg.ax)*dx + (wy - sg.ay)*dy) / l2));
+              const d2 = (wx - (sg.ax + t*dx))**2 + (wy - (sg.ay + t*dy))**2;
+              if (d2 < bestD2) { bestD2 = d2; bestSeg = sg; }
+            });
+            if (!bestSeg) continue;
+            const minClear = bestSeg.rw + 11;
+            if (bestD2 < minClear * minClear) continue;
+            const l = Math.hypot(bestSeg.bx - bestSeg.ax, bestSeg.by - bestSeg.ay) || 1;
+            const ca = (bestSeg.bx - bestSeg.ax) / l, sa = (bestSeg.by - bestSeg.ay) / l;
+            const hw = 6.2 + (hsh % 4) * 1.6, hd = 4.6 + ((hsh >> 3) % 3) * 1.2;
+            const bh = 5.4 + ((hsh >> 6) % 4) * 2.2;
+            const gY = sampleGroundY(wx, wy), y0 = gY - 0.4, y1 = gY + bh;
+            const pal = APPLE_SANDSTONE_PALETTE[ctxIdx++ % APPLE_SANDSTONE_PALETTE.length];
+            const cr = night ? 0.16 : pal[0] / 255, cg = night ? 0.20 : pal[1] / 255, cb = night ? 0.27 : pal[2] / 255;
+            const c0 = [wx + (-hw*ca - -hd*sa), wy + (-hw*sa + -hd*ca)];
+            const c1 = [wx + ( hw*ca - -hd*sa), wy + ( hw*sa + -hd*ca)];
+            const c2 = [wx + ( hw*ca -  hd*sa), wy + ( hw*sa +  hd*ca)];
+            const c3 = [wx + (-hw*ca -  hd*sa), wy + (-hw*sa +  hd*ca)];
+            pushTri(c0[0],y1,-c0[1], c2[0],y1,-c2[1], c1[0],y1,-c1[1], 0,1,0, Math.min(1,cr*1.03),Math.min(1,cg*1.03),Math.min(1,cb*1.03), 1.03,1.03,1.03, 0, 0,0,0);
+            pushTri(c0[0],y1,-c0[1], c3[0],y1,-c3[1], c2[0],y1,-c2[1], 0,1,0, Math.min(1,cr*1.03),Math.min(1,cg*1.03),Math.min(1,cb*1.03), 1.03,1.03,1.03, 0, 0,0,0);
+            const ring = [c0, c1, c2, c3];
+            for (let k = 0; k < 4; k++) {
+              const p0 = ring[k], p1 = ring[(k+1)%4], x0 = p0[0], z0 = -p0[1], x1 = p1[0], z1 = -p1[1];
+              let nx = -(z1-z0), nz = (x1-x0), nl = Math.hypot(nx,nz)||1; nx/=nl; nz/=nl;
+              pushTri(x0,y0,z0, x1,y0,z1, x1,y1,z1, nx,0,nz, cr*0.96,cg*0.96,cb*0.96, 0.87,0.87,1.01, 0, 0,0,bh);
+              pushTri(x0,y0,z0, x1,y1,z1, x0,y1,z0, nx,0,nz, cr*0.96,cg*0.96,cb*0.96, 0.87,1.01,1.01, 0, 0,bh,bh);
+            }
           }
         }
       }
@@ -4778,29 +4921,18 @@ Artwork cropped and resized as WebP for the map.
       return { vao, count: 0, bufs: [bP, bN, bC, bM] };
     }
 
-    // Shared Tesla fleet colorways matching the reference diorama (Champagne Gold, Matte Obsidian, Pearl White, Brushed Stainless, Satin Titanium)
+    // Refined architectural vehicle palette (Pearl Porcelain, Satin Graphite, Silver Mist, Slate Navy)
     const TESLA_FLEET_PALETTE = {
-      gold:      { day: [0.80, 0.70, 0.49], night: [0.84, 0.73, 0.52] },
-      obsidian:  { day: [0.19, 0.22, 0.27], night: [0.24, 0.28, 0.35] },
-      pearl:     { day: [0.95, 0.96, 0.98], night: [0.80, 0.84, 0.90] },
-      stainless: { day: [0.82, 0.85, 0.89], night: [0.68, 0.73, 0.80] },
-      titanium:  { day: [0.54, 0.58, 0.64], night: [0.46, 0.52, 0.60] },
+      pearl:     { day: [0.96, 0.97, 0.98], night: [0.76, 0.81, 0.88] },
+      silver:    { day: [0.78, 0.81, 0.85], night: [0.58, 0.64, 0.74] },
+      graphite:  { day: [0.28, 0.32, 0.38], night: [0.32, 0.38, 0.48] },
+      slate:     { day: [0.42, 0.48, 0.56], night: [0.44, 0.52, 0.66] },
     };
 
     function pickTeslaVehicleSpec(idx, cls, rnd) {
-      if (cls === 0 && idx % 13 === 0) {
-        return { kind: 'semi', col: TESLA_FLEET_PALETTE.pearl, speed: 5.8 + rnd() * 1.4 };
-      }
-      if (cls <= 1 && idx % 10 === 0) {
-        return { kind: 'robovan', col: TESLA_FLEET_PALETTE.gold, speed: 5.2 + rnd() * 1.5 };
-      }
-      const mod = idx % 8;
-      if (mod === 0 || mod === 4) return { kind: 'robotaxi', col: TESLA_FLEET_PALETTE.gold, speed: (cls === 0 ? 8.2 : 5.4) + rnd() * 2.6 };
-      if (mod === 1) return { kind: 'cybertruck', col: TESLA_FLEET_PALETTE.stainless, speed: (cls === 0 ? 8.0 : 5.2) + rnd() * 2.4 };
-      if (mod === 2 || mod === 5) return { kind: 'sedan', col: TESLA_FLEET_PALETTE.obsidian, speed: (cls === 0 ? 8.6 : 5.6) + rnd() * 2.8 };
-      if (mod === 3) return { kind: 'suv', col: TESLA_FLEET_PALETTE.pearl, speed: (cls === 0 ? 7.8 : 5.0) + rnd() * 2.4 };
-      if (mod === 6) return { kind: 'suv', col: TESLA_FLEET_PALETTE.obsidian, speed: (cls === 0 ? 7.6 : 5.2) + rnd() * 2.2 };
-      return { kind: 'sedan', col: TESLA_FLEET_PALETTE.titanium, speed: (cls === 0 ? 8.4 : 5.4) + rnd() * 2.6 };
+      const cols = [TESLA_FLEET_PALETTE.pearl, TESLA_FLEET_PALETTE.silver, TESLA_FLEET_PALETTE.graphite, TESLA_FLEET_PALETTE.slate];
+      const kind = idx % 3 === 0 ? 'suv' : 'sedan';
+      return { kind, col: cols[idx % cols.length], speed: (cls === 0 ? 8.4 : 5.8) + rnd() * 2.4 };
     }
 
     function initCityTraffic(network) {
@@ -4842,159 +4974,30 @@ Artwork cropped and resized as WebP for the map.
 
       const tracks = [];
       for (const r of ROADS) {
-        if (!r.pts || r.pts.length < 2) continue;
+        if (r.cls > 1 || !r.pts || r.pts.length < 2) continue;
         let total = 0; const cum = [0];
         for (let i = 0; i < r.pts.length - 1; i++) {
           total += Math.hypot(r.pts[i+1][0] - r.pts[i][0], r.pts[i+1][1] - r.pts[i][1]);
           cum.push(total);
         }
-        if (total >= 110) tracks.push({ cls: r.cls, pts: r.pts, cum, total });
+        if (total >= 130) tracks.push({ cls: r.cls, pts: r.pts, cum, total });
       }
       tracks.sort((a, b) => a.cls - b.cls || b.total - a.total);
-      const carTracks = tracks.slice(0, Math.min(42, tracks.length));
-      const pedTracks = tracks.slice(0, Math.min(34, tracks.length));
+      const carTracks = tracks.slice(0, Math.min(30, tracks.length));
 
-      // 1. 46 Sleek Tesla-Style Moving Vehicles (Cybercab, Model 3/Y, Cybertruck, Robovan, Tesla Semi)
-      for (let i = 0; i < 46 && carTracks.length > 0; i++) {
+      // Calm, refined architectural traffic flow along primary & collector avenues
+      for (let i = 0; i < 28 && carTracks.length > 0; i++) {
         const tr = carTracks[i % carTracks.length];
         const dir = i % 2 === 0 ? 1 : -1;
         const spec = pickTeslaVehicleSpec(i, tr.cls, rnd);
         CARS.push({
           tr, dist: rnd() * tr.total, dir,
           speed: spec.speed,
-          lane: tr.cls === 0 ? 2.45 : (tr.cls === 1 ? 1.75 : 1.05),
+          lane: tr.cls === 0 ? 2.3 : 1.55,
           kind: spec.kind,
           colDay: spec.col.day,
           colNight: spec.col.night,
         });
-      }
-
-      // 2. Tesla Charging Hubs & Sleek Parked Fleet along wider avenues & plazas (strictly clear of buildings & asphalt!)
-      const isClearOfBuildings = (wx, wy, minD2 = 160) => {
-        for (let k = 0; k < BUILDINGS.length; k++) {
-          const b = BUILDINGS[k];
-          if ((b.x - wx)**2 + (b.y - wy)**2 < minD2) return false;
-        }
-        return true;
-      };
-      const isClearOfTrafficLanes = (wx, wy, pad = 1.6) => {
-        for (let rIdx = 0; rIdx < ROADS.length; rIdx++) {
-          const r = ROADS[rIdx], pts = r.pts;
-          if (!pts || pts.length < 2) continue;
-          const minD = (localStreetWidths[r.cls] || 4.5) + pad;
-          const minD2 = minD * minD;
-          for (let i = 0; i < pts.length - 1; i++) {
-            const a = pts[i], b = pts[i+1];
-            const dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx*dx + dy*dy || 1;
-            const t = Math.max(0, Math.min(1, ((wx - a[0])*dx + (wy - a[1])*dy) / l2));
-            const px = a[0] + t*dx, py = a[1] + t*dy;
-            if ((wx - px)**2 + (wy - py)**2 < minD2) return false;
-          }
-        }
-        return true;
-      };
-      let hubsPlaced = 0;
-      for (let i = 0; i < carTracks.length && hubsPlaced < 5; i++) {
-        const tr = carTracks[i];
-        if (tr.cls > 1 || tr.total < 180) continue;
-        const st = sampleTrackPos(tr, tr.total * (0.35 + (i % 3) * 0.18), 1);
-        const side = (i % 2 === 0) ? 1 : -1;
-        const off = (tr.cls === 0 ? 12.2 : 9.4) * side;
-        const hx = st.x + st.fy * off, hy = st.y - st.fx * off;
-        if (!isClearOfBuildings(hx, hy, 270) || !isClearOfTrafficLanes(hx, hy, 2.8)) continue;
-        hubsPlaced++;
-        const fx = st.fx, fy = st.fy;
-        HUB_CLUSTERS.push({ x: hx, y: hy, fx, fy, side });
-        // 3 Supercharger pillars in a crisp row + 2 charging Teslas + small group of people nearby
-        for (let s = -1; s <= 1; s++) {
-          const sx = hx + fx * (s * 4.2), sy = hy + fy * (s * 4.2);
-          CHARGERS.push({ x: sx, y: sy, fx, fz: -fy });
-          if (s !== 0) {
-            const spec = pickTeslaVehicleSpec(hubsPlaced * 3 + s + 2, 1, rnd);
-            const carKind = (spec.kind === 'semi' || spec.kind === 'robovan') ? 'robotaxi' : spec.kind;
-            PARKED_CARS.push({
-              x: sx - fy * side * 2.55, y: sy + fx * side * 2.55,
-              fx: -fy * side, fz: -fx * side,
-              kind: carKind, colDay: spec.col.day, colNight: spec.col.night,
-            });
-          }
-        }
-        // Small architectural cluster of 3 people chatting/walking near each Charging Hub
-        for (let g = 0; g < 3; g++) {
-          const a = rnd() * Math.PI * 2;
-          const rOff = 3.2 + rnd() * 3.0;
-          PEDS.push({
-            mode: 'cluster',
-            x: hx + Math.cos(a) * rOff, y: hy + Math.sin(a) * rOff,
-            fx: Math.cos(a + Math.PI * 0.8), fz: -Math.sin(a + Math.PI * 0.8),
-            phase: rnd() * Math.PI * 2,
-            tone: 0.34 + rnd() * 0.20,
-            scale: 0.94 + rnd() * 0.14,
-          });
-        }
-      }
-
-      // 3. 56 Sidewalk Architectural Pedestrians (mix of solo strollers & companion pairs!)
-      for (let i = 0; i < 38 && pedTracks.length > 0; i++) {
-        const tr = pedTracks[i % pedTracks.length];
-        const baseDist = rnd() * tr.total;
-        const dir = i % 2 === 0 ? 1 : -1;
-        const side = i % 3 === 0 ? -1 : 1;
-        const baseOff = tr.cls === 0 ? 7.0 : (tr.cls === 1 ? 5.2 : 3.6);
-        const speed = 1.15 + rnd() * 0.55;
-        PEDS.push({
-          mode: 'road', tr, dist: baseDist, dir, side,
-          offset: baseOff, speed,
-          phase: rnd() * Math.PI * 2,
-          tone: 0.32 + rnd() * 0.22,
-          scale: 0.92 + rnd() * 0.16,
-        });
-        // Add a walking companion side-by-side for ~45% of walkers (very natural Tesla diorama look!)
-        if (i % 2 === 0) {
-          PEDS.push({
-            mode: 'road', tr, dist: Math.max(0, Math.min(tr.total, baseDist - dir * 0.65)), dir, side,
-            offset: baseOff + 0.92, speed,
-            phase: rnd() * Math.PI * 2,
-            tone: 0.36 + rnd() * 0.20,
-            scale: 0.88 + rnd() * 0.15,
-          });
-        }
-      }
-
-      // 4. 26 Park Strollers & Plaza Groups inside the parks
-      for (let i = 0; i < 26 && PARK_ZONES.length > 0; i++) {
-        const pz = PARK_ZONES[i % PARK_ZONES.length];
-        PEDS.push({
-          mode: 'park', pz,
-          ang: rnd() * Math.PI * 2,
-          rad: 0.22 + rnd() * 0.52,
-          dir: i % 2 === 0 ? 1 : -1,
-          angSpeed: (0.011 + rnd() * 0.009) * (i % 2 === 0 ? 1 : -1),
-          phase: rnd() * Math.PI * 2,
-          tone: 0.32 + rnd() * 0.22,
-          scale: 0.92 + rnd() * 0.16,
-        });
-      }
-
-      // 5. Entrance / Plaza Gathering Clusters near prominent buildings
-      let clusters = 0;
-      for (let i = 0; i < BUILDINGS.length && clusters < 10; i += Math.max(1, Math.floor(BUILDINGS.length / 18))) {
-        const b = BUILDINGS[i];
-        if (!b || b.h < 12) continue;
-        clusters++;
-        const baseA = rnd() * Math.PI * 2;
-        const bx = b.x + Math.cos(baseA) * 14, by = b.y + Math.sin(baseA) * 14;
-        for (let k = 0; k < 3; k++) {
-          const ga = baseA + k * 2.1;
-          PEDS.push({
-            mode: 'cluster',
-            x: bx + Math.cos(ga) * 1.4, y: by + Math.sin(ga) * 1.4,
-            fx: -Math.cos(ga), fz: Math.sin(ga),
-            phase: rnd() * Math.PI * 2,
-            tone: 0.34 + rnd() * 0.20,
-            scale: 0.92 + rnd() * 0.14,
-          });
-        }
       }
 
       if (trafficMesh) disposeMesh(trafficMesh);
@@ -5219,96 +5222,75 @@ Artwork cropped and resized as WebP for the map.
       return { emitTeslaVehicle, emitCharger, emitScalePerson };
     }
 
+    const _dynPos = new F32Builder(16384), _dynNorm = new F32Builder(16384), _dynCol = new F32Builder(16384), _dynMeta = new F32Builder(16384);
     function uploadDynamicTraffic(mesh, pos, norm, col, meta) {
-      gl.bindBuffer(gl.ARRAY_BUFFER, mesh.bufs[0]); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pos), gl.DYNAMIC_DRAW);
-      gl.bindBuffer(gl.ARRAY_BUFFER, mesh.bufs[1]); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(norm), gl.DYNAMIC_DRAW);
-      gl.bindBuffer(gl.ARRAY_BUFFER, mesh.bufs[2]); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(col), gl.DYNAMIC_DRAW);
-      gl.bindBuffer(gl.ARRAY_BUFFER, mesh.bufs[3]); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(meta), gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, mesh.bufs[0]); gl.bufferData(gl.ARRAY_BUFFER, pos.out(), gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, mesh.bufs[1]); gl.bufferData(gl.ARRAY_BUFFER, norm.out(), gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, mesh.bufs[2]); gl.bufferData(gl.ARRAY_BUFFER, col.out(), gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, mesh.bufs[3]); gl.bufferData(gl.ARRAY_BUFFER, meta.out(), gl.DYNAMIC_DRAW);
       mesh.count = pos.length / 3;
     }
 
+    // Subtle streamlined mobility capsules gliding calmly along arterial corridors in City View
     function updateCityTrafficGpuMesh(dt) {
       if (!cityTrafficMesh || !state.showLife || CITY_CARS.length === 0) return;
       if (cam.dist > 5200) { cityTrafficMesh.count = 0; return; }
       const night = isNight();
-      const sun = getSunState(state.sunHour);
-      const pos = [], norm = [], col = [], meta = [];
-      const { emitTeslaVehicle } = createTrafficBuilder(pos, norm, col, meta, night, sun.dir);
-      const roadY = (state.cityLens === 'apple' ? 1.65 : 29.5) + 1.20;
-      const vScale = Math.max(1.25, Math.min(2.3, cam.dist / 1350));
+      _dynPos.n = 0; _dynNorm.n = 0; _dynCol.n = 0; _dynMeta.n = 0;
+      const roadY = (state.cityLens === 'apple' ? 1.65 : 29.5) + 1.05;
+      const halfL = Math.max(5.5, Math.min(11.0, cam.dist / 360));
+      const halfW = halfL * 0.22;
+      const h = Math.max(1.2, halfW * 0.72);
+      const bodyCol = night ? [0.46, 0.76, 1.0] : [0.34, 0.42, 0.54];
+      const headCol = night ? [1.0, 0.94, 0.76] : [0.96, 0.98, 1.0];
+
+      const pushQuad = (ax,ay,az,bx,by,bz,cx2,cy2,cz2,dx,dy,dz,nx,ny,nz,cr,cg,cb,em) => {
+        _dynPos.push(ax,ay,az, bx,by,bz, cx2,cy2,cz2, ax,ay,az, cx2,cy2,cz2, dx,dy,dz);
+        _dynNorm.push(nx,ny,nz, nx,ny,nz, nx,ny,nz, nx,ny,nz, nx,ny,nz, nx,ny,nz);
+        _dynCol.push(cr,cg,cb, cr,cg,cb, cr,cg,cb, cr,cg,cb, cr,cg,cb, cr,cg,cb);
+        _dynMeta.push(1,em,0, 1,em,0, 1,em,0, 1,em,0, 1,em,0, 1,em,0);
+      };
 
       for (const c of CITY_CARS) {
-        c.dist += c.dir * c.speed * dt;
+        c.dist += c.dir * c.speed * 1.15 * dt;
         if (c.dist > c.tr.total) { c.dist = c.tr.total; c.dir = -1; }
         else if (c.dist < 0) { c.dist = 0; c.dir = 1; }
         const st = sampleTrackPos(c.tr, c.dist, c.dir);
         const wx = st.x + st.fy * c.lane, wy = st.y - st.fx * c.lane;
-        // Cull vehicles far outside the current camera focus
-        if (Math.hypot(wx - cam.x, wy - cam.y) > cam.dist * 1.45) continue;
-        emitTeslaVehicle(wx, roadY, wy, st.fx, -st.fy, c.kind, night ? c.colNight : c.colDay, vScale);
+        if (Math.hypot(wx - cam.x, wy - cam.y) > cam.dist * 1.35) continue;
+        const fx = st.fx, fz = -st.fy, rx = -fz, rz = fx, cz = -wy;
+        const y0 = roadY, y1 = roadY + h;
+        const x1 = wx + fx*halfL + rx*halfW, z1 = cz + fz*halfL + rz*halfW;
+        const x2 = wx + fx*halfL - rx*halfW, z2 = cz + fz*halfL - rz*halfW;
+        const x3 = wx - fx*halfL - rx*halfW, z3 = cz - fz*halfL - rz*halfW;
+        const x4 = wx - fx*halfL + rx*halfW, z4 = cz - fz*halfL + rz*halfW;
+        const em = night ? 0.55 : 0.0;
+        pushQuad(x1,y1,z1, x2,y1,z2, x3,y1,z3, x4,y1,z4, 0,1,0, bodyCol[0],bodyCol[1],bodyCol[2], em);
+        pushQuad(x2,y0,z2, x1,y0,z1, x1,y1,z1, x2,y1,z2, fx,0,fz, headCol[0],headCol[1],headCol[2], night ? 0.9 : 0.0);
+        pushQuad(x1,y0,z1, x4,y0,z4, x4,y1,z4, x1,y1,z1, rx,0,rz, bodyCol[0]*0.86,bodyCol[1]*0.86,bodyCol[2]*0.86, em * 0.6);
+        pushQuad(x3,y0,z3, x2,y0,z2, x2,y1,z2, x3,y1,z3, -rx,0,-rz, bodyCol[0]*0.86,bodyCol[1]*0.86,bodyCol[2]*0.86, em * 0.6);
       }
-      uploadDynamicTraffic(cityTrafficMesh, pos, norm, col, meta);
+      uploadDynamicTraffic(cityTrafficMesh, _dynPos, _dynNorm, _dynCol, _dynMeta);
     }
 
+    // Sleek, understated architectural vehicles gliding calmly on Bairro avenues (no clunky blocky figures)
     function updateTrafficGpuMesh(dt) {
-      if (!trafficMesh || !state.showLife || (CARS.length === 0 && PEDS.length === 0)) return;
+      if (!trafficMesh || !state.showLife || CARS.length === 0) return;
       const night = isNight();
       const sun = getSunState(state.sunHour);
-      const pos = [], norm = [], col = [], meta = [];
-      const { emitTeslaVehicle, emitCharger, emitScalePerson } = createTrafficBuilder(pos, norm, col, meta, night, sun.dir);
+      _dynPos.n = 0; _dynNorm.n = 0; _dynCol.n = 0; _dynMeta.n = 0;
+      const { emitTeslaVehicle } = createTrafficBuilder(_dynPos, _dynNorm, _dynCol, _dynMeta, night, sun.dir);
 
-      // 1. Update & emit Sleek Moving Tesla Vehicles cleanly ON TOP of the road deck & markings
       for (const c of CARS) {
         c.dist += c.dir * c.speed * dt;
         if (c.dist > c.tr.total) { c.dist = c.tr.total; c.dir = -1; }
         else if (c.dist < 0) { c.dist = 0; c.dir = 1; }
         const st = sampleTrackPos(c.tr, c.dist, c.dir);
         const wx = st.x + st.fy * c.lane, wy = st.y - st.fx * c.lane;
-        const gy = sampleGroundY(wx, wy) + 0.66;
-        emitTeslaVehicle(wx, gy, wy, st.fx, -st.fy, c.kind, night ? c.colNight : c.colDay, 1.0);
+        const gy = sampleGroundY(wx, wy) + 0.62;
+        emitTeslaVehicle(wx, gy, wy, st.fx, -st.fy, c.kind, night ? c.colNight : c.colDay, 0.82);
       }
-
-      // 2. Emit Minimalist White Supercharger Hubs & Charging Parked Tesla Fleet
-      for (const ch of CHARGERS) {
-        const gy = sampleGroundY(ch.x, ch.y) + 0.40;
-        emitCharger(ch.x, gy, ch.y, ch.fx, ch.fz);
-      }
-      for (const pc of PARKED_CARS) {
-        const gy = sampleGroundY(pc.x, pc.y) + 0.43;
-        emitTeslaVehicle(pc.x, gy, pc.y, pc.fx, pc.fz, pc.kind, night ? pc.colNight : pc.colDay, 0.96);
-      }
-
-      // 3. Update & emit Architectural Scale People ("Pessoas Estilo Maquete Tesla")
-      for (const p of PEDS) {
-        let wx, wy, fx, fz, stride = 0, bob = 0;
-        if (p.mode === 'road') {
-          p.dist += p.dir * p.speed * dt;
-          if (p.dist > p.tr.total) { p.dist = p.tr.total; p.dir = -1; }
-          else if (p.dist < 0) { p.dist = 0; p.dir = 1; }
-          const st = sampleTrackPos(p.tr, p.dist, p.dir);
-          wx = st.x + st.fy * p.offset * p.side; wy = st.y - st.fx * p.offset * p.side;
-          fx = st.fx; fz = -st.fy;
-          stride = Math.sin(animTime * 6.2 + p.phase) * 0.30;
-          bob = Math.abs(Math.sin(animTime * 6.2 + p.phase)) * 0.07;
-        } else if (p.mode === 'park') {
-          p.ang += p.angSpeed * dt;
-          const rx = p.pz.rx * p.rad, ry = p.pz.ry * p.rad;
-          wx = p.pz.x + Math.cos(p.ang) * rx; wy = p.pz.y + Math.sin(p.ang) * ry;
-          let tx = -Math.sin(p.ang) * rx * p.dir, ty = Math.cos(p.ang) * ry * p.dir;
-          const tl = Math.hypot(tx, ty) || 1;
-          fx = tx / tl; fz = -ty / tl;
-          stride = Math.sin(animTime * 5.8 + p.phase) * 0.28;
-          bob = Math.abs(Math.sin(animTime * 5.8 + p.phase)) * 0.06;
-        } else {
-          wx = p.x; wy = p.y; fx = p.fx; fz = p.fz;
-          stride = Math.sin(animTime * 1.4 + p.phase) * 0.03;
-          bob = Math.abs(Math.sin(animTime * 1.6 + p.phase)) * 0.02;
-        }
-        const gy = sampleGroundY(wx, wy) + 0.65;
-        emitScalePerson(wx, gy, wy, fx, fz, stride, bob, p.tone, p.scale || 1.0);
-      }
-
-      uploadDynamicTraffic(trafficMesh, pos, norm, col, meta);
+      uploadDynamicTraffic(trafficMesh, _dynPos, _dynNorm, _dynCol, _dynMeta);
     }
 
     // Static Tesla Architectural Micro-Layout Mesh:
@@ -5501,7 +5483,7 @@ Artwork cropped and resized as WebP for the map.
         const fx = nr.fx, fy = nr.fy, fz = -fy;
         const nx = -fy, ny = fx;
         const gY = sampleGroundY(wx, wy);
-        const isParkingLot = (placedLots.length % 2 === 1);
+        const isParkingLot = false;
         const hl = (isParkingLot ? 9.4 : 10.0) + (hash % 4) * 0.75;
         const hw = (isParkingLot ? 6.2 : 6.6) + ((hash >> 2) % 3) * 0.45;
         // Raised architectural white border curb + satin concrete courtyard/lot pad
@@ -5776,7 +5758,7 @@ Artwork cropped and resized as WebP for the map.
       const { spot, color: spotCol } = getSpotlightParams();
       const night = isNight(), nVal = night ? 1.0 : 0.0;
       const pulse = 0.5 + 0.5 * Math.sin(animTime * 3.2);
-      const fogCol = night ? [0.063, 0.082, 0.118] : [0.916, 0.924, 0.936];
+      const fogCol = night ? [0.055, 0.078, 0.125] : [0.925, 0.941, 0.961];
       const isCity = state.level === 'city';
       const fogRange = isCity ? [15000.0 * CAM_DIST_COMP, 36000.0 * CAM_DIST_COMP] : [1700.0 * CAM_DIST_COMP, 5100.0 * CAM_DIST_COMP];
 
@@ -5792,8 +5774,8 @@ Artwork cropped and resized as WebP for the map.
       gl.uniformMatrix4fv(gl.getUniformLocation(mainProg,'uLightVP'), false, shadowVP);
       gl.uniform3fv(gl.getUniformLocation(mainProg,'uSunDir'), sun.dir);
       gl.uniform3fv(gl.getUniformLocation(mainProg,'uSunColor'), sun.color);
-      gl.uniform3fv(gl.getUniformLocation(mainProg,'uAmbientSky'), night ? [0.58,0.66,0.82] : [0.68,0.70,0.73]);
-      gl.uniform3fv(gl.getUniformLocation(mainProg,'uAmbientGround'), night ? [0.34,0.38,0.48] : [0.58,0.60,0.63]);
+      gl.uniform3fv(gl.getUniformLocation(mainProg,'uAmbientSky'), night ? [0.56,0.66,0.84] : [0.73,0.76,0.82]);
+      gl.uniform3fv(gl.getUniformLocation(mainProg,'uAmbientGround'), night ? [0.30,0.36,0.46] : [0.61,0.62,0.65]);
       gl.uniform3fv(gl.getUniformLocation(mainProg,'uFogColor'), fogCol);
       gl.uniform2fv(gl.getUniformLocation(mainProg,'uFogRange'), fogRange);
       gl.uniform3fv(gl.getUniformLocation(mainProg,'uEyePos'), eye);
