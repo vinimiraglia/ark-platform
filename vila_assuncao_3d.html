@@ -466,7 +466,7 @@ body[data-map-first] .map-toolbar {
   font-weight: 620;
   letter-spacing: -.012em;
   cursor: pointer;
-  transition: background-color 0.16s ease, color 0.16s ease, transform 0.14s cubic-bezier(0.2, 0, 0, 1);
+  transition: transform 0.14s cubic-bezier(0.2, 0, 0, 1);
 }
 .map-bairro-trigger:hover { background: var(--bar-hover); }
 .map-bairro-trigger:active { transform: scale(0.97); }
@@ -769,7 +769,7 @@ body[data-map-first] .map-toolbar-button {
   box-shadow: var(--map-shadow);
   pointer-events: auto;
   cursor: pointer;
-  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease, box-shadow 0.2s cubic-bezier(0.2, 0, 0, 1), transform 0.14s cubic-bezier(0.2, 0, 0, 1);
+  transition: border-color 0.16s ease, box-shadow 0.2s cubic-bezier(0.2, 0, 0, 1), transform 0.14s cubic-bezier(0.2, 0, 0, 1);
 }
 body[data-map-first] #topCommandBar .map-toolbar-button:hover {
   background: var(--map-surface);
@@ -2926,11 +2926,14 @@ Artwork cropped and resized as WebP for the map.
     function getCameraMatrices() {
       const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
       const eyeDist = cam.dist * CAM_DIST_COMP;
-      const tgt = [cam.x, 12, -cam.y], eye = [cam.x + eyeDist*cp*sy, 12 + eyeDist*sp, -cam.y + eyeDist*cp*cy];
+      const sb = state.level === 'bairro' ? state.selectedBuilding : null;
+      const aimY = sb ? (12 + (Math.min(38, sampleGroundY(sb.x, sb.y) + sb.h * 0.44) - 12) * Math.max(0.15, focusAnim)) : 12;
+      const tgt = [cam.x, aimY, -cam.y], eye = [cam.x + eyeDist*cp*sy, aimY + eyeDist*sp, -cam.y + eyeDist*cp*cy];
       const view = mat4LookAt(eye, tgt, [0, 1, 0]);
-      const near = state.level === 'city' ? 65 : 14;
+      const near = state.level === 'city' ? 65 : 10;
       const far  = state.level === 'city' ? 62000 : 12500;
       const proj = mat4Perspective(CAM_FOV_DEG*Math.PI/180, Math.max(0.2, W/Math.max(1,H)), near, far);
+      proj[8] = mapUi?.cameraOffsetX?.() || 0;
       proj[9] = mapUi?.cameraOffset() || 0;
       return { eye, vp: mat4Mul(proj, view) };
     }
@@ -2942,7 +2945,9 @@ Artwork cropped and resized as WebP for the map.
     }
     function screenToWorld(sx, sy) {
       const cy = Math.cos(cam.yaw), syaw = Math.sin(cam.yaw), sp = Math.sin(cam.pitch);
-      const scale = cam.dist * CAM_DIST_COMP * CAM_HALF_TAN / (H*0.5), dx = (sx - W*0.5)*scale, dy = (sy - H*0.5 * (1 + (mapUi?.cameraOffset() || 0)))*scale;
+      const offX = mapUi?.cameraOffsetX?.() || 0;
+      const offY = mapUi?.cameraOffset() || 0;
+      const scale = cam.dist * CAM_DIST_COMP * CAM_HALF_TAN / (H*0.5), dx = (sx - W*0.5 * (1 - offX))*scale, dy = (sy - H*0.5 * (1 + offY))*scale;
       const gY = dy / Math.max(0.24, sp);
       return [cam.x + dx*cy - gY*syaw, cam.y - dx*syaw - gY*cy];
     }
@@ -3261,8 +3266,16 @@ Artwork cropped and resized as WebP for the map.
             col = mix(col, skyRefl, fresnel * 0.44 + smoothstep(0.65, 1.0, N.y) * 0.14);
           }
 
-          // Tesla FSD Electric-Blue Feathered Spotlight Bloom (Day & Night)
-          if (uSpotlight.w > 0.01) {
+          // Architectural Studio Focus Spotlight (negative w = neutral studio focus on selected 3D building, positive w = electric blue highlight)
+          if (uSpotlight.w < -0.01) {
+            float sw = -uSpotlight.w;
+            float d = length(vWorldPos.xz - uSpotlight.xy);
+            float outer = smoothstep(uSpotlight.z * 2.4, uSpotlight.z * 0.42, d);
+            float dimTarget = mix(0.76, 0.50, uNight);
+            col *= mix(1.0, dimTarget + (1.0 - dimTarget) * outer, sw);
+            float heroLift = exp(-(d * d) / (uSpotlight.z * uSpotlight.z * 0.55));
+            col *= 1.0 + heroLift * mix(0.04, 0.14, uNight) * sw;
+          } else if (uSpotlight.w > 0.01) {
             float d = length(vWorldPos.xz - uSpotlight.xy);
             float core = exp(-(d * d) / (uSpotlight.z * uSpotlight.z * 0.36));
             float bloom = exp(-(d * d) / (uSpotlight.z * uSpotlight.z * 1.65));
@@ -5084,6 +5097,7 @@ Artwork cropped and resized as WebP for the map.
       const frontX = Math.sin(yaw), frontZ = Math.cos(yaw);
       const toolbarBottom = document.getElementById('topCommandBar')?.getBoundingClientRect?.()?.bottom || 0;
       for (const building of highlightedSales) {
+        if (state.selectedBuilding && state.selectedBuilding.idx === building.idx) continue;
         const { height, ground, crown, crownTop } = getBuildingVolume(building);
         const roof = crown ? crownTop : ground + height;
         const roofScreen = project3D(building.x, building.y, roof);
@@ -5226,6 +5240,309 @@ Artwork cropped and resized as WebP for the map.
       return false;
     }
 
+    function emitRealHeroBuilding(b, pushTri, edgePos, edgeCol, night) {
+      const pts = b.pts;
+      if (!pts || pts.length < 3) return;
+      const tris = earcutSimple(pts);
+      const ground = sampleGroundY(b.x, b.y);
+      const hReal = Math.max(10.5, b.h || 24);
+      const yBase = ground;
+      const yRoof = ground + hReal;
+
+      // Oriented local frame aligned with longest footprint edge
+      let bestLen = 0, ux = 1, uy = 0;
+      for (let i = 0; i < pts.length; i++) {
+        const a = pts[i], c = pts[(i + 1) % pts.length];
+        const dx = c[0] - a[0], dy = c[1] - a[1], l = Math.hypot(dx, dy);
+        if (l > bestLen) { bestLen = l; ux = dx / l; uy = dy / l; }
+      }
+      const vx = -uy, vy = ux;
+      let minU = 1e9, maxU = -1e9, minV = 1e9, maxV = -1e9;
+      for (const p of pts) {
+        const rx = p[0] - b.x, ry = p[1] - b.y;
+        const pu = rx * ux + ry * uy, pv = rx * vx + ry * vy;
+        if (pu < minU) minU = pu; if (pu > maxU) maxU = pu;
+        if (pv < minV) minV = pv; if (pv > maxV) maxV = pv;
+      }
+      const extU = Math.max(5, (maxU - minU) * 0.5);
+      const extV = Math.max(4, (maxV - minV) * 0.5);
+      const midU = (minU + maxU) * 0.5, midV = (minV + maxV) * 0.5;
+      const cx0 = b.x + midU * ux + midV * vx;
+      const cy0 = b.y + midU * uy + midV * vy;
+
+      // Curated real-world Brazilian contemporary architectural material palettes
+      const palettes = [
+        { // Contemporâneo Alabastro + Champagne + Vidro Grafite
+          slab: night ? [0.68, 0.70, 0.74] : [0.95, 0.94, 0.92],
+          trim: night ? [0.54, 0.49, 0.43] : [0.80, 0.74, 0.65],
+          pillar: night ? [0.60, 0.62, 0.67] : [0.91, 0.90, 0.88],
+          metal: night ? [0.18, 0.20, 0.24] : [0.22, 0.23, 0.25],
+          glass: night ? [0.13, 0.21, 0.32] : [0.24, 0.37, 0.49],
+          railGlass: night ? [0.16, 0.24, 0.35] : [0.28, 0.40, 0.50],
+          deck: night ? [0.36, 0.27, 0.19] : [0.64, 0.46, 0.31],
+          plinth: night ? [0.22, 0.24, 0.28] : [0.34, 0.36, 0.39],
+        },
+        { // Alto Padrão Travertino + Grafite + Vidro Aço
+          slab: night ? [0.64, 0.63, 0.61] : [0.91, 0.88, 0.83],
+          trim: night ? [0.22, 0.24, 0.28] : [0.28, 0.30, 0.34],
+          pillar: night ? [0.58, 0.56, 0.54] : [0.87, 0.84, 0.79],
+          metal: night ? [0.16, 0.18, 0.22] : [0.19, 0.21, 0.24],
+          glass: night ? [0.12, 0.20, 0.30] : [0.22, 0.34, 0.46],
+          railGlass: night ? [0.15, 0.22, 0.33] : [0.26, 0.38, 0.49],
+          deck: night ? [0.34, 0.25, 0.18] : [0.58, 0.41, 0.27],
+          plinth: night ? [0.20, 0.22, 0.26] : [0.31, 0.33, 0.36],
+        },
+        { // Modernista Concreto + Brise Bronze + Vidro Azul-Petróleo
+          slab: night ? [0.62, 0.64, 0.67] : [0.88, 0.88, 0.87],
+          trim: night ? [0.46, 0.35, 0.25] : [0.62, 0.47, 0.33],
+          pillar: night ? [0.55, 0.57, 0.61] : [0.84, 0.84, 0.83],
+          metal: night ? [0.19, 0.17, 0.16] : [0.24, 0.21, 0.19],
+          glass: night ? [0.11, 0.20, 0.30] : [0.20, 0.33, 0.44],
+          railGlass: night ? [0.14, 0.23, 0.34] : [0.25, 0.37, 0.47],
+          deck: night ? [0.32, 0.23, 0.16] : [0.55, 0.38, 0.25],
+          plinth: night ? [0.21, 0.22, 0.25] : [0.32, 0.33, 0.35],
+        }
+      ];
+      const pal = palettes[Math.abs(b.idx || 0) % palettes.length];
+      const poolWater = night ? [0.14, 0.58, 0.78] : [0.16, 0.74, 0.91];
+      const leafCol = night ? [0.14, 0.38, 0.22] : [0.28, 0.68, 0.34];
+      const leafTop = night ? [0.18, 0.46, 0.27] : [0.36, 0.76, 0.40];
+
+      const scalePoly = s => pts.map(p => [b.x + (p[0] - b.x) * s, b.y + (p[1] - b.y) * s]);
+      const emitPoly = (poly, y0, y1, wallCol, topCol, botCol, tagWall = 0, tagTop = 0, aoBot = 0.90, aoTop = 1.03, emVal = 0) => {
+        if (topCol) {
+          for (let t = 0; t < tris.length; t += 3) {
+            const p0 = poly[tris[t]], p1 = poly[tris[t + 1]], p2 = poly[tris[t + 2]];
+            pushTri(p0[0], y1, -p0[1], p2[0], y1, -p2[1], p1[0], y1, -p1[1], 0, 1, 0,
+              topCol[0], topCol[1], topCol[2], aoTop, aoTop, aoTop, emVal, tagTop, tagTop, tagTop);
+          }
+        }
+        if (botCol) {
+          for (let t = 0; t < tris.length; t += 3) {
+            const p0 = poly[tris[t]], p1 = poly[tris[t + 1]], p2 = poly[tris[t + 2]];
+            pushTri(p0[0], y0, -p0[1], p1[0], y0, -p1[1], p2[0], y0, -p2[1], 0, -1, 0,
+              botCol[0], botCol[1], botCol[2], 0.78, 0.78, 0.78, emVal, 0, 0, 0);
+          }
+        }
+        if (wallCol && y1 > y0 + 0.01) {
+          for (let k = 0; k < poly.length; k++) {
+            const p0 = poly[k], p1 = poly[(k + 1) % poly.length];
+            const x0 = p0[0], z0 = -p0[1], x1 = p1[0], z1 = -p1[1];
+            let nx = -(z1 - z0), nz = (x1 - x0), nl = Math.hypot(nx, nz) || 1;
+            nx /= nl; nz /= nl;
+            pushTri(x0, y0, z0, x1, y0, z1, x1, y1, z1, nx, 0, nz,
+              wallCol[0], wallCol[1], wallCol[2], aoBot, aoBot, aoTop, emVal, tagWall, tagWall, tagWall);
+            pushTri(x0, y0, z0, x1, y1, z1, x0, y1, z0, nx, 0, nz,
+              wallCol[0], wallCol[1], wallCol[2], aoBot, aoTop, aoTop, emVal, tagWall, tagWall, tagWall);
+          }
+        }
+      };
+
+      const emitBox = (cx, cy, y0, y1, hu, hv, rgb, tag = 0, aoBot = 0.90, aoTop = 1.04, emVal = 0) => {
+        const c0 = [cx - hu * ux - hv * vx, cy - hu * uy - hv * vy];
+        const c1 = [cx + hu * ux - hv * vx, cy + hu * uy - hv * vy];
+        const c2 = [cx + hu * ux + hv * vx, cy + hu * uy + hv * vy];
+        const c3 = [cx - hu * ux + hv * vx, cy - hu * uy + hv * vy];
+        const topC = [Math.min(1, rgb[0] * 1.04), Math.min(1, rgb[1] * 1.04), Math.min(1, rgb[2] * 1.04)];
+        const sideC = [rgb[0] * 0.94, rgb[1] * 0.94, rgb[2] * 0.94];
+        // Top
+        pushTri(c0[0], y1, -c0[1], c1[0], y1, -c1[1], c2[0], y1, -c2[1], 0, 1, 0, topC[0], topC[1], topC[2], aoTop, aoTop, aoTop, emVal, tag, tag, tag);
+        pushTri(c0[0], y1, -c0[1], c2[0], y1, -c2[1], c3[0], y1, -c3[1], 0, 1, 0, topC[0], topC[1], topC[2], aoTop, aoTop, aoTop, emVal, tag, tag, tag);
+        // 4 sides with outward normals
+        const sides = [[c0, c1, -vx, vy], [c1, c2, ux, -uy], [c2, c3, vx, -vy], [c3, c0, -ux, uy]];
+        for (const [a, c, nx, nz] of sides) {
+          pushTri(a[0], y0, -a[1], c[0], y0, -c[1], c[0], y1, -c[1], nx, 0, nz, sideC[0], sideC[1], sideC[2], aoBot, aoBot, aoTop, emVal, tag, tag, tag);
+          pushTri(a[0], y0, -a[1], c[0], y1, -c[1], a[0], y1, -a[1], nx, 0, nz, sideC[0], sideC[1], sideC[2], aoBot, aoTop, aoTop, emVal, tag, tag, tag);
+        }
+      };
+
+      // 1. Soft Architectural Ground Contact Shadow Pad
+      const shadowPad = scalePoly(1.09);
+      const shCol = night ? [0.04, 0.06, 0.10] : [0.76, 0.79, 0.83];
+      emitPoly(shadowPad, yBase + 0.04, yBase + 0.08, null, shCol, null, -5, -5, 1, 1, 0);
+
+      // 2. Landscaped Architectural Podium & Double-Height Warm Glazed Lobby
+      const lobbyH = Math.min(5.2, Math.max(3.4, hReal * 0.13));
+      const yLobby = yBase + lobbyH;
+      const plinthPoly = scalePoly(1.03);
+      emitPoly(plinthPoly, yBase - 0.5, yBase + 0.8, pal.plinth, pal.plinth, null, 0, 0, 0.84, 0.96, 0);
+
+      const lobbyCore = scalePoly(0.89);
+      emitPoly(lobbyCore, yBase + 0.75, yLobby, [1.0, 0.88, 0.64], null, null, -4, 0, 0.95, 1.0, night ? 0.22 : 0.06);
+
+      // Podium overhang slab / marquise + crisp dark bronze trim
+      const canopyPoly = scalePoly(1.045);
+      emitPoly(canopyPoly, yLobby - 0.55, yLobby + 0.12, pal.slab, pal.slab, pal.slab, 0, 0, 0.88, 1.04, 0);
+      const canopyTrim = scalePoly(1.052);
+      emitPoly(canopyTrim, yLobby - 0.18, yLobby + 0.15, pal.metal, null, null, -2, 0, 0.92, 1.02, 0);
+
+      // Entrance porte-cochère marquee extending gently from front edge
+      const frontU = 0, frontV = extV * 0.96;
+      const entX = cx0 + frontU * ux + frontV * vx, entY = cy0 + frontU * uy + frontV * vy;
+      emitBox(entX, entY, yLobby - 0.42, yLobby - 0.05, Math.min(5.2, extU * 0.44), 1.8, pal.metal, -2, 0.92, 1.04, 0);
+      // Planter boxes flanking entrance
+      for (const sgn of [-1, 1]) {
+        const px = cx0 + sgn * Math.min(6.4, extU * 0.58) * ux + (extV * 1.02) * vx;
+        const py = cy0 + sgn * Math.min(6.4, extU * 0.58) * uy + (extV * 1.02) * vy;
+        emitBox(px, py, yBase, yBase + 0.85, 1.4, 0.75, pal.plinth, 0, 0.88, 1.0, 0);
+        emitBox(px, py, yBase + 0.85, yBase + 1.35, 1.2, 0.58, leafCol, 0, 0.94, 1.04, 0);
+      }
+
+      // 3. Floor-by-Floor Real Residential Tower Architecture
+      const towerH = Math.max(4.0, hReal - lobbyH);
+      const floors = Math.max(2, Math.min(26, Math.round(towerH / 3.05)));
+      const step = towerH / floors;
+
+      // Recessed reflective curtain-glass core (inset 0.86x so balconies project cleanly in 3D!)
+      const glassCore = scalePoly(0.86);
+      emitPoly(glassCore, yLobby, yRoof, pal.glass, pal.deck, null, -3, 0, 0.92, 1.04, 0);
+
+      // Subtle warm backlit living-room glazing strips on alternating residential floors
+      const warmCore = scalePoly(0.872);
+      for (let f = 0; f < floors; f++) {
+        const fy = yLobby + f * step;
+        const lit = ((f * 7 + (b.idx || 0) * 3) % 5) < 3;
+        if (lit) {
+          emitPoly(warmCore, fy + 0.65, fy + step - 0.72, [1.0, 0.90, 0.68], null, null, -4, 0, 0.96, 1.02, night ? 0.16 : 0.02);
+        }
+      }
+
+      // Projecting 3D concrete floor slabs + glass balcony guardrails + metallic handrails on every floor
+      const slabPoly = scalePoly(1.015);
+      const railPoly = scalePoly(0.992);
+      const handPoly = scalePoly(0.996);
+      const slabThick = Math.min(0.46, step * 0.16);
+      const railH = Math.min(1.06, step * 0.36);
+
+      for (let f = 1; f <= floors; f++) {
+        const sy = yLobby + f * step;
+        const isAccentFloor = (f % 4 === 0 && f < floors);
+        emitPoly(slabPoly, sy - slabThick, sy, isAccentFloor ? pal.trim : pal.slab, pal.slab, pal.slab, 0, 0, 0.86, 1.04, 0);
+        if (f < floors) {
+          emitPoly(railPoly, sy, sy + railH, pal.railGlass, null, null, -3, 0, 0.90, 1.02, 0);
+          emitPoly(handPoly, sy + railH, sy + railH + 0.11, pal.metal, pal.metal, null, -2, -2, 0.94, 1.04, 0);
+        }
+      }
+      // First residential floor guardrail above podium canopy
+      emitPoly(railPoly, yLobby + 0.12, yLobby + 0.12 + railH, pal.railGlass, null, null, -3, 0, 0.90, 1.02, 0);
+      emitPoly(handPoly, yLobby + 0.12 + railH, yLobby + 0.23 + railH, pal.metal, pal.metal, null, -2, -2, 0.94, 1.04, 0);
+
+      // Vertical corner architectural columns & intermediate brises rising cleanly from podium to roof
+      const colRadius = Math.max(0.45, Math.min(0.92, Math.min(extU, extV) * 0.055));
+      for (let k = 0; k < pts.length; k++) {
+        const p0 = pts[k], p1 = pts[(k + 1) % pts.length];
+        // Corner structural pier
+        const px = b.x + (p0[0] - b.x) * 0.985, py = b.y + (p0[1] - b.y) * 0.985;
+        emitBox(px, py, yBase + 0.4, yRoof + 1.15, colRadius, colRadius, pal.pillar, 0, 0.88, 1.04, 0);
+        // Rhythmic intermediate vertical brise fins along long facades
+        const edgeLen = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
+        if (edgeLen >= 9.5) {
+          const divs = Math.min(5, Math.max(2, Math.round(edgeLen / 5.8)));
+          for (let d = 1; d < divs; d++) {
+            const t = d / divs;
+            const mx = b.x + ((p0[0] + (p1[0] - p0[0]) * t) - b.x) * 0.99;
+            const my = b.y + ((p0[1] + (p1[1] - p0[1]) * t) - b.y) * 0.99;
+            emitBox(mx, my, yLobby, yRoof + 0.4, colRadius * 0.46, colRadius * 0.46, pal.trim, 0, 0.88, 1.03, 0);
+          }
+        }
+      }
+
+      // Helper: ensure rooftop elements sit strictly inside irregular/triangular/L-shaped roofs
+      const pointInPoly = (px, py, poly) => {
+        let inside = false;
+        for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+          const xi = poly[i][0], yi = poly[i][1], xj = poly[j][0], yj = poly[j][1];
+          if (((yi > py) !== (yj > py)) && (px < (xj - xi) * (py - yi) / ((yj - yi) || 1e-9) + xi)) inside = !inside;
+        }
+        return inside;
+      };
+      const boxFitsInPoly = (cx, cy, hu, hv, poly) => {
+        for (const su of [-1, 1]) for (const sv of [-1, 1]) {
+          if (!pointInPoly(cx + su * hu * ux + sv * hv * vx, cy + su * hu * uy + sv * hv * vy, poly)) return false;
+        }
+        return pointInPoly(cx, cy, poly);
+      };
+
+      // 4. Rooftop Parapet, Warm Wood Sky Deck, Penthouse Crown, Pool & Pergola
+      const paraOuter = scalePoly(1.022);
+      emitPoly(paraOuter, yRoof, yRoof + 1.15, pal.slab, pal.trim, null, 0, -2, 0.92, 1.05, 0);
+      const roofDeck = scalePoly(0.92);
+      emitPoly(roofDeck, yRoof + 0.1, yRoof + 1.18, null, pal.deck, null, 0, 0, 1.0, 1.03, 0);
+      const roofSafe = scalePoly(0.84);
+
+      // Stepped Architectural Penthouse / Sky-Lounge Crown (guaranteed inside roof footprint)
+      const crownH = Math.min(4.6, Math.max(2.9, hReal * 0.11));
+      let pntX = b.x, pntY = b.y, pntHU = Math.max(2.2, extU * 0.28), pntHV = Math.max(2.0, extV * 0.36);
+      const pntCandidates = [
+        [cx0 - extU * 0.22 * ux, cy0 - extU * 0.22 * uy, Math.max(2.4, extU * 0.32), Math.max(2.2, extV * 0.44)],
+        [b.x, b.y, Math.max(2.2, extU * 0.28), Math.max(2.0, extV * 0.34)],
+        [b.x, b.y, Math.max(1.8, extU * 0.20), Math.max(1.8, extV * 0.24)]
+      ];
+      for (const [tx, ty, thu, thv] of pntCandidates) {
+        if (boxFitsInPoly(tx, ty, thu + 0.4, thv + 0.4, roofSafe)) { pntX = tx; pntY = ty; pntHU = thu; pntHV = thv; break; }
+      }
+      if (boxFitsInPoly(pntX, pntY, pntHU * 0.85, pntHV * 0.85, roofDeck)) {
+        emitBox(pntX, pntY, yRoof + 1.15, yRoof + 1.15 + crownH, pntHU, pntHV, pal.metal, -2, 0.88, 1.03, 0);
+        const loungeX = pntX + (pntHU * 0.88) * ux, loungeY = pntY + (pntHU * 0.88) * uy;
+        emitBox(loungeX, loungeY, yRoof + 1.55, yRoof + 0.75 + crownH, 0.45, pntHV * 0.78, [1.0, 0.90, 0.66], -4, 0.96, 1.04, night ? 0.22 : 0.05);
+        emitBox(pntX, pntY, yRoof + 1.05 + crownH, yRoof + 1.55 + crownH, pntHU + 0.75, pntHV + 0.75, pal.slab, 0, 0.92, 1.06, 0);
+      }
+
+      // Rooftop Turquoise Swimming Pool + Architectural Pergola + Lush Planters (strictly inside roofSafe!)
+      if (extU >= 6.0 && extV >= 4.5) {
+        const poolCandidates = [
+          [cx0 + extU * 0.32 * ux, cy0 + extU * 0.32 * uy, Math.min(3.8, extU * 0.23), Math.min(2.3, extV * 0.28)],
+          [b.x + extU * 0.26 * ux, b.y + extU * 0.26 * uy, Math.min(3.2, extU * 0.20), Math.min(2.0, extV * 0.24)],
+          [b.x, b.y + extV * 0.24 * vy, Math.min(3.0, extU * 0.18), Math.min(1.8, extV * 0.20)],
+        ];
+        for (const [poolX, poolY, poolHU, poolHV] of poolCandidates) {
+          if (Math.hypot(poolX - pntX, poolY - pntY) < pntHU + poolHU + 0.6) continue;
+          if (!boxFitsInPoly(poolX, poolY, poolHU + 0.55, poolHV + 0.55, roofSafe)) continue;
+          emitBox(poolX, poolY, yRoof + 1.16, yRoof + 1.52, poolHU + 0.45, poolHV + 0.45, pal.slab, 0, 0.94, 1.04, 0);
+          emitBox(poolX, poolY, yRoof + 1.48, yRoof + 1.56, poolHU, poolHV, poolWater, -2, 1.0, 1.06, night ? 0.18 : 0.04);
+          break;
+        }
+
+        const pergX = cx0 + (extU * 0.22) * ux - (extV * 0.36) * vx;
+        const pergY = cy0 + (extU * 0.22) * uy - (extV * 0.36) * vy;
+        const pHU = Math.min(2.4, extU * 0.18), pHV = Math.min(1.4, extV * 0.17);
+        if (Math.hypot(pergX - pntX, pergY - pntY) > pntHU + pHU + 0.4 && boxFitsInPoly(pergX, pergY, pHU + 0.25, pHV + 0.25, roofSafe)) {
+          const pergH = 2.5;
+          for (const su of [-1, 1]) for (const sv of [-1, 1]) {
+            emitBox(pergX + su * pHU * ux + sv * pHV * vx, pergY + su * pHU * uy + sv * pHV * vy,
+              yRoof + 1.15, yRoof + 1.15 + pergH, 0.14, 0.14, pal.metal, -2, 0.92, 1.02, 0);
+          }
+          for (let sl = -2; sl <= 2; sl++) {
+            const su = (sl / 2) * pHU;
+            emitBox(pergX + su * ux, pergY + su * uy, yRoof + 1.12 + pergH, yRoof + 1.32 + pergH, 0.16, pHV + 0.2, pal.deck, 0, 0.94, 1.05, 0);
+          }
+        }
+
+        // Lush miniature rooftop garden trees & planters placed along interior inset corners
+        let placedTrees = 0;
+        const cornerSafe = scalePoly(0.74);
+        for (let k = 0; k < cornerSafe.length && placedTrees < 4; k++) {
+          const tx = cornerSafe[k][0], ty = cornerSafe[k][1];
+          if (Math.hypot(tx - pntX, ty - pntY) < Math.max(pntHU, pntHV) + 1.6) continue;
+          if (!boxFitsInPoly(tx, ty, 0.85, 0.85, roofSafe)) continue;
+          emitBox(tx, ty, yRoof + 1.16, yRoof + 1.72, 0.65, 0.65, pal.plinth, 0, 0.90, 1.0, 0);
+          emitBox(tx, ty, yRoof + 1.72, yRoof + 2.45, 0.20, 0.20, pal.deck, 0, 0.90, 1.0, 0);
+          emitBox(tx, ty, yRoof + 2.35, yRoof + 3.65, 0.95, 0.95, leafCol, 0, 0.94, 1.05, 0);
+          emitBox(tx, ty, yRoof + 3.55, yRoof + 4.15, 0.65, 0.65, leafTop, 0, 0.98, 1.06, 0);
+          placedTrees++;
+        }
+      }
+
+      // 5. Crisp Subtle Architectural Rim Lines (clean neutral champagne/graphite — no neon glow!)
+      const edgeTint = night ? [0.68, 0.72, 0.80] : [0.42, 0.44, 0.48];
+      const yRim = yRoof + 1.18;
+      for (let k = 0; k < paraOuter.length; k++) {
+        const p0 = paraOuter[k], p1 = paraOuter[(k + 1) % paraOuter.length];
+        edgePos.push(p0[0], yRim, -p0[1], p1[0], yRim, -p1[1]);
+        edgeCol.push(edgeTint[0], edgeTint[1], edgeTint[2], edgeTint[0], edgeTint[1], edgeTint[2]);
+      }
+    }
+
     function buildBuildingsGpuMesh() {
       highlightedSales = [];
       let saleBase = 0, saleInvHeight = 1;
@@ -5255,9 +5572,13 @@ Artwork cropped and resized as WebP for the map.
       };
       for (const b of BUILDINGS) {
         const pts = b.pts; if (!pts || pts.length < 3) continue;
-        const style = getBuildingStyle(b);
         const forSale = isHighlightedSale(b);
         if (forSale) highlightedSales.push(b);
+        if (state.selectedBuilding && state.selectedBuilding.idx === b.idx) {
+          emitRealHeroBuilding(b, pushTri, edgePos, edgeCol, night);
+          continue;
+        }
+        const style = getBuildingStyle(b);
         const [r, g, bl] = style.rgb.map(channel => channel / 255);
         // Emissive magnitude is unchanged. A negative value marks sale geometry.
         const em = forSale ? -Math.max(0.065, style.em) : style.em;
@@ -6200,7 +6521,8 @@ Artwork cropped and resized as WebP for the map.
       }
       if (state.selectedBuilding) {
         const b = state.selectedBuilding;
-        return { spot: [b.x, -b.y, 96.0, focusAnim * 0.88], color: [0.24, 0.42, 0.88] };
+        const rad = Math.max(62, Math.sqrt(Math.max(180, b.area || 400)) * 3.1);
+        return { spot: [b.x, -b.y, rad, -focusAnim], color: [1.0, 0.99, 0.97] };
       }
       return { spot: [0, 0, 100.0, 0.0], color: [1, 1, 1] };
     }
@@ -7245,6 +7567,23 @@ Artwork cropped and resized as WebP for the map.
       const isTier1 = h => ['parque', 'transporte', 'hospital', 'shopping'].includes(h.cat);
       const orderedHL = [...HIGHLIGHTS].sort((a, b) => (isTier1(b) ? 1 : 0) - (isTier1(a) ? 1 : 0));
       const placedBoxes = saleMarkers.slice();
+      if (state.selectedBuilding && state.selectedBuilding.pts) {
+        const sb = state.selectedBuilding;
+        const gY = sampleGroundY(sb.x, sb.y);
+        let sx0 = 1e9, sy0 = 1e9, sx1 = -1e9, sy1 = -1e9;
+        for (const pt of sb.pts) {
+          for (const zz of [gY, gY + sb.h + 5]) {
+            const pr = project3D(pt[0], pt[1], zz);
+            if (pr) {
+              if (pr[0] < sx0) sx0 = pr[0]; if (pr[0] > sx1) sx1 = pr[0];
+              if (pr[1] < sy0) sy0 = pr[1]; if (pr[1] > sy1) sy1 = pr[1];
+            }
+          }
+        }
+        if (sx1 > sx0 && sy1 > sy0) {
+          placedBoxes.push({ x: sx0 - 18, y: sy0 - 18, w: (sx1 - sx0) + 36, h: (sy1 - sy0) + 36 });
+        }
+      }
       const overlapsBox = (x, y, w, h, pad = 4) => placedBoxes.some(b => !(x + w + pad < b.x || b.x + b.w + pad < x || y + h + pad < b.y || b.y + b.h + pad < y));
 
       hud.textAlign = 'center'; hud.textBaseline = 'middle';
@@ -7446,13 +7785,6 @@ Artwork cropped and resized as WebP for the map.
             hud.restore();
           }
         }
-        const wz = gY + sb.h + 4;
-        const sbPrices = sb.vendas && sb.vendas.un ? sb.vendas.un.map(u => u[4]).filter(Boolean) : [];
-        const sbMinPrice = sbPrices.length ? fmtCompactBRL(Math.min(...sbPrices)) : '';
-        const lbl = sb.vendas ? (sbMinPrice ? `${sb.vendas.nome.slice(0, 22)} · ${sbMinPrice}` : sb.vendas.nome) : sb.addr;
-        const col = '#1F96FF';
-        const rgb = [0.122, 0.588, 1.0];
-        drawIlluminatedBeacon(hud, sb.x, sb.y, wz, col, rgb, lbl, sb.score, false);
       }
 
       // Scale Bar
@@ -9607,8 +9939,9 @@ Artwork cropped and resized as WebP for the map.
       state.finUnitIdx = 0;
       state.cardTab = (b.vendas && b.vendas.un && b.vendas.un.length) ? 'vendas' : 'info';
       state.resSunOpen = false; focusAnim = 0.05;
-      cam.targetX = b.x; cam.targetY = b.y; cam.targetDist = Math.min(cam.targetDist, 440);
-      openCard(true); renderResidenceCard(b); buildBuildingsGpuMesh(); renderQuickFilterBar(); needsRender = true;
+      const heroDist = Math.max(145, Math.min(235, (b.h || 24) * 3.5 + 86));
+      cam.targetX = b.x; cam.targetY = b.y; cam.targetDist = heroDist; cam.targetPitch = 0.44;
+      openCard(true); renderResidenceCard(b); buildBuildingsGpuMesh(); shadowDirty = true; renderQuickFilterBar(); needsRender = true;
     };
 
     function renderActiveWalkBanner() {
@@ -11962,12 +12295,15 @@ Artwork cropped and resized as WebP for the map.
       cardClose.addEventListener('click', () => location.focus({preventScroll:true}));
       card.setAttribute('aria-labelledby', 'cardTitle');
       card.tabIndex = -1;
-      let selection = null, street = null, offset = 0;
+      let selection = null, street = null, offset = 0, offsetX = 0;
 
       function syncViewport() {
-        const height = !card.classList.contains('hidden') && bottomSheet.matches ? card.offsetHeight : 0;
+        const visible = !card.classList.contains('hidden');
+        const height = visible && bottomSheet.matches ? card.offsetHeight : 0;
         const next = selection && height ? -Math.min(0.48, height / Math.max(1, map.clientHeight)) : 0;
-        if (next !== offset) { offset = next; needsRender = true; }
+        const panelW = visible && !bottomSheet.matches && state.selectedBuilding ? (card.offsetWidth + 20) : 0;
+        const nextX = panelW ? -Math.min(0.32, panelW / Math.max(1, map.clientWidth)) : 0;
+        if (next !== offset || nextX !== offsetX) { offset = next; offsetX = nextX; needsRender = true; }
         map.style.setProperty('--map-sheet-height', height + 'px');
       }
       const sheetResize = new ResizeObserver(syncViewport);
@@ -12309,6 +12645,7 @@ Artwork cropped and resized as WebP for the map.
         .observe(filter, { attributes: true, attributeFilter: ['class'] });
       new MutationObserver(() => {
         if (card.classList.contains('hidden')) state.listingsView = false;
+        syncViewport();
         syncListFab();
       }).observe(card, { attributes: true, attributeFilter: ['class'] });
       document.addEventListener('pointerdown', event => {
@@ -12344,7 +12681,7 @@ Artwork cropped and resized as WebP for the map.
       return {
         ready() { if (!searchPanel.hidden) showSearch(); renderFilters(); placeChanged(); },
         renderFilters, placeChanged, selectPanel, resetPanel, drawStreetFocus,
-        hasStreet: () => !!street, cameraOffset: () => offset,
+        hasStreet: () => !!street, cameraOffset: () => offset, cameraOffsetX: () => offsetX,
       };
     })();
 
