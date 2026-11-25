@@ -867,11 +867,20 @@ body[data-map-first] #infoCard {
 body[data-map-first] #infoCard[data-selection] { animation: map-card-in .18s ease-out; }
 @keyframes map-card-in { from { opacity: .65; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
 body[data-map-first] #infoCard[data-selection] #cardHeaderBar { border: 0; padding: 14px 13px 8px 16px; cursor: default; }
-body[data-map-first] #infoCard[data-selection]:not([data-selection='place']) #cardIconWrap { display: none !important; }
+body[data-map-first] #infoCard[data-selection]:not([data-selection='place']):not([data-selection='home']) #cardIconWrap { display: none !important; }
 body[data-map-first] #infoCard[data-selection] #cardEyebrow { font-size: 11.5px; font-weight: 550; letter-spacing: 0; }
 body[data-map-first] #cardTitle { font-size: 19px; font-weight: 660; letter-spacing: -.019em; }
 body[data-map-first] #infoCard[data-selection] #cardTitle { white-space: normal; line-height: 1.22; }
 body[data-map-first] #infoCard[data-selection] #btnCloseCard { min-width: 34px; min-height: 34px; border-radius: 8px; }
+@media (min-width: 721px) {
+  body[data-map-first] #infoCard[data-selection='home'][data-card-size='details'] {
+    top: 76px !important;
+    bottom: 20px !important;
+    left: var(--map-edge) !important;
+    width: 376px !important;
+    max-height: calc(100dvh - 96px) !important;
+  }
+}
 body[data-map-first] #infoCard[data-card-size='summary'] :is(#btnCollapseCard, #cardBody, #cardTabsRow),
 body[data-map-first] #infoCard[data-card-size='details'] .map-selection-summary,
 body[data-map-first] #infoCard:not([data-selection]) .map-selection-summary,
@@ -895,7 +904,22 @@ body[data-map-first] #infoCard:not([data-selection='road']) .map-selection-summa
   font-weight: 620;
 }
 .map-primary-action:hover { opacity: .85; }
-body[data-map-first] #infoCard[data-card-size='details'] #cardBody { border-top: 1px solid var(--map-border); padding: 6px 16px 13px; overscroll-behavior: contain; }
+body[data-map-first] #infoCard[data-card-size='details'] #cardBody { border-top: 1px solid var(--map-border); padding: 12px 16px 16px; overscroll-behavior: contain; }
+.prop-section { padding-top: 12px; border-top: 1px solid var(--map-border); }
+.prop-section:first-child { padding-top: 0; border-top: 0; }
+.prop-section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.prop-section-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-muted); }
+.prop-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.prop-action-btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 34px; border-radius: 10px; font-size: 11.5px; font-weight: 600; background: var(--surface-soft); color: var(--ink); border: 1px solid var(--border-soft); transition: background .15s; text-decoration: none; }
+.prop-action-btn:hover { background: var(--surface-soft-hover); }
+.prop-action-btn.is-active { background: #e11d48; color: #fff; border-color: #e11d48; }
+.prop-unit-card { padding: 10px 12px; border-radius: 12px; background: var(--surface-soft); border: 1px solid var(--border-soft); display: grid; gap: 4px; min-width: 0; overflow: hidden; }
+.prop-unit-card > * { min-width: 0; }
+.prop-nearby-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 6px; border-radius: 10px; transition: background .14s; }
+.prop-nearby-item:hover { background: var(--surface-soft); }
+.prop-advanced summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; padding: 9px 11px; border-radius: 10px; background: var(--surface-soft); font-size: 12px; font-weight: 600; color: var(--ink); }
+.prop-advanced summary::-webkit-details-marker { display: none; }
+.prop-advanced[open] summary .material-symbols-rounded { transform: rotate(180deg); }
 .map-detail-list > div, .map-detail-links > a {
   display: flex;
   align-items: baseline;
@@ -6008,89 +6032,67 @@ Artwork cropped and resized as WebP for the map.
       const night = isNight();
       const R = Math.round(rgb[0]*255), G = Math.round(rgb[1]*255), B = Math.round(rgb[2]*255);
       const tiltRatio = Math.max(0.32, Math.sin(cam.pitch));
-      const pScale = project3D(wx + 34, wy, sampleGroundY(wx, wy) + 1.5);
-      const baseRad = pScale ? Math.max(28, Math.min(92, Math.hypot(pScale[0]-pBase[0], pScale[1]-pBase[1]))) : 48;
-      const pulse = 0.5 + 0.5 * Math.sin(animTime * 3.0);
+      const pScale = project3D(wx + 24, wy, sampleGroundY(wx, wy) + 1.5);
+      const baseRad = pScale ? Math.max(20, Math.min(54, Math.hypot(pScale[0]-pBase[0], pScale[1]-pBase[1]))) : 32;
 
-      // Wide silky feathered ground bloom (Tesla FSD electric-blue light spill)
+      // Subtle ground focus ring (no noisy radar ripples or vertical light cone)
       ctx.save();
       ctx.translate(pBase[0], pBase[1]); ctx.scale(1, tiltRatio);
-      const grd = ctx.createRadialGradient(0, 0, 2, 0, 0, baseRad * 2.15);
-      grd.addColorStop(0, `rgba(224, 245, 255, ${(night ? 0.96 : 0.92) * focusAnim})`);
-      grd.addColorStop(0.22, `rgba(${R}, ${G}, ${B}, ${(night ? 0.72 : 0.58) * focusAnim})`);
-      grd.addColorStop(0.55, `rgba(${R}, ${G}, ${B}, ${(night ? 0.30 : 0.22) * focusAnim})`);
+      const grd = ctx.createRadialGradient(0, 0, 2, 0, 0, baseRad * 1.45);
+      grd.addColorStop(0, `rgba(${R}, ${G}, ${B}, ${(night ? 0.42 : 0.28) * focusAnim})`);
+      grd.addColorStop(0.65, `rgba(${R}, ${G}, ${B}, ${(night ? 0.14 : 0.08) * focusAnim})`);
       grd.addColorStop(1, `rgba(${R}, ${G}, ${B}, 0)`);
       ctx.fillStyle = grd;
-      ctx.beginPath(); ctx.arc(0, 0, baseRad * 2.15, 0, Math.PI * 2); ctx.fill();
-
-      for (let i = 0; i < 2; i++) {
-        const ph = (animTime * 0.55 + i * 0.5) % 1.0;
-        const rr = baseRad * (0.36 + ph * 1.35);
-        ctx.strokeStyle = `rgba(${R}, ${G}, ${B}, ${(1 - ph) * (night ? 0.88 : 0.72) * focusAnim})`;
-        ctx.lineWidth = 2.6;
-        ctx.beginPath(); ctx.arc(0, 0, rr, 0, Math.PI * 2); ctx.stroke();
-      }
-      ctx.strokeStyle = `rgba(218, 244, 255, ${0.95 * focusAnim})`;
-      ctx.lineWidth = 2.4;
-      ctx.beginPath(); ctx.arc(0, 0, baseRad * (0.42 + pulse * 0.05), 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 0, baseRad * 1.45, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = `rgba(${R}, ${G}, ${B}, ${(night ? 0.75 : 0.55) * focusAnim})`;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.arc(0, 0, baseRad * 0.62, 0, Math.PI * 2); ctx.stroke();
       ctx.restore();
 
-      // Smooth ascending electric-blue vertical light column
-      const beamH = 104 + pulse * 14, beamW = Math.max(18, baseRad * 0.46);
+      // Clean teardrop marker
+      const py = pPin[1] - 4;
       ctx.save();
-      const bGrad = ctx.createLinearGradient(pBase[0], pBase[1], pBase[0], pBase[1] - beamH);
-      bGrad.addColorStop(0, `rgba(${R}, ${G}, ${B}, ${(night ? 0.56 : 0.40) * focusAnim})`);
-      bGrad.addColorStop(0.45, `rgba(147, 219, 255, ${(night ? 0.34 : 0.25) * focusAnim})`);
-      bGrad.addColorStop(1, `rgba(255, 255, 255, 0)`);
-      ctx.fillStyle = bGrad;
-      ctx.beginPath();
-      ctx.moveTo(pBase[0] - beamW * 0.65, pBase[1]); ctx.lineTo(pBase[0] + beamW * 0.65, pBase[1]);
-      ctx.lineTo(pBase[0] + beamW * 1.30, pBase[1] - beamH); ctx.lineTo(pBase[0] - beamW * 1.30, pBase[1] - beamH);
-      ctx.closePath(); ctx.fill();
-      ctx.restore();
-
-      // Glowing halo + teardrop marker
-      const py = pPin[1] - 4 - Math.sin(animTime * 2.8) * 2.2;
-      ctx.save();
-      const halo = ctx.createRadialGradient(pPin[0], py - 24, 4, pPin[0], py - 24, 40);
-      halo.addColorStop(0, `rgba(${R}, ${G}, ${B}, ${(night ? 0.72 : 0.55) * focusAnim})`);
-      halo.addColorStop(0.6, `rgba(255, 255, 255, ${0.35 * focusAnim})`);
-      halo.addColorStop(1, `rgba(${R}, ${G}, ${B}, 0)`);
-      ctx.fillStyle = halo;
-      ctx.beginPath(); ctx.arc(pPin[0], py - 24, 36, 0, Math.PI * 2); ctx.fill();
-
-      ctx.shadowColor = `rgba(${R}, ${G}, ${B}, 0.58)`; ctx.shadowBlur = 18; ctx.shadowOffsetY = 5;
+      ctx.shadowColor = 'rgba(15, 23, 42, 0.28)'; ctx.shadowBlur = 12; ctx.shadowOffsetY = 4;
       ctx.beginPath();
       ctx.moveTo(pPin[0], py);
-      ctx.bezierCurveTo(pPin[0] - 19, py - 16, pPin[0] - 20, py - 44, pPin[0], py - 44);
-      ctx.bezierCurveTo(pPin[0] + 20, py - 44, pPin[0] + 19, py - 16, pPin[0], py);
+      ctx.bezierCurveTo(pPin[0] - 16, py - 14, pPin[0] - 17, py - 38, pPin[0], py - 38);
+      ctx.bezierCurveTo(pPin[0] + 17, py - 38, pPin[0] + 16, py - 14, pPin[0], py);
       ctx.closePath();
       ctx.fillStyle = colorHex; ctx.fill();
-      ctx.lineWidth = 3.0; ctx.strokeStyle = '#fff'; ctx.stroke();
+      ctx.lineWidth = 2.4; ctx.strokeStyle = '#fff'; ctx.stroke();
       ctx.restore();
 
       if (isCat) {
-        drawCategoryIcon(ctx, catOrScore, pPin[0], py - 27, 22, true);
-      } else {
+        drawCategoryIcon(ctx, catOrScore, pPin[0], py - 23, 19, true);
+      } else if (catOrScore === 'A' || catOrScore === 'B') {
         ctx.fillStyle = '#FFFFFF'; ctx.font = '700 12px "Inter Tight", sans-serif';
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(String(catOrScore), pPin[0], py - 27);
+        ctx.fillText(String(catOrScore), pPin[0], py - 23);
+      } else if (materialFontReady || document.fonts?.check('500 16px "Material Symbols Rounded"')) {
+        materialFontReady = true;
+        ctx.save();
+        ctx.font = '500 16px "Material Symbols Rounded"';
+        ctx.fillStyle = '#FFFFFF'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('apartment', pPin[0], py - 23);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(pPin[0], py - 23, 4, 0, Math.PI * 2); ctx.fill();
       }
 
       if (labelText) {
-        const cleanLbl = labelText.split('—')[0].trim().slice(0, 28);
+        const cleanLbl = labelText.split('—')[0].trim().slice(0, 30);
         ctx.save();
-        ctx.font = '700 11.5px "Inter Tight", sans-serif';
-        const tw = ctx.measureText(cleanLbl).width + 20;
-        const bx = pPin[0] - tw / 2, by = py - 74;
+        ctx.font = '600 11.5px "Inter Tight", sans-serif';
+        const tw = Math.round(ctx.measureText(cleanLbl).width + 20);
+        const bx = pPin[0] - tw / 2, by = py - 68;
         ctx.shadowColor = 'rgba(15, 23, 42, 0.28)'; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3;
         drawRoundRect(ctx, bx, by, tw, 24, 12);
-        ctx.fillStyle = night ? '#181E2A' : '#FFFFFF'; ctx.fill();
-        ctx.lineWidth = 1.6; ctx.strokeStyle = colorHex; ctx.stroke();
-        ctx.restore();
-        ctx.fillStyle = night ? '#F3F5F8' : '#171A20'; ctx.font = '700 11.5px "Inter Tight", sans-serif';
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#141923'; ctx.fill();
+        ctx.shadowColor = 'transparent';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)'; ctx.lineWidth = 1; ctx.stroke();
+        ctx.fillStyle = '#FFFFFF'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText(cleanLbl, pPin[0], by + 12.5);
+        ctx.restore();
       }
       return { x: pPin[0]-20, y: py-46, w: 40, h: 48 };
     }
@@ -6667,15 +6669,10 @@ Artwork cropped and resized as WebP for the map.
 
 
 
-      // 2. 5 & 10 min Walking Isochrones on the ground (for selected residence or highlight)
-      if (state.showIsochrones && !state.comparingView) {
-        if (state.selectedHighlight) {
-          const h = state.selectedHighlight;
-          drawWalkingIsochrones(hud, h.x, h.y, '#1F96FF', [0.122, 0.588, 1.0]);
-        } else if (state.selectedBuilding) {
-          const sb = state.selectedBuilding;
-          drawWalkingIsochrones(hud, sb.x, sb.y, '#1F96FF', [0.122, 0.588, 1.0]);
-        }
+      // 2. 5 & 10 min Walking Isochrones on the ground (only for highlighted POIs or when explicitly requested)
+      if (state.showIsochrones && !state.comparingView && state.selectedHighlight) {
+        const h = state.selectedHighlight;
+        drawWalkingIsochrones(hud, h.x, h.y, '#1F96FF', [0.122, 0.588, 1.0]);
       }
 
       // 2b. Tesla FSD Electric-Blue Glowing Street Ribbon leading to selected establishment
@@ -6766,35 +6763,6 @@ Artwork cropped and resized as WebP for the map.
           hud.strokeStyle = '#3E6AE1'; hud.lineWidth = 1.2; hud.stroke();
           hud.fillStyle = night ? '#F3F5F8' : '#171A20'; hud.textAlign = 'center'; hud.textBaseline = 'middle';
           hud.fillText(txt, mx, my + 0.5);
-        }
-      } else if (state.selectedBuilding && !state.activeWalkRoute) {
-        const sb = state.selectedBuilding;
-        const p0 = project3D(sb.x, sb.y, sampleGroundY(sb.x, sb.y) + sb.h + 5);
-        if (p0) {
-          const nearest = getNearestHighlightsFor(sb);
-          for (const item of nearest) {
-            if (!state.activeCats.has(item.h.cat)) continue;
-            const p1 = project3D(item.h.x, item.h.y, sampleGroundY(item.h.x, item.h.y) + 12);
-            if (!p1) continue;
-            const cx = (p0[0]+p1[0])/2, cy = Math.min(p0[1], p1[1]) - 18;
-            hud.save();
-            hud.strokeStyle = night ? 'rgba(96, 165, 250, 0.72)' : 'rgba(62, 106, 225, 0.58)';
-            hud.lineWidth = 2.3;
-            hud.beginPath(); hud.moveTo(p0[0], p0[1]); hud.quadraticCurveTo(cx, cy, p1[0], p1[1]); hud.stroke();
-            hud.restore();
-
-            if (cam.dist < 950 && ['mercado','parque','hospital','shopping','escola'].includes(item.h.cat)) {
-              const mx = 0.25*p0[0] + 0.5*cx + 0.25*p1[0], my = 0.25*p0[1] + 0.5*cy + 0.25*p1[1];
-              const txt = `${item.min} min`;
-              hud.font = '700 9.5px "Inter Tight", sans-serif';
-              const tw = hud.measureText(txt).width + 10;
-              drawRoundRect(hud, mx - tw/2, my - 8, tw, 16, 8);
-              hud.fillStyle = night ? '#181E2A' : '#FFFFFF'; hud.fill();
-              hud.strokeStyle = 'rgba(62,106,225,0.55)'; hud.lineWidth = 1; hud.stroke();
-              hud.fillStyle = night ? '#93C5FD' : '#3E6AE1'; hud.textAlign = 'center'; hud.textBaseline = 'middle';
-              hud.fillText(txt, mx, my + 0.5);
-            }
-          }
         }
       }
 
@@ -6907,8 +6875,8 @@ Artwork cropped and resized as WebP for the map.
         const sb = state.selectedBuilding;
         const gY = sampleGroundY(sb.x, sb.y);
         const pavs = Math.max(1, Math.round(sb.h / 3.2));
-        // Camada 3: 3D Floor Slice Ring on Vertical Towers
-        if (pavs >= 2 && sb.pts && sb.pts.length >= 3) {
+        // Camada 3: 3D Floor Slice Ring (only when user opens/uses the floor selector)
+        if (state.showFloorSlice && pavs >= 2 && sb.pts && sb.pts.length >= 3) {
           const fl = Math.max(1, Math.min(pavs, state.selectedFloor || Math.ceil(pavs * 0.65)));
           const stepH = sb.h / pavs;
           const yBot = gY + (fl - 1) * stepH;
@@ -8981,6 +8949,7 @@ Artwork cropped and resized as WebP for the map.
       }
       const pavs = Math.max(1, Math.round(b.h / 3.2));
       state.selectedFloor = Math.max(1, Math.min(pavs, Math.ceil(pavs * 0.65)));
+      state.showFloorSlice = false;
       state.finUnitIdx = 0;
       state.cardTab = (b.vendas && b.vendas.un && b.vendas.un.length) ? 'vendas' : 'info';
       state.resSunOpen = false; focusAnim = 0.05;
@@ -8995,10 +8964,10 @@ Artwork cropped and resized as WebP for the map.
       return `
         <div class="p-2.5 rounded-xl bg-[#1F96FF]/12 border border-[#1F96FF]/35 flex items-center justify-between gap-2 text-xs">
           <div class="min-w-0">
-            <div class="text-[10px] font-bold text-[#1F96FF] uppercase flex items-center gap-1"><span>🚶 Rota a Pé 3D Ativa</span></div>
+            <div class="text-[10px] font-bold text-[#1F96FF] uppercase flex items-center gap-1">${mapControlIcon('road', 14)}<span>Rota a Pé 3D</span></div>
             <div class="font-semibold truncate">${escapeHtml(wr.toHl.name)} · ${wr.min} min (${wr.distM} m${dEl ? ` · Δ ${dEl > 0 ? '+' : ''}${dEl}m` : ''})</div>
           </div>
-          <button onclick="clearWalkRoute(event)" class="px-2 py-1 rounded-lg soft-box hover:bg-rose-500/15 text-[10.5px] font-bold shrink-0">✕</button>
+          <button onclick="clearWalkRoute(event)" class="w-7 h-7 rounded-lg soft-box hover:bg-rose-500/15 flex items-center justify-center shrink-0" title="Fechar rota">${mapControlIcon('close', 16)}</button>
         </div>`;
     }
 
@@ -9013,250 +8982,204 @@ Artwork cropped and resized as WebP for the map.
       const bldFavKey = `${curSlug}:${b.idx}:bld`;
       const isBldFav = isFavKey(bldFavKey) || isBuildingFavorited(curSlug, b.idx);
 
-      setCardHeaderIcon(v ? '#059669' : '#3E6AE1', mapControlIcon('apartment', 18));
-      document.getElementById('cardEyebrow').textContent = 'Imóvel · ' + bName;
+      setCardHeaderIcon(v ? '#2BA6F7' : '#3E6AE1', mapControlIcon('apartment', 18));
+      document.getElementById('cardEyebrow').textContent = (v ? 'Empreendimento · ' : 'Imóvel · ') + bName;
       document.getElementById('cardTitle').textContent = v ? v.nome : b.addr;
       mapUi?.selectPanel('home', b, v ? b.addr : '');
 
       const tabsRow = document.getElementById('cardTabsRow');
-      if (!state.cardCollapsed) tabsRow.classList.remove('hidden');
-      tabsRow.innerHTML = `
-        ${v ? `<button onclick="switchResTab('vendas')" class="card-tab ${state.cardTab==='vendas'?'active':''}">● Venda (${v.un.length})</button>` : ''}
-        <button onclick="switchResTab('info')" class="card-tab ${state.cardTab==='info'?'active':''}">Imóvel</button>
-        <button onclick="switchResTab('invest')" class="card-tab ${state.cardTab==='invest'?'active':''}">📈 5 Anos</button>
-        <button onclick="switchResTab('entorno')" class="card-tab ${state.cardTab==='entorno'?'active':''}">A Pé</button>`;
+      tabsRow.classList.add('hidden');
 
-      const noiseTxt = b.noise === 0 ? 'Rua tranquila' : (b.noise === 1 ? 'Fluxo moderado' : 'Eixo arterial');
-      const slopeTxt = b.slope < 4.5 ? `Plana (${b.slope}%)` : (b.slope < 8 ? `Aclive leve (${b.slope}%)` : `Ladeira (${b.slope}%)`);
-      const cmpLabel = !state.compareA
-        ? 'Comparar (Definir A)'
-        : (state.compareA.idx === b.idx ? 'Definido como Imóvel A ✓' : 'Comparar com Imóvel A ⇄');
+      const fotoHtml = (v && v.foto && /^https?:\/\//i.test(v.foto))
+        ? `<img src="${escapeHtml(v.foto)}" alt="${escapeHtml(v.nome)}" loading="lazy" onerror="this.style.display='none'" class="w-full h-36 object-cover rounded-xl border bdr-soft" />`
+        : '';
 
-      if (state.cardTab === 'vendas' && v) {
-        const streetClean = b.addr.split(',')[0].trim();
-        const stMeta = getStageMeta(v.estagio || 'pronto');
+      const stMeta = v ? getStageMeta(v.estagio || 'pronto') : null;
+      const entregaTxt = (v && v.entrega && v.entrega !== 'Pronto') ? `Entrega ${escapeHtml(v.entrega)}` : '';
+      const infoChips = [
+        `${pavs} ${pavs === 1 ? 'andar' : 'andares'}`,
+        b.units ? `${fmtNum(b.units)} ${b.units === 1 ? 'unidade' : 'unidades'}` : '',
+        v && v.cond_m2 ? `Cond. ~R$ ${String(v.cond_m2).replace('.', ',')}/m²` : '',
+        v && v.iptu_m2 ? `IPTU ~R$ ${v.iptu_m2}/m²` : ''
+      ].filter(Boolean).join(' · ');
+
+      // 1. Informações do Empreendimento + Ações Rápidas
+      const overviewHtml = `
+        <div class="prop-section space-y-2.5">
+          ${fotoHtml}
+          <div class="space-y-1">
+            ${stMeta ? `<div class="flex flex-wrap items-center gap-1.5">
+              <span class="px-2 py-0.5 rounded-full text-[10.5px] font-bold ${stMeta.cls}">${stMeta.label}</span>
+              ${entregaTxt ? `<span class="px-2 py-0.5 rounded-full soft-box text-[10.5px] font-semibold">${entregaTxt}</span>` : ''}
+            </div>` : ''}
+            <div class="text-[12.5px] font-medium ink-main leading-snug">${escapeHtml(b.addr)}</div>
+            <div class="text-[11.5px] ink-muted">${infoChips}</div>
+          </div>
+          ${(v && v.lazer && v.lazer.length) ? `<div class="flex flex-wrap gap-1">${v.lazer.slice(0, 6).map(l => `<span class="px-2 py-0.5 rounded-full soft-box text-[10.5px] font-medium">${escapeHtml(l)}</span>`).join('')}</div>` : ''}
+          <div class="prop-actions">
+            <button type="button" onclick="toggleFavBuilding(${b.idx}, event)" class="prop-action-btn ${isBldFav ? 'is-active' : ''}">
+              ${mapControlIcon('heart', 16, isBldFav)}<span>${isBldFav ? 'Salvo' : 'Salvar'}</span>
+            </button>
+            <a href="${svUrl}" target="_blank" rel="noopener noreferrer" class="prop-action-btn">
+              ${mapControlIcon('compass', 16)}<span>Street View</span>
+            </a>
+            <a href="${gmUrl}" target="_blank" rel="noopener noreferrer" class="prop-action-btn">
+              ${mapControlIcon('directions', 16)}<span>Maps</span>
+            </a>
+          </div>
+        </div>`;
+
+      // 2. Quem está vendendo + 3. Valores & Unidades
+      let salesSectionHtml = '';
+      if (v) {
+        const prices = v.un.map(u => u[4]).filter(Boolean);
+        const minPrice = Math.min(...prices), maxPrice = Math.max(...prices);
+        const avgPm2 = Math.round(v.un.reduce((s, u) => s + (u[4] / Math.max(1, u[0])), 0) / v.un.length);
+        const priceRangeTxt = minPrice === maxPrice ? fmtBRL(minPrice) : `${fmtBRL(minPrice)} – ${fmtBRL(maxPrice)}`;
+        const sellers = [...new Set([v.construtora, ...v.un.map(u => u[6])].filter(Boolean))];
         const vrUrl = `https://www.vivareal.com.br/venda/sp/santo-andre/?q=${encodeURIComponent(v.nome + ' ' + bName)}`;
-        const qaUrl = `https://www.quintoandar.com.br/comprar/imovel/santo-andre-sp-brasil`;
         const aptoUrl = v.url && v.url.includes('apto.vc') ? v.url : `https://apto.vc/br/sp/santo-andre`;
         const lopesUrl = `https://www.lopes.com.br/busca/lancamento/br/sp/santo-andre/tipo/apartamento`;
-        const aprioriUrl = `https://www.aprioriimoveis.com.br/`;
-        const eliteUrl = `https://www.elitenegocios.com.br/`;
-        const abcUrl = `https://www.abcimovel.com.br/imobiliarias/santo-andre/sp/`;
-        const geoTag = v.geo_precisao === 'exata_osm'
-          ? '<span class="px-1.5 py-0.5 rounded-md bg-emerald-500/12 text-emerald-600 text-[9.5px] font-semibold shrink-0" title="Coordenada validada no OpenStreetMap">📍 Lote OSM</span>'
-          : (v.geo_precisao === 'rua_osm'
-            ? '<span class="px-1.5 py-0.5 rounded-md bg-[#3E6AE1]/12 text-[#3E6AE1] text-[9.5px] font-semibold shrink-0" title="Logradouro validado no OpenStreetMap">📍 Rua OSM</span>'
-            : '');
-        const fotoHtml = (v.foto && /^https?:\/\//i.test(v.foto))
-          ? `<img src="${escapeHtml(v.foto)}" alt="${escapeHtml(v.nome)}" loading="lazy" onerror="this.style.display='none'" class="w-full h-32 object-cover rounded-xl border bdr-soft" />`
-          : '';
-        const bench = computeBuildingPriceBench(b, v);
-        const entregaBadge = (v.entrega && v.entrega !== 'Pronto')
-          ? `<span class="px-1.5 py-0.5 rounded-md soft-box text-[9.5px] font-semibold shrink-0">Entrega ${escapeHtml(v.entrega)}</span>`
-          : '';
-        document.getElementById('cardBody').innerHTML = `
-          ${renderActiveWalkBanner()}
-          ${fotoHtml}
-          <div class="p-3 rounded-xl soft-box space-y-1.5 text-xs">
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-1.5 min-w-0">
-                <span class="px-1.5 py-0.5 rounded-full text-[9.5px] font-bold shrink-0 ${stMeta.cls}">${stMeta.label}</span>
-                ${entregaBadge}
-                ${v.construtora ? `<span class="text-[11px] font-semibold truncate">${escapeHtml(v.construtora)}</span>` : ''}
+
+        salesSectionHtml = `
+          <div class="prop-section space-y-2.5">
+            <div class="prop-section-head">
+              <span class="prop-section-title">Quem está vendendo</span>
+              <span class="text-[11px] font-semibold text-[#1F96FF]">${v.un.length} ${v.un.length === 1 ? 'unidade' : 'unidades'}</span>
+            </div>
+            <div class="p-3 rounded-xl soft-box space-y-2">
+              ${v.construtora ? `<div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] ink-muted">Construtora</span>
+                <span class="text-[12.5px] font-bold ink-main text-right">${escapeHtml(v.construtora)}</span>
+              </div>` : ''}
+              <div class="flex flex-wrap items-center gap-1.5">
+                ${sellers.map(s => `<span class="px-2 py-0.5 rounded-md bg-white/80 dark:bg-white/10 border bdr-soft text-[11px] font-semibold">${escapeHtml(s)}</span>`).join('')}
               </div>
-              <a href="${svUrl}" target="_blank" rel="noopener" class="px-2 py-0.5 rounded-md bg-[#3E6AE1]/15 text-[#3E6AE1] text-[10.5px] font-semibold hover:bg-[#3E6AE1]/25 shrink-0 transition">Street View 360° ↗</a>
-            </div>
-            <div class="flex items-center justify-between gap-1.5">
-              <div class="font-semibold text-[11.5px] truncate">${escapeHtml(b.addr)}</div>
-              ${geoTag}
-            </div>
-            <div class="text-[11px] ink-muted">${pavs} andares · ${fmtNum(b.units)} aptos · Cond. ~R$ ${String(v.cond_m2).replace('.',',')}/m² · IPTU ~R$ ${v.iptu_m2}/m²/ano</div>
-            ${(v.lazer && v.lazer.length) ? `<div class="flex flex-wrap gap-1 pt-0.5">${v.lazer.map(l => `<span class="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 text-[10px] font-semibold">${escapeHtml(l)}</span>`).join('')}</div>` : ''}
-          </div>
-
-          ${renderPriceThermometerBlock(b, v)}
-
-          ${renderBuyXrayBlock(b, v)}
-
-          <div class="space-y-2">
-            ${v.un.map((u, ui) => {
-              const [m2, dorms, suites, vagas, preco, cond, fonte, dest] = u;
-              const pm2 = Math.round(preco / Math.max(1, m2));
-              const diffReg = ((pm2 - bench.regMedM2) / Math.max(1, bench.regMedM2)) * 100;
-              const regV = getPriceVerdictMeta(diffReg);
-              const diffEmp = v.un.length >= 2 ? ((pm2 - bench.empMedM2) / Math.max(1, bench.empMedM2)) * 100 : 0;
-              const empV = v.un.length >= 2 ? getPriceVerdictMeta(diffEmp) : null;
-              const empBadge = empV
-                ? `<span class="px-1.5 py-0.5 rounded-md text-[9.5px] font-semibold ${Math.abs(diffEmp) <= 3 ? 'soft-box ink-muted' : empV.cls}" title="Comparação desta unidade com a mediana do próprio empreendimento (${fmtBRL(bench.empMedM2)}/m²)">${Math.abs(diffEmp) <= 3 ? '✓ Na média do prédio' : `${diffEmp < 0 ? '↓' : '↑'} ${diffEmp >= 0 ? '+' : ''}${diffEmp.toFixed(1).replace('.',',')}% vs. prédio`}</span>`
-                : '';
-              const isSim = state.finUnitIdx === ui;
-              const uKey = `${curSlug}:${b.idx}:${ui}`;
-              const isUFav = isFavKey(uKey);
-              const isUFin = isFinalistKey(uKey);
-              const matchesFilter = unitMatchesSaleFilter(u);
-              return `
-                <div class="p-3 rounded-xl soft-box-border ${isSim ? '!border-emerald-500/50' : ''} ${!matchesFilter ? 'opacity-50' : ''} space-y-1.5">
-                  <div class="flex items-baseline justify-between gap-2">
-                    <div class="text-sm font-bold text-emerald-600">${fmtBRL(preco)}</div>
-                    <div class="text-[11px] font-mono font-semibold">${fmtBRL(pm2)}/m²</div>
-                  </div>
-                  <div class="flex flex-wrap items-center gap-1">
-                    <span class="px-1.5 py-0.5 rounded-md text-[9.5px] font-bold ${regV.cls}" title="Comparado à mediana praticada na região (${fmtBRL(bench.regMedM2)}/m²)">${regV.short} (${diffReg >= 0 ? '+' : ''}${diffReg.toFixed(1).replace('.',',')}% vs. região)</span>
-                    ${empBadge}
-                  </div>
-                  <div class="text-xs font-semibold">${m2} m² · ${dorms} dorm${dorms>1?'s':''}${suites?` (${suites} suíte${suites>1?'s':''})`:''} · ${vagas} vaga${vagas>1?'s':''}</div>
-                  <div class="flex items-center justify-between text-[11px] ink-muted">
-                    <span>Cond. ${fmtBRL(cond)}/mês · ${escapeHtml(dest)}</span>
-                    <span class="px-1.5 py-0.5 rounded soft-box text-[10px] font-medium">${escapeHtml(fonte)}</span>
-                  </div>
-                  <div class="grid grid-cols-4 gap-1 pt-0.5">
-                    <button onclick="setFinUnit(${ui})" class="py-1.5 rounded-lg ${isSim ? 'btn-emerald' : 'btn-secondary'} text-[10px]">${isSim ? '✓ Raio-X' : 'Raio-X'}</button>
-                    <button onclick="toggleFinalistUnit(${b.idx}, ${ui})" class="py-1.5 rounded-lg ${isUFin ? 'bg-cyan-600 text-white font-semibold' : 'btn-secondary'} text-[10px]" title="Adicionar ao Comparador de Finalistas">${isUFin ? '✓ Final.' : '⚖️ Final.'}</button>
-                    <button onclick="toggleFavUnit(${b.idx}, ${ui}, event)" class="py-1.5 rounded-lg ${isUFav ? 'bg-rose-600 text-white font-semibold' : 'btn-secondary'} text-[10px]">${isUFav ? '♥ Salvo' : '♡ Salvar'}</button>
-                    <button onclick="openDossierWithUnit(${b.idx}, ${ui})" class="py-1.5 rounded-lg btn-secondary text-[10px]">PDF</button>
-                  </div>
-                </div>`;
-            }).join('')}
-          </div>
-
-          <!-- Camada 3: 3D Floor Slice & Sun Selector -->
-          ${renderFloorSelectorBlock(b, pavs, v)}
-
-          ${renderFinSimulatorBlock(b, v)}
-
-          ${renderClosingCostsBlock(b, v)}
-
-          <div class="text-[10.5px] ink-muted leading-snug">Consulte disponibilidade atualizada na construtora e nas imobiliárias de Santo André:</div>
-          ${v.url ? `<a href="${escapeHtml(v.url)}" target="_blank" rel="noopener" class="block w-full text-center py-2 rounded-xl btn-emerald text-[11.5px] font-semibold">Página do Empreendimento / Construtora ↗</a>` : ''}
-          <div class="grid grid-cols-3 gap-1.5">
-            <a href="${aptoUrl}" target="_blank" rel="noopener" class="text-center py-1.5 rounded-xl btn-secondary text-[11px]">Apto.vc ↗</a>
-            <a href="${lopesUrl}" target="_blank" rel="noopener" class="text-center py-1.5 rounded-xl btn-secondary text-[11px]">Lopes ↗</a>
-            <a href="${vrUrl}" target="_blank" rel="noopener" class="text-center py-1.5 rounded-xl btn-secondary text-[11px]">VivaReal ↗</a>
-            <a href="${aprioriUrl}" target="_blank" rel="noopener" class="text-center py-1.5 rounded-xl btn-secondary text-[11px]">Apriori ↗</a>
-            <a href="${eliteUrl}" target="_blank" rel="noopener" class="text-center py-1.5 rounded-xl btn-secondary text-[11px]">Elite SA ↗</a>
-            <a href="${qaUrl}" target="_blank" rel="noopener" class="text-center py-1.5 rounded-xl btn-secondary text-[11px]">QuintoAndar ↗</a>
-          </div>
-          <button onclick="openAgenciesView('imobiliarias','')" class="w-full py-1.5 rounded-xl soft-box hover:bg-[#3E6AE1]/12 text-[11px] font-semibold text-[#3E6AE1] transition">Ver diretório das ${(DATA.imobiliarias || []).length} imobiliárias e construtoras de Santo André →</button>`;
-      } else if (state.cardTab === 'invest') {
-        document.getElementById('cardBody').innerHTML = `
-          ${renderActiveWalkBanner()}
-          ${renderInvestmentSimulatorBlock(b, v)}
-          <button onclick="openDossierModal(${b.idx})" class="w-full py-2.5 rounded-xl btn-primary text-xs">Gerar Dossiê do Corretor (PDF)</button>`;
-      } else if (state.cardTab === 'info') {
-        const fzSerie = ((DATA.fipezap && DATA.fipezap.serie) || []).slice(-61).filter(r => r[1]);
-        const curCity = fzSerie.length ? fzSerie[fzSerie.length - 1][1] : 7988;
-        const bldCur = b.itbi ? b.itbi.med : b.precoM2;
-        const factor = bldCur / Math.max(1, curCity);
-        const bldPts = fzSerie.map(r => ({ ym: r[0], v: Math.round(r[1] * factor) }));
-        const val5yAgo = bldPts.length ? bldPts[0].v : Math.round(bldCur / 1.39);
-        const var5y = ((DATA.fipezap && DATA.fipezap.acum_venda && DATA.fipezap.acum_venda['60m']) || 39.1);
-
-        document.getElementById('cardBody').innerHTML = `
-          ${renderActiveWalkBanner()}
-          <div class="flex items-center justify-between gap-2">
-            <div class="text-xs ink-muted leading-relaxed min-w-0">
-              <div class="ink-main font-medium truncate">${escapeHtml(b.addr)}</div>
-              <div>Setor IBGE ${String(b.setor).slice(-4)} · ${escapeHtml(bName)} · ${fmtNum(b.units)} domicílios</div>
-            </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <button onclick="toggleFavBuilding(${b.idx}, event)" class="px-2.5 h-8 rounded-xl ${isBldFav ? 'bg-rose-600 text-white font-semibold' : 'btn-secondary'} flex items-center gap-1 text-[11px]" title="Salvar nos Favoritos">
-                <span>${isBldFav ? '♥' : '♡'}</span>
-              </button>
-              <a href="${svUrl}" target="_blank" rel="noopener" class="px-2.5 h-8 rounded-xl btn-secondary flex items-center gap-1 text-[11px] font-semibold" title="Abrir Google Street View 360°">
-                <span>360°</span>
-              </a>
-              <a href="${gmUrl}" target="_blank" rel="noopener" class="w-8 h-8 rounded-xl btn-secondary flex items-center justify-center" title="Abrir no Google Maps">
-                ${mapControlIcon('directions', 18)}
-              </a>
-            </div>
-          </div>
-
-          ${v ? `<div class="flex flex-wrap gap-1">${v.lazer.map(l => `<span class="px-2 py-0.5 rounded-full soft-box text-[10.5px] font-medium">${escapeHtml(l)}</span>`).join('')}</div>` : ''}
-
-          <div class="flex items-baseline justify-between pt-3 border-t bdr-soft">
-            <div><div class="text-[10.5px] ink-muted">Score Moradia</div><div class="text-xl font-bold">${b.score}<span class="text-xs font-normal ink-muted">/100</span></div></div>
-            <div class="text-right"><div class="text-sm font-bold">${fmtBRL(bldCur)}/m²</div><div class="text-[11px] ink-muted">Aluguel ~R$ ${String(b.alugM2).replace('.',',')}/m²</div></div>
-          </div>
-
-          <!-- Camada 3: 3D Floor Slice & Sun Selector -->
-          ${renderFloorSelectorBlock(b, pavs, v)}
-
-          <div class="p-2.5 rounded-xl soft-box-border space-y-1">
-            <div class="flex justify-between text-[11px]"><span class="ink-muted">Evolução 5 anos (FipeZAP)</span><span class="font-bold text-emerald-500">+${String(var5y).replace('.',',')}%</span></div>
-            ${buildPriceChartSvg(bldPts, '#3E6AE1', 74)}
-            <div class="flex justify-between text-[10px] ink-muted"><span>2021: ${fmtBRL(val5yAgo)}/m²</span><span class="ink-main font-semibold">Hoje: ${fmtBRL(bldCur)}/m²</span></div>
-          </div>
-
-          ${renderFinSimulatorBlock(b, v)}
-
-          ${renderClosingCostsBlock(b, v)}
-
-          ${(() => {
-            const z = computeBuildingZoning(b, state.activeBairro);
-            const floodTxt = b.flood >= 2 ? '<span class="text-rose-600 font-bold">Ponto Crítico (SEMASA)</span>' : (b.flood === 1 ? '<span class="text-amber-600 font-semibold">Atenção / Baixada</span>' : '<span class="text-emerald-600 font-semibold">Fora de área de alagamento</span>');
-            const dpObj = (state.activeBairro && DATA.safety_dps && DATA.safety_dps[state.activeBairro.dp]) ? DATA.safety_dps[state.activeBairro.dp] : null;
-            const cm = state.activeBairro && state.activeBairro.commute ? state.activeBairro.commute : null;
-            return `
-              <div class="p-3 rounded-xl soft-box-border space-y-2 text-xs">
-                <div class="flex items-center justify-between gap-2">
-                  <div>
-                    <div class="font-semibold text-[11px] uppercase tracking-wider ink-muted">Zoneamento LUOS &amp; Risco de Vista</div>
-                    <div class="font-bold text-xs mt-0.5" style="color:${z.color}">${escapeHtml(z.zona)}</div>
-                  </div>
-                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${z.viewRiskCls}">Vista: ${z.viewRisk}</span>
-                </div>
-                <div class="grid grid-cols-3 gap-1.5 text-center text-[10.5px]">
-                  <div class="p-1.5 rounded-lg soft-box"><div class="text-[9.5px] ink-muted">CA Básico/Máx</div><div class="font-mono font-bold">${z.caBas.toFixed(1).replace('.',',')} / ${z.caMax.toFixed(1).replace('.',',')}</div></div>
-                  <div class="p-1.5 rounded-lg soft-box"><div class="text-[9.5px] ink-muted">Gabarito Máx</div><div class="font-mono font-bold">${z.gabMax} pav.</div></div>
-                  <div class="p-1.5 rounded-lg soft-box"><div class="text-[9.5px] ink-muted">Taxa Ocup.</div><div class="font-mono font-bold">${Math.round(z.toMax * 100)}%</div></div>
-                </div>
-                <div class="text-[10.5px] ink-muted leading-snug">${escapeHtml(z.viewHint)}</div>
+              <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
+                ${v.url ? `<a href="${escapeHtml(v.url)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#1F96FF] text-white text-[11.5px] font-semibold hover:opacity-90 transition">Ver anúncio oficial ${mapControlIcon('external', 14)}</a>` : ''}
+                <a href="${aptoUrl}" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded-lg btn-secondary text-[11px]">Apto.vc ↗</a>
+                <a href="${lopesUrl}" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded-lg btn-secondary text-[11px]">Lopes ↗</a>
+                <a href="${vrUrl}" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded-lg btn-secondary text-[11px]">VivaReal ↗</a>
               </div>
-
-              <div class="space-y-1.5 pt-2 border-t bdr-soft text-xs">
-                <div class="flex justify-between"><span class="ink-muted">Tipologia / Geometria</span><span class="font-medium">${b.tipo} · ${pavs} pav.${b.isOsmReal ? ' · OSM Real' : ''}</span></div>
-                <div class="flex justify-between"><span class="ink-muted">Renda da quadra (IBGE)</span><span class="font-medium">${fmtBRL(b.renda)}/mês</span></div>
-                <div class="flex justify-between"><span class="ink-muted">Drenagem / Alagamento</span><span>${floodTxt}</span></div>
-                <div class="flex justify-between"><span class="ink-muted">Silêncio / Fluxo</span><span class="font-medium">${noiseTxt}</span></div>
-                ${dpObj ? `<div class="flex justify-between"><span class="ink-muted">Jurisdição SSP-SP</span><span class="font-semibold text-emerald-600">${dpObj.id} · Score ${dpObj.seg_score}/100</span></div>` : ''}
-                ${cm ? `<div class="flex justify-between"><span class="ink-muted">CPTM → Av. Paulista</span><span class="font-semibold text-cyan-700">~${cm.train_paulista} min (${cm.st.replace('Estação ', '')})</span></div>` : ''}
-                <div class="flex justify-between"><span class="ink-muted">Vacância / Inclinação</span><span class="font-medium">${b.vac}% · ${slopeTxt}</span></div>
-              </div>`;
-          })()}
-
-          ${state.resSunOpen ? renderSunControlBlock() : ''}
-
-          <div class="space-y-2 pt-1">
-            <div class="grid grid-cols-2 gap-2">
-              <button onclick="addToCompare(${b.idx})" class="py-2.5 px-2 rounded-xl btn-secondary text-[11.5px] truncate">${cmpLabel}</button>
-              <button onclick="toggleResSun()" class="py-2.5 px-2 rounded-xl btn-secondary text-[11.5px]">${state.resSunOpen ? 'Fechar Sol 3D' : '☀ Sol 3D'}</button>
             </div>
-            <button onclick="openDossierModal(${b.idx})" class="w-full py-2.5 rounded-xl btn-primary text-xs">Dossiê do Corretor (PDF)</button>
+          </div>
+
+          <div class="prop-section space-y-2.5">
+            <div class="prop-section-head">
+              <span class="prop-section-title">Valores disponíveis</span>
+              <span class="text-[11px] font-mono font-semibold ink-muted">~${fmtBRL(avgPm2)}/m²</span>
+            </div>
+            <div class="p-2.5 rounded-xl bg-[#1F96FF]/10 border border-[#1F96FF]/25 flex items-baseline justify-between gap-2">
+              <span class="text-[11px] font-semibold text-[#1677e8]">Faixa de preço</span>
+              <span class="text-[13.5px] font-bold text-[#1677e8]">${priceRangeTxt}</span>
+            </div>
+            <div class="space-y-2">
+              ${v.un.map((u, ui) => {
+                const [m2, dorms, suites, vagas, preco, cond, fonte, dest] = u;
+                const pm2 = Math.round(preco / Math.max(1, m2));
+                const uKey = `${curSlug}:${b.idx}:${ui}`;
+                const isUFav = isFavKey(uKey);
+                return `
+                  <div class="prop-unit-card">
+                    <div class="flex items-baseline justify-between gap-2">
+                      <span class="text-[14px] font-bold ink-main">${fmtBRL(preco)}</span>
+                      <span class="text-[11px] font-mono ink-muted">${fmtBRL(pm2)}/m²</span>
+                    </div>
+                    <div class="text-[12px] font-semibold">${m2} m² · ${dorms} dorm${dorms > 1 ? 's' : ''}${suites ? ` (${suites} suíte${suites > 1 ? 's' : ''})` : ''} · ${vagas} vaga${vagas > 1 ? 's' : ''}</div>
+                    <div class="flex items-center justify-between gap-2 text-[11px] ink-muted pt-0.5 min-w-0">
+                      <span class="truncate min-w-0 flex-1">Cond. ${fmtBRL(cond)}/mês · ${escapeHtml(fonte || v.construtora || 'Direto')}${dest ? ` · ${escapeHtml(dest)}` : ''}</span>
+                      <button type="button" onclick="toggleFavUnit(${b.idx}, ${ui}, event)" class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-md ${isUFav ? 'bg-rose-600 text-white' : 'btn-secondary'} text-[10.5px] font-semibold shrink-0">
+                        ${mapControlIcon('heart', 13, isUFav)}<span>${isUFav ? 'Salvo' : 'Salvar'}</span>
+                      </button>
+                    </div>
+                  </div>`;
+              }).join('')}
+            </div>
           </div>`;
       } else {
-        document.getElementById('cardBody').innerHTML = `
-          ${renderActiveWalkBanner()}
-          <div class="text-xs ink-muted">Clique em <b>🚶 Rota 3D</b> para desenhar o caminho animado a pé pelas ruas do bairro:</div>
-          <div class="divide-y bdr-soft">
-            ${nearest.map(({ h, distM, min }) => {
+        const bldCur = b.itbi ? b.itbi.med : b.precoM2;
+        salesSectionHtml = `
+          <div class="prop-section space-y-2">
+            <div class="prop-section-head">
+              <span class="prop-section-title">Referência de Valores</span>
+              <span class="text-[11px] ink-muted">Sem unidade ativa</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div class="p-2.5 rounded-xl soft-box">
+                <div class="text-[10.5px] ink-muted">Valor estimado/m²</div>
+                <div class="text-[14px] font-bold mt-0.5">${fmtBRL(bldCur)}/m²</div>
+              </div>
+              <div class="p-2.5 rounded-xl soft-box">
+                <div class="text-[10.5px] ink-muted">Aluguel médio</div>
+                <div class="text-[14px] font-bold mt-0.5">R$ ${String(b.alugM2).replace('.', ',')}/m²</div>
+              </div>
+            </div>
+          </div>`;
+      }
+
+      // 4. Lugares Próximos (sempre visível com círculos coloridos + ícones brancos!)
+      const nearbyHtml = `
+        <div class="prop-section space-y-1.5">
+          <div class="prop-section-head">
+            <span class="prop-section-title">Lugares próximos</span>
+            <span class="text-[11px] ink-muted">Toque para ver rota a pé</span>
+          </div>
+          <div class="space-y-0.5">
+            ${nearest.slice(0, 7).map(({ h, distM, min }) => {
               const m = CAT_META[h.cat];
               const isAct = state.activeWalkRoute && state.activeWalkRoute.toHl && state.activeWalkRoute.toHl.id === h.id;
-              return `<div class="py-2 flex items-center justify-between gap-2 px-1">
-                <button onclick="selectHighlight(${h.id})" class="flex items-center gap-2.5 min-w-0 flex-1 text-left soft-hover rounded-lg p-1 transition">
-                  <span class="w-7 h-7 rounded-full text-white flex items-center justify-center shrink-0 shadow-sm" style="background:${m.color}">${categoryIconMarkup(h.cat, 16, false)}</span>
-                  <div class="min-w-0"><div class="text-xs font-semibold truncate">${escapeHtml(h.name.split('—')[0].trim())}</div><div class="text-[10.5px] ink-muted">${m.short} · ${distM} m</div></div>
-                </button>
-                <button onclick="startWalkRoute(${b.idx}, ${h.id}, event)" class="px-2.5 py-1 rounded-lg ${isAct ? 'bg-[#1F96FF] text-white' : 'soft-box hover:bg-[#3E6AE1]/15 text-[#3E6AE1]'} text-[11px] font-bold shrink-0 transition">🚶 ${min} min</button>
-              </div>`;
-            }).join('')}
+              return `
+                <div class="prop-nearby-item">
+                  <button type="button" onclick="selectHighlight(${h.id})" class="flex items-center gap-2.5 min-w-0 flex-1 text-left">
+                    ${categoryIconMarkup(h.cat, 26, true)}
+                    <div class="min-w-0">
+                      <div class="text-[12.5px] font-semibold truncate">${escapeHtml(h.name.split('—')[0].trim())}</div>
+                      <div class="text-[11px] ink-muted">${m.short} · ${distM} m</div>
+                    </div>
+                  </button>
+                  <button type="button" onclick="startWalkRoute(${b.idx}, ${h.id}, event)" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full ${isAct ? 'bg-[#1F96FF] text-white' : 'soft-box hover:bg-[#1F96FF]/15 text-[#1677e8]'} text-[11px] font-semibold shrink-0 transition" title="Ver rota a pé no mapa 3D">
+                    ${mapControlIcon('road', 13)}<span>${min} min</span>
+                  </button>
+                </div>`;
+            }).join('') || '<div class="text-xs ink-muted py-1">Sem locais mapeados nas proximidades.</div>'}
           </div>
-          <button onclick="openDossierModal(${b.idx})" class="w-full py-2.5 rounded-xl btn-primary text-xs">Dossiê do Corretor (PDF)</button>`;
-      }
-      const sourceNote = document.createElement('p');
-      sourceNote.className = 'map-detail-source';
-      sourceNote.textContent = (b.isOsmReal || state.activeBairro?.hd ? 'Contorno OpenStreetMap.' : 'Contorno aproximado.') +
-        ' Pavimentos e valores podem ser estimativas. Confirme a disponibilidade com a fonte do anúncio.';
-      document.getElementById('cardBody').prepend(sourceNote);
+        </div>`;
+
+      // 5. Análise Avançada (colapsável para manter o painel principal limpo)
+      const cmpLabel = !state.compareA
+        ? 'Comparar (Definir A)'
+        : (state.compareA.idx === b.idx ? 'Imóvel A selecionado ✓' : 'Comparar com Imóvel A');
+      const advancedHtml = `
+        <div class="prop-section">
+          <details class="prop-advanced">
+            <summary>
+              <span>Análise completa (Simulador, 5 Anos &amp; Zoneamento)</span>
+              ${mapControlIcon('chevronDown', 18)}
+            </summary>
+            <div class="pt-3 space-y-3">
+              ${v ? renderPriceThermometerBlock(b, v) : ''}
+              ${v ? renderBuyXrayBlock(b, v) : ''}
+              ${renderFinSimulatorBlock(b, v)}
+              ${renderClosingCostsBlock(b, v)}
+              ${renderInvestmentSimulatorBlock(b, v)}
+              ${renderFloorSelectorBlock(b, pavs, v)}
+              <div class="grid grid-cols-2 gap-2 pt-1">
+                <button type="button" onclick="addToCompare(${b.idx})" class="py-2 px-2 rounded-xl btn-secondary text-[11.5px] truncate">${cmpLabel}</button>
+                <button type="button" onclick="openDossierModal(${b.idx})" class="py-2 px-2 rounded-xl btn-primary text-[11.5px]">Dossiê PDF</button>
+              </div>
+            </div>
+          </details>
+        </div>`;
+
+      document.getElementById('cardBody').innerHTML = `
+        <div class="space-y-3">
+          ${renderActiveWalkBanner()}
+          ${overviewHtml}
+          ${salesSectionHtml}
+          ${nearbyHtml}
+          ${advancedHtml}
+          <p class="map-detail-source">${b.isOsmReal || state.activeBairro?.hd ? 'Contorno OpenStreetMap.' : 'Contorno aproximado.'} Valores e disponibilidade devem ser confirmados com a construtora ou anunciante.</p>
+        </div>`;
       syncCardCollapse();
     }
 
@@ -11318,9 +11241,10 @@ Artwork cropped and resized as WebP for the map.
       function selectPanel(kind, item, context) {
         if (!selection || selection.kind !== kind || selection.item !== item) {
           card.dataset.selection = kind;
-          card.dataset.cardSize = 'summary';
+          const openFull = kind === 'home';
+          card.dataset.cardSize = openFull ? 'details' : 'summary';
           selection = { kind, item };
-          detailsButton.setAttribute('aria-expanded', 'false');
+          detailsButton.setAttribute('aria-expanded', openFull ? 'true' : 'false');
           card.scrollTop = 0;
           cardBody.scrollTop = 0;
         }
