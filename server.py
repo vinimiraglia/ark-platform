@@ -599,6 +599,7 @@ ALLOWED_STATIC = {
     "index.html",
     "vila_assuncao_3d.html",
     "maquete_threejs.html",
+    "dashboard_insights.html",
     "manifest.webmanifest",
     "sw.js",
     "edificacoes_3d.geojson",
@@ -623,6 +624,24 @@ def serve_santo_andre_3d() -> FileResponse:
 @app.get("/maquete-3d")
 def serve_maquete_threejs() -> FileResponse:
     return FileResponse(BASE_DIR / "maquete_threejs.html")
+
+
+@app.get("/insights")
+def serve_dashboard_insights() -> FileResponse:
+    target = BASE_DIR / "dashboard_insights.html"
+    if not target.exists():
+        raise HTTPException(status_code=404, detail="dashboard_insights.html não encontrado")
+    return FileResponse(target)
+
+
+@app.get("/api/insights-data")
+def api_insights_data() -> JSONResponse:
+    """Retorna a base consolidada de insights regionais e empreendimentos à venda."""
+    import build_insights_data as bid
+    try:
+        return JSONResponse(bid.build_insights_payload(BASE_DIR))
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Erro ao montar base de insights: {exc}")
 
 
 @app.get("/{filename}")

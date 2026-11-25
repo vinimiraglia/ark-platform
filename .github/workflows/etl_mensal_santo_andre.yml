@@ -88,6 +88,7 @@ jobs:
           fi
           python3 atualizar_base_imobiliaria.py ${GEO_FLAG} ${VRSYNC_ARGS} --sync-mirror
           python3 enriquecer_dados_santo_andre.py --sync-mirror
+          python3 build_insights_data.py --rebuild-html
 
       - name: Publicar artefatos GeoJSON e catálogo imobiliário atualizados
         uses: actions/upload-artifact@v4
@@ -102,4 +103,5 @@ jobs:
             ./catalogo_imobiliario_santo_andre.json
             ./geocoding_empreendimentos_cache.json
             ./relevo_srtm_cache.json
+            ./dashboard_insights.html
           retention-days: 90
