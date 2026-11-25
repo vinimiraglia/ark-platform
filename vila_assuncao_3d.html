@@ -218,9 +218,9 @@ body[data-map-first] {
   --map-border: #dddddd;
   --map-divider: #ebebeb;
   --map-quiet: #f7f7f7;
-  --map-shadow: 0 1px 2px rgb(0 0 0 / 8%), 0 4px 12px rgb(0 0 0 / 6%);
-  --map-shadow-hover: 0 2px 4px rgb(0 0 0 / 10%), 0 6px 16px rgb(0 0 0 / 11%);
-  --map-shadow-panel: 0 2px 8px rgb(0 0 0 / 8%), 0 14px 36px rgb(0 0 0 / 13%);
+  --map-shadow: 0 1px 3px rgb(0 0 0 / 9%), 0 5px 18px rgb(0 0 0 / 11%);
+  --map-shadow-hover: 0 3px 8px rgb(0 0 0 / 12%), 0 10px 26px rgb(0 0 0 / 15%);
+  --map-shadow-panel: 0 4px 14px rgb(0 0 0 / 10%), 0 18px 44px rgb(0 0 0 / 17%);
   --ink: #222222;
   --ink-muted: #6a6a6a;
   --pill-active-bg: #222222;
@@ -240,9 +240,9 @@ body[data-map-first].night-mode {
   --map-border: rgb(255 255 255 / 14%);
   --map-divider: rgb(255 255 255 / 10%);
   --map-quiet: #262626;
-  --map-shadow: 0 2px 6px rgb(0 0 0 / 34%), 0 8px 24px rgb(0 0 0 / 30%);
-  --map-shadow-hover: 0 4px 10px rgb(0 0 0 / 42%), 0 12px 28px rgb(0 0 0 / 38%);
-  --map-shadow-panel: 0 4px 16px rgb(0 0 0 / 44%), 0 18px 42px rgb(0 0 0 / 48%);
+  --map-shadow: 0 2px 8px rgb(0 0 0 / 42%), 0 10px 28px rgb(0 0 0 / 40%);
+  --map-shadow-hover: 0 4px 14px rgb(0 0 0 / 50%), 0 14px 34px rgb(0 0 0 / 46%);
+  --map-shadow-panel: 0 6px 20px rgb(0 0 0 / 52%), 0 22px 48px rgb(0 0 0 / 56%);
   --ink: #f7f7f7;
   --ink-muted: #a6a6a6;
   --pill-active-bg: #f7f7f7;
@@ -254,11 +254,11 @@ body[data-map-first].night-mode {
 
 [data-map-first] :is(.tesla-glass, .tesla-card) {
   background: var(--map-surface);
-  border: 1px solid var(--map-border);
+  border: 0;
   box-shadow: var(--map-shadow-panel);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
-  transition: border-color 0.16s ease, box-shadow 0.2s cubic-bezier(0.2, 0, 0, 1);
+  transition: box-shadow 0.2s cubic-bezier(0.2, 0, 0, 1);
 }
 
 [data-map-first] :is(button, summary, input, a):focus-visible {
@@ -287,10 +287,11 @@ body[data-map-first] #mapWrap { min-height: 0; }
   right: var(--map-edge, 14px);
   bottom: max(5px, env(safe-area-inset-bottom, 0px));
   z-index: 5;
-  padding: 2px 6px;
+  padding: 2px 7px;
   border-radius: 6px;
   background: var(--map-surface, #fff);
-  border: 1px solid var(--map-divider, #ebebeb);
+  border: 0;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 10%);
   color: var(--ink-muted, #6a6a6a);
   font-size: 10px;
 }
@@ -315,9 +316,9 @@ body[data-map-first] #topCommandBar {
   --map-border: #dddddd;
   --map-divider: #ebebeb;
   --map-quiet: var(--bar-control);
-  --map-shadow: 0 1px 2px rgb(0 0 0 / 8%), 0 4px 12px rgb(0 0 0 / 6%);
-  --map-shadow-hover: 0 2px 4px rgb(0 0 0 / 10%), 0 6px 16px rgb(0 0 0 / 11%);
-  --map-shadow-panel: 0 2px 8px rgb(0 0 0 / 8%), 0 14px 36px rgb(0 0 0 / 13%);
+  --map-shadow: 0 1px 3px rgb(0 0 0 / 9%), 0 5px 18px rgb(0 0 0 / 11%);
+  --map-shadow-hover: 0 3px 8px rgb(0 0 0 / 12%), 0 10px 26px rgb(0 0 0 / 15%);
+  --map-shadow-panel: 0 4px 14px rgb(0 0 0 / 10%), 0 18px 44px rgb(0 0 0 / 17%);
   --ink: var(--bar-label);
   --ink-muted: #6a6a6a;
   --pill-active-bg: #222222;
@@ -349,9 +350,9 @@ body[data-map-first].night-mode #topCommandBar {
   --map-border: rgb(255 255 255 / 14%);
   --map-divider: rgb(255 255 255 / 10%);
   --map-quiet: #262626;
-  --map-shadow: 0 2px 6px rgb(0 0 0 / 34%), 0 8px 24px rgb(0 0 0 / 30%);
-  --map-shadow-hover: 0 4px 10px rgb(0 0 0 / 42%), 0 12px 28px rgb(0 0 0 / 38%);
-  --map-shadow-panel: 0 4px 16px rgb(0 0 0 / 44%), 0 18px 42px rgb(0 0 0 / 48%);
+  --map-shadow: 0 2px 8px rgb(0 0 0 / 42%), 0 10px 28px rgb(0 0 0 / 40%);
+  --map-shadow-hover: 0 4px 14px rgb(0 0 0 / 50%), 0 14px 34px rgb(0 0 0 / 46%);
+  --map-shadow-panel: 0 6px 20px rgb(0 0 0 / 52%), 0 22px 48px rgb(0 0 0 / 56%);
   --ink: #f7f7f7;
   --ink-muted: #a6a6a6;
   --pill-active-bg: #f7f7f7;
@@ -375,11 +376,11 @@ body[data-map-first] .map-toolbar {
   min-height: var(--map-toolbar-height);
   border-radius: 100px;
   background: var(--map-surface);
-  border: 1px solid var(--map-border);
+  border: 0;
   color: var(--bar-label);
   box-shadow: var(--map-shadow);
   pointer-events: auto;
-  transition: box-shadow 0.2s cubic-bezier(0.2, 0, 0, 1), border-color 0.16s ease;
+  transition: box-shadow 0.2s cubic-bezier(0.2, 0, 0, 1);
 }
 .map-toolbar > :is(.map-toolbar-brand, .map-toolbar-place):hover {
   box-shadow: var(--map-shadow-hover);
@@ -499,7 +500,7 @@ body[data-map-first] #topCommandBar .map-bairro-trigger[aria-expanded='true'] .m
   padding: 8px;
   border-radius: 20px;
   background: var(--map-surface);
-  border: 1px solid var(--map-border);
+  border: 0;
   box-shadow: var(--map-shadow-panel);
   pointer-events: auto;
   animation: map-dropdown-in 0.18s cubic-bezier(0.2, 0, 0, 1);
@@ -648,7 +649,7 @@ body[data-map-first] .map-search-panel {
   padding: 12px;
   border-radius: 22px;
   background: var(--map-surface);
-  border: 1px solid var(--map-border);
+  border: 0;
   box-shadow: var(--map-shadow-panel);
   pointer-events: auto;
   animation: map-popover-in 0.18s cubic-bezier(0.2, 0, 0, 1);
@@ -762,28 +763,26 @@ body[data-map-first] .map-toolbar-button {
   width: var(--map-toolbar-action-size);
   height: var(--map-toolbar-action-size);
   padding: 0;
-  border: 1px solid var(--map-border);
+  border: 0;
   border-radius: 100px;
   color: var(--bar-label);
   background: var(--map-surface);
   box-shadow: var(--map-shadow);
   pointer-events: auto;
   cursor: pointer;
-  transition: border-color 0.16s ease, box-shadow 0.2s cubic-bezier(0.2, 0, 0, 1), transform 0.14s cubic-bezier(0.2, 0, 0, 1);
+  transition: box-shadow 0.2s cubic-bezier(0.2, 0, 0, 1), transform 0.14s cubic-bezier(0.2, 0, 0, 1);
 }
 body[data-map-first] #topCommandBar .map-toolbar-button:hover {
   background: var(--map-surface);
-  border-color: var(--ink);
   box-shadow: var(--map-shadow-hover);
 }
 body[data-map-first] #topCommandBar .map-toolbar-button:active {
   transform: scale(0.95);
 }
 body[data-map-first] #topCommandBar .map-toolbar-button:is([aria-expanded='true'], [data-has-filters]) {
-  background: var(--map-quiet);
-  border-color: var(--ink);
-  color: var(--ink);
-  box-shadow: inset 0 0 0 1px var(--ink), var(--map-shadow-hover);
+  background: var(--pill-active-bg);
+  color: var(--pill-active-ink);
+  box-shadow: var(--map-shadow-hover);
 }
 body[data-map-first] #topCommandBar :is(#navLayerBtn, .map-brand-logo, .map-bairro-trigger, .map-toolbar-button, #btnClearSearch):focus-visible {
   outline: none;
@@ -806,7 +805,7 @@ body[data-map-first] #layersMenu {
   padding: 0;
   border-radius: 24px;
   background: var(--map-surface);
-  border: 1px solid var(--map-border);
+  border: 0;
   box-shadow: var(--map-shadow-panel);
   overflow: hidden;
   pointer-events: auto;
@@ -1056,7 +1055,7 @@ body[data-map-first] #infoCard {
   max-height: min(510px, 64dvh) !important;
   border-radius: 20px;
   background: var(--map-surface);
-  border: 1px solid var(--map-border);
+  border: 0;
   box-shadow: var(--map-shadow-panel);
 }
 body[data-map-first] #infoCard[data-selection] { animation: map-card-in .2s cubic-bezier(0.2, 0, 0, 1); }
@@ -1182,16 +1181,20 @@ body[data-map-first] #infoCard[data-card-size='details'] #cardBody {
   padding: 13px 14px;
   border-radius: 14px;
   background: var(--map-surface);
-  border: 1px solid var(--map-border);
+  border: 0;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 7%), 0 4px 14px rgb(0 0 0 / 6%);
   display: grid;
   gap: 5px;
   min-width: 0;
   overflow: hidden;
-  transition: border-color .16s ease, box-shadow .18s ease;
+  transition: box-shadow .18s ease, transform .14s cubic-bezier(0.2, 0, 0, 1);
 }
 .prop-unit-card:hover {
-  border-color: var(--ink);
-  box-shadow: 0 2px 10px rgb(0 0 0 / 7%);
+  box-shadow: 0 3px 10px rgb(0 0 0 / 11%), 0 10px 24px rgb(0 0 0 / 9%);
+}
+body[data-map-first].night-mode .prop-unit-card {
+  background: var(--surface-soft);
+  box-shadow: 0 2px 10px rgb(0 0 0 / 34%);
 }
 .prop-unit-card > * { min-width: 0; }
 .prop-unit-save {
@@ -1339,7 +1342,7 @@ body[data-map-first] #infoCard[data-card-size='details'] #cardBody {
   height: 44px;
   padding: 0 20px;
   border-radius: 100px;
-  border: 1px solid rgb(255 255 255 / 12%);
+  border: 0;
   background: var(--pill-active-bg);
   color: var(--pill-active-ink);
   font-size: 13.5px;
@@ -1370,17 +1373,21 @@ body[data-map-first] #infoCard[data-card-size='details'] #cardBody {
   padding: 14px 15px;
   border-radius: 16px;
   background: var(--map-surface);
-  border: 1px solid var(--map-border);
+  border: 0;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 7%), 0 4px 14px rgb(0 0 0 / 6%);
   display: grid;
   gap: 6px;
   cursor: pointer;
-  transition: border-color 0.16s ease, box-shadow 0.18s ease, transform 0.14s cubic-bezier(0.2, 0, 0, 1);
+  transition: box-shadow 0.18s ease, transform 0.14s cubic-bezier(0.2, 0, 0, 1);
 }
 .prop-listing-card:hover {
-  border-color: var(--ink);
-  box-shadow: 0 4px 16px rgb(0 0 0 / 8%);
+  box-shadow: 0 3px 10px rgb(0 0 0 / 11%), 0 10px 26px rgb(0 0 0 / 10%);
 }
 .prop-listing-card:active { transform: scale(0.99); }
+body[data-map-first].night-mode .prop-listing-card {
+  background: var(--surface-soft);
+  box-shadow: 0 2px 10px rgb(0 0 0 / 34%);
+}
 .prop-back-list {
   display: inline-flex;
   align-items: center;
@@ -2154,16 +2161,7 @@ Artwork cropped and resized as WebP for the map.
       </div>
     </div>
     <div id="tooltip" class="hidden fixed z-40 pointer-events-none tesla-card rounded-2xl p-3 text-xs ink-main w-[264px] shadow-2xl"></div>
-    <div id="toast" class="hidden fixed bottom-16 left-1/2 -translate-x-1/2 z-50 bg-[#171A20] text-white border border-white/15 rounded-full px-4 py-2 shadow-xl text-xs font-medium fade-in"></div>
-    <button id="holoBuildBadge" type="button" onclick="finishHoloAssembly()" title="Clique para concluir imediatamente"
-      class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-40 tesla-glass rounded-full pl-3.5 pr-3 py-1.5 shadow-xl flex items-center gap-2.5 text-[11px] font-semibold ink-main transition-opacity duration-300 cursor-pointer">
-      <span class="w-2 h-2 rounded-full bg-sky-400 shadow-[0_0_8px_#38BDF8] animate-pulse shrink-0"></span>
-      <span id="holoBuildLabel" class="whitespace-nowrap">Montando Santo André 3D</span>
-      <span class="w-16 h-1 rounded-full bg-slate-400/25 overflow-hidden shrink-0">
-        <span id="holoBuildBar" class="block h-full rounded-full bg-gradient-to-r from-sky-400 via-cyan-300 to-amber-300" style="width:0%"></span>
-      </span>
-      <span class="text-[10px] ink-muted font-medium">Pular</span>
-    </button>
+    <div id="toast" class="hidden fixed bottom-16 left-1/2 -translate-x-1/2 z-50 bg-[#171A20] text-white rounded-full px-4 py-2 shadow-xl text-xs font-medium fade-in"></div>
   <div class="map-attribution"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a> · IBGE</div></main>
 
   <script>
@@ -2983,24 +2981,7 @@ Artwork cropped and resized as WebP for the map.
       camEnd: null,
     };
 
-    function updateHoloBadgeUI() {
-      const badge = document.getElementById('holoBuildBadge');
-      const bar = document.getElementById('holoBuildBar');
-      const lbl = document.getElementById('holoBuildLabel');
-      if (!badge) return;
-      if (!holoBuild.active) {
-        badge.classList.add('hidden');
-        return;
-      }
-      badge.classList.remove('hidden');
-      badge.style.opacity = holoBuild.progress > 0.90 ? String(Math.max(0, (1 - holoBuild.progress) / 0.10)) : '1';
-      if (bar) bar.style.width = `${Math.min(100, Math.round(holoBuild.progress * 100))}%`;
-      if (lbl) {
-        lbl.textContent = holoBuild.mode === 'city'
-          ? 'Montando Santo André 3D · 53 bairros'
-          : `Montando ${state.activeBairro ? state.activeBairro.name : 'bairro'} 3D`;
-      }
-    }
+    function updateHoloBadgeUI() {}
 
     function startHoloAssembly(mode = 'city', opts = {}) {
       if (saleReducedMotion.matches && !opts.force) {
@@ -3039,7 +3020,7 @@ Artwork cropped and resized as WebP for the map.
         holoBuild.radius = 40;
         holoBuild.camGlide = false;
       }
-      updateHoloBadgeUI();
+      if (typeof renderQuickFilterBar === 'function') renderQuickFilterBar();
       needsRender = true;
     }
 
@@ -3056,7 +3037,7 @@ Artwork cropped and resized as WebP for the map.
       holoBuild.camGlide = false;
       holoBuild.progress = 1;
       holoBuild.radius = holoBuild.maxRadius + holoBuild.band + 500;
-      updateHoloBadgeUI();
+      if (typeof renderQuickFilterBar === 'function') renderQuickFilterBar();
       if (wasActive) {
         shadowDirty = true;
         needsRender = true;
@@ -7672,12 +7653,12 @@ Artwork cropped and resized as WebP for the map.
           hud.globalAlpha = (hasFocus && !isHovered ? 0.62 : 1.0) * rev;
           hud.font = `700 ${isHovered ? 12.5 : 11.5}px "Inter Tight", sans-serif`;
 
-          // Airbnb dual-layer soft elevation shadow
+          // Borderless soft elevation shadow (no outer contour)
           hud.shadowColor = isHovered
-            ? (night ? 'rgba(0, 0, 0, 0.52)' : 'rgba(0, 0, 0, 0.26)')
-            : (night ? 'rgba(0, 0, 0, 0.42)' : 'rgba(0, 0, 0, 0.16)');
-          hud.shadowBlur = isHovered ? 14 : 10;
-          hud.shadowOffsetY = isHovered ? 4 : 3;
+            ? (night ? 'rgba(0, 0, 0, 0.58)' : 'rgba(0, 0, 0, 0.30)')
+            : (night ? 'rgba(0, 0, 0, 0.48)' : 'rgba(0, 0, 0, 0.22)');
+          hud.shadowBlur = isHovered ? 16 : 12;
+          hud.shadowOffsetY = isHovered ? 5 : 3;
 
           drawRoundRect(hud, bx, by, pillW, pillH, pillH / 2);
           if (isHovered) {
@@ -7688,12 +7669,6 @@ Artwork cropped and resized as WebP for the map.
           hud.fill();
 
           hud.shadowColor = 'transparent';
-          hud.lineWidth = isHovered ? 1.25 : 1;
-          hud.strokeStyle = isHovered
-            ? (night ? '#FFFFFF' : '#222222')
-            : (night ? 'rgba(255, 255, 255, 0.20)' : 'rgba(0, 0, 0, 0.11)');
-          hud.stroke();
-
           hud.fillStyle = isHovered
             ? (night ? '#181818' : '#FFFFFF')
             : (night ? '#F7F7F7' : '#222222');
@@ -12562,23 +12537,18 @@ Artwork cropped and resized as WebP for the map.
         }
       });
 
-      const holoBadge = get('holoBuildBadge');
       function syncListFab() {
         if (!DATA) { listFab.hidden = true; return; }
         const inBairro = state.level === 'bairro';
         const cardHidden = card.classList.contains('hidden');
-        const holoVisible = holoBadge && !holoBadge.classList.contains('hidden');
         const { blds } = inBairro ? countMatchingRealEstate() : { blds: 0 };
-        const show = inBairro && cardHidden && !holoVisible && !state.flyoverActive && blds > 0;
+        const show = inBairro && cardHidden && !holoBuild.active && !state.flyoverActive && blds > 0;
         listFab.hidden = !show;
         if (show) {
           const label = `Mostrar lista · ${blds} ${blds === 1 ? 'imóvel' : 'imóveis'}`;
           listFab.querySelector('span:last-child').textContent = label;
           listFab.setAttribute('aria-label', label);
         }
-      }
-      if (holoBadge) {
-        new MutationObserver(syncListFab).observe(holoBadge, { attributes: true, attributeFilter: ['class'] });
       }
 
       function renderFilters() {
