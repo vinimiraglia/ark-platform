@@ -338,31 +338,42 @@
         </div>
       </header>
 
-      <!-- COMITÊ MULTI-AGENTE · 5 DOTS ESPECIALISTAS (VISÍVEL NO TOPO) -->
+      <!-- COMITÊ MULTI-AGENTE · 9 DOTS ESPECIALISTAS (VISÍVEL NO TOPO) -->
       <section class="card p-5 animate-in" style="animation-delay: 20ms">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-black/[0.05]">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3.5 border-b border-black/[0.05]">
           <div class="flex items-center gap-2.5">
             <div class="flex -space-x-1.5">
               <span class="w-6 h-6 rounded-full ring-2 ring-white flex items-center justify-center text-[9px] font-bold text-white" style="background:#F2541B">Fn</span>
               <span class="w-6 h-6 rounded-full ring-2 ring-white flex items-center justify-center text-[9px] font-bold text-white" style="background:#2563EB">Aq</span>
               <span class="w-6 h-6 rounded-full ring-2 ring-white flex items-center justify-center text-[9px] font-bold text-white" style="background:#059669">Go</span>
+              <span class="w-6 h-6 rounded-full ring-2 ring-white flex items-center justify-center text-[9px] font-bold text-white" style="background:#0284C7">Cn</span>
+              <span class="w-6 h-6 rounded-full ring-2 ring-white flex items-center justify-center text-[9px] font-bold text-white" style="background:#D97706">Lq</span>
+              <span class="w-6 h-6 rounded-full ring-2 ring-white flex items-center justify-center text-[9px] font-bold text-white" style="background:#E11D48">Ab</span>
+              <span class="w-6 h-6 rounded-full ring-2 ring-white flex items-center justify-center text-[9px] font-bold text-white" style="background:#0F766E">Ng</span>
               <span class="w-6 h-6 rounded-full ring-2 ring-white flex items-center justify-center text-[9px] font-bold text-white" style="background:#7C3AED">Jr</span>
               <span class="w-6 h-6 rounded-full ring-2 ring-white flex items-center justify-center text-[9px] font-bold text-white bg-[#141517]">●</span>
             </div>
             <div>
               <div class="flex items-center gap-2">
-                <span class="text-xs font-bold text-[#141517]">Comitê Multi-Agente · 5 Dots Especialistas</span>
+                <span class="text-xs font-bold text-[#141517]">Comitê Multi-Agente · 9 Dots Especialistas</span>
                 <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full pill-orange">Ao vivo</span>
               </div>
               <div id="dots-hero-sub" class="text-[11px] text-[#7B818E]">Analisando imóvel destaque do recorte · clique em qualquer Dot para inspecionar</div>
             </div>
           </div>
-          <button onclick="openFeaturedPropertyDots('all')"
-            class="inline-flex items-center gap-1.5 bg-[#141517] hover:bg-[#F2541B] text-white px-3.5 py-2 rounded-xl text-xs font-semibold transition cursor-pointer shrink-0">
-            Abrir análise completa dos 5 Dots →
-          </button>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <div class="inline-flex bg-black/[0.045] p-0.5 rounded-lg" id="dots-preset-bar">
+              <button class="seg-btn !py-1 !px-2 text-[11px] active" data-dpreset="all" onclick="setDotsPreset('all')">Todos (9)</button>
+              <button class="seg-btn !py-1 !px-2 text-[11px]" data-dpreset="moradia" onclick="setDotsPreset('moradia')">Moradia</button>
+              <button class="seg-btn !py-1 !px-2 text-[11px]" data-dpreset="investidor" onclick="setDotsPreset('investidor')">Investidor</button>
+            </div>
+            <button onclick="openFeaturedPropertyDots('all')"
+              class="inline-flex items-center gap-1.5 bg-[#141517] hover:bg-[#F2541B] text-white px-3.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer">
+              Abrir Comitê →
+            </button>
+          </div>
         </div>
-        <div id="dots-hero-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 pt-3.5"></div>
+        <div id="dots-hero-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-2.5 pt-3.5"></div>
       </section>
 
       <!-- ROW 1: 3 MINI KPI CARDS WITH GRADIENT SPARKLINES -->
@@ -748,7 +759,8 @@
       uploadedPhotoName: '',
       dotChatTarget: 'all',
       dotChatLog: [],
-      jurChecklist: {}
+      jurChecklist: {},
+      dotsPreset: 'all' // 'essencial' | 'moradia' | 'investidor' | 'all'
     };
 
     const fmtBRL = (v) => v ? 'R$ ' + Math.round(v).toLocaleString('pt-BR') : '—';
@@ -953,33 +965,54 @@
       openPropertyDrawer(DATA.emps.indexOf(e));
     }
 
+    function getEnabledDots() {
+      if (state.dotsPreset === 'moradia') return ['fin', 'arq', 'geo', 'cnd', 'jur'];
+      if (state.dotsPreset === 'investidor') return ['fin', 'liq', 'abnb', 'neg', 'jur'];
+      return ['fin', 'arq', 'geo', 'cnd', 'liq', 'abnb', 'neg', 'jur'];
+    }
+
+    function setDotsPreset(preset) {
+      state.dotsPreset = preset;
+      if (preset === 'moradia') state.buyerGoal = 'moradia';
+      if (preset === 'investidor') state.buyerGoal = 'investimento';
+      document.querySelectorAll('[data-dpreset]').forEach(b => b.classList.toggle('active', b.dataset.dpreset === preset));
+      renderDotsHeroStrip();
+      if (state.drawerMode === 'property') renderDrawerBody();
+    }
+
     function renderDotsHeroStrip() {
       const e = getFeaturedEmp();
       if (!e) return;
       const b = getBairro(e.slug);
       const a = computeDotsAnalysis(e, b);
+      const enabled = getEnabledDots();
       document.getElementById('dots-hero-sub').innerHTML =
-        `Imóvel destaque: <strong class="text-[#141517]">${e.nome}</strong> (${e.bairro} · ${fmtBRL(e.preco)}) — clique em qualquer agente para abrir o parecer`;
+        `Imóvel destaque: <strong class="text-[#141517]">${e.nome}</strong> (${e.bairro} · ${fmtBRL(e.preco)}) — clique em qualquer Dot para abrir seu parecer`;
 
-      const cards = [
-        { id: 'fin', badge: 'Fn', color: '#F2541B', name: 'Dot Financeiro', score: a.fin.score, line: `${fmtBRL(e.pm2)}/m² (${fmtPct(e.delta)}) · Proposta ${fmtK(a.fin.suggestedOffer)}` },
+      const allCards = [
+        { id: 'fin', badge: 'Fn', color: '#F2541B', name: 'Dot Financeiro', score: a.fin.score, line: `${fmtBRL(e.pm2)}/m² (${fmtPct(e.delta)}) · Yield ${a.yieldEst.toFixed(1)}%` },
         { id: 'arq', badge: 'Aq', color: '#2563EB', name: 'Dot Arquiteto', score: a.arq.score, line: `Obra est. ${fmtK(a.arq.reformaTotal)} · All-In ${fmtBRL(a.arq.allInPm2)}/m²` },
         { id: 'geo', badge: 'Go', color: '#059669', name: 'Dot Entorno', score: a.geo.score, line: `Seg ${b.seg}/100 · ${e.c600 || b.pois} comércios (600m)` },
+        { id: 'cnd', badge: 'Cn', color: '#0284C7', name: 'Dot Condomínio', score: a.cnd.score, line: `Cond. ${fmtBRL(a.cnd.condMes)} + IPTU ${fmtBRL(a.cnd.iptuMes)}/mês` },
+        { id: 'liq', badge: 'Lq', color: '#D97706', name: 'Dot Liquidez', score: a.liq.score, line: `${a.liq.speed} · ${b._emps} concorrentes no bairro` },
+        { id: 'abnb', badge: 'Ab', color: '#E11D48', name: 'Dot Short-Stay', score: a.abnb.score, line: `${a.abnb.verdictShort} · ${fmtBRL(a.abnb.liqMes)}/mês est.` },
+        { id: 'neg', badge: 'Ng', color: '#0F766E', name: 'Dot Negociador', score: a.neg.score, line: `Abrir em ${fmtK(a.neg.openOffer)} · Econ. até ${fmtK(a.neg.maxSave)}` },
         { id: 'jur', badge: 'Jr', color: '#7C3AED', name: 'Dot Jurídico', score: a.jur.score, line: `${(b.luos || 'ZQU').split('·')[0].trim()} · ${e.const.slice(0, 18)}` },
-        { id: 'all', badge: '●', color: '#141517', name: 'Dot Líder', score: a.lead.score, line: `${a.lead.verdict} · Veredito consolidado` }
+        { id: 'all', badge: '●', color: '#141517', name: 'Dot Líder', score: a.lead.score, line: `${a.lead.verdict} · Síntese ponderada` }
       ];
 
-      document.getElementById('dots-hero-grid').innerHTML = cards.map(c => `
+      const visible = allCards.filter(c => c.id === 'all' || enabled.includes(c.id));
+      document.getElementById('dots-hero-grid').innerHTML = visible.map(c => `
         <div onclick="openFeaturedPropertyDots('${c.id}')"
-          class="p-3 rounded-2xl border border-black/[0.06] bg-[#FAFAFB] hover:bg-white hover:border-black/20 hover:shadow-xs transition cursor-pointer flex flex-col justify-between gap-2">
+          class="p-3 rounded-2xl border border-black/[0.06] ${c.id === 'all' ? 'bg-[#141517] text-white hover:bg-[#1E2024]' : 'bg-[#FAFAFB] hover:bg-white hover:border-black/20'} hover:shadow-xs transition cursor-pointer flex flex-col justify-between gap-2">
           <div class="flex items-center justify-between gap-1.5">
             <div class="flex items-center gap-1.5 min-w-0">
-              <span class="w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-bold text-white shrink-0" style="background:${c.color}">${c.badge}</span>
-              <span class="text-xs font-semibold text-[#141517] truncate">${c.name}</span>
+              <span class="w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-bold text-white shrink-0" style="background:${c.id === 'all' ? '#F2541B' : c.color}">${c.badge}</span>
+              <span class="text-xs font-semibold truncate ${c.id === 'all' ? 'text-white' : 'text-[#141517]'}">${c.name}</span>
             </div>
-            <span class="text-[11px] font-bold tabular text-[#141517]">${c.score.toFixed(1)}</span>
+            <span class="text-[11px] font-bold tabular ${c.id === 'all' ? 'text-[#FF8552]' : 'text-[#141517]'}">${c.score.toFixed(1)}</span>
           </div>
-          <div class="text-[11px] text-[#6B7280] leading-snug line-clamp-2">${c.line}</div>
+          <div class="text-[11px] leading-snug line-clamp-2 ${c.id === 'all' ? 'text-white/75' : 'text-[#6B7280]'}">${c.line}</div>
         </div>
       `).join('');
     }
@@ -1756,6 +1789,7 @@
       const yieldEst = getEmpYield(e);
       const area = e.m2Min || 65;
       const isNew = e.est === 'lancamento' || e.est === 'em_obras';
+      const pad = (e.pad || '').toLowerCase();
 
       // 1. Dot Financeiro (0-10)
       const finScore = Math.max(4.5, Math.min(9.8, 7.6 - (e.delta * 0.11) + (yieldEst - 5.5) * 0.55));
@@ -1782,21 +1816,76 @@
       const knownBuilder = /patriani|cyrela|mbigucci|exkalla|motiró|gafisa|mrv|tenda|direcional|plano/i.test(e.const || '');
       const jurScore = Math.max(5.5, Math.min(9.6, (knownBuilder ? 8.8 : 7.6) + (e.est === 'pronto' ? 0.6 : e.est === 'em_obras' ? 0.1 : -0.3) - (b.flood ? 0.5 : 0)));
 
-      // Weighted Lead Verdict based on buyerGoal
+      // 5. Dot Condomínio & Custo Real (0-10)
+      const condM2 = pad.includes('altíssimo') ? 17.5 : pad.includes('alto') ? 15.0 : pad.includes('médio') ? 12.8 : pad.includes('econ') ? 8.5 : 11.5;
+      const condMes = Math.round(condM2 * area);
+      const iptuMes = Math.round(((e.itbi || Math.round(e.pm2 * 0.9)) * area * 0.0075) / 12);
+      const custoFixoMes = condMes + iptuMes;
+      const alugMes = Math.round((e.alug || b.alug || 40) * area);
+      const pesoSobreAlug = alugMes > 0 ? (custoFixoMes / alugMes) * 100 : 30;
+      const cndScore = Math.max(5.0, Math.min(9.5, 9.6 - (pesoSobreAlug - 22) * 0.14));
+
+      // 6. Dot Liquidez & Oferta (0-10)
+      const compsBairro = b._emps || 1;
+      const isZeu = /ZEU/i.test(b.luos || '');
+      const liqScore = Math.max(5.0, Math.min(9.6, 7.2 + (e.delta <= 0 ? 1.1 : e.delta <= 8 ? 0.4 : -0.6) + (isZeu ? 0.6 : 0) + (b.vac <= 0.2 ? 0.6 : -0.3) + (area <= 75 ? 0.5 : 0)));
+      const speed = liqScore >= 8.4 ? 'Alta (45–65d)' : liqScore >= 7.2 ? 'Boa (70–100d)' : 'Moderada (100d+)';
+
+      // 7. Dot Short-Stay / Airbnb (0-10)
+      const isCentral = b.macro === 'Centro & Eixo Nobre' || /centro|jardim|vila-assuncao|campestre|bela-vista/i.test(e.slug);
+      const isCompact = area <= 65;
+      const diariaEst = Math.round((isCentral ? 235 : 175) * (pad.includes('alto') ? 1.25 : pad.includes('compact') ? 1.05 : 0.95) * (area > 85 ? 1.2 : 1.0));
+      const ocupPct = Math.min(76, Math.max(42, (isCentral ? 64 : 49) + (isCompact ? 8 : -6) + (nearDist < 500 ? 4 : 0)));
+      const brutoMes = Math.round(diariaEst * 30 * (ocupPct / 100));
+      const liqMes = Math.round(brutoMes * 0.72) - condMes; // -28% taxa/limpeza/energia - condominio
+      const vsLongPct = alugMes > 0 ? ((liqMes - alugMes) / alugMes) * 100 : 0;
+      const abnbScore = Math.max(4.5, Math.min(9.5, (isCompact ? 7.8 : 5.8) + (isCentral ? 1.2 : -0.4) + (vsLongPct > 15 ? 0.8 : -0.5)));
+      const verdictShort = vsLongPct >= 15 ? `+${Math.round(vsLongPct)}% vs aluguel` : vsLongPct >= 0 ? 'Empate c/ aluguel' : 'Melhor Long-Stay';
+
+      // 8. Dot Negociador (3 rodadas cruzando todos os Dots)
+      const extraReformaDisc = (!isNew && state.reformaLevel !== 'nenhuma') ? 0.03 : 0;
+      const openDisc = Math.min(0.16, targetDiscount + 0.04 + extraReformaDisc);
+      const openOffer = Math.round((e.preco * (1 - openDisc)) / 1000) * 1000;
+      const anchorOffer = suggestedOffer;
+      const maxOffer = Math.round((e.preco * (1 - Math.max(0.02, targetDiscount - 0.02))) / 1000) * 1000;
+      const maxSave = e.preco - openOffer;
+      const args = [];
+      if (e.delta > 0) args.push(`Está ${fmtPct(e.delta)} acima da média de ${e.bairro} (${fmtBRL(e.regMed)}/m²).`);
+      else args.push(`Referência de escritura ITBI da quadra está em ${fmtBRL(e.itbi || Math.round(e.regMed * 0.9))}/m².`);
+      if (reformaTotal > 0) args.push(`Descontar ~${fmtK(reformaTotal)} estimados pelo Dot Arq (${state.reformaLevel}).`);
+      if (compsBairro >= 4) args.push(`Há ${compsBairro} empreendimentos competindo em ${e.bairro}, dando poder de barganha.`);
+      if (b.flood) args.push(`Bairro possui alerta de risco hídrico no entorno — usar na negociação.`);
+      const negScore = Math.max(6.0, Math.min(9.6, 7.4 + (openDisc * 14)));
+
+      // 9. Weighted Lead Verdict
       const w = state.buyerGoal === 'investimento'
-        ? { fin: 0.42, arq: 0.23, geo: 0.20, jur: 0.15 }
-        : { fin: 0.26, arq: 0.24, geo: 0.34, jur: 0.16 };
-      const finalScore = finScore * w.fin + arqScore * w.arq + geoScore * w.geo + jurScore * w.jur;
-      const verdict = finalScore >= 8.2 ? 'Comprar / Priorizar' : finalScore >= 7.1 ? 'Negociar preço' : 'Avaliar com cautela';
+        ? { fin: 0.30, liq: 0.22, abnb: 0.14, arq: 0.14, geo: 0.10, jur: 0.10 }
+        : { fin: 0.22, geo: 0.26, arq: 0.18, cnd: 0.14, liq: 0.10, jur: 0.10 };
+      const finalScore = state.buyerGoal === 'investimento'
+        ? (finScore*w.fin + liqScore*w.liq + abnbScore*w.abnb + arqScore*w.arq + geoScore*w.geo + jurScore*w.jur)
+        : (finScore*w.fin + geoScore*w.geo + arqScore*w.arq + cndScore*w.cnd + liqScore*w.liq + jurScore*w.jur);
+      const verdict = finalScore >= 8.1 ? 'Comprar / Priorizar' : finalScore >= 7.1 ? 'Negociar preço' : 'Avaliar com cautela';
 
       return {
-        cityPm2, yieldEst, area, isNew,
+        cityPm2, yieldEst, area, isNew, alugMes,
         fin: { score: finScore, suggestedOffer, targetDiscount },
         arq: { score: arqScore, reformaM2, reformaTotal, allInPreco, allInPm2, tetoBairro, arqMarginPct },
         geo: { score: geoScore, nearDist },
         jur: { score: jurScore, knownBuilder },
+        cnd: { score: cndScore, condM2, condMes, iptuMes, custoFixoMes, pesoSobreAlug },
+        liq: { score: liqScore, speed, compsBairro, isZeu },
+        abnb: { score: abnbScore, diariaEst, ocupPct, brutoMes, liqMes, vsLongPct, verdictShort },
+        neg: { score: negScore, openOffer, anchorOffer, maxOffer, maxSave, openDisc, args },
         lead: { score: finalScore, verdict }
       };
+    }
+
+    function copyNegotiationOffer() {
+      const e = state.drawerEmp;
+      if (!e) return;
+      const a = computeDotsAnalysis(e, getBairro(e.slug));
+      const msg = `Olá! Analisei o ${e.nome} (${e.bairro}, ${e.m2Min} m²) com base nas transações recentes da região (média ${fmtBRL(e.regMed)}/m² e ref. ITBI ${fmtBRL(e.itbi || Math.round(e.regMed*0.9))}/m²). Considerando o custo de adequação/acabamento (${fmtK(a.arq.reformaTotal)}), gostaria de formalizar uma proposta inicial de *${fmtBRL(a.neg.openOffer)}* para fechamento rápido. Podemos conversar?`;
+      navigator.clipboard?.writeText(msg).then(() => showToast('Proposta do Dot Negociador copiada!')).catch(() => showToast('Proposta pronta!'));
     }
 
     function askDotAgent(customPrompt) {
@@ -1812,7 +1901,11 @@
       const ql = q.toLowerCase();
       let who = state.dotChatTarget;
       if (who === 'all') {
-        if (/reforma|obra|cozinha|piso|foto|marcenaria|arquit/.test(ql)) who = 'arq';
+        if (/condom|iptu|taxa|custo fixo/.test(ql)) who = 'cnd';
+        else if (/liquidez|vender|rapido|rápido|concorr|oferta/.test(ql)) who = 'liq';
+        else if (/airbnb|short|diaria|diária|temporada/.test(ql)) who = 'abnb';
+        else if (/negoc|proposta|desconto|oferta|corretor|barganha/.test(ql)) who = 'neg';
+        else if (/reforma|obra|cozinha|piso|foto|marcenaria|arquit/.test(ql)) who = 'arq';
         else if (/segur|parque|cptm|rua|entorno|comércio|comercio|alag|noite/.test(ql)) who = 'geo';
         else if (/doc|matr|luos|zoneam|jurid|construtor|risco|certid/.test(ql)) who = 'jur';
         else who = 'fin';
@@ -1822,22 +1915,33 @@
         fin: { name: 'Dot Fin', color: '#F2541B' },
         arq: { name: 'Dot Arq', color: '#2563EB' },
         geo: { name: 'Dot Geo', color: '#059669' },
+        cnd: { name: 'Dot Cond', color: '#0284C7' },
+        liq: { name: 'Dot Liq', color: '#D97706' },
+        abnb: { name: 'Dot Short-Stay', color: '#E11D48' },
+        neg: { name: 'Dot Negociador', color: '#0F766E' },
         jur: { name: 'Dot Jur', color: '#7C3AED' }
       }[who] || { name: 'Dot Líder', color: '#141517' };
 
       let reply = '';
-      if (who === 'fin') {
-        reply = `Com base nos ${e.comps || 10} comparáveis de ${e.bairro} (média ${fmtBRL(e.regMed)}/m²) e ref. ITBI de ${fmtBRL(e.itbi || Math.round(e.regMed * 0.9))}/m², minha sugestão de contraproposta é ${fmtBRL(a.fin.suggestedOffer)} (-${Math.round(a.fin.targetDiscount * 100)}%). O yield bruto atual é ${a.yieldEst.toFixed(1).replace('.', ',')}% a.a.`;
+      if (who === 'cnd') {
+        reply = `Estimo condomínio de ${fmtBRL(a.cnd.condMes)}/mês (${fmtBRL(a.cnd.condM2)}/m²) + IPTU de ${fmtBRL(a.cnd.iptuMes)}/mês = custo fixo de ${fmtBRL(a.cnd.custoFixoMes)}/mês (${Math.round(a.cnd.pesoSobreAlug)}% do aluguel estimado).`;
+      } else if (who === 'liq') {
+        reply = `Liquidez classificada como ${a.liq.speed}. Há ${a.liq.compsBairro} empreendimentos competindo em ${e.bairro}, vacância IBGE de ${b.vac}% e zoneamento ${b.luos || 'ZQU'}.`;
+      } else if (who === 'abnb') {
+        reply = `Diária estimada de ${fmtBRL(a.abnb.diariaEst)} com ${a.abnb.ocupPct}% de ocupação → líquido de ~${fmtBRL(a.abnb.liqMes)}/mês (${a.abnb.verdictShort} vs aluguel tradicional de ${fmtBRL(a.alugMes)}/mês).`;
+      } else if (who === 'neg') {
+        reply = `Estratégia em 3 rodadas: abrir em ${fmtBRL(a.neg.openOffer)} (-${Math.round(a.neg.openDisc*100)}%), ancorar em ${fmtBRL(a.neg.anchorOffer)} e teto máximo em ${fmtBRL(a.neg.maxOffer)}. Principal argumento: ${a.neg.args[0]}`;
+      } else if (who === 'fin') {
+        reply = `Com base nos ${e.comps || 10} comparáveis de ${e.bairro} (média ${fmtBRL(e.regMed)}/m²) e ref. ITBI de ${fmtBRL(e.itbi || Math.round(e.regMed * 0.9))}/m², o yield bruto atual é ${a.yieldEst.toFixed(1).replace('.', ',')}% a.a.`;
       } else if (who === 'arq') {
-        const cozinhaEst = Math.round(a.area * 0.16 * 3200);
         reply = a.isNew
-          ? `Por ser ${estLabel(e.est).toLowerCase()} (${a.area} m²), o foco é personalização (piso, gesso, marcenaria e infra de AC): estimo ${fmtBRL(a.arq.reformaTotal)} no padrão selecionado, levando o custo all-in para ${fmtBRL(a.arq.allInPm2)}/m².`
-          : `Para ${a.area} m² pronto, uma cozinha planejada + revestimentos sai em torno de ${fmtBRL(cozinhaEst)}, e a reforma ${state.reformaLevel} completa fica em ~${fmtBRL(a.arq.reformaTotal)} (all-in ${fmtBRL(a.arq.allInPm2)}/m² vs teto ${fmtBRL(a.arq.tetoBairro)}/m²).`;
+          ? `Por ser ${estLabel(e.est).toLowerCase()} (${a.area} m²), reserve ~${fmtBRL(a.arq.reformaTotal)} para personalização, levando o custo all-in para ${fmtBRL(a.arq.allInPm2)}/m².`
+          : `Para ${a.area} m² pronto, a reforma ${state.reformaLevel} fica em ~${fmtBRL(a.arq.reformaTotal)} (all-in ${fmtBRL(a.arq.allInPm2)}/m² vs teto ${fmtBRL(a.arq.tetoBairro)}/m²).`;
       } else if (who === 'geo') {
         const near1 = e.near?.[0] ? `${e.near[0][1]} a ${fmtDist(e.near[0][0])}` : 'âncoras locais';
-        reply = `${e.bairro} tem índice de segurança SSP ${b.seg}/100, renda média de ${fmtBRL(b.renda)} e ${e.c600 || b.pois} comércios num raio de 600 m. Ponto de referência mais próximo: ${near1}. Risco hídrico: ${b.flood ? 'atenção em chuvas fortes' : 'baixo'}.`;
+        reply = `${e.bairro} tem segurança SSP ${b.seg}/100, renda média de ${fmtBRL(b.renda)} e ${e.c600 || b.pois} comércios (600 m). Referência mais próxima: ${near1}.`;
       } else {
-        reply = `O imóvel está em zona ${b.luos || 'ZQU consolidada'} com incorporação de ${e.const} (${estLabel(e.est)}). Antes do sinal, recomendo validar matrícula atualizada (<30 dias), CND de IPTU e ata das 3 últimas assembleias.`;
+        reply = `Zona ${b.luos || 'ZQU'} · incorporação de ${e.const} (${estLabel(e.est)}). Valide matrícula atualizada, CND de IPTU e atas das últimas assembleias.`;
       }
 
       state.dotChatLog.push({ q, who: meta.name, color: meta.color, reply });
@@ -1886,15 +1990,20 @@
           </div>`;
         }).join('');
 
+        const enabledDots = getEnabledDots();
         const dots = [
-          { id: 'all', name: 'Todos (5)', color: '#141517', score: a.lead.score },
+          { id: 'all', name: `Todos (${enabledDots.length + 1})`, color: '#141517', score: a.lead.score },
           { id: 'fin', name: 'Fin', color: '#F2541B', score: a.fin.score },
           { id: 'arq', name: 'Arq', color: '#2563EB', score: a.arq.score },
           { id: 'geo', name: 'Geo', color: '#059669', score: a.geo.score },
+          { id: 'cnd', name: 'Cond', color: '#0284C7', score: a.cnd.score },
+          { id: 'liq', name: 'Liq', color: '#D97706', score: a.liq.score },
+          { id: 'abnb', name: 'Airbnb', color: '#E11D48', score: a.abnb.score },
+          { id: 'neg', name: 'Negoc', color: '#0F766E', score: a.neg.score },
           { id: 'jur', name: 'Jur', color: '#7C3AED', score: a.jur.score }
-        ];
+        ].filter(d => d.id === 'all' || enabledDots.includes(d.id));
 
-        const showDot = (id) => state.activeDot === 'all' || state.activeDot === id;
+        const showDot = (id) => (state.activeDot === 'all' && enabledDots.includes(id)) || state.activeDot === id;
         const jurItems = [
           { k: 'mat', lbl: 'Matrícula atualizada (< 30 dias) sem ônus reais' },
           { k: 'iptu', lbl: 'CND de IPTU e quitação de condomínio' },
@@ -2134,6 +2243,140 @@
             </div>
           </div>` : ''}
 
+          <!-- BLOCO 5: DOT CONDOMÍNIO & CUSTO REAL -->
+          ${showDot('cnd') ? `
+          <div class="rounded-2xl bg-white border border-black/[0.07] p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="w-6 h-6 rounded-full flex items-center justify-center text-white text-[10px] font-bold" style="background:#0284C7">Cn</span>
+                <div>
+                  <div class="text-xs font-bold text-[#141517]">Dot Condomínio · Custo Fixo de Morar</div>
+                  <div class="text-[10px] text-[#9096A2]">Base padrão ${e.pad || 'Médio'} · ${a.area} m² + IPTU SA</div>
+                </div>
+              </div>
+              <span class="text-xs font-bold tabular px-2 py-0.5 rounded-full bg-[#F0F9FF] text-[#0369A1]">${a.cnd.score.toFixed(1)}/10</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <div class="bg-[#FAFAFB] rounded-xl p-2.5 border border-black/[0.04]">
+                <div class="text-[10px] text-[#9096A2]">Condomínio est.</div>
+                <div class="text-xs font-bold text-[#141517] tabular mt-0.5">${fmtBRL(a.cnd.condMes)}/mês</div>
+                <div class="text-[10px] text-[#9096A2] tabular">R$ ${a.cnd.condM2.toFixed(1).replace('.',',')}/m²</div>
+              </div>
+              <div class="bg-[#FAFAFB] rounded-xl p-2.5 border border-black/[0.04]">
+                <div class="text-[10px] text-[#9096A2]">IPTU mensal</div>
+                <div class="text-xs font-bold text-[#141517] tabular mt-0.5">${fmtBRL(a.cnd.iptuMes)}/mês</div>
+                <div class="text-[10px] text-[#9096A2]">Base venal ITBI</div>
+              </div>
+              <div class="bg-[#FAFAFB] rounded-xl p-2.5 border border-black/[0.04]">
+                <div class="text-[10px] text-[#9096A2]">Custo Fixo Total</div>
+                <div class="text-xs font-bold text-[#0369A1] tabular mt-0.5">${fmtBRL(a.cnd.custoFixoMes)}/mês</div>
+                <div class="text-[10px] text-[#9096A2] tabular">${Math.round(a.cnd.pesoSobreAlug)}% do aluguel</div>
+              </div>
+            </div>
+            <p class="text-[11px] text-[#525866] leading-relaxed">
+              O pacote fixo mensal (condomínio + IPTU) representa <strong>${Math.round(a.cnd.pesoSobreAlug)}%</strong> do aluguel estimado do imóvel (${fmtBRL(a.alugMes)}/mês) — ${a.cnd.pesoSobreAlug <= 32 ? 'patamar saudável para liquidez e locação.' : 'atenção: taxa elevada pode reduzir margem líquida.'}
+            </p>
+          </div>` : ''}
+
+          <!-- BLOCO 6: DOT LIQUIDEZ & OFERTA -->
+          ${showDot('liq') ? `
+          <div class="rounded-2xl bg-white border border-black/[0.07] p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="w-6 h-6 rounded-full flex items-center justify-center text-white text-[10px] font-bold" style="background:#D97706">Lq</span>
+                <div>
+                  <div class="text-xs font-bold text-[#141517]">Dot Liquidez · Oferta & Valorização</div>
+                  <div class="text-[10px] text-[#9096A2]">Concorrência local + Vacância IBGE + FipeZAP</div>
+                </div>
+              </div>
+              <span class="text-xs font-bold tabular px-2 py-0.5 rounded-full bg-[#FFFBEB] text-[#B45309]">${a.liq.score.toFixed(1)}/10</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="bg-[#FAFAFB] rounded-xl p-2"><div class="text-[10px] text-[#9096A2]">Velocidade est.</div><div class="text-xs font-bold text-[#B45309]">${a.liq.speed}</div></div>
+              <div class="bg-[#FAFAFB] rounded-xl p-2"><div class="text-[10px] text-[#9096A2]">Concorrentes</div><div class="text-xs font-bold text-[#141517] tabular">${a.liq.compsBairro} no bairro</div></div>
+              <div class="bg-[#FAFAFB] rounded-xl p-2"><div class="text-[10px] text-[#9096A2]">Vacância IBGE</div><div class="text-xs font-bold text-[#141517] tabular">${b.vac}%</div></div>
+            </div>
+            <p class="text-[11px] text-[#525866] leading-relaxed">
+              ${a.liq.isZeu ? `Localizado em <strong>Eixo ZEU</strong> (adensamento incentivado), com forte vetor de valorização urbana.` : `Bairro consolidado com ${b.verts} torres verticais e vacância de ${b.vac}%.`}
+              A valorização acumulada FipeZAP em Santo André nos últimos 36 meses foi de <strong>${fmtPct(DATA.fipezap.acum_venda['36m'])}</strong> (e aluguel +${DATA.fipezap.acum_aluguel['12m']}% em 12m).
+            </p>
+          </div>` : ''}
+
+          <!-- BLOCO 7: DOT SHORT-STAY / AIRBNB -->
+          ${showDot('abnb') ? `
+          <div class="rounded-2xl bg-white border border-black/[0.07] p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="w-6 h-6 rounded-full flex items-center justify-center text-white text-[10px] font-bold" style="background:#E11D48">Ab</span>
+                <div>
+                  <div class="text-xs font-bold text-[#141517]">Dot Short-Stay · Airbnb vs. Tradicional</div>
+                  <div class="text-[10px] text-[#9096A2]">Vocação de curta temporada · ${a.area} m² em ${e.bairro}</div>
+                </div>
+              </div>
+              <span class="text-xs font-bold tabular px-2 py-0.5 rounded-full bg-[#FFF1F2] text-[#BE123C]">${a.abnb.score.toFixed(1)}/10</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <div class="bg-[#FAFAFB] rounded-xl p-2.5 border border-black/[0.04]">
+                <div class="text-[10px] text-[#9096A2]">Diária & Ocup.</div>
+                <div class="text-xs font-bold text-[#141517] tabular mt-0.5">${fmtBRL(a.abnb.diariaEst)}/dia</div>
+                <div class="text-[10px] text-[#9096A2] tabular">~${a.abnb.ocupPct}% ocupação</div>
+              </div>
+              <div class="bg-[#FAFAFB] rounded-xl p-2.5 border border-black/[0.04]">
+                <div class="text-[10px] text-[#9096A2]">Líquido Short-Stay</div>
+                <div class="text-xs font-bold text-[#BE123C] tabular mt-0.5">${fmtBRL(a.abnb.liqMes)}/mês</div>
+                <div class="text-[10px] text-[#9096A2]">Já desc. taxas/cond</div>
+              </div>
+              <div class="bg-[#FAFAFB] rounded-xl p-2.5 border border-black/[0.04]">
+                <div class="text-[10px] text-[#9096A2]">vs Long-Stay</div>
+                <div class="text-xs font-bold text-[#141517] tabular mt-0.5">${a.abnb.verdictShort}</div>
+                <div class="text-[10px] text-[#9096A2] tabular">Trad: ${fmtBRL(a.alugMes)}</div>
+              </div>
+            </div>
+            <p class="text-[11px] text-[#525866] leading-relaxed">
+              ${a.abnb.vsLongPct >= 15
+                ? `Forte potencial para curta temporada (executivos/saúde/ABC): supera o aluguel tradicional em ~${Math.round(a.abnb.vsLongPct)}%. Confirme na convenção se o condomínio permite hospedagem < 30 dias.`
+                : `Pelo perfil de metragem/localização, a locação tradicional (${fmtBRL(a.alugMes)}/mês) tende a entregar melhor relação risco × trabalho operacional.`}
+            </p>
+          </div>` : ''}
+
+          <!-- BLOCO 8: DOT NEGOCIADOR (3 RODADAS + PROPOSTA PRONTA) -->
+          ${showDot('neg') ? `
+          <div class="rounded-2xl bg-white border border-black/[0.07] p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="w-6 h-6 rounded-full flex items-center justify-center text-white text-[10px] font-bold" style="background:#0F766E">Ng</span>
+                <div>
+                  <div class="text-xs font-bold text-[#141517]">Dot Negociador · Estratégia em 3 Rodadas</div>
+                  <div class="text-[10px] text-[#9096A2]">Economia potencial de até ${fmtBRL(a.neg.maxSave)}</div>
+                </div>
+              </div>
+              <span class="text-xs font-bold tabular px-2 py-0.5 rounded-full bg-[#F0FDFA] text-[#0F766E]">${a.neg.score.toFixed(1)}/10</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="bg-[#F0FDFA] rounded-xl p-2.5 border border-[#0F766E]/15">
+                <div class="text-[10px] text-[#0F766E] font-semibold">1ª Abertura</div>
+                <div class="text-xs font-bold text-[#141517] tabular mt-0.5">${fmtK(a.neg.openOffer)}</div>
+                <div class="text-[10px] text-[#0F766E] tabular">-${Math.round(a.neg.openDisc*100)}%</div>
+              </div>
+              <div class="bg-[#FAFAFB] rounded-xl p-2.5 border border-black/[0.05]">
+                <div class="text-[10px] text-[#9096A2]">2ª Âncora</div>
+                <div class="text-xs font-bold text-[#141517] tabular mt-0.5">${fmtK(a.neg.anchorOffer)}</div>
+                <div class="text-[10px] text-[#9096A2] tabular">Alvo justo</div>
+              </div>
+              <div class="bg-[#FAFAFB] rounded-xl p-2.5 border border-black/[0.05]">
+                <div class="text-[10px] text-[#9096A2]">3ª Teto</div>
+                <div class="text-xs font-bold text-[#141517] tabular mt-0.5">${fmtK(a.neg.maxOffer)}</div>
+                <div class="text-[10px] text-[#9096A2]">Limite</div>
+              </div>
+            </div>
+            <ul class="space-y-1 text-[11px] text-[#525866]">
+              ${a.neg.args.map(arg => `<li class="flex items-start gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-[#0F766E] mt-1.5 shrink-0"></span><span>${arg}</span></li>`).join('')}
+            </ul>
+            <button onclick="copyNegotiationOffer()" class="w-full py-2 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white text-xs font-semibold cursor-pointer transition no-print">
+              Copiar texto de proposta para o corretor
+            </button>
+          </div>` : ''}
+
           <!-- MINI-CHAT COM OS DOTS -->
           <div class="rounded-2xl bg-[#FAFAFB] border border-black/[0.06] p-3.5 space-y-2.5 no-print">
             <div class="flex items-center justify-between">
@@ -2143,14 +2386,19 @@
                 <option value="fin" ${state.dotChatTarget==='fin'?'selected':''}>🟠 Dot Financeiro</option>
                 <option value="arq" ${state.dotChatTarget==='arq'?'selected':''}>🔵 Dot Arquiteto</option>
                 <option value="geo" ${state.dotChatTarget==='geo'?'selected':''}>🟢 Dot Entorno</option>
+                <option value="cnd" ${state.dotChatTarget==='cnd'?'selected':''}>🩵 Dot Condomínio</option>
+                <option value="liq" ${state.dotChatTarget==='liq'?'selected':''}>🟡 Dot Liquidez</option>
+                <option value="abnb" ${state.dotChatTarget==='abnb'?'selected':''}>🔴 Dot Short-Stay</option>
+                <option value="neg" ${state.dotChatTarget==='neg'?'selected':''}>🟢 Dot Negociador</option>
                 <option value="jur" ${state.dotChatTarget==='jur'?'selected':''}>🟣 Dot Jurídico</option>
               </select>
             </div>
             <div class="flex flex-wrap gap-1.5">
-              <button onclick="askDotAgent('Qual a contraproposta ideal?')" class="filter-pill !text-[10px] !py-0.5">Contraproposta?</button>
-              <button onclick="askDotAgent('Quanto custa reformar a cozinha?')" class="filter-pill !text-[10px] !py-0.5">Custo da cozinha?</button>
-              <button onclick="askDotAgent('É seguro e tem comércio perto?')" class="filter-pill !text-[10px] !py-0.5">Segurança e entorno?</button>
-              <button onclick="askDotAgent('Quais documentos pedir?')" class="filter-pill !text-[10px] !py-0.5">Documentos?</button>
+              <button onclick="askDotAgent('Qual a estratégia de negociação?')" class="filter-pill !text-[10px] !py-0.5">Negociação?</button>
+              <button onclick="askDotAgent('Qual o condomínio e IPTU?')" class="filter-pill !text-[10px] !py-0.5">Condomínio?</button>
+              <button onclick="askDotAgent('Compensa colocar no Airbnb?')" class="filter-pill !text-[10px] !py-0.5">Airbnb?</button>
+              <button onclick="askDotAgent('Vende rápido / liquidez?')" class="filter-pill !text-[10px] !py-0.5">Liquidez?</button>
+              <button onclick="askDotAgent('Quanto custa reformar?')" class="filter-pill !text-[10px] !py-0.5">Reforma?</button>
             </div>
             ${state.dotChatLog.length ? `
               <div class="space-y-2 max-h-36 overflow-y-auto pt-1">
