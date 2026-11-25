@@ -5928,14 +5928,14 @@ Artwork cropped and resized as WebP for the map.
         bx, by, boxW: pillW, boxH: pillH,
         draw() {
           ctx.save();
-          ctx.shadowColor = night ? 'rgba(0, 0, 0, 0.48)' : 'rgba(30, 35, 44, 0.14)';
+          ctx.shadowColor = night ? 'rgba(0, 0, 0, 0.56)' : 'rgba(0, 0, 0, 0.22)';
           ctx.shadowBlur = 12; ctx.shadowOffsetY = 3;
           drawRoundRect(ctx, bx, by, pillW, pillH, pillH / 2);
-          ctx.fillStyle = night ? 'rgba(36, 44, 58, 0.80)' : 'rgba(122, 120, 116, 0.62)';
+          ctx.fillStyle = night ? 'rgba(10, 12, 16, 0.95)' : 'rgba(17, 17, 19, 0.94)';
           ctx.fill();
           ctx.shadowColor = 'transparent';
           ctx.lineWidth = 1.0;
-          ctx.strokeStyle = night ? 'rgba(255, 255, 255, 0.18)' : 'rgba(255, 255, 255, 0.42)';
+          ctx.strokeStyle = night ? 'rgba(255, 255, 255, 0.22)' : 'rgba(255, 255, 255, 0.16)';
           ctx.stroke();
 
           ctx.font = '600 11px "Inter Tight", sans-serif';
