@@ -288,8 +288,8 @@
   <section id="url-home-view" class="relative w-full bg-[#07080A] text-white overflow-hidden flex flex-col items-center justify-start">
     <!-- Subtle Rising 3D City Background Canvas (Positioned Below Search Bar) -->
     <canvas id="home-city-canvas" class="absolute inset-0 w-full h-full block pointer-events-none"></canvas>
-    <!-- Atmospheric Top-to-Bottom Mask: Pure Black Behind Search, Crisp Rising City Below -->
-    <div class="absolute inset-0 pointer-events-none" style="background: linear-gradient(180deg, #07080A 0%, #07080A 38%, rgba(7,8,10,0.68) 49%, rgba(7,8,10,0.08) 68%, rgba(7,8,10,0.52) 100%), radial-gradient(ellipse 80% 60% at 50% 82%, rgba(7,8,10,0) 45%, rgba(7,8,10,0.88) 100%);"></div>
+    <!-- Atmospheric Top-to-Bottom Mask: Pure Black Behind Search, Full Unclipped Rising City Below -->
+    <div class="absolute inset-0 pointer-events-none" style="background: linear-gradient(180deg, #07080A 0%, #07080A 36%, rgba(7,8,10,0.58) 47%, rgba(7,8,10,0.04) 64%, rgba(7,8,10,0.34) 100%);"></div>
 
     <!-- Ark Orange Brand Logo (Top-Left) -->
     <div class="absolute top-4 left-4 sm:top-7 sm:left-8 z-20 inline-flex items-center gap-2 sm:gap-2.5 select-none">
@@ -1223,24 +1223,46 @@
         }
       }
 
-      // Subtle architectural city grid gently rising in staggered waves
-      for (let gx = -8; gx <= 8; gx++) {
-        for (let gz = -5; gz <= 5; gz++) {
-          const dist = Math.hypot(gx * 0.85, gz);
-          if (dist > 7.4 || rand() < 0.22) continue;
-          const isAccent = rand() < 0.055 && dist > 1.8 && dist < 5.6;
-          homeCity.blocks.push({
-            gx: gx + (rand() - 0.5) * 0.2,
-            gz: gz + (rand() - 0.5) * 0.2,
-            w: 0.42 + rand() * 0.34,
-            d: 0.42 + rand() * 0.34,
-            h: isAccent ? (2.1 + rand() * 1.4) : Math.max(0.25, (1.45 - dist * 0.11) * (0.35 + rand() * 1.1)),
-            phase: rand() * 12,
-            speed: 0.14 + rand() * 0.10,
-            delay: 0.15 + dist * 0.14 + rand() * 0.6,
-            isAccent
-          });
+      // Subtle architectural city grid bounded cleanly so it never clips laterally
+      const accentCandidates = [];
+      for (let gx = -6; gx <= 6; gx++) {
+        for (let gz = -4; gz <= 4; gz++) {
+          const normDist = Math.hypot(gx / 6.2, gz / 4.2);
+          if (normDist > 1.0 || rand() < 0.20) continue;
+          const blk = {
+            gx: gx + (rand() - 0.5) * 0.18,
+            gz: gz + (rand() - 0.5) * 0.18,
+            w: 0.44 + rand() * 0.30,
+            d: 0.44 + rand() * 0.30,
+            h: Math.max(0.28, (1.42 - normDist * 0.55) * (0.42 + rand() * 0.95)),
+            phase: rand() * Math.PI * 2,
+            speed: 0.28 + rand() * 0.18,
+            delay: 0.12 + normDist * 0.55 + rand() * 0.35,
+            isAccent: false,
+            loopPeriod: 7.2 + rand() * 2.8,
+            loopOffset: 0
+          };
+          homeCity.blocks.push(blk);
+          if (normDist < 0.84) accentCandidates.push(blk);
         }
+      }
+
+      // Select 8 well-distributed orange Draft towers across the skyline with staggered continuous loops
+      const chosenAccents = [];
+      for (let pass = 0; pass < 40 && chosenAccents.length < 8 && accentCandidates.length; pass++) {
+        const idx = Math.floor(rand() * accentCandidates.length);
+        const cand = accentCandidates[idx];
+        if (cand.isAccent) continue;
+        const tooClose = chosenAccents.some(a => Math.hypot(a.gx - cand.gx, a.gz - cand.gz) < 2.1);
+        if (tooClose && pass < 26) continue;
+        cand.isAccent = true;
+        cand.h = 2.05 + rand() * 1.35;
+        cand.w = 0.54 + rand() * 0.18;
+        cand.d = 0.54 + rand() * 0.18;
+        cand.loopPeriod = 6.8 + (chosenAccents.length % 4) * 0.85;
+        // Stagger offsets evenly so multiple orange towers are always rising/scanning/cycling simultaneously
+        cand.loopOffset = (chosenAccents.length / 8) * cand.loopPeriod;
+        chosenAccents.push(cand);
       }
     }
 
@@ -1265,90 +1287,203 @@
 
       const elapsed = Math.max(0, (ts - homeCity.startTime) / 1000);
       const isPortrait = H > W;
-      const camScale = isPortrait ? Math.min(W * 0.082, H * 0.050) : Math.min(W, H) * 0.056;
-      const originY = isPortrait ? H * 0.80 : H * 0.84;
-      const yaw = -0.22 + Math.sin(elapsed * 0.09) * 0.11;
-      const pitch = 0.06;
+      const yaw = -0.22 + Math.sin(elapsed * 0.11) * 0.085;
+      const pitch = 0.065;
+
+      // Dynamically fit camScale to exact projected city width so NO building is ever clipped on left/right edges
+      const cY = Math.cos(yaw), sY = Math.sin(yaw);
+      let maxAbsIx = 8.6;
+      for (let i = 0; i < homeCity.blocks.length; i++) {
+        const b = homeCity.blocks[i];
+        const hw = b.w * 0.5, hd = b.d * 0.5;
+        for (let sx = -1; sx <= 1; sx += 2) {
+          for (let sz = -1; sz <= 1; sz += 2) {
+            const x = b.gx + sx * hw, z = b.gz + sz * hd;
+            const rx = x * cY - z * sY, rz = x * sY + z * cY;
+            const ix = (rx - rz) * 0.866, iz = (rx + rz) * 0.5;
+            const pr = 1 / (1 + iz * 0.025);
+            const span = Math.abs(ix * pr);
+            if (span > maxAbsIx) maxAbsIx = span;
+          }
+        }
+      }
+      const horizPadRatio = isPortrait ? 0.90 : 0.88;
+      const scaleByW = (W * horizPadRatio) / (maxAbsIx * 2);
+      const scaleByH = isPortrait ? (H * 0.048) : (H * 0.056);
+      const camScale = Math.min(scaleByW, scaleByH);
+      const originY = isPortrait ? H * 0.78 : H * 0.80;
 
       // Deep black architectural canvas + soft lower-horizon graphite & warm ember glow
       ctx.fillStyle = '#07080A';
       ctx.fillRect(0, 0, W, H);
-      const rg = ctx.createRadialGradient(W * 0.5, H * 0.88, 24, W * 0.5, H * 0.88, Math.max(W, H) * 0.56);
-      rg.addColorStop(0, '#1D2028');
+      const rg = ctx.createRadialGradient(W * 0.5, originY, 18, W * 0.5, originY, Math.max(W, H) * 0.54);
+      rg.addColorStop(0, '#1B1E26');
       rg.addColorStop(0.45, '#0F1116');
       rg.addColorStop(1, '#07080A');
       ctx.fillStyle = rg;
       ctx.fillRect(0, 0, W, H);
 
-      // Faint warm Ark-orange ambient undertone near the skyline base
-      const og = ctx.createRadialGradient(W * 0.5, H * 0.94, 10, W * 0.5, H * 0.94, Math.min(W, H) * 0.44);
-      og.addColorStop(0, 'rgba(242,84,27,0.065)');
-      og.addColorStop(0.55, 'rgba(242,84,27,0.018)');
+      // Subtle warm Ark-orange ambient glow beneath the skyline
+      const og = ctx.createRadialGradient(W * 0.5, originY + camScale * 0.6, 8, W * 0.5, originY + camScale * 0.6, Math.min(W, H) * 0.46);
+      og.addColorStop(0, 'rgba(242,84,27,0.085)');
+      og.addColorStop(0.55, 'rgba(242,84,27,0.024)');
       og.addColorStop(1, 'rgba(242,84,27,0)');
       ctx.fillStyle = og;
       ctx.fillRect(0, 0, W, H);
 
-      // Faint curved horizon globe dots framed below the search bar
-      const gCx = W * 0.5, gCy = H * 1.34, gS = Math.min(W, H) / 540;
+      // Faint horizon stars/dots strictly inside viewport bounds below search bar
+      const gCx = W * 0.5, gCy = H * 1.32, gS = Math.min(W, H) / 560;
       for (let i = 0; i < homeCity.dots.length; i++) {
         const d = homeCity.dots[i];
-        const a = d.ang + Math.sin(elapsed * 0.07) * 0.05;
-        const dx = gCx + Math.cos(a) * d.arcR * gS * 1.5;
-        const dy = gCy + Math.sin(a) * d.arcR * gS * 0.86;
-        if (dy < H * 0.44 || dy > H * 0.96 || dx < -8 || dx > W + 8) continue;
+        const a = d.ang + Math.sin(elapsed * 0.07) * 0.04;
+        const dx = gCx + Math.cos(a) * d.arcR * gS * 1.35;
+        const dy = gCy + Math.sin(a) * d.arcR * gS * 0.84;
+        if (dy < H * 0.44 || dy > H * 0.96 || dx < 14 || dx > W - 14) continue;
         const tw = 0.6 + 0.4 * Math.sin(elapsed * 1.1 + d.phase);
         ctx.fillStyle = `rgba(255,255,255,${(d.alpha * tw).toFixed(3)})`;
         ctx.fillRect(dx, dy, 1.3, 1.3);
       }
 
       const P = (x, y, z) => {
-        const cY = Math.cos(yaw), sY = Math.sin(yaw);
         const rx = x * cY - z * sY, rz = x * sY + z * cY;
         const ix = (rx - rz) * 0.866, iz = (rx + rz) * 0.5;
-        const pr = 1 / (1 + iz * 0.028);
-        return { x: W * 0.5 + ix * camScale * pr, y: originY + (iz * (0.56 + pitch) - y * 0.90) * camScale * pr };
+        const pr = 1 / (1 + iz * 0.025);
+        return { x: W * 0.5 + ix * camScale * pr, y: originY + (iz * (0.56 + pitch) - y * 0.92) * camScale * pr };
       };
 
-      // Subtle ground street lines
-      ctx.strokeStyle = 'rgba(255,255,255,0.045)';
+      // Subtle ground street lines clipped cleanly to the city ellipse
+      ctx.strokeStyle = 'rgba(255,255,255,0.042)';
       ctx.lineWidth = 0.7;
-      for (let g = -7; g <= 7; g++) {
-        const a1 = P(g, 0, -5.5), a2 = P(g, 0, 5.5);
-        ctx.beginPath(); ctx.moveTo(a1.x, a1.y); ctx.lineTo(a2.x, a2.y); ctx.stroke();
-        const b1 = P(-7.5, 0, g * 0.78), b2 = P(7.5, 0, g * 0.78);
-        ctx.beginPath(); ctx.moveTo(b1.x, b1.y); ctx.lineTo(b2.x, b2.y); ctx.stroke();
+      for (let g = -6; g <= 6; g++) {
+        const zSpan = 4.2 * Math.sqrt(Math.max(0, 1 - (g / 6.35) * (g / 6.35)));
+        if (zSpan > 0.35) {
+          const a1 = P(g, 0, -zSpan), a2 = P(g, 0, zSpan);
+          ctx.beginPath(); ctx.moveTo(a1.x, a1.y); ctx.lineTo(a2.x, a2.y); ctx.stroke();
+        }
+      }
+      for (let gz = -4; gz <= 4; gz++) {
+        const xSpan = 6.2 * Math.sqrt(Math.max(0, 1 - (gz / 4.35) * (gz / 4.35)));
+        if (xSpan > 0.45) {
+          const b1 = P(-xSpan, 0, gz), b2 = P(xSpan, 0, gz);
+          ctx.beginPath(); ctx.moveTo(b1.x, b1.y); ctx.lineTo(b2.x, b2.y); ctx.stroke();
+        }
       }
 
-      // Sort blocks back-to-front and render subtle rising + living motion below search bar
-      const cY = Math.cos(yaw), sY = Math.sin(yaw);
+      const easeInOutCubic = (u) => u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+
+      // Sort blocks back-to-front
       const sorted = homeCity.blocks.map(b => ({ b, depth: (b.gx * cY - b.gz * sY) + (b.gx * sY + b.gz * cY) }))
         .sort((u, v) => u.depth - v.depth);
 
       for (let i = 0; i < sorted.length; i++) {
         const b = sorted[i].b;
-        const intro = staylineSpring(Math.max(0, Math.min(1, (elapsed - b.delay) / 1.35)));
-        if (intro <= 0.01) continue;
-        // Subtle living wave: buildings gently construct & breathe over time
-        const wave = 0.76 + 0.24 * Math.sin(elapsed * b.speed + b.phase);
-        const curH = Math.max(0.03, b.h * intro * wave);
         const hw = b.w * 0.5, hd = b.d * 0.5;
         const x0 = b.gx - hw, x1 = b.gx + hw, z0 = b.gz - hd, z1 = b.gz + hd;
+
+        if (!b.isAccent) {
+          const intro = staylineSpring(Math.max(0, Math.min(1, (elapsed - b.delay) / 1.2)));
+          if (intro <= 0.01) continue;
+          const wave = 0.84 + 0.16 * Math.sin(elapsed * b.speed + b.phase);
+          const curH = Math.max(0.04, b.h * intro * wave);
+          const b00 = P(x0, 0, z0), b10 = P(x1, 0, z0), b11 = P(x1, 0, z1), b01 = P(x0, 0, z1);
+          const t00 = P(x0, curH, z0), t10 = P(x1, curH, z0), t11 = P(x1, curH, z1), t01 = P(x0, curH, z1);
+
+          ctx.beginPath(); ctx.moveTo(b01.x, b01.y); ctx.lineTo(b11.x, b11.y); ctx.lineTo(t11.x, t11.y); ctx.lineTo(t01.x, t01.y); ctx.closePath();
+          ctx.fillStyle = '#1D2028'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.055)'; ctx.lineWidth = 0.6; ctx.stroke();
+
+          ctx.beginPath(); ctx.moveTo(b10.x, b10.y); ctx.lineTo(b11.x, b11.y); ctx.lineTo(t11.x, t11.y); ctx.lineTo(t10.x, t10.y); ctx.closePath();
+          ctx.fillStyle = '#12141A'; ctx.fill(); ctx.stroke();
+
+          ctx.beginPath(); ctx.moveTo(t00.x, t00.y); ctx.lineTo(t10.x, t10.y); ctx.lineTo(t11.x, t11.y); ctx.lineTo(t01.x, t01.y); ctx.closePath();
+          ctx.fillStyle = '#2B2F39'; ctx.fill(); ctx.stroke();
+          continue;
+        }
+
+        // ---- CONTINUOUS LOOPING ORANGE DRAFT BUILDINGS ----
+        // Smooth 4-phase infinite loop: Rise (0..0.34) -> Active Hold + Scan (0.34..0.68) -> Retract (0.68..0.92) -> Soft Rest (0.92..1.0)
+        const u = ((elapsed + b.loopOffset) % b.loopPeriod) / b.loopPeriod;
+        let heightFactor = 0.08;
+        let glowAlpha = 0.25;
+        let scanNorm = -1;
+
+        if (u < 0.34) {
+          const p = easeInOutCubic(u / 0.34);
+          heightFactor = 0.08 + 0.92 * p;
+          glowAlpha = 0.25 + 0.75 * p;
+          scanNorm = p;
+        } else if (u < 0.68) {
+          const holdP = (u - 0.34) / 0.34;
+          heightFactor = 1.0 + Math.sin(holdP * Math.PI * 2) * 0.045;
+          glowAlpha = 0.92 + 0.08 * Math.sin(holdP * Math.PI * 4);
+          // Traveling luminous scan ring moving cleanly down & up the drafted tower
+          scanNorm = 0.5 + 0.48 * Math.cos(holdP * Math.PI * 2);
+        } else if (u < 0.92) {
+          const p = easeInOutCubic((u - 0.68) / 0.24);
+          heightFactor = 1.0 - 0.92 * p;
+          glowAlpha = 1.0 - 0.75 * p;
+          scanNorm = 1 - p;
+        } else {
+          heightFactor = 0.08;
+          glowAlpha = 0.20;
+        }
+
+        const curH = Math.max(0.14, b.h * heightFactor);
         const b00 = P(x0, 0, z0), b10 = P(x1, 0, z0), b11 = P(x1, 0, z1), b01 = P(x0, 0, z1);
         const t00 = P(x0, curH, z0), t10 = P(x1, curH, z0), t11 = P(x1, curH, z1), t01 = P(x0, curH, z1);
 
-        const topF = b.isAccent ? 'rgba(255,255,255,0.28)' : '#2B2F39';
-        const leftF = b.isAccent ? 'rgba(229,231,235,0.17)' : '#1D2028';
-        const rightF = b.isAccent ? 'rgba(156,163,175,0.11)' : '#12141A';
-        const edge = b.isAccent ? 'rgba(242,84,27,0.34)' : 'rgba(255,255,255,0.055)';
-
+        // Translucent warm orange Draft volume
+        ctx.save();
         ctx.beginPath(); ctx.moveTo(b01.x, b01.y); ctx.lineTo(b11.x, b11.y); ctx.lineTo(t11.x, t11.y); ctx.lineTo(t01.x, t01.y); ctx.closePath();
-        ctx.fillStyle = leftF; ctx.fill(); ctx.strokeStyle = edge; ctx.lineWidth = 0.6; ctx.stroke();
+        ctx.fillStyle = `rgba(242,84,27,${(0.14 * glowAlpha).toFixed(3)})`;
+        ctx.fill();
 
         ctx.beginPath(); ctx.moveTo(b10.x, b10.y); ctx.lineTo(b11.x, b11.y); ctx.lineTo(t11.x, t11.y); ctx.lineTo(t10.x, t10.y); ctx.closePath();
-        ctx.fillStyle = rightF; ctx.fill(); ctx.stroke();
+        ctx.fillStyle = `rgba(223,70,16,${(0.10 * glowAlpha).toFixed(3)})`;
+        ctx.fill();
 
         ctx.beginPath(); ctx.moveTo(t00.x, t00.y); ctx.lineTo(t10.x, t10.y); ctx.lineTo(t11.x, t11.y); ctx.lineTo(t01.x, t01.y); ctx.closePath();
-        ctx.fillStyle = topF; ctx.fill(); ctx.stroke();
+        ctx.fillStyle = `rgba(255,133,82,${(0.24 * glowAlpha).toFixed(3)})`;
+        ctx.fill();
+
+        // Horizontal orange Draft floor grid lines as tower rises/cycles
+        const floors = Math.max(2, Math.floor(curH / 0.34));
+        ctx.strokeStyle = `rgba(255,133,82,${(0.32 * glowAlpha).toFixed(3)})`;
+        ctx.lineWidth = 0.65;
+        for (let f = 1; f < floors; f++) {
+          const fy = (f / floors) * curH;
+          const f01 = P(x0, fy, z1), f11 = P(x1, fy, z1), f10 = P(x1, fy, z0);
+          ctx.beginPath();
+          ctx.moveTo(f01.x, f01.y); ctx.lineTo(f11.x, f11.y); ctx.lineTo(f10.x, f10.y);
+          ctx.stroke();
+        }
+
+        // Crisp glowing outer orange Draft edges
+        ctx.shadowColor = `rgba(242,84,27,${(0.75 * glowAlpha).toFixed(3)})`;
+        ctx.shadowBlur = 10 * glowAlpha;
+        ctx.strokeStyle = `rgba(255,114,58,${(0.86 * glowAlpha).toFixed(3)})`;
+        ctx.lineWidth = 1.05;
+
+        ctx.beginPath();
+        ctx.moveTo(b01.x, b01.y); ctx.lineTo(b11.x, b11.y); ctx.lineTo(b10.x, b10.y);
+        ctx.moveTo(b01.x, b01.y); ctx.lineTo(t01.x, t01.y);
+        ctx.moveTo(b11.x, b11.y); ctx.lineTo(t11.x, t11.y);
+        ctx.moveTo(b10.x, b10.y); ctx.lineTo(t10.x, t10.y);
+        ctx.moveTo(t00.x, t00.y); ctx.lineTo(t10.x, t10.y); ctx.lineTo(t11.x, t11.y); ctx.lineTo(t01.x, t01.y); ctx.closePath();
+        ctx.stroke();
+
+        // Traveling luminous orange Draft scan ring
+        if (scanNorm >= 0 && curH > 0.35) {
+          const sy = Math.max(0.05, Math.min(curH, scanNorm * curH));
+          const s00 = P(x0, sy, z0), s10 = P(x1, sy, z0), s11 = P(x1, sy, z1), s01 = P(x0, sy, z1);
+          ctx.shadowColor = 'rgba(255,154,102,0.95)';
+          ctx.shadowBlur = 14;
+          ctx.strokeStyle = `rgba(255,196,160,${(0.92 * glowAlpha).toFixed(3)})`;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(s00.x, s00.y); ctx.lineTo(s10.x, s10.y); ctx.lineTo(s11.x, s11.y); ctx.lineTo(s01.x, s01.y); ctx.closePath();
+          ctx.stroke();
+        }
+        ctx.restore();
       }
 
       homeCity.raf = requestAnimationFrame(renderHomeCityFrame);
