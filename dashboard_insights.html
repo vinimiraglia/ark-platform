@@ -460,7 +460,7 @@
       <!-- RIGHT PANEL: STAYLINE 3D ORANGE DRAFT STAGE ON PURE BLACK #07080A -->
       <div id="stage-right-panel" class="lg:col-span-7 relative bg-[#07080A] text-white flex flex-col overflow-visible lg:overflow-hidden lg:h-[calc(100vh-52px)] lg:min-h-[650px] order-1 lg:order-2 select-none">
         <!-- Top Stayline HUD (Stacked cleanly above canvas on mobile · Floating overlay on tablet/desktop) -->
-        <div class="relative sm:absolute sm:top-0 sm:inset-x-0 z-30 px-3 sm:px-5 pt-2.5 sm:pt-4 pb-1 sm:pb-0 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-start justify-between gap-2 sm:gap-3 pointer-events-none">
+        <div class="relative lg:absolute lg:top-0 lg:inset-x-0 z-30 px-3 sm:px-5 pt-2.5 sm:pt-3.5 pb-2 lg:pb-0 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-start justify-between gap-2 sm:gap-2.5 pointer-events-none">
           <div class="min-w-0">
             <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 mb-1.5 sm:mb-2 pointer-events-auto">
               <span class="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-lg bg-white/[0.06] border border-white/[0.1] backdrop-blur-md text-[10px] sm:text-[11px] font-medium text-white/85 max-w-[240px] sm:max-w-none">
@@ -479,7 +479,7 @@
           </div>
 
           <div class="flex flex-col items-start sm:items-end gap-1.5 pointer-events-auto max-w-full">
-            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full pb-0.5">
+            <div class="flex flex-wrap items-center gap-1.5 max-w-full">
               <!-- Reactive 3D Layer Switcher (Synced with 9 Dots!) -->
               <div class="inline-flex rounded-lg bg-white/[0.06] border border-white/[0.1] p-0.5 backdrop-blur-md shrink-0">
                 <button id="sl-layer-fin" onclick="setStaylineLayer('fin')" class="hud-layer-btn active" title="Comparáveis e R$/m² no 3D">Comparáveis</button>
@@ -507,7 +507,7 @@
         </div>
 
         <!-- Dedicated Unobstructed 3D Canvas Viewport -->
-        <div id="stayline-canvas-wrap" class="relative w-full h-[270px] sm:h-[430px] lg:flex-1 lg:h-full overflow-hidden">
+        <div id="stayline-canvas-wrap" class="relative w-full h-[290px] sm:h-[360px] lg:flex-1 lg:h-full overflow-hidden">
           <!-- 60fps 3D Architectural Canvas -->
           <canvas id="stayline-canvas" class="absolute inset-0 w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
 
@@ -531,7 +531,7 @@
             <canvas id="quadra3d-canvas" class="absolute inset-0 w-full h-full block cursor-grab active:cursor-grabbing touch-none"></canvas>
 
             <!-- Top-Left: POI Category Filter & OSM Source Pill -->
-            <div class="absolute top-2 left-2.5 sm:top-[156px] sm:left-5 z-20 flex flex-wrap items-center gap-1 pointer-events-auto max-w-[calc(100%-64px)]">
+            <div class="absolute top-2 left-2.5 lg:top-[152px] lg:left-5 z-20 flex flex-wrap items-center gap-1 pointer-events-auto max-w-[calc(100%-52px)]">
               <span id="q3d-source-pill" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-[#101218]/90 border border-[#8B5CF6]/35 font-mono text-[9.5px] text-[#D8B4FE] backdrop-blur-md">
                 <span class="w-1.5 h-1.5 rounded-full bg-[#A855F7]"></span>
                 OSM 300m
@@ -555,27 +555,10 @@
               <button onclick="toggleQuadraPitch()" title="Alternar inclinação 3D / Topo" class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#101218]/90 hover:bg-[#1A1D28] border border-white/[0.12] text-[#C084FC] flex items-center justify-center text-[9.5px] font-mono font-bold cursor-pointer backdrop-blur-md transition">3D</button>
             </div>
 
-            <!-- Bottom-Left (above desktop bottom cards): Real Facade Solar Insolation Control Dock -->
-            <div class="absolute left-2.5 right-11 bottom-2 sm:left-4 sm:right-auto sm:bottom-3 lg:bottom-[186px] z-20 pointer-events-auto max-w-[340px] rounded-xl bg-[#0D0F14]/92 border border-white/[0.12] backdrop-blur-xl px-2.5 py-2 shadow-2xl">
-              <div class="flex items-center justify-between gap-2 mb-1.5">
-                <div class="flex items-center gap-1.5 min-w-0">
-                  <button id="q3d-sun-play" onclick="toggleQuadraSunPlay()" title="Simular trajetória solar" class="w-5 h-5 rounded-md bg-[#8B5CF6]/20 hover:bg-[#8B5CF6]/35 border border-[#8B5CF6]/40 text-[#D8B4FE] flex items-center justify-center text-[9px] cursor-pointer shrink-0">▶</button>
-                  <span class="text-[10px] font-semibold text-white/90 truncate">Insolação Real · Fachadas</span>
-                </div>
-                <span id="q3d-sun-clock" class="font-mono text-[10.5px] font-bold text-[#C084FC] tabular shrink-0">09:30</span>
-              </div>
-              <input id="q3d-sun-slider" type="range" min="7" max="17.5" step="0.25" value="9.5" oninput="setQuadraSunHour(parseFloat(this.value))"
-                class="w-full h-1.5 accent-[#8B5CF6] cursor-pointer mb-1.5" />
-              <div id="q3d-facade-pills" class="grid grid-cols-4 gap-1 text-center font-mono text-[9px]">
-                <div class="px-1 py-0.5 rounded bg-white/[0.05] text-white/75">N · --h</div>
-                <div class="px-1 py-0.5 rounded bg-white/[0.05] text-white/75">L · --h</div>
-                <div class="px-1 py-0.5 rounded bg-white/[0.05] text-white/75">O · --h</div>
-                <div class="px-1 py-0.5 rounded bg-white/[0.05] text-white/75">S · --h</div>
-              </div>
-            </div>
+
 
             <!-- Interactive Selection Card (Selected POI or Neighbor Building Gabarito) -->
-            <div id="q3d-info-card" class="hidden absolute right-11 bottom-2 sm:right-14 sm:bottom-3 lg:bottom-[186px] z-30 w-56 sm:w-64 rounded-xl bg-[#0D0F14]/95 border border-[#8B5CF6]/40 backdrop-blur-xl p-2.5 shadow-2xl pointer-events-auto">
+            <div id="q3d-info-card" class="hidden absolute left-2.5 bottom-2.5 sm:left-4 sm:bottom-3 lg:left-auto lg:right-14 lg:bottom-[186px] z-30 w-56 sm:w-64 rounded-xl bg-[#0D0F14]/95 border border-[#8B5CF6]/40 backdrop-blur-xl p-2.5 shadow-2xl pointer-events-auto">
               <div class="flex items-start justify-between gap-2">
                 <div class="min-w-0">
                   <div id="q3d-ic-tag" class="font-mono text-[9px] uppercase tracking-wider text-[#C084FC]">POI · MOBILIDADE</div>
@@ -585,6 +568,25 @@
               </div>
               <div id="q3d-ic-meta" class="mt-1.5 pt-1.5 border-t border-white/[0.08] text-[10.5px] text-white/75 space-y-0.5"></div>
             </div>
+          </div>
+        </div>
+
+        <!-- Quadra 3D Solar Insolation Bar (Docked cleanly below 3D canvas on mobile/embed · Floating on desktop lg+) -->
+        <div id="q3d-solar-dock" class="hidden relative mx-3 mt-1.5 mb-1 sm:mx-4 lg:mx-0 lg:mt-0 lg:mb-0 lg:absolute lg:left-4 lg:bottom-[186px] z-30 pointer-events-auto lg:w-[320px] rounded-xl bg-[#0D0F14]/94 border border-white/[0.12] backdrop-blur-xl px-3 py-2 shadow-2xl">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <button id="q3d-sun-play" onclick="toggleQuadraSunPlay()" title="Simular trajetória solar" class="w-5 h-5 rounded-md bg-[#8B5CF6]/20 hover:bg-[#8B5CF6]/35 border border-[#8B5CF6]/40 text-[#D8B4FE] flex items-center justify-center text-[9px] cursor-pointer shrink-0">▶</button>
+              <span class="text-[10px] font-semibold text-white/90 truncate">Insolação Real · Fachadas</span>
+            </div>
+            <span id="q3d-sun-clock" class="font-mono text-[10.5px] font-bold text-[#C084FC] tabular shrink-0">09:30</span>
+          </div>
+          <input id="q3d-sun-slider" type="range" min="7" max="17.5" step="0.25" value="9.5" oninput="setQuadraSunHour(parseFloat(this.value))"
+            class="w-full h-1.5 accent-[#8B5CF6] cursor-pointer mb-1.5" />
+          <div id="q3d-facade-pills" class="grid grid-cols-4 gap-1 text-center font-mono text-[9px]">
+            <div class="px-1 py-0.5 rounded bg-white/[0.05] text-white/75">N · --h</div>
+            <div class="px-1 py-0.5 rounded bg-white/[0.05] text-white/75">L · --h</div>
+            <div class="px-1 py-0.5 rounded bg-white/[0.05] text-white/75">O · --h</div>
+            <div class="px-1 py-0.5 rounded bg-white/[0.05] text-white/75">S · --h</div>
           </div>
         </div>
 
@@ -2432,10 +2434,12 @@
         if (slCanvas) slCanvas.classList.add('hidden');
         if (slTip) slTip.classList.add('hidden');
         if (qStage) qStage.classList.remove('hidden');
+        document.getElementById('q3d-solar-dock')?.classList.remove('hidden');
         if (stayline.raf) { cancelAnimationFrame(stayline.raf); stayline.raf = null; }
         startQuadra3DEngine(stayline.emp);
       } else {
         if (qStage) qStage.classList.add('hidden');
+        document.getElementById('q3d-solar-dock')?.classList.add('hidden');
         if (slCanvas) slCanvas.classList.remove('hidden');
         stopQuadra3DEngine();
         if (!stayline.raf && stayline.emp) {
@@ -3218,6 +3222,7 @@
       selectedPoi: null,
       selectedBldg: null,
       hoveredBldg: null,
+      hoveredPoi: null,
       hitPois: [],
       hitBldgs: []
     };
@@ -3604,6 +3609,7 @@
             if (mx >= hb.minX && mx <= hb.maxX && my >= hb.minY && my <= hb.maxY) { hitB = hb.b; break; }
           }
         }
+        quadra3d.hoveredPoi = hitP;
         quadra3d.hoveredBldg = hitB;
         canvas.style.cursor = (hitP || hitB) ? 'pointer' : 'grab';
       });
@@ -3975,15 +3981,19 @@
       ctx.fillStyle = '#F3E8FF';
       ctx.fillText(tgtLbl, tTop.x - tw * 0.5, tTop.y - 13);
 
-      // 7. Floating Street Name Labels
+      // 7. Floating Street Name Labels (spaced cleanly, max 3 non-overlapping)
       ctx.font = '600 9px ui-monospace, SFMono-Regular, Menlo, monospace';
+      const placedLbls = [];
       for (const sl of drawnLabels) {
+        if (placedLbls.length >= 3) break;
+        if (placedLbls.some(p => Math.hypot(p.x - sl.x, p.y - sl.y) < 95)) continue;
+        placedLbls.push(sl);
         const w = ctx.measureText(sl.text).width;
-        ctx.fillStyle = 'rgba(7,8,10,0.78)';
+        ctx.fillStyle = 'rgba(7,8,10,0.82)';
         ctx.beginPath();
         ctx.roundRect(sl.x - w * 0.5 - 5, sl.y - 8, w + 10, 14, 4);
         ctx.fill();
-        ctx.fillStyle = 'rgba(255,255,255,0.58)';
+        ctx.fillStyle = 'rgba(255,255,255,0.55)';
         ctx.fillText(sl.text, sl.x - w * 0.5, sl.y + 2);
       }
 
@@ -4051,8 +4061,9 @@
         ctx.textAlign = 'left';
         ctx.textBaseline = 'alphabetic';
 
-        // Compact pin label on desktop or when selected
-        if (isSel || W >= 620) {
+        // Show crisp floating label ONLY when selected or hovered (zero label collisions!)
+        const isHov = quadra3d.hoveredPoi === poi;
+        if (isSel || isHov) {
           const shortNm = poi.name.length > 22 ? poi.name.slice(0, 21) + '…' : poi.name;
           const lbl = `${shortNm} · ${poi.dist}m`;
           ctx.font = '600 9.5px Inter, system-ui, sans-serif';
@@ -4069,7 +4080,7 @@
           ctx.fillText(lbl, lx + 5, ly + 11.5);
         }
 
-        quadra3d.hitPois.push({ poi, x: pin.x, y: pin.y, lx: pin.x + r + 5, ly: pin.y - 9, lw: (isSel || W >= 620) ? 140 : 0 });
+        quadra3d.hitPois.push({ poi, x: pin.x, y: pin.y, lx: pin.x + r + 5, ly: pin.y - 9, lw: (isSel || isHov) ? 140 : 0 });
       }
 
       quadra3d.raf = requestAnimationFrame(renderQuadra3DFrame);
