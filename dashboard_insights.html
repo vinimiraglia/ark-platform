@@ -236,11 +236,11 @@
   </div>
 
   <!-- ============ TELA INICIAL MINIMALISTA DARK · ARK ============ -->
-  <section id="url-home-view" class="relative w-full bg-[#07080A] text-white overflow-hidden flex items-center justify-center">
-    <!-- Subtle Rising 3D City Background Canvas -->
+  <section id="url-home-view" class="relative w-full bg-[#07080A] text-white overflow-hidden flex flex-col items-center justify-start">
+    <!-- Subtle Rising 3D City Background Canvas (Positioned Below Search Bar) -->
     <canvas id="home-city-canvas" class="absolute inset-0 w-full h-full block pointer-events-none"></canvas>
-    <!-- Atmospheric Vignette for Calm Legibility -->
-    <div class="absolute inset-0 pointer-events-none" style="background: radial-gradient(ellipse 68% 58% at 50% 46%, rgba(7,8,10,0.82) 0%, rgba(7,8,10,0.48) 58%, rgba(7,8,10,0.92) 100%);"></div>
+    <!-- Atmospheric Top-to-Bottom Mask: Pure Black Behind Search, Crisp Rising City Below -->
+    <div class="absolute inset-0 pointer-events-none" style="background: linear-gradient(180deg, #07080A 0%, #07080A 38%, rgba(7,8,10,0.68) 49%, rgba(7,8,10,0.08) 68%, rgba(7,8,10,0.52) 100%), radial-gradient(ellipse 80% 60% at 50% 82%, rgba(7,8,10,0) 45%, rgba(7,8,10,0.88) 100%);"></div>
 
     <!-- Ark Orange Brand Logo (Top-Left) -->
     <div class="absolute top-6 left-6 sm:top-7 sm:left-8 z-20 inline-flex items-center gap-2.5 select-none">
@@ -251,10 +251,10 @@
       <span class="text-[20px] sm:text-[22px] font-bold tracking-[-0.03em] leading-none text-white">Ark</span>
     </div>
 
-    <!-- Centered Minimal Focal Point -->
-    <div class="relative z-10 w-full max-w-xl mx-auto px-6 -mt-4 flex flex-col items-center">
+    <!-- Centered Minimal Focal Point (Upper-Middle Zone, Above Rising City) -->
+    <div class="relative z-10 w-full max-w-xl mx-auto px-6 pt-[17vh] sm:pt-[19vh] flex flex-col items-center">
       <!-- Single Phrase at Top (Large Editorial Headline) -->
-      <h1 class="text-[28px] sm:text-[38px] font-semibold tracking-[-0.035em] text-white text-center leading-[1.15] mb-8">
+      <h1 class="text-[28px] sm:text-[38px] font-semibold tracking-[-0.035em] text-white text-center leading-[1.15] mb-7">
         Cole o link do imóvel para analisar
       </h1>
 
@@ -1156,28 +1156,36 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       const elapsed = Math.max(0, (ts - homeCity.startTime) / 1000);
-      const camScale = Math.min(W, H) * 0.068;
+      const camScale = Math.min(W, H) * 0.056;
       const yaw = -0.22 + Math.sin(elapsed * 0.09) * 0.11;
-      const pitch = 0.05;
+      const pitch = 0.06;
 
-      // Deep black architectural canvas + soft warm-graphite horizon
+      // Deep black architectural canvas + soft lower-horizon graphite & warm ember glow
       ctx.fillStyle = '#07080A';
       ctx.fillRect(0, 0, W, H);
-      const rg = ctx.createRadialGradient(W * 0.5, H * 0.72, 30, W * 0.5, H * 0.72, Math.max(W, H) * 0.65);
-      rg.addColorStop(0, '#1B1D24');
-      rg.addColorStop(0.48, '#0E1014');
+      const rg = ctx.createRadialGradient(W * 0.5, H * 0.88, 24, W * 0.5, H * 0.88, Math.max(W, H) * 0.56);
+      rg.addColorStop(0, '#1D2028');
+      rg.addColorStop(0.45, '#0F1116');
       rg.addColorStop(1, '#07080A');
       ctx.fillStyle = rg;
       ctx.fillRect(0, 0, W, H);
 
-      // Faint curved horizon globe dots
-      const gCx = W * 0.5, gCy = H * 1.18, gS = Math.min(W, H) / 560;
+      // Faint warm Ark-orange ambient undertone near the skyline base
+      const og = ctx.createRadialGradient(W * 0.5, H * 0.94, 10, W * 0.5, H * 0.94, Math.min(W, H) * 0.44);
+      og.addColorStop(0, 'rgba(242,84,27,0.065)');
+      og.addColorStop(0.55, 'rgba(242,84,27,0.018)');
+      og.addColorStop(1, 'rgba(242,84,27,0)');
+      ctx.fillStyle = og;
+      ctx.fillRect(0, 0, W, H);
+
+      // Faint curved horizon globe dots framed below the search bar
+      const gCx = W * 0.5, gCy = H * 1.34, gS = Math.min(W, H) / 540;
       for (let i = 0; i < homeCity.dots.length; i++) {
         const d = homeCity.dots[i];
         const a = d.ang + Math.sin(elapsed * 0.07) * 0.05;
         const dx = gCx + Math.cos(a) * d.arcR * gS * 1.5;
         const dy = gCy + Math.sin(a) * d.arcR * gS * 0.86;
-        if (dy < 16 || dy > H * 0.76 || dx < -8 || dx > W + 8) continue;
+        if (dy < H * 0.44 || dy > H * 0.96 || dx < -8 || dx > W + 8) continue;
         const tw = 0.6 + 0.4 * Math.sin(elapsed * 1.1 + d.phase);
         ctx.fillStyle = `rgba(255,255,255,${(d.alpha * tw).toFixed(3)})`;
         ctx.fillRect(dx, dy, 1.3, 1.3);
@@ -1188,11 +1196,11 @@
         const rx = x * cY - z * sY, rz = x * sY + z * cY;
         const ix = (rx - rz) * 0.866, iz = (rx + rz) * 0.5;
         const pr = 1 / (1 + iz * 0.028);
-        return { x: W * 0.5 + ix * camScale * pr, y: H * 0.64 + (iz * (0.56 + pitch) - y * 0.90) * camScale * pr };
+        return { x: W * 0.5 + ix * camScale * pr, y: H * 0.84 + (iz * (0.56 + pitch) - y * 0.90) * camScale * pr };
       };
 
       // Subtle ground street lines
-      ctx.strokeStyle = 'rgba(255,255,255,0.032)';
+      ctx.strokeStyle = 'rgba(255,255,255,0.045)';
       ctx.lineWidth = 0.7;
       for (let g = -7; g <= 7; g++) {
         const a1 = P(g, 0, -5.5), a2 = P(g, 0, 5.5);
@@ -1201,7 +1209,7 @@
         ctx.beginPath(); ctx.moveTo(b1.x, b1.y); ctx.lineTo(b2.x, b2.y); ctx.stroke();
       }
 
-      // Sort blocks back-to-front and render subtle rising + living motion
+      // Sort blocks back-to-front and render subtle rising + living motion below search bar
       const cY = Math.cos(yaw), sY = Math.sin(yaw);
       const sorted = homeCity.blocks.map(b => ({ b, depth: (b.gx * cY - b.gz * sY) + (b.gx * sY + b.gz * cY) }))
         .sort((u, v) => u.depth - v.depth);
@@ -1218,10 +1226,10 @@
         const b00 = P(x0, 0, z0), b10 = P(x1, 0, z0), b11 = P(x1, 0, z1), b01 = P(x0, 0, z1);
         const t00 = P(x0, curH, z0), t10 = P(x1, curH, z0), t11 = P(x1, curH, z1), t01 = P(x0, curH, z1);
 
-        const topF = b.isAccent ? 'rgba(255,255,255,0.22)' : '#23262E';
-        const leftF = b.isAccent ? 'rgba(229,231,235,0.14)' : '#181A20';
-        const rightF = b.isAccent ? 'rgba(156,163,175,0.09)' : '#0F1115';
-        const edge = b.isAccent ? 'rgba(242,84,27,0.22)' : 'rgba(255,255,255,0.03)';
+        const topF = b.isAccent ? 'rgba(255,255,255,0.28)' : '#2B2F39';
+        const leftF = b.isAccent ? 'rgba(229,231,235,0.17)' : '#1D2028';
+        const rightF = b.isAccent ? 'rgba(156,163,175,0.11)' : '#12141A';
+        const edge = b.isAccent ? 'rgba(242,84,27,0.34)' : 'rgba(255,255,255,0.055)';
 
         ctx.beginPath(); ctx.moveTo(b01.x, b01.y); ctx.lineTo(b11.x, b11.y); ctx.lineTo(t11.x, t11.y); ctx.lineTo(t01.x, t01.y); ctx.closePath();
         ctx.fillStyle = leftF; ctx.fill(); ctx.strokeStyle = edge; ctx.lineWidth = 0.6; ctx.stroke();
