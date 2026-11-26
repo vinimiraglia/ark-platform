@@ -1029,9 +1029,14 @@
       simEntradaPct: 20,
       simPrazoAnos: 30,
       simJurosAa: 10.5,
+      simSistema: 'price', // 'price' | 'sac'
+      simFgts: 0,
       buyerGoal: 'moradia', // 'moradia' | 'investimento'
       activeDot: 'all', // 'all' | 'fin' | 'arq' | 'geo' | 'jur'
       reformaLevel: 'cosmetica', // 'nenhuma' | 'cosmetica' | 'completa'
+      reformaItems: {}, // { [propKey]: { pintura, box, marcenaria, piso, eletrica, sacada } }
+      showDataEditor: false,
+      osmCache: {},
       uploadedPhotoUrl: null,
       uploadedPhotoName: '',
       dotChatTarget: 'all',
@@ -3211,6 +3216,7 @@
       state.uploadedPhotoAudit = null;
       state.activeDot = 'fin';
       state.offerDiscountPct = undefined;
+      state.showDataEditor = false;
 
       // Show Dark Split-Screen View
       document.getElementById('url-home-view')?.classList.add('hidden');
@@ -4476,28 +4482,227 @@
     }
     function hideIsoTip() { const el = document.getElementById('iso-tip'); if (el) el.style.opacity = '0'; }
 
+    function getPropKey(e) {
+      return (e && e.qa && e.qa.id) ? String(e.qa.id) : (e ? e.nome : 'default');
+    }
+
+    function getReformaItemCatalog(area, isNew) {
+      const a = Math.max(25, area || 60);
+      return [
+        { id: 'pintura', lbl: 'Pintura & massa corrida', cost: Math.round((isNew ? 95 : 125) * a / 100) * 100, note: 'Teto + paredes' },
+        { id: 'box', lbl: 'Box blindex, louças & metais', cost: a >= 80 ? 6800 : 4200, note: 'Banheiros' },
+        { id: 'marcenaria', lbl: 'Marcenaria cozinha & quartos', cost: Math.round((isNew ? 440 : 510) * a / 500) * 500, note: 'Planejados' },
+        { id: 'piso', lbl: 'Piso porcelanato / vinílico', cost: Math.round((isNew ? 310 : 350) * a / 500) * 500, note: 'Áreas secas' },
+        { id: 'eletrica', lbl: 'Elétrica, LED & adequação gás', cost: Math.round((isNew ? 115 : 165) * a / 100) * 100, note: 'Quadro + spots' },
+        { id: 'sacada', lbl: 'Envidraçamento sacada / AC', cost: a >= 85 ? 13500 : 9500, note: 'Conforto térmico' }
+      ];
+    }
+
+    function getActiveReformaMap(e) {
+      const key = getPropKey(e);
+      if (state.reformaItems && state.reformaItems[key]) return state.reformaItems[key];
+      const isNew = e.est === 'lancamento' || e.est === 'em_obras';
+      const sug = e.qa?.visualAudit?.suggestedReformaItems;
+      const map = { pintura: false, box: false, marcenaria: false, piso: false, eletrica: false, sacada: false };
+      if (state.reformaLevel === 'nenhuma') {
+        // todos falsos
+      } else if (state.reformaLevel === 'completa') {
+        Object.keys(map).forEach(k => { map[k] = true; });
+      } else if (Array.isArray(sug) && sug.length) {
+        sug.forEach(k => { if (k in map) map[k] = true; });
+      } else if (isNew) {
+        map.pintura = true; map.box = true; map.piso = true; map.marcenaria = true;
+      } else {
+        map.pintura = true; map.box = true; map.marcenaria = true;
+      }
+      state.reformaItems[key] = map;
+      return map;
+    }
+
+    function setReformaLevel(lvl) {
+      state.reformaLevel = lvl;
+      const e = state.drawerEmp;
+      if (e) {
+        const key = getPropKey(e);
+        const isNew = e.est === 'lancamento' || e.est === 'em_obras';
+        const map = { pintura: false, box: false, marcenaria: false, piso: false, eletrica: false, sacada: false };
+        if (lvl === 'completa') {
+          Object.keys(map).forEach(k => { map[k] = true; });
+        } else if (lvl === 'cosmetica') {
+          map.pintura = true; map.box = true; map.marcenaria = true;
+          if (isNew) map.piso = true;
+        }
+        state.reformaItems[key] = map;
+      }
+      renderDrawerBody();
+      if (state.activeView === 'stage' && state.drawerEmp) {
+        const b = getBairro(state.drawerEmp.slug);
+        renderStaylineBottomCards(state.drawerEmp, b, computeDotsAnalysis(state.drawerEmp, b));
+      }
+    }
+
+    function toggleReformaItem(itemId) {
+      const e = state.drawerEmp;
+      if (!e) return;
+      const map = { ...getActiveReformaMap(e) };
+      map[itemId] = !map[itemId];
+      state.reformaItems[getPropKey(e)] = map;
+      const cnt = Object.values(map).filter(Boolean).length;
+      state.reformaLevel = cnt === 0 ? 'nenhuma' : cnt >= 5 ? 'completa' : 'cosmetica';
+      renderDrawerBody();
+      if (state.activeView === 'stage') {
+        const b = getBairro(e.slug);
+        renderStaylineBottomCards(e, b, computeDotsAnalysis(e, b));
+      }
+    }
+
+    function applyVisualSuggestedReforma() {
+      const e = state.drawerEmp;
+      if (!e) return;
+      const sug = e.qa?.visualAudit?.suggestedReformaItems || ['pintura', 'box', 'marcenaria'];
+      const map = { pintura: false, box: false, marcenaria: false, piso: false, eletrica: false, sacada: false };
+      sug.forEach(k => { if (k in map) map[k] = true; });
+      state.reformaItems[getPropKey(e)] = map;
+      state.reformaLevel = sug.length >= 5 ? 'completa' : sug.length === 0 ? 'nenhuma' : 'cosmetica';
+      renderDrawerBody();
+      showToast('Orçamento sincronizado com os achados das fotos!');
+    }
+
+    function toggleDataEditor() {
+      state.showDataEditor = !state.showDataEditor;
+      renderDrawerBody();
+    }
+
+    function applyInlinePropertyEdit() {
+      const e = state.drawerEmp;
+      if (!e) return;
+      const g = (id) => Number(document.getElementById(id)?.value || 0);
+      const newPreco = g('edit-prop-preco');
+      const newArea = g('edit-prop-area');
+      const newCond = g('edit-prop-cond');
+      const newIptu = g('edit-prop-iptu');
+      const newVagas = Number(document.getElementById('edit-prop-vagas')?.value ?? e.vagas ?? 1);
+      const newAlug = g('edit-prop-alug');
+
+      if (newPreco >= 80000) e.preco = Math.round(newPreco);
+      if (newArea >= 16 && newArea <= 800) { e.m2Min = Math.round(newArea); e.m2Max = Math.max(e.m2Min, e.m2Max || e.m2Min); }
+      e.pm2 = Math.round(e.preco / Math.max(16, e.m2Min || 60));
+      e.delta = Number((((e.pm2 - (e.regMed || 8000)) / Math.max(1, e.regMed || 8000)) * 100).toFixed(1));
+      e.vagas = Math.max(0, Math.min(8, isNaN(newVagas) ? 1 : newVagas));
+      if (!e.qa) e.qa = { id: 'edit-' + Date.now(), source: 'Ajustado', extractedFields: {} };
+      if (!e.qa.extractedFields) e.qa.extractedFields = {};
+      if (newPreco >= 80000) e.qa.extractedFields.preco = 'real';
+      if (newArea >= 16) e.qa.extractedFields.area = 'real';
+      if (newCond > 0) { e.qa.condMes = Math.round(newCond); e.qa.condM2 = Number((newCond / Math.max(16, e.m2Min)).toFixed(2)); e.qa.extractedFields.condominio = 'real'; }
+      if (newIptu >= 0 && document.getElementById('edit-prop-iptu')?.value !== '') { e.qa.iptuMes = Math.round(newIptu); e.qa.extractedFields.iptu = 'real'; }
+      if (newAlug > 0) { e.qa.alugMes = Math.round(newAlug); e.alug = Number((newAlug / Math.max(16, e.m2Min)).toFixed(2)); }
+      e.qa.extractedFields.vagas = 'real';
+      e.qa._userEdited = true;
+
+      state.showDataEditor = false;
+      const b = getBairro(e.slug);
+      const a = computeDotsAnalysis(e, b);
+      if (state.activeView === 'stage') {
+        const metaEl = document.getElementById('stage-prop-meta');
+        const addrEl = document.getElementById('stage-prop-address');
+        if (metaEl) metaEl.textContent = `${e.bairro} · ${e.m2Min} m² · ${estLabel(e.est)}`;
+        if (addrEl) addrEl.textContent = `${fmtBRL(e.preco)} (${fmtBRL(e.pm2)}/m²) · ${e.end}`;
+        renderStaylineBottomCards(e, b, a);
+      }
+      renderDrawerBody();
+      showToast('Dados atualizados — todos os 9 Dots recalculados!');
+    }
+
+    function maybeFetchLiveOsmPois(e) {
+      if (!e || !/^https?:/.test(location.protocol)) return;
+      if (e.qa && e.qa.osmSource === 'osm_live' && e.qa.osmPois && e.qa.osmPois.length) return;
+      const vol = getPropertyVolumetria(e);
+      if (!vol || !vol.lat || !vol.lng) return;
+      const key = `${vol.lat.toFixed(3)},${vol.lng.toFixed(3)}`;
+      if (state.osmCache[key]) {
+        const cached = state.osmCache[key];
+        if (cached && cached.pois && cached.pois.length) {
+          if (!e.qa) e.qa = { id: 'osm-' + Date.now() };
+          e.qa.osmPois = cached.pois;
+          e.qa.walkScore = cached.walkScore;
+          e.qa.walkLabel = cached.walkLabel;
+          e.qa.osmSource = cached.source;
+        }
+        return;
+      }
+      state.osmCache[key] = 'loading';
+      fetch(`/api/osm-pois?lat=${encodeURIComponent(vol.lat)}&lon=${encodeURIComponent(vol.lng)}&radius=1000`)
+        .then(r => r.ok ? r.json() : null)
+        .then(js => {
+          state.osmCache[key] = js || {};
+          if (js && js.pois && js.pois.length && state.drawerEmp === e) {
+            if (!e.qa) e.qa = { id: 'osm-' + Date.now() };
+            e.qa.osmPois = js.pois;
+            e.qa.walkScore = js.walkScore;
+            e.qa.walkLabel = js.walkLabel;
+            e.qa.osmSource = js.source;
+            if (e.qa.extractedFields) e.qa.extractedFields.entorno = 'real';
+            renderDrawerBody();
+          }
+        }).catch(() => { state.osmCache[key] = {}; });
+    }
+
+    function calcFinancingMetrics(preco, entPct, fgts, anos, jurosAa, sistema = 'price') {
+      const entBruta = Math.round(preco * (entPct / 100));
+      const fgtsUsado = Math.min(entBruta, Math.max(0, fgts || 0));
+      const entLiquida = Math.max(0, entBruta - fgtsUsado);
+      const fin = Math.max(0, preco - entBruta);
+      const rMes = (jurosAa / 100) / 12;
+      const nMes = Math.max(12, anos * 12);
+
+      const priceParc = fin > 0 ? fin * (rMes * Math.pow(1 + rMes, nMes)) / (Math.pow(1 + rMes, nMes) - 1) : 0;
+      const priceJurosTotal = Math.max(0, priceParc * nMes - fin);
+
+      const sacAmort = fin / nMes;
+      const sacPrim = fin > 0 ? sacAmort + fin * rMes : 0;
+      const sacUlt = fin > 0 ? sacAmort + sacAmort * rMes : 0;
+      const sacMedia = (sacPrim + sacUlt) / 2;
+      const sacJurosTotal = Math.max(0, sacMedia * nMes - fin);
+
+      const parcAtiva = sistema === 'sac' ? sacPrim : priceParc;
+      return {
+        entBruta, fgtsUsado, entLiquida, fin, nMes,
+        priceParc, priceJurosTotal,
+        sacPrim, sacUlt, sacMedia, sacJurosTotal,
+        sacEconomiaJuros: Math.max(0, priceJurosTotal - sacJurosTotal),
+        parcAtiva,
+        sistema
+      };
+    }
+
+    function setSimSistema(sys) {
+      state.simSistema = sys;
+      renderDrawerBody();
+    }
+
     function updateSimulatorUI() {
       const e = state.drawerEmp;
       if (!e) return;
       const b = getBairro(e.slug);
-      const preco = e.preco || 500000;
-      const ent = preco * (state.simEntradaPct / 100);
-      const fin = preco - ent;
-      const rMes = (state.simJurosAa / 100) / 12, nMes = state.simPrazoAnos * 12;
-      const parcela = fin * (rMes * Math.pow(1 + rMes, nMes)) / (Math.pow(1 + rMes, nMes) - 1);
-      const alugMes = Math.round((e.alug || b.alug || 40) * (e.m2Min || 60));
-      const yieldLiq = (((alugMes * 12) / preco) * 100) * 0.85;
-      const diffParcAlug = parcela - alugMes;
+      const a = computeDotsAnalysis(e, b);
+      const f = a.financing;
+      const cf = a.cashflow;
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
 
-      document.getElementById('sim-ent-lbl').textContent = `${state.simEntradaPct}% (${fmtK(ent)})`;
-      document.getElementById('sim-prazo-lbl').textContent = `${state.simPrazoAnos}a`;
-      document.getElementById('sim-juros-lbl').textContent = `${state.simJurosAa.toFixed(1).replace('.', ',')}%`;
-      document.getElementById('sim-parcela').textContent = fmtBRL(parcela);
-      document.getElementById('sim-alug').textContent = fmtBRL(alugMes);
-      document.getElementById('sim-yliq').textContent = `${yieldLiq.toFixed(2).replace('.', ',')}%`;
-      document.getElementById('sim-verdict').textContent = diffParcAlug <= 0
-        ? `Aluguel cobre 100% da parcela (+${fmtBRL(Math.abs(diffParcAlug))}/mês)`
-        : `Parcela ${fmtBRL(diffParcAlug)}/mês acima do aluguel estimado`;
+      setTxt('sim-ent-lbl', `${state.simEntradaPct}% (${fmtK(f.entBruta)})`);
+      setTxt('sim-prazo-lbl', `${state.simPrazoAnos}a`);
+      setTxt('sim-juros-lbl', `${state.simJurosAa.toFixed(1).replace('.', ',')}%`);
+      setTxt('sim-fgts-lbl', f.fgtsUsado > 0 ? fmtK(f.fgtsUsado) : 'R$ 0');
+      setTxt('sim-parcela', fmtBRL(f.parcAtiva));
+      setTxt('sim-parcela-sub', state.simSistema === 'sac' ? `Última: ${fmtBRL(f.sacUlt)}` : `Fixa · ${state.simPrazoAnos}a`);
+      setTxt('sim-alug', fmtBRL(cf.alugLiquido));
+      setTxt('sim-yliq', `${cf.yieldLiqAa.toFixed(2).replace('.', ',')}%`);
+      setTxt('sim-caixa-total', fmtBRL(a.cash.totalCaixaHoje));
+      setTxt('sim-caixa-ent', fmtBRL(a.cash.entradaLiquida));
+      setTxt('sim-verdict', cf.saldoMensal >= 0
+        ? `Aluguel líquido cobre 100% da parcela (+${fmtBRL(cf.saldoMensal)}/mês livre)`
+        : `Aluguel líquido cobre ${Math.round(cf.coberturaPct)}% da parcela · aporte de ${fmtBRL(Math.abs(cf.saldoMensal))}/mês`);
+      setTxt('sim-sac-save', `SAC economiza ${fmtK(f.sacEconomiaJuros)} em juros vs. Price`);
     }
 
     function setBuyerGoal(goal) { state.buyerGoal = goal; renderDrawerBody(); }
@@ -4510,7 +4715,6 @@
       }
       renderDrawerBody();
     }
-    function setReformaLevel(lvl) { state.reformaLevel = lvl; renderDrawerBody(); }
     function toggleJurCheck(key) { state.jurChecklist[key] = !state.jurChecklist[key]; renderDrawerBody(); }
 
     function onUploadPropertyPhoto(input) {
@@ -4542,7 +4746,11 @@
               iluminacaoScore: lightScore,
               iluminacaoLabel: lightScore >= 76 ? 'Alta luminosidade natural' : lightScore >= 60 ? 'Iluminação moderada' : 'Ambiente escuro — avaliar iluminação/face solar',
               acabamentoLabel: warmth > 10 ? 'Tons quentes / madeira' : 'Tons neutros / frios',
-              conservacao: lightScore >= 68 ? 'Boa aparência geral' : 'Avaliar pintura e luminárias'
+              conservacao: lightScore >= 68 ? 'Boa aparência geral' : 'Avaliar pintura e luminárias',
+              roomFindings: [
+                { room: file.name.slice(0, 18), status: lightScore >= 68 ? 'Favorável' : 'Atenção', note: `Claridade ${lightScore}/100 · ${warmth > 10 ? 'tons quentes' : 'tons neutros'}.` }
+              ],
+              suggestedReformaItems: lightScore < 65 ? ['pintura', 'eletrica', 'box'] : ['pintura', 'box']
             };
           } catch (_) { state.uploadedPhotoAudit = null; }
           renderDrawerBody();
@@ -4554,100 +4762,254 @@
       reader.readAsDataURL(file);
     }
 
+    function computePropertySignals(e, b, ctxData) {
+      const list = [];
+      const add = (type, tag, detail) => {
+        if (!list.some(x => x.tag === tag)) list.push({ type, tag, detail });
+      };
+      // 1. Sinais NLP reais vindos do backend (se existirem)
+      if (e.qa && Array.isArray(e.qa.signals)) {
+        e.qa.signals.forEach(s => add(s.type || 'warn', s.tag, s.detail));
+      }
+      // 2. Regras quantitativas ao vivo (funcionam também offline/após edição inline)
+      const vagas = typeof e.vagas === 'number' ? e.vagas : (/0\s*vaga|sem\s*vaga/i.test(e.pad || '') ? 0 : (/2\s*vaga|2v/i.test(e.pad || '') ? 2 : 1));
+      if (vagas === 0) add('red', 'Sem vaga de garagem', 'Penaliza revenda no ABC/SP e justifica desconto de 6–9% na proposta.');
+      if (e.qa && e.qa.hasGas === false) add('warn', 'Sem gás encanado', 'Validar quadro elétrico para chuveiro e cooktop indução.');
+      if (ctxData.pesoSobreAlug >= 30) add('red', `Condomínio pesado (${Math.round(ctxData.pesoSobreAlug)}% do aluguel)`, 'Custo fixo alto reduz yield líquido e dificulta locação.');
+      if (e.delta >= 10) add('red', `Preço ${fmtPct(e.delta)} acima do bairro`, 'Gordura expressiva frente aos comparáveis — margem objetiva de desconto.');
+      if (e.est !== 'pronto') add('warn', `${estLabel(e.est)} · Capex inicial`, 'Entrega padrão construtora exige reserva para piso, box e marcenaria.');
+      if (b.flood || (e.qa && e.qa.floodDistM < 500)) add('warn', 'Atenção hídrica na micro-região', 'Confirmar cota da garagem e histórico de chuvas na rua.');
+
+      if (e.delta <= -4) add('green', `${fmtPct(e.delta)} abaixo da média do bairro`, 'Preço competitivo frente aos anúncios vizinhos.');
+      if (e.pm2 <= (e.itbi || Math.round(e.regMed * 0.88)) * 1.04) add('green', 'Próximo da referência ITBI', 'Valor próximo ao patamar real de escritura na região.');
+      if (vagas >= 2) add('green', `${vagas} vagas de garagem`, 'Atributo escasso que acelera liquidez de revenda.');
+      if (ctxData.nearDist <= 550) add('green', `Alta caminhabilidade (${fmtDist(ctxData.nearDist)})`, 'Âncora urbana / mobilidade a poucos minutos a pé.');
+      if (ctxData.yieldLiqAa >= 5.5) add('green', `Yield líquido forte (${ctxData.yieldLiqAa.toFixed(1).replace('.', ',')}% a.a.)`, 'Retorno líquido acima da média residencial da região.');
+
+      return list.slice(0, 8);
+    }
+
     function computeDotsAnalysis(e, b) {
       const qa = e.qa || null;
+      const userEdited = !!(qa && qa._userEdited);
       const cityPm2 = Math.round(DATA.fipezap.serie[DATA.fipezap.serie.length - 1][1]);
-      const yieldEst = getEmpYield(e);
-      const area = e.m2Min || 65;
+      const area = Math.max(18, e.m2Min || 65);
       const isNew = e.est === 'lancamento' || e.est === 'em_obras';
       const pad = (e.pad || '').toLowerCase();
+      const vagas = typeof e.vagas === 'number' ? e.vagas : (/0\s*vaga|sem\s*vaga/i.test(pad) ? 0 : (/2\s*vaga|2v/i.test(pad) ? 2 : 1));
+      const nearDist = e.near?.[0]?.[0] || 900;
+
+      // 0. Orçamento de Reforma Itemizado & Interativo
+      const reformaCatalog = getReformaItemCatalog(area, isNew);
+      const activeReformaMap = getActiveReformaMap(e);
+      const reformaTotal = reformaCatalog.reduce((sum, it) => sum + (activeReformaMap[it.id] ? it.cost : 0), 0);
+      const reformaM2 = Math.round(reformaTotal / area);
+
+      // 0B. ITBI & Cartório Dinâmico por Cidade + Caixa Necessário Hoje ("Dinheiro na Mão")
+      const isSpCap = /s[aã]o\s+paulo/i.test(e.cidade || '');
+      const itbiRate = (qa && qa.itbiRate) ? qa.itbiRate : (isSpCap ? 0.03 : 0.02);
+      const itbiTotal = Math.round(e.preco * itbiRate);
+      const cartorioRegistro = Math.round(e.preco * 0.0135);
+      const taxaBancaria = 3200;
+      const cartorioTotal = itbiTotal + cartorioRegistro + taxaBancaria;
+
+      // 0C. Financiamento (Price vs SAC + FGTS)
+      const financing = calcFinancingMetrics(e.preco, state.simEntradaPct, state.simFgts, state.simPrazoAnos, state.simJurosAa, state.simSistema);
+      const totalCaixaHoje = financing.entLiquida + cartorioTotal + reformaTotal;
+      const cash = {
+        entradaBruta: financing.entBruta,
+        fgts: financing.fgtsUsado,
+        entradaLiquida: financing.entLiquida,
+        itbiRate,
+        itbiTotal,
+        cartorioRegistro,
+        taxaBancaria,
+        cartorioTotal,
+        reformaTotal,
+        totalCaixaHoje
+      };
+
+      // 0D. Condomínio, IPTU, Aluguel & Fluxo de Caixa Líquido Real (IR + vacância + adm)
+      const condM2 = (qa && qa.condM2) ? qa.condM2 : (pad.includes('altíssimo') ? 17.5 : pad.includes('alto') ? 15.0 : pad.includes('médio') ? 12.8 : pad.includes('econ') ? 8.5 : 11.5);
+      const condMes = (qa && qa.condMes) ? qa.condMes : Math.round(condM2 * area);
+      const iptuMes = (qa && typeof qa.iptuMes === 'number') ? qa.iptuMes : Math.round(((e.itbi || Math.round(e.pm2 * 0.9)) * area * 0.0075) / 12);
+      const custoFixoMes = condMes + iptuMes;
+      const alugMes = (qa && qa.alugMes) ? qa.alugMes : Math.round((e.alug || b.alug || 40) * area);
+      const yieldEst = e.preco > 0 ? ((alugMes * 12) / e.preco) * 100 : getEmpYield(e);
+
+      const vacanciaMes = Math.round(alugMes * 0.08);
+      const admMes = Math.round(alugMes * 0.08);
+      const baseIr = Math.max(0, alugMes - admMes);
+      // Alíquota efetiva simplificada Carnê-Leão PF
+      const irMes = baseIr <= 2259 ? 0 : baseIr <= 2826 ? Math.round(baseIr * 0.075 - 169) : baseIr <= 3751 ? Math.round(baseIr * 0.15 - 381) : Math.round(baseIr * 0.225 - 662);
+      const alugLiquido = Math.max(0, alugMes - vacanciaMes - admMes - Math.max(0, irMes));
+      const yieldLiqAa = e.preco > 0 ? ((alugLiquido * 12) / (e.preco + reformaTotal + cartorioTotal)) * 100 : 0;
+      const saldoMensal = alugLiquido - financing.parcAtiva;
+      const coberturaPct = financing.parcAtiva > 0 ? Math.min(180, (alugLiquido / financing.parcAtiva) * 100) : 100;
+      const cdiRateNetAa = 10.5; // ~12.4% CDI - 15% IR
+      const cdiEquivMes = Math.round((e.preco * (cdiRateNetAa / 100)) / 12);
+      const cdiSobreCaixaMes = Math.round((totalCaixaHoje * (cdiRateNetAa / 100)) / 12);
+      const cashflow = { alugBruto: alugMes, vacanciaMes, admMes, irMes: Math.max(0, irMes), alugLiquido, yieldLiqAa, parcelaAtual: financing.parcAtiva, saldoMensal, coberturaPct, cdiEquivMes, cdiSobreCaixaMes, cdiRateNetAa };
+
+      // 0E. Comprar vs Alugar (Horizonte 5 anos vs CDI líquido 10,5% a.a.)
+      const apprRateAa = 0.055; // valorização nominal conservadora + inflação
+      const propVal5y = Math.round(e.preco * Math.pow(1 + apprRateAa, 5));
+      const amort5y = Math.round(financing.fin * (state.simSistema === 'sac' ? (5 / state.simPrazoAnos) : (5 / state.simPrazoAnos) * 0.42));
+      const saldoDev5y = Math.max(0, financing.fin - amort5y);
+      const equity5y = Math.round(propVal5y - saldoDev5y);
+      const rentInv5y = Math.round(totalCaixaHoje * Math.pow(1 + cdiRateNetAa / 100, 5) + Math.max(0, (financing.parcAtiva - alugMes)) * 60 * 1.24);
+      const breakEvenYears = Math.max(3, Math.min(18, Math.round(5.5 + (e.delta / 4.5) + ((state.simJurosAa - 9.5) * 1.4) - (yieldEst - 5.5) * 1.1)));
+      const rentVsBuy = {
+        breakEvenYears,
+        equity5y,
+        rentInv5y,
+        verdict: equity5y >= rentInv5y * 0.96
+          ? `Comprar compensa a partir do ano ${breakEvenYears}`
+          : `Alugar + investir caixa rende +${fmtK(rentInv5y - equity5y)} em 5a`
+      };
+
+      // 0F. Valuation Hedônico — Decomposição do Preço Justo (Mínimo · Justo · Teto)
+      const basePm2 = e.regMed || b.pm2 || 8000;
+      const fArea = area <= 52 ? 0.06 : area <= 85 ? 0.0 : area <= 115 ? -0.02 : -0.05;
+      const fEst = isNew ? 0.06 : -0.01;
+      const fVagas = vagas === 0 ? -0.07 : vagas === 1 ? 0.0 : 0.05;
+      const fGeo = (nearDist <= 500 ? 0.04 : nearDist <= 900 ? 0.01 : -0.02) + (b.flood ? -0.05 : 0);
+      const totalAdj = fArea + fEst + fVagas + fGeo;
+      const midPm2 = Math.round(basePm2 * (1 + totalAdj));
+      const minPm2 = Math.round(midPm2 * 0.92);
+      const maxPm2 = Math.round(midPm2 * 1.08);
+      const fairMin = Math.round((minPm2 * area) / 1000) * 1000;
+      const fairMid = Math.round((midPm2 * area) / 1000) * 1000;
+      const fairMax = Math.round((maxPm2 * area) / 1000) * 1000;
+      const posRaw = ((e.preco - fairMin * 0.90) / Math.max(1, (fairMax * 1.12 - fairMin * 0.90))) * 100;
+      const fairValue = {
+        basePm2, minPm2, midPm2, maxPm2, fairMin, fairMid, fairMax,
+        diffFairPct: ((e.preco - fairMid) / Math.max(1, fairMid)) * 100,
+        positionPct: Math.max(4, Math.min(96, posRaw)),
+        label: e.preco <= fairMin ? 'Abaixo do preço justo' : e.preco <= fairMax ? 'Dentro da faixa justa' : 'Acima da faixa justa',
+        factors: [
+          { lbl: 'Base do bairro', pct: 0, val: fmtBRL(basePm2) + '/m²' },
+          { lbl: `Metragem (${area} m²)`, pct: fArea * 100, val: fArea >= 0 ? 'Liquidez compacto' : 'Ticket maior' },
+          { lbl: `Estágio (${estLabel(e.est)})`, pct: fEst * 100, val: isNew ? 'Prêmio novo' : 'Usado' },
+          { lbl: `Garagem (${vagas}v)`, pct: fVagas * 100, val: vagas === 0 ? 'Desconto s/ vaga' : vagas >= 2 ? 'Prêmio 2+ vagas' : 'Padrão' },
+          { lbl: 'Mobilidade / Risco', pct: fGeo * 100, val: b.flood ? 'Ajuste hídrico' : fmtDist(nearDist) }
+        ]
+      };
 
       // 1. Dot Financeiro (0-10)
-      const finScore = qa ? qa.scores.fin : Math.max(4.5, Math.min(9.8, 7.6 - (e.delta * 0.11) + (yieldEst - 5.5) * 0.55));
-      const targetDiscount = qa ? 0.063 : (e.delta > 12 ? 0.10 : e.delta > 3 ? 0.07 : 0.04);
-      const suggestedOffer = qa ? qa.neg.anchorOffer : Math.round((e.preco * (1 - targetDiscount)) / 1000) * 1000;
+      const finScore = (qa && !userEdited && qa.scores?.fin) ? qa.scores.fin : Math.max(4.5, Math.min(9.8, 7.6 - (e.delta * 0.11) + (yieldEst - 5.5) * 0.55));
+      const targetDiscount = Math.max(0.03, Math.min(0.14, fairValue.diffFairPct > 8 ? 0.10 : fairValue.diffFairPct > 2 ? 0.065 : 0.04));
+      const suggestedOffer = Math.round((e.preco * (1 - targetDiscount)) / 1000) * 1000;
 
       // 2. Dot Arquiteto / Reforma (0-10)
-      const custoM2Map = isNew
-        ? { nenhuma: 0, cosmetica: 950, completa: 1950 }
-        : { nenhuma: 0, cosmetica: 1350, completa: 2850 };
-      const reformaTotal = qa
-        ? (qa.reformaCosts[state.reformaLevel] ?? 35000)
-        : Math.round((custoM2Map[state.reformaLevel] || 0) * area);
-      const reformaM2 = Math.round(reformaTotal / area);
-      const allInPreco = e.preco + reformaTotal + (qa ? qa.cartorioTotal : 0);
+      const allInPreco = e.preco + reformaTotal + cartorioTotal;
       const allInPm2 = Math.round(allInPreco / area);
-      const tetoBairro = Math.round((e.regMed || b.pm2) * 1.18);
-      const arqMarginPct = ((tetoBairro - allInPm2) / tetoBairro) * 100;
-      const arqScore = qa ? qa.scores.arq : Math.max(5.0, Math.min(9.6, (isNew ? 8.8 : 7.5) + (arqMarginPct * 0.05) - (state.reformaLevel === 'completa' ? 0.6 : 0)));
+      const tetoBairro = Math.round(maxPm2 * 1.08);
+      const arqMarginPct = ((tetoBairro - allInPm2) / Math.max(1, tetoBairro)) * 100;
+      const arqScore = Math.max(5.0, Math.min(9.6, (isNew ? 8.6 : 7.5) + (arqMarginPct * 0.05) - (reformaTotal > e.preco * 0.15 ? 0.5 : 0)));
 
-      // 3. Dot Entorno / GIS (0-10)
-      const nearDist = e.near?.[0]?.[0] || 900;
-      const geoScore = qa ? qa.scores.geo : Math.max(5.0, Math.min(9.7, (b.score / 10) * 0.65 + (b.seg / 10) * 0.25 + (nearDist < 450 ? 1.0 : nearDist < 900 ? 0.6 : 0.2) - (b.flood ? 0.8 : 0)));
+      // 3. Dot Entorno / GIS + Walk Score (0-10)
+      const walkScore = (qa && qa.walkScore > 0) ? qa.walkScore : Math.round(Math.max(42, Math.min(95, (b.score || 72) * 0.72 + (nearDist < 450 ? 22 : nearDist < 850 ? 15 : 7))));
+      const walkLabel = (qa && qa.walkLabel && qa.walkScore > 0) ? qa.walkLabel : (walkScore >= 85 ? 'Paraíso a pé' : walkScore >= 72 ? 'Muito caminhável' : 'Caminhável');
+      const walk = {
+        score: walkScore,
+        label: walkLabel,
+        source: (qa && qa.osmSource === 'osm_live') ? 'osm_live' : 'regional_gis',
+        pois: (qa && Array.isArray(qa.osmPois) && qa.osmPois.length)
+          ? qa.osmPois
+          : (e.near || []).map(n => ({ name: n[1], cat: n[2] || 'Âncora', distM: n[0], walkMin: Math.max(2, Math.round(n[0] / 78)) }))
+      };
+      const geoScore = (qa && !userEdited && qa.scores?.geo) ? qa.scores.geo : Math.max(5.0, Math.min(9.7, (b.score / 10) * 0.58 + (b.seg / 10) * 0.22 + (walkScore / 10) * 0.20 - (b.flood ? 0.7 : 0)));
 
       // 4. Dot Jurídico / Obra (0-10)
-      const knownBuilder = /patriani|cyrela|mbigucci|exkalla|motiró|gafisa|mrv|tenda|direcional|plano/i.test(e.const || '');
-      const jurScore = qa ? qa.scores.jur : Math.max(5.5, Math.min(9.6, (knownBuilder ? 8.8 : 7.6) + (e.est === 'pronto' ? 0.6 : e.est === 'em_obras' ? 0.1 : -0.3) - (b.flood ? 0.5 : 0)));
+      const knownBuilder = /patriani|cyrela|living|mbigucci|exkalla|motiró|gafisa|mrv|tenda|direcional|plano|eztec|even|trisul/i.test(e.const || '');
+      const jurScore = (qa && !userEdited && qa.scores?.jur) ? qa.scores.jur : Math.max(5.5, Math.min(9.6, (knownBuilder ? 8.8 : 7.6) + (e.est === 'pronto' ? 0.6 : e.est === 'em_obras' ? 0.1 : -0.3) - (b.flood ? 0.5 : 0)));
 
       // 5. Dot Condomínio & Custo Real (0-10)
-      const condM2 = qa ? qa.condM2 : (pad.includes('altíssimo') ? 17.5 : pad.includes('alto') ? 15.0 : pad.includes('médio') ? 12.8 : pad.includes('econ') ? 8.5 : 11.5);
-      const condMes = qa ? qa.condMes : Math.round(condM2 * area);
-      const iptuMes = qa ? qa.iptuMes : Math.round(((e.itbi || Math.round(e.pm2 * 0.9)) * area * 0.0075) / 12);
-      const custoFixoMes = condMes + iptuMes;
-      const alugMes = qa ? qa.alugMes : Math.round((e.alug || b.alug || 40) * area);
       const pesoSobreAlug = alugMes > 0 ? (custoFixoMes / alugMes) * 100 : 30;
-      const cndScore = qa ? qa.scores.cnd : Math.max(5.0, Math.min(9.5, 9.6 - (pesoSobreAlug - 22) * 0.14));
+      const cndScore = Math.max(4.8, Math.min(9.5, 9.6 - Math.max(0, pesoSobreAlug - 20) * 0.17));
 
       // 6. Dot Liquidez & Oferta (0-10)
-      const compsBairro = b._emps || 1;
+      const compsBairro = b._emps || e.comps || 5;
       const isZeu = /ZEU/i.test(b.luos || '');
-      const liqScore = qa ? qa.scores.liq : Math.max(5.0, Math.min(9.6, 7.2 + (e.delta <= 0 ? 1.1 : e.delta <= 8 ? 0.4 : -0.6) + (isZeu ? 0.6 : 0) + (b.vac <= 0.2 ? 0.6 : -0.3) + (area <= 75 ? 0.5 : 0)));
-      const speed = qa ? `Alta (${qa.daysListed}d no ar)` : (liqScore >= 8.4 ? 'Alta (45–65d)' : liqScore >= 7.2 ? 'Boa (70–100d)' : 'Moderada (100d+)');
+      const liqScore = (qa && !userEdited && qa.scores?.liq) ? qa.scores.liq : Math.max(5.0, Math.min(9.6, 7.2 + (e.delta <= 0 ? 1.1 : e.delta <= 8 ? 0.4 : -0.6) + (isZeu ? 0.6 : 0) + (b.vac <= 0.2 ? 0.6 : -0.3) + (area <= 75 ? 0.5 : 0) - (vagas === 0 ? 0.6 : 0)));
+      const speed = (qa && qa.daysListed) ? `Alta (${qa.daysListed}d no ar)` : (liqScore >= 8.4 ? 'Alta (45–65d)' : liqScore >= 7.2 ? 'Boa (70–100d)' : 'Moderada (100d+)');
 
       // 7. Dot Short-Stay / Airbnb (0-10)
-      const isCentral = b.macro === 'Centro & Eixo Nobre' || /centro|jardim|vila-assuncao|campestre|bela-vista/i.test(e.slug);
+      const isCentral = b.macro === 'Centro & Eixo Nobre' || /centro|jardim|vila-assuncao|campestre|bela-vista|moema|pinheiros|itaim|vila-mariana/i.test(e.slug || '');
       const isCompact = area <= 65;
-      const diariaEst = qa ? qa.abnb.diariaEst : Math.round((isCentral ? 235 : 175) * (pad.includes('alto') ? 1.25 : pad.includes('compact') ? 1.05 : 0.95) * (area > 85 ? 1.2 : 1.0));
-      const ocupPct = qa ? qa.abnb.ocupPct : Math.min(76, Math.max(42, (isCentral ? 64 : 49) + (isCompact ? 8 : -6) + (nearDist < 500 ? 4 : 0)));
-      const brutoMes = qa ? qa.abnb.brutoMes : Math.round(diariaEst * 30 * (ocupPct / 100));
-      const liqMes = qa ? qa.abnb.liqMes : (Math.round(brutoMes * 0.72) - condMes);
-      const vsLongPct = qa ? qa.abnb.vsLongPct : (alugMes > 0 ? ((liqMes - alugMes) / alugMes) * 100 : 0);
-      const abnbScore = qa ? qa.scores.abnb : Math.max(4.5, Math.min(9.5, (isCompact ? 7.8 : 5.8) + (isCentral ? 1.2 : -0.4) + (vsLongPct > 15 ? 0.8 : -0.5)));
-      const verdictShort = qa ? qa.abnb.verdictShort : (vsLongPct >= 15 ? `+${Math.round(vsLongPct)}% vs aluguel` : vsLongPct >= 0 ? 'Empate c/ aluguel' : 'Melhor Long-Stay');
+      const diariaEst = (qa && qa.abnb?.diariaEst) ? qa.abnb.diariaEst : Math.round((isCentral ? 235 : 175) * (pad.includes('alto') ? 1.25 : pad.includes('compact') ? 1.05 : 0.95) * (area > 85 ? 1.2 : 1.0));
+      const ocupPct = (qa && qa.abnb?.ocupPct) ? qa.abnb.ocupPct : Math.min(76, Math.max(42, (isCentral ? 64 : 49) + (isCompact ? 8 : -6) + (nearDist < 500 ? 4 : 0)));
+      const brutoMes = Math.round(diariaEst * 30 * (ocupPct / 100));
+      const liqMes = Math.max(0, Math.round(brutoMes * 0.72) - custoFixoMes - 240);
+      const vsLongPct = alugLiquido > 0 ? ((liqMes - alugLiquido) / alugLiquido) * 100 : 0;
+      const abnbScore = Math.max(4.5, Math.min(9.5, (isCompact ? 7.6 : 5.8) + (isCentral ? 1.1 : -0.4) + (vsLongPct > 15 ? 0.8 : -0.4)));
+      const verdictShort = vsLongPct >= 15 ? `+${Math.round(vsLongPct)}% vs Long líq.` : vsLongPct >= 0 ? 'Empate c/ Long líq.' : 'Melhor Long-Stay';
 
-      // 8. Dot Negociador (3 rodadas cruzando todos os Dots)
-      const extraReformaDisc = (!isNew && state.reformaLevel !== 'nenhuma') ? 0.03 : 0;
-      const openDisc = qa ? qa.neg.openDisc : Math.min(0.16, targetDiscount + 0.04 + extraReformaDisc);
-      const openOffer = qa ? qa.neg.openOffer : Math.round((e.preco * (1 - openDisc)) / 1000) * 1000;
-      const anchorOffer = suggestedOffer;
-      const maxOffer = qa ? qa.neg.maxOffer : Math.round((e.preco * (1 - Math.max(0.02, targetDiscount - 0.02))) / 1000) * 1000;
+      // 8. Dot Negociador (3 rodadas 100% dinâmicas)
+      const extraReformaDisc = (reformaTotal > 25000) ? 0.025 : 0;
+      const openDisc = Math.min(0.16, Math.max(0.05, targetDiscount + 0.035 + extraReformaDisc));
+      const openOffer = Math.round((e.preco * (1 - openDisc)) / 1000) * 1000;
+      const anchorOffer = Math.round((e.preco * (1 - openDisc * 0.60)) / 1000) * 1000;
+      const maxOffer = Math.round((e.preco * (1 - Math.max(0.02, openDisc * 0.32))) / 1000) * 1000;
       const maxSave = e.preco - openOffer;
-      const args = qa ? qa.neg.args : (() => {
-        const list = [];
-        if (e.delta > 0) list.push(`Está ${fmtPct(e.delta)} acima da média de ${e.bairro} (${fmtBRL(e.regMed)}/m²).`);
-        else list.push(`Referência de escritura ITBI da quadra está em ${fmtBRL(e.itbi || Math.round(e.regMed * 0.9))}/m².`);
-        if (reformaTotal > 0) list.push(`Descontar ~${fmtK(reformaTotal)} estimados pelo Dot Arq (${state.reformaLevel}).`);
-        if (compsBairro >= 4) list.push(`Há ${compsBairro} empreendimentos competindo em ${e.bairro}, dando poder de barganha.`);
-        if (b.flood) list.push(`Bairro possui alerta de risco hídrico no entorno — usar na negociação.`);
-        return list;
-      })();
-      const negScore = qa ? qa.scores.neg : Math.max(6.0, Math.min(9.6, 7.4 + (openDisc * 14)));
+      const args = [
+        fairValue.diffFairPct > 2
+          ? `Pedido está ${fmtPct(fairValue.diffFairPct)} acima do Preço Justo estimado (${fmtBRL(fairMid)}), com média do bairro em ${fmtBRL(e.regMed)}/m².`
+          : `Referência real de escritura ITBI da região está em ${fmtBRL(e.itbi || Math.round(e.regMed * 0.88))}/m².`,
+        reformaTotal > 0
+          ? `Orçamento itemizado do Dot Arquiteto prevê ${fmtK(reformaTotal)} de obra + ${fmtK(cartorioTotal)} de ITBI/registro.`
+          : `Custos de aquisição (ITBI ${(itbiRate * 100).toFixed(0)}% + cartório) somam ${fmtK(cartorioTotal)} fora do preço pedido.`,
+        compsBairro >= 4
+          ? `Há ${compsBairro} empreendimentos competindo em ${e.bairro}, aumentando seu poder de barganha.`
+          : `Em ${e.bairro}, fechar com aprovação de crédito/FGTS pronta justifica desconto de fechamento rápido.`
+      ];
+      const negScore = Math.max(6.0, Math.min(9.6, 7.3 + (openDisc * 14)));
 
-      // 9. Weighted Lead Verdict
+      // 9. Weighted Lead Verdict (100% DINÂMICO — corrige bug do texto hardcoded "445k"!)
       const w = state.buyerGoal === 'investimento'
         ? { fin: 0.30, liq: 0.22, abnb: 0.14, arq: 0.14, geo: 0.10, jur: 0.10 }
         : { fin: 0.22, geo: 0.26, arq: 0.18, cnd: 0.14, liq: 0.10, jur: 0.10 };
-      const finalScore = qa
-        ? (state.dotsPreset === 'investidor' ? qa.scores.leadInv : state.dotsPreset === 'moradia' ? qa.scores.leadMoradia : qa.scores.leadAll)
-        : (state.buyerGoal === 'investimento'
-          ? (finScore*w.fin + liqScore*w.liq + abnbScore*w.abnb + arqScore*w.arq + geoScore*w.geo + jurScore*w.jur)
-          : (finScore*w.fin + geoScore*w.geo + arqScore*w.arq + cndScore*w.cnd + liqScore*w.liq + jurScore*w.jur));
-      const verdict = qa
-        ? (state.dotsPreset === 'investidor' ? 'Cautela · ≤ R$ 430k' : 'Bom · Negociar p/ 445k')
-        : (finalScore >= 8.1 ? 'Comprar / Priorizar' : finalScore >= 7.1 ? 'Negociar preço' : 'Avaliar com cautela');
+      const finalScore = state.buyerGoal === 'investimento'
+        ? (finScore*w.fin + liqScore*w.liq + abnbScore*w.abnb + arqScore*w.arq + geoScore*w.geo + jurScore*w.jur)
+        : (finScore*w.fin + geoScore*w.geo + arqScore*w.arq + cndScore*w.cnd + liqScore*w.liq + jurScore*w.jur);
+
+      const verdict = finalScore >= 8.2
+        ? `Priorizar · Alvo ${fmtK(anchorOffer)}`
+        : finalScore >= 7.2
+          ? `Bom · Negociar p/ ${fmtK(anchorOffer)}`
+          : `Cautela · Teto ${fmtK(openOffer)}`;
+
+      // 10. Selo de Confiança (Extraído vs Estimado)
+      const ef = (qa && qa.extractedFields) ? qa.extractedFields : {
+        preco: 'real', area: 'real',
+        condominio: (qa && qa.condMes) ? 'real' : 'estimado',
+        iptu: (qa && qa.iptuMes) ? 'real' : 'estimado',
+        vagas: typeof e.vagas === 'number' ? 'real' : 'estimado',
+        entorno: walk.source === 'osm_live' ? 'real' : 'estimado'
+      };
+      const confFields = [
+        { k: 'preco', lbl: 'Preço', status: ef.preco || 'real' },
+        { k: 'area', lbl: 'Área', status: ef.area || 'real' },
+        { k: 'condominio', lbl: 'Condomínio', status: ef.condominio || 'estimado' },
+        { k: 'iptu', lbl: 'IPTU', status: ef.iptu || 'estimado' },
+        { k: 'vagas', lbl: 'Vagas', status: ef.vagas || 'estimado' },
+        { k: 'entorno', lbl: 'POIs OSM', status: walk.source === 'osm_live' ? 'real' : (ef.entorno || 'estimado') }
+      ];
+      const realCnt = confFields.filter(x => x.status === 'real').length;
+      const confidence = {
+        pct: Math.round(32 + (realCnt / confFields.length) * 68),
+        realCnt,
+        totalCnt: confFields.length,
+        fields: confFields
+      };
+
+      const signals = computePropertySignals(e, b, { pesoSobreAlug, nearDist, yieldLiqAa });
 
       return {
-        cityPm2, yieldEst, area, isNew, alugMes, qa,
+        cityPm2, yieldEst, area, isNew, alugMes, vagas, qa,
+        confidence, signals, fairValue, cash, financing, rentVsBuy, cashflow, walk,
+        reforma: { catalog: reformaCatalog, activeMap: activeReformaMap, total: reformaTotal, perM2: reformaM2 },
         fin: { score: finScore, suggestedOffer, targetDiscount },
         arq: { score: arqScore, reformaM2, reformaTotal, allInPreco, allInPm2, tetoBairro, arqMarginPct },
         geo: { score: geoScore, nearDist },
@@ -4664,8 +5026,23 @@
       const e = state.drawerEmp;
       if (!e) return;
       const a = computeDotsAnalysis(e, getBairro(e.slug));
-      const msg = `Olá! Analisei o ${e.nome} (${e.bairro}, ${e.m2Min} m²) com base nas transações recentes da região (média ${fmtBRL(e.regMed)}/m² e ref. ITBI ${fmtBRL(e.itbi || Math.round(e.regMed*0.9))}/m²). Considerando o custo de adequação/acabamento (${fmtK(a.arq.reformaTotal)}), gostaria de formalizar uma proposta inicial de *${fmtBRL(a.neg.openOffer)}* para fechamento rápido. Podemos conversar?`;
+      const msg = `Olá! Analisei o ${e.nome} (${e.bairro}, ${e.m2Min} m²) com base nas transações recentes da região (Preço Justo est. ${fmtBRL(a.fairValue.fairMid)} · média ${fmtBRL(e.regMed)}/m²). Considerando ${fmtK(a.arq.reformaTotal)} de obra e ${fmtK(a.cash.cartorioTotal)} de ITBI/registro, gostaria de formalizar uma proposta inicial de *${fmtBRL(a.neg.openOffer)}* para fechamento ágil. Podemos conversar?`;
       navigator.clipboard?.writeText(msg).then(() => showToast('Proposta do Dot Negociador copiada!')).catch(() => showToast('Proposta pronta!'));
+    }
+
+    function parseUserBRLAmount(txt) {
+      const m = txt.match(/(?:r\$\s*)?(\d+(?:[.,]\d+)?)\s*(milh[õo]es|milh[ãa]o|mil\b|mi\b|m\b|k\b)?/i);
+      if (!m) return null;
+      const rawNum = m[1];
+      const normNum = /\.\d{3}(?!\d)/.test(rawNum)
+        ? rawNum.replace(/\./g, '').replace(',', '.')
+        : rawNum.replace(',', '.');
+      let val = parseFloat(normNum);
+      if (isNaN(val)) return null;
+      const unit = (m[2] || '').toLowerCase();
+      if (unit === 'mil' || unit === 'k') val *= 1000;
+      else if (unit.startsWith('milh') || unit === 'mi' || unit === 'm') val *= 1000000;
+      return val;
     }
 
     function askDotAgent(customPrompt) {
@@ -4680,15 +5057,88 @@
       const a = computeDotsAnalysis(e, b);
       const ql = q.toLowerCase();
       let who = state.dotChatTarget;
-      if (who === 'all') {
-        if (/condom|iptu|taxa|custo fixo/.test(ql)) who = 'cnd';
-        else if (/liquidez|vender|rapido|rápido|concorr|oferta/.test(ql)) who = 'liq';
-        else if (/airbnb|short|diaria|diária|temporada/.test(ql)) who = 'abnb';
-        else if (/negoc|proposta|desconto|oferta|corretor|barganha/.test(ql)) who = 'neg';
-        else if (/reforma|obra|cozinha|piso|foto|marcenaria|arquit/.test(ql)) who = 'arq';
-        else if (/segur|parque|cptm|rua|entorno|comércio|comercio|alag|noite/.test(ql)) who = 'geo';
-        else if (/doc|matr|luos|zoneam|jurid|construtor|risco|certid/.test(ql)) who = 'jur';
-        else who = 'fin';
+      let reply = '';
+
+      // --- MOTOR DE RECÁLCULO NUMÉRICO DE CENÁRIOS REAIS ---
+      // Cenário 1: "E se eu der X de entrada / FGTS?"
+      if (/(entrada|fgts|dar\s+r?\$?\s*\d|financiar)/.test(ql) && /\d/.test(ql)) {
+        who = 'fin';
+        const num = parseUserBRLAmount(ql);
+        if (num && num >= 5000 && num < e.preco) {
+          const newEntPct = Math.round((num / e.preco) * 100);
+          const fPrice = calcFinancingMetrics(e.preco, newEntPct, /fgts/.test(ql) ? num : 0, state.simPrazoAnos, state.simJurosAa, 'price');
+          const fSac = calcFinancingMetrics(e.preco, newEntPct, /fgts/.test(ql) ? num : 0, state.simPrazoAnos, state.simJurosAa, 'sac');
+          const cob = Math.round((a.cashflow.alugLiquido / Math.max(1, fPrice.priceParc)) * 100);
+          const caixaExtra = a.cash.cartorioTotal + a.arq.reformaTotal + (/fgts/.test(ql) ? 0 : num);
+          reply = `Com entrada de ${fmtBRL(num)} (${newEntPct}%${/fgts/.test(ql) ? ' via FGTS' : ''}): o valor financiado cai para ${fmtBRL(fPrice.fin)}. Na Price a parcela fica em ${fmtBRL(fPrice.priceParc)}/mês (aluguel líquido cobre ${cob}%) e na SAC começa em ${fmtBRL(fSac.sacPrim)}/mês terminando em ${fmtBRL(fSac.sacUlt)} (economia de ${fmtK(fSac.sacEconomiaJuros)} em juros). Caixa total c/ cartório + obra: ${fmtBRL(caixaExtra)}.`;
+        }
+      }
+      // Cenário 2: "Qual preço para bater X% ao mês / ao ano de yield?"
+      else if (/(yield|retorno|render|bater|aluguel)/.test(ql) && /(\d+(?:[.,]\d+)?)\s*%/.test(ql)) {
+        who = 'fin';
+        const pm = ql.match(/(\d+(?:[.,]\d+)?)\s*%/);
+        const pct = parseFloat(pm[1].replace(',', '.'));
+        const isMonthly = /m[êe]s|a\.m|mensal/.test(ql) || pct <= 1.8;
+        const targetAa = isMonthly ? pct * 12 : pct;
+        const targetPrice = Math.round(((a.cashflow.alugLiquido * 12) / (targetAa / 100)) / 1000) * 1000;
+        const reqDisc = ((e.preco - targetPrice) / Math.max(1, e.preco)) * 100;
+        reply = `Para atingir ${isMonthly ? pct.toFixed(2).replace('.', ',') + '%/mês (' + targetAa.toFixed(1).replace('.', ',') + '% a.a.)' : targetAa.toFixed(1).replace('.', ',') + '% a.a.'} de yield líquido com aluguel líquido de ${fmtBRL(a.cashflow.alugLiquido)}/mês, o teto de compra seria ${fmtBRL(targetPrice)} (${reqDisc > 0 ? '-' + reqDisc.toFixed(1).replace('.', ',') + '% abaixo do pedido' : 'já atingível no valor atual!'}).`;
+      }
+      // Cenário 3: "SAC ou Price?"
+      else if (/\bsac\b|\bprice\b/.test(ql)) {
+        who = 'fin';
+        const f = a.financing;
+        reply = `Comparando no financiamento de ${fmtBRL(f.fin)} (${state.simPrazoAnos}a, ${state.simJurosAa}% a.a.): Price tem parcela fixa de ${fmtBRL(f.priceParc)}/mês; SAC inicia em ${fmtBRL(f.sacPrim)}/mês (+${fmtBRL(f.sacPrim - f.priceParc)} no começo), cai até ${fmtBRL(f.sacUlt)} e economiza ${fmtBRL(f.sacEconomiaJuros)} em juros totais. Se o orçamento comportar a 1ª parcela, SAC vence no longo prazo.`;
+      }
+      // Cenário 4: "Comprar ou alugar / CDI?"
+      else if (/(alugar|comprar|cdi|renda fixa|compensa)/.test(ql)) {
+        who = 'fin';
+        reply = `${a.rentVsBuy.verdict}. Hoje o caixa de entrada + cartório + obra (${fmtBRL(a.cash.totalCaixaHoje)}) renderia ~${fmtBRL(a.cashflow.cdiSobreCaixaMes)}/mês líquidos no CDI (${a.cashflow.cdiRateNetAa}% a.a.), enquanto o aluguel bruto estimado é ${fmtBRL(a.alugMes)}/mês. Break-even estimado da compra: ${a.rentVsBuy.breakEvenYears} anos.`;
+      }
+      // Cenário 5: "Quanto preciso ter na mão / cartório / ITBI?"
+      else if (/(na m[ãa]o|caixa|itbi|cart[óo]rio|escritura|desembolso)/.test(ql)) {
+        who = 'fin';
+        reply = `Para pegar as chaves você precisa de ${fmtBRL(a.cash.totalCaixaHoje)} líquidos: entrada (${fmtBRL(a.cash.entradaLiquida)}${a.cash.fgts > 0 ? ' + ' + fmtK(a.cash.fgts) + ' FGTS' : ''}) + ITBI ${(a.cash.itbiRate * 100).toFixed(0)}% (${fmtBRL(a.cash.itbiTotal)}) + cartório/registro (${fmtBRL(a.cash.cartorioRegistro)}) + taxa banco (${fmtBRL(a.cash.taxaBancaria)}) + obra marcada (${fmtBRL(a.cash.reformaTotal)}).`;
+      }
+      // Cenário 6: "Quais os riscos / red flags?"
+      else if (/(risco|red flag|alerta|pegadinha|problema|ponto fraco)/.test(ql)) {
+        who = 'jur';
+        const reds = a.signals.filter(s => s.type !== 'green');
+        reply = reds.length
+          ? `Principais alertas detectados (${reds.length}): ` + reds.slice(0, 3).map(r => `${r.tag} (${r.detail})`).join(' · ')
+          : `Nenhum red flag crítico detectado automaticamente no anúncio. Ainda assim, valide matrícula < 30 dias, atas de assembleia e insolação presencial.`;
+      }
+
+      if (!reply) {
+        if (who === 'all') {
+          if (/condom|iptu|taxa|custo fixo/.test(ql)) who = 'cnd';
+          else if (/liquidez|vender|rapido|rápido|concorr|oferta/.test(ql)) who = 'liq';
+          else if (/airbnb|short|diaria|diária|temporada/.test(ql)) who = 'abnb';
+          else if (/negoc|proposta|desconto|oferta|corretor|barganha/.test(ql)) who = 'neg';
+          else if (/reforma|obra|cozinha|piso|foto|marcenaria|arquit/.test(ql)) who = 'arq';
+          else if (/segur|parque|cptm|metro|metrô|walk|rua|entorno|comércio|comercio|alag|noite/.test(ql)) who = 'geo';
+          else if (/doc|matr|luos|zoneam|jurid|construtor|risco|certid/.test(ql)) who = 'jur';
+          else who = 'fin';
+        }
+        if (who === 'cnd') {
+          reply = `Condomínio de ${fmtBRL(a.cnd.condMes)}/mês (R$ ${a.cnd.condM2.toFixed(2).replace('.', ',')}/m²) + IPTU de ${fmtBRL(a.cnd.iptuMes)}/mês = custo fixo de ${fmtBRL(a.cnd.custoFixoMes)}/mês (${Math.round(a.cnd.pesoSobreAlug)}% do aluguel estimado).`;
+        } else if (who === 'liq') {
+          reply = `Liquidez classificada como ${a.liq.speed}. Há ${a.liq.compsBairro} empreendimentos competindo em ${e.bairro}, vacância IBGE de ${b.vac}% e zoneamento ${b.luos || 'ZQU'}.`;
+        } else if (who === 'abnb') {
+          reply = `Diária estimada de ${fmtBRL(a.abnb.diariaEst)} com ${a.abnb.ocupPct}% de ocupação → líquido de ~${fmtBRL(a.abnb.liqMes)}/mês (${a.abnb.verdictShort} vs Long-Stay líquido de ${fmtBRL(a.cashflow.alugLiquido)}/mês).`;
+        } else if (who === 'neg') {
+          reply = `Preço Justo estimado em ${fmtBRL(a.fairValue.fairMid)}. Estratégia em 3 rodadas: abrir em ${fmtBRL(a.neg.openOffer)} (-${Math.round(a.neg.openDisc*100)}%), ancorar em ${fmtBRL(a.neg.anchorOffer)} e teto em ${fmtBRL(a.neg.maxOffer)}.`;
+        } else if (who === 'fin') {
+          reply = `Faixa de Preço Justo: ${fmtBRL(a.fairValue.fairMin)} a ${fmtBRL(a.fairValue.fairMax)} (${a.fairValue.label}). Yield bruto ${a.yieldEst.toFixed(1).replace('.', ',')}% e líquido real ${a.cashflow.yieldLiqAa.toFixed(1).replace('.', ',')}% a.a.`;
+        } else if (who === 'arq') {
+          const itemsOn = a.reforma.catalog.filter(it => a.reforma.activeMap[it.id]).map(it => it.lbl.split(' ')[0]).join(', ') || 'nenhum item';
+          reply = `Orçamento marcado (${itemsOn}): ${fmtBRL(a.arq.reformaTotal)} (${fmtBRL(a.arq.reformaM2)}/m²), levando o custo All-In c/ cartório para ${fmtBRL(a.arq.allInPreco)} (${fmtBRL(a.arq.allInPm2)}/m² vs teto ${fmtBRL(a.arq.tetoBairro)}/m²).`;
+        } else if (who === 'geo') {
+          const near1 = a.walk.pois[0] ? `${a.walk.pois[0].name} a ${fmtDist(a.walk.pois[0].distM)} (~${a.walk.pois[0].walkMin} min a pé)` : 'âncoras locais';
+          reply = `Walk Score ${a.walk.score}/100 (${a.walk.label}) · segurança SSP ${b.seg}/100. Ponto mais próximo: ${near1}.`;
+        } else {
+          reply = `Zona ${b.luos || 'ZQU'} · ${e.const} (${estLabel(e.est)}). Separe ${fmtBRL(a.cash.cartorioTotal)} p/ ITBI (${(a.cash.itbiRate * 100).toFixed(0)}%) + escritura e valide matrícula atualizada (< 30d).`;
+        }
       }
 
       const meta = {
@@ -4702,30 +5152,8 @@
         jur: { name: 'Dot Jur', color: '#7C3AED' }
       }[who] || { name: 'Dot Líder', color: '#141517' };
 
-      let reply = '';
-      if (who === 'cnd') {
-        reply = `Estimo condomínio de ${fmtBRL(a.cnd.condMes)}/mês (${fmtBRL(a.cnd.condM2)}/m²) + IPTU de ${fmtBRL(a.cnd.iptuMes)}/mês = custo fixo de ${fmtBRL(a.cnd.custoFixoMes)}/mês (${Math.round(a.cnd.pesoSobreAlug)}% do aluguel estimado).`;
-      } else if (who === 'liq') {
-        reply = `Liquidez classificada como ${a.liq.speed}. Há ${a.liq.compsBairro} empreendimentos competindo em ${e.bairro}, vacância IBGE de ${b.vac}% e zoneamento ${b.luos || 'ZQU'}.`;
-      } else if (who === 'abnb') {
-        reply = `Diária estimada de ${fmtBRL(a.abnb.diariaEst)} com ${a.abnb.ocupPct}% de ocupação → líquido de ~${fmtBRL(a.abnb.liqMes)}/mês (${a.abnb.verdictShort} vs aluguel tradicional de ${fmtBRL(a.alugMes)}/mês).`;
-      } else if (who === 'neg') {
-        reply = `Estratégia em 3 rodadas: abrir em ${fmtBRL(a.neg.openOffer)} (-${Math.round(a.neg.openDisc*100)}%), ancorar em ${fmtBRL(a.neg.anchorOffer)} e teto máximo em ${fmtBRL(a.neg.maxOffer)}. Principal argumento: ${a.neg.args[0]}`;
-      } else if (who === 'fin') {
-        reply = `Com base nos ${e.comps || 10} comparáveis de ${e.bairro} (média ${fmtBRL(e.regMed)}/m²) e ref. ITBI de ${fmtBRL(e.itbi || Math.round(e.regMed * 0.9))}/m², o yield bruto atual é ${a.yieldEst.toFixed(1).replace('.', ',')}% a.a.`;
-      } else if (who === 'arq') {
-        reply = a.isNew
-          ? `Por ser ${estLabel(e.est).toLowerCase()} (${a.area} m²), reserve ~${fmtBRL(a.arq.reformaTotal)} para personalização, levando o custo all-in para ${fmtBRL(a.arq.allInPm2)}/m².`
-          : `Para ${a.area} m² pronto, a reforma ${state.reformaLevel} fica em ~${fmtBRL(a.arq.reformaTotal)} (all-in ${fmtBRL(a.arq.allInPm2)}/m² vs teto ${fmtBRL(a.arq.tetoBairro)}/m²).`;
-      } else if (who === 'geo') {
-        const near1 = e.near?.[0] ? `${e.near[0][1]} a ${fmtDist(e.near[0][0])}` : 'âncoras locais';
-        reply = `${e.bairro} tem segurança SSP ${b.seg}/100, renda média de ${fmtBRL(b.renda)} e ${e.c600 || b.pois} comércios (600 m). Referência mais próxima: ${near1}.`;
-      } else {
-        reply = `Zona ${b.luos || 'ZQU'} · incorporação de ${e.const} (${estLabel(e.est)}). Valide matrícula atualizada, CND de IPTU e atas das últimas assembleias.`;
-      }
-
       state.dotChatLog.push({ q, who: meta.name, color: meta.color, reply });
-      if (state.dotChatLog.length > 4) state.dotChatLog.shift();
+      if (state.dotChatLog.length > 5) state.dotChatLog.shift();
       renderDrawerBody();
     }
 
@@ -4743,6 +5171,7 @@
 
       if (state.drawerMode === 'property' && state.drawerEmp) {
         const e = state.drawerEmp, b = getBairro(e.slug);
+        maybeFetchLiveOsmPois(e);
         const a = computeDotsAnalysis(e, b);
         if (isStage) renderStaylineBottomCards(e, b, a);
         const diffCity = ((e.pm2 - a.cityPm2) / a.cityPm2) * 100;
@@ -4772,19 +5201,18 @@
               }).join('')}
             </div>`;
 
-        const nearHTML = (e.near || []).map(([dist, nm, cat]) => {
-          const walkMin = Math.max(2, Math.round(dist / 78));
+        const nearHTML = (a.walk.pois || []).slice(0, 6).map((p) => {
           return `<div class="flex items-center justify-between py-1.5 text-xs border-b border-black/[0.04] last:border-0">
-            <div class="min-w-0 pr-2"><div class="font-medium text-[#141517] truncate">${nm}</div><div class="text-[10px] text-[#9096A2]">${cat}</div></div>
-            <div class="text-right shrink-0 tabular"><span class="font-semibold text-[#141517]">${fmtDist(dist)}</span><span class="text-[10px] text-[#9096A2] ml-1">~${walkMin} min</span></div>
+            <div class="min-w-0 pr-2"><div class="font-medium text-[#141517] truncate">${p.name}</div><div class="text-[10px] text-[#9096A2]">${p.cat}</div></div>
+            <div class="text-right shrink-0 tabular"><span class="font-semibold text-[#141517]">${fmtDist(p.distM)}</span><span class="text-[10px] text-[#9096A2] ml-1">~${p.walkMin} min</span></div>
           </div>`;
         }).join('');
 
         const enabledDots = getEnabledDots();
         const dotCatalog = [
-          { id: 'fin', badge: 'Fn', name: 'Financeiro', color: '#F2541B', score: a.fin.score, brief: `${fmtBRL(e.pm2)}/m² (${fmtPct(e.delta)})` },
+          { id: 'fin', badge: 'Fn', name: 'Financeiro', color: '#F2541B', score: a.fin.score, brief: `Justo ${fmtK(a.fairValue.fairMid)} · ${fmtPct(a.fairValue.diffFairPct)}` },
           { id: 'arq', badge: 'Aq', name: 'Arquiteto', color: '#2563EB', score: a.arq.score, brief: `Obra ${fmtK(a.arq.reformaTotal)} · All-in ${fmtBRL(a.arq.allInPm2)}` },
-          { id: 'geo', badge: 'Go', name: 'Entorno', color: '#059669', score: a.geo.score, brief: `Seg ${b.seg}/100 · ${e.c600 || b.pois} locais` },
+          { id: 'geo', badge: 'Go', name: 'Entorno', color: '#059669', score: a.geo.score, brief: `Walk ${a.walk.score}/100 · Seg ${b.seg}` },
           { id: 'cnd', badge: 'Cn', name: 'Condomínio', color: '#0284C7', score: a.cnd.score, brief: `Fixo ${fmtBRL(a.cnd.custoFixoMes)}/mês` },
           { id: 'liq', badge: 'Lq', name: 'Liquidez', color: '#D97706', score: a.liq.score, brief: a.liq.speed },
           { id: 'abnb', badge: 'Ab', name: 'Short-Stay', color: '#E11D48', score: a.abnb.score, brief: a.abnb.verdictShort },
@@ -4800,9 +5228,12 @@
           { k: 'hab', lbl: a.isNew ? 'Registro de Incorporação (RI) e cronograma' : 'Habite-se averbado na matrícula' }
         ];
         const peers = DATA.emps.filter(x => x.slug === e.slug && x.nome !== e.nome).slice(0, 3);
+        const redFlags = a.signals.filter(s => s.type !== 'green');
+        const greenFlags = a.signals.filter(s => s.type === 'green');
+        const maxFgtsSlider = Math.max(50000, Math.round((e.preco * 0.4) / 5000) * 5000);
 
         body.innerHTML = `
-          <!-- VEREDITO DO DOT LÍDER (SEMPRE EXPLICITANDO O IMÓVEL) -->
+          <!-- VEREDITO DO DOT LÍDER + SELO DE CONFIANÇA (EXTRAÍDO VS ESTIMADO) -->
           <div class="rounded-2xl bg-[#141517] text-white p-4 space-y-3 shadow-sm">
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
@@ -4811,20 +5242,54 @@
                   Dossiê Multi-Agente · ${enabledDots.length + 1} Dots
                 </div>
                 <div class="text-sm font-bold text-white mt-0.5 truncate">${e.nome}</div>
-                <div class="text-[11px] text-white/60">${e.bairro} · ${fmtBRL(e.preco)} · ${e.m2Min}–${e.m2Max} m²</div>
+                <div class="text-[11px] text-white/60">${e.bairro} · ${fmtBRL(e.preco)} · ${a.area} m² · ${a.vagas}v</div>
               </div>
               <div class="text-right shrink-0">
                 <div class="text-xl font-bold tabular leading-none text-[#FF8552]">${a.lead.score.toFixed(1)}<span class="text-xs text-white/45">/10</span></div>
                 <div class="text-[10px] font-semibold text-white/90 mt-1">${a.lead.verdict}</div>
               </div>
             </div>
+
             <p class="text-[11px] text-white/80 leading-relaxed border-t border-white/10 pt-2.5">
-              Para <strong class="text-white">${e.nome}</strong> (${state.dotsPreset === 'investidor' ? 'perfil Investidor' : state.dotsPreset === 'moradia' ? 'perfil Moradia' : 'visão completa dos 9 Dots'}): preço a <strong>${fmtBRL(e.pm2)}/m²</strong> (${fmtPct(e.delta)} vs ${a.qa ? '7 vizinhos ≤600m' : e.bairro}), custo all-in estimado em <strong>${fmtBRL(a.arq.allInPreco)}</strong>${a.qa ? ' (c/ box, marcenaria e cartório)' : ''} e abertura de proposta sugerida em <strong class="text-[#FF8552]">${fmtBRL(a.neg.openOffer)}</strong>.
+              Faixa de Preço Justo estimada em <strong class="text-white">${fmtBRL(a.fairValue.fairMin)}–${fmtBRL(a.fairValue.fairMax)}</strong> (${a.fairValue.label.toLowerCase()}). Caixa total para pegar as chaves hoje: <strong class="text-white">${fmtBRL(a.cash.totalCaixaHoje)}</strong> (entrada + ITBI/cartório + obra), yield líquido real de <strong class="text-emerald-400">${a.cashflow.yieldLiqAa.toFixed(1).replace('.', ',')}% a.a.</strong> e abertura sugerida em <strong class="text-[#FF8552]">${fmtBRL(a.neg.openOffer)}</strong>.
             </p>
+
+            <!-- Selo de Confiança dos Dados + Botão Ajustar Dados Inline -->
+            <div class="rounded-xl bg-white/[0.06] border border-white/[0.08] p-2.5 space-y-2">
+              <div class="flex items-center justify-between gap-2 text-[10px]">
+                <span class="font-semibold text-white/85">Confiança da Análise · <strong class="text-[#FF8552] tabular">${a.confidence.pct}%</strong> <span class="text-white/45">(${a.confidence.realCnt}/${a.confidence.totalCnt} reais)</span></span>
+                <button onclick="toggleDataEditor()" class="px-2 py-0.5 rounded-md bg-white/12 hover:bg-[#F2541B] text-white font-semibold cursor-pointer transition shrink-0">
+                  ${state.showDataEditor ? 'Fechar edição' : '✎ Ajustar dados'}
+                </button>
+              </div>
+              <div class="flex flex-wrap gap-1">
+                ${a.confidence.fields.map(cf => `
+                  <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-semibold ${cf.status === 'real' ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/20' : 'bg-amber-500/15 text-amber-200 border border-amber-400/20'}">
+                    <span>${cf.status === 'real' ? '●' : '○'}</span>${cf.lbl}: ${cf.status === 'real' ? 'Real' : 'Est.'}
+                  </span>
+                `).join('')}
+              </div>
+
+              ${state.showDataEditor ? `
+                <div class="pt-2 mt-1 border-t border-white/10 space-y-2">
+                  <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[10px]">
+                    <label class="space-y-0.5"><span class="text-white/60">Preço (R$)</span><input id="edit-prop-preco" type="number" value="${e.preco}" class="w-full rounded-lg bg-white/10 border border-white/15 px-2 py-1 text-[16px] sm:text-xs text-white outline-none focus:border-[#F2541B]" /></label>
+                    <label class="space-y-0.5"><span class="text-white/60">Área (m²)</span><input id="edit-prop-area" type="number" value="${a.area}" class="w-full rounded-lg bg-white/10 border border-white/15 px-2 py-1 text-[16px] sm:text-xs text-white outline-none focus:border-[#F2541B]" /></label>
+                    <label class="space-y-0.5"><span class="text-white/60">Condomínio/mês</span><input id="edit-prop-cond" type="number" value="${a.cnd.condMes}" class="w-full rounded-lg bg-white/10 border border-white/15 px-2 py-1 text-[16px] sm:text-xs text-white outline-none focus:border-[#F2541B]" /></label>
+                    <label class="space-y-0.5"><span class="text-white/60">IPTU/mês</span><input id="edit-prop-iptu" type="number" value="${a.cnd.iptuMes}" class="w-full rounded-lg bg-white/10 border border-white/15 px-2 py-1 text-[16px] sm:text-xs text-white outline-none focus:border-[#F2541B]" /></label>
+                    <label class="space-y-0.5"><span class="text-white/60">Vagas</span><input id="edit-prop-vagas" type="number" min="0" max="6" value="${a.vagas}" class="w-full rounded-lg bg-white/10 border border-white/15 px-2 py-1 text-[16px] sm:text-xs text-white outline-none focus:border-[#F2541B]" /></label>
+                    <label class="space-y-0.5"><span class="text-white/60">Aluguel est./mês</span><input id="edit-prop-alug" type="number" value="${a.alugMes}" class="w-full rounded-lg bg-white/10 border border-white/15 px-2 py-1 text-[16px] sm:text-xs text-white outline-none focus:border-[#F2541B]" /></label>
+                  </div>
+                  <button onclick="applyInlinePropertyEdit()" class="w-full py-1.5 rounded-lg bg-[#F2541B] hover:bg-[#FF662E] text-white text-[11px] font-semibold cursor-pointer transition">
+                    Recalcular 9 Dots com meus números
+                  </button>
+                </div>` : ''}
+            </div>
+
             ${a.qa && a.qa.photos && a.qa.photos.length ? `
               <div class="pt-1">
                 <div class="flex items-center justify-between text-[10px] text-white/60 mb-1.5">
-                  <span>5 fotos reais inspecionadas pelo Dot Arquiteto</span>
+                  <span>${a.qa.photos.length} fotos reais inspecionadas pelo Dot Arquiteto</span>
                   <button onclick="setActiveDot('arq')" class="text-[#FF8552] hover:underline font-semibold cursor-pointer">Ver parecer obra →</button>
                 </div>
                 <div class="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
@@ -4838,7 +5303,7 @@
               </div>
             ` : ''}
             <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-              <span class="text-[10px] text-white/55">Time de agentes:</span>
+              <span class="text-[10px] text-white/55">Perfil da análise:</span>
               <div class="inline-flex bg-white/10 p-0.5 rounded-lg">
                 <button class="px-2 py-0.5 rounded-md text-[10px] font-semibold transition cursor-pointer ${state.dotsPreset === 'moradia' ? 'bg-white text-[#141517]' : 'text-white/75 hover:text-white'}" onclick="setDotsPreset('moradia')">Moradia (6)</button>
                 <button class="px-2 py-0.5 rounded-md text-[10px] font-semibold transition cursor-pointer ${state.dotsPreset === 'investidor' ? 'bg-white text-[#141517]' : 'text-white/75 hover:text-white'}" onclick="setDotsPreset('investidor')">Investidor (6)</button>
@@ -4846,6 +5311,29 @@
               </div>
             </div>
           </div>
+
+          <!-- RADAR AUTOMÁTICO DE RED FLAGS & PONTOS FORTES -->
+          ${a.signals.length ? `
+          <div class="rounded-2xl bg-[#FAFAFB] border border-black/[0.065] p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold text-[#141517]">Radar de Sinais · Alertas & Pontos Fortes</span>
+              <span class="text-[10px] text-[#7B818E] tabular">${redFlags.length} alertas · ${greenFlags.length} positivos</span>
+            </div>
+            <div class="space-y-1.5">
+              ${redFlags.slice(0, 4).map(s => `
+                <div class="flex items-start gap-2 rounded-xl px-2.5 py-2 ${s.type === 'red' ? 'bg-[#FEF2F2] border border-red-500/20' : 'bg-[#FFFBEB] border border-amber-500/20'}">
+                  <span class="text-[10px] font-bold px-1.5 py-0.5 rounded shrink-0 mt-0.5 ${s.type === 'red' ? 'bg-red-600 text-white' : 'bg-amber-500 text-white'}">${s.type === 'red' ? 'ALERTA' : 'ATENÇÃO'}</span>
+                  <div class="min-w-0 text-[11px] leading-snug"><strong class="text-[#141517]">${s.tag}:</strong> <span class="text-[#4B5563]">${s.detail}</span></div>
+                </div>
+              `).join('')}
+              ${greenFlags.slice(0, 4).map(s => `
+                <div class="flex items-start gap-2 rounded-xl px-2.5 py-2 bg-[#ECFDF5] border border-emerald-500/20">
+                  <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-600 text-white shrink-0 mt-0.5">FORTE</span>
+                  <div class="min-w-0 text-[11px] leading-snug"><strong class="text-[#141517]">${s.tag}:</strong> <span class="text-[#065F46]">${s.detail}</span></div>
+                </div>
+              `).join('')}
+            </div>
+          </div>` : ''}
 
           <!-- SCORECARD ORGANIZADO DOS DOTS (CLIQUE OU PASSE O MOUSE P/ REAGIR NO 3D) -->
           <div class="space-y-2">
@@ -4874,25 +5362,55 @@
             </div>
           </div>
 
-          <!-- BLOCO 1: DOT FINANCEIRO -->
+          <!-- BLOCO 1: DOT FINANCEIRO (PREÇO JUSTO HEDÔNICO · DINHEIRO NA MÃO · SAC VS PRICE · COMPRAR VS ALUGAR · FLUXO LÍQUIDO) -->
           ${showDot('fin') ? `
           <div class="rounded-2xl bg-white border border-black/[0.07] p-4 space-y-3.5">
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-2">
                 <span class="w-6 h-6 rounded-full flex items-center justify-center text-white text-[10px] font-bold" style="background:#F2541B">Fn</span>
                 <div>
-                  <div class="text-xs font-bold text-[#141517]">Dot Financeiro · Valuation & Crédito</div>
-                  <div class="text-[10px] text-[#9096A2]">FipeZAP + ITBI (-10%) + ${e.comps || 10} comparáveis</div>
+                  <div class="text-xs font-bold text-[#141517]">Dot Financeiro · Valuation, Caixa & Crédito</div>
+                  <div class="text-[10px] text-[#9096A2]">Modelo hedônico + ITBI + ${e.comps || 10} comparáveis</div>
                 </div>
               </div>
               <span class="text-xs font-bold tabular px-2 py-0.5 rounded-full pill-orange">${a.fin.score.toFixed(1)}/10</span>
             </div>
 
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-2 py-2.5 border-y border-black/[0.045]">
-              <div><div class="text-[10px] text-[#9096A2]">Preço</div><div class="text-xs font-bold text-[#141517] tabular mt-0.5">${fmtK(e.preco)}</div></div>
-              <div><div class="text-[10px] text-[#9096A2]">Valor/m²</div><div class="text-xs font-bold text-[#141517] tabular mt-0.5">${fmtBRL(e.pm2)}</div></div>
-              <div><div class="text-[10px] text-[#9096A2]">vs Bairro</div><div class="text-xs font-bold tabular mt-0.5 ${e.delta <= -5 ? 'text-[#DF4610]' : 'text-[#141517]'}">${fmtPct(e.delta)}</div></div>
-              <div><div class="text-[10px] text-[#9096A2]">Yield bruto</div><div class="text-xs font-bold text-[#141517] tabular mt-0.5">${a.yieldEst.toFixed(1).replace('.', ',')}%</div></div>
+              <div><div class="text-[10px] text-[#9096A2]">Preço pedido</div><div class="text-xs font-bold text-[#141517] tabular mt-0.5">${fmtK(e.preco)}</div></div>
+              <div><div class="text-[10px] text-[#9096A2]">Valor / m²</div><div class="text-xs font-bold text-[#141517] tabular mt-0.5">${fmtBRL(e.pm2)}</div></div>
+              <div><div class="text-[10px] text-[#9096A2]">vs Preço Justo</div><div class="text-xs font-bold tabular mt-0.5 ${a.fairValue.diffFairPct <= 0 ? 'text-emerald-600' : 'text-[#DF4610]'}">${fmtPct(a.fairValue.diffFairPct)}</div></div>
+              <div><div class="text-[10px] text-[#9096A2]">Yield Líq. Real</div><div class="text-xs font-bold text-[#141517] tabular mt-0.5">${a.cashflow.yieldLiqAa.toFixed(1).replace('.', ',')}%</div></div>
+            </div>
+
+            <!-- DECOMPOSIÇÃO DO PREÇO JUSTO (MÍNIMO · JUSTO · TETO) -->
+            <div class="rounded-xl bg-[#FAFAFB] border border-black/[0.055] p-3 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-bold text-[#141517]">Faixa de Preço Justo Estimado</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${a.fairValue.diffFairPct <= 3 ? 'bg-emerald-500/15 text-emerald-700' : 'bg-[#FFF1EB] text-[#DF4610]'}">${a.fairValue.label}</span>
+              </div>
+              <div class="relative pt-5 pb-1">
+                <div class="h-2 rounded-full bg-gradient-to-r from-emerald-500/30 via-emerald-500/60 to-[#F2541B]/45 relative">
+                  <div class="absolute inset-y-0 left-[22%] right-[24%] bg-emerald-500/75 rounded-full"></div>
+                </div>
+                <div class="absolute top-0 -translate-x-1/2 flex flex-col items-center" style="left:${a.fairValue.positionPct}%">
+                  <span class="px-1.5 py-0.5 rounded bg-[#141517] text-white text-[9px] font-bold tabular whitespace-nowrap">Anúncio ${fmtK(e.preco)}</span>
+                  <span class="w-2.5 h-2.5 rounded-full bg-[#F2541B] ring-2 ring-white -mt-0.5"></span>
+                </div>
+              </div>
+              <div class="grid grid-cols-3 text-[10px] tabular">
+                <div><span class="text-[#9096A2]">Mínimo</span><div class="font-bold text-[#141517]">${fmtK(a.fairValue.fairMin)}</div></div>
+                <div class="text-center"><span class="text-emerald-700 font-semibold">Justo (${fmtBRL(a.fairValue.midPm2)}/m²)</span><div class="font-bold text-emerald-700">${fmtK(a.fairValue.fairMid)}</div></div>
+                <div class="text-right"><span class="text-[#9096A2]">Teto</span><div class="font-bold text-[#141517]">${fmtK(a.fairValue.fairMax)}</div></div>
+              </div>
+              <div class="pt-2 border-t border-black/[0.05] grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[10px]">
+                ${a.fairValue.factors.map(f => `
+                  <div class="bg-white rounded-lg px-2 py-1 border border-black/[0.045] flex items-center justify-between gap-1">
+                    <span class="text-[#6B7280] truncate">${f.lbl}</span>
+                    <span class="font-bold tabular shrink-0 ${f.pct > 0 ? 'text-emerald-600' : f.pct < 0 ? 'text-[#DF4610]' : 'text-[#141517]'}">${f.pct === 0 ? f.val : fmtPct(f.pct)}</span>
+                  </div>
+                `).join('')}
+              </div>
             </div>
 
             <div>
@@ -4903,42 +5421,93 @@
               ${chartHTML}
             </div>
 
-            <div class="bg-[#FAFAFB] rounded-xl border border-black/[0.05] p-3 space-y-2.5">
-              <div class="flex items-center justify-between text-[11px]">
-                <span class="font-semibold text-[#141517]">Simulador Price</span>
-                <span class="text-[10px] text-[#DF4610] font-semibold">Contraproposta: ${fmtBRL(a.fin.suggestedOffer)}</span>
+            <!-- SIMULADOR DE CRÉDITO (SAC VS PRICE + FGTS) -->
+            <div class="bg-[#FAFAFB] rounded-xl border border-black/[0.055] p-3 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <span class="font-bold text-[#141517]">Financiamento · SAC vs. Price + FGTS</span>
+                <div class="inline-flex bg-black/[0.06] p-0.5 rounded-lg text-[10px] font-semibold">
+                  <button onclick="setSimSistema('price')" class="px-2 py-0.5 rounded-md cursor-pointer transition ${state.simSistema === 'price' ? 'bg-[#141517] text-white' : 'text-[#525866]'}">Price</button>
+                  <button onclick="setSimSistema('sac')" class="px-2 py-0.5 rounded-md cursor-pointer transition ${state.simSistema === 'sac' ? 'bg-[#141517] text-white' : 'text-[#525866]'}">SAC</button>
+                </div>
               </div>
-              <div class="grid grid-cols-3 gap-2 text-[10px]">
+              <div class="grid grid-cols-2 gap-2.5 text-[10px]">
                 <div>
                   <div class="flex justify-between text-[#6B7280] mb-0.5"><span>Entrada</span><strong id="sim-ent-lbl" class="text-[#141517] tabular"></strong></div>
                   <input type="range" min="10" max="60" step="5" value="${state.simEntradaPct}" class="w-full" oninput="state.simEntradaPct=Number(this.value);updateSimulatorUI()" />
+                </div>
+                <div>
+                  <div class="flex justify-between text-[#6B7280] mb-0.5"><span>Usar FGTS</span><strong id="sim-fgts-lbl" class="text-emerald-700 tabular"></strong></div>
+                  <input type="range" min="0" max="${maxFgtsSlider}" step="5000" value="${Math.min(state.simFgts, maxFgtsSlider)}" class="w-full" oninput="state.simFgts=Number(this.value);updateSimulatorUI()" />
                 </div>
                 <div>
                   <div class="flex justify-between text-[#6B7280] mb-0.5"><span>Prazo</span><strong id="sim-prazo-lbl" class="text-[#141517] tabular"></strong></div>
                   <input type="range" min="10" max="35" step="5" value="${state.simPrazoAnos}" class="w-full" oninput="state.simPrazoAnos=Number(this.value);updateSimulatorUI()" />
                 </div>
                 <div>
-                  <div class="flex justify-between text-[#6B7280] mb-0.5"><span>Juros</span><strong id="sim-juros-lbl" class="text-[#141517] tabular"></strong></div>
+                  <div class="flex justify-between text-[#6B7280] mb-0.5"><span>Juros a.a.</span><strong id="sim-juros-lbl" class="text-[#141517] tabular"></strong></div>
                   <input type="range" min="8" max="13" step="0.5" value="${state.simJurosAa}" class="w-full" oninput="state.simJurosAa=Number(this.value);updateSimulatorUI()" />
                 </div>
               </div>
-              <div class="grid grid-cols-3 gap-2 pt-1.5 border-t border-black/[0.045]">
-                <div><div class="text-[10px] text-[#9096A2]">Parcela est.</div><div id="sim-parcela" class="text-xs font-bold text-[#141517] tabular"></div></div>
-                <div><div class="text-[10px] text-[#9096A2]">Aluguel est.</div><div id="sim-alug" class="text-xs font-bold text-[#141517] tabular"></div></div>
-                <div><div class="text-[10px] text-[#9096A2]">Yield líquido</div><div id="sim-yliq" class="text-xs font-bold text-[#DF4610] tabular"></div></div>
+              <div class="grid grid-cols-3 gap-2 pt-2 border-t border-black/[0.05]">
+                <div>
+                  <div class="text-[10px] text-[#9096A2]">${state.simSistema === 'sac' ? '1ª Parcela SAC' : 'Parcela Price'}</div>
+                  <div id="sim-parcela" class="text-xs font-bold text-[#141517] tabular"></div>
+                  <div id="sim-parcela-sub" class="text-[9px] text-[#7B818E] tabular"></div>
+                </div>
+                <div>
+                  <div class="text-[10px] text-[#9096A2]">Aluguel Líq.</div>
+                  <div id="sim-alug" class="text-xs font-bold text-[#141517] tabular"></div>
+                  <div class="text-[9px] text-[#7B818E]">Desc. vac/adm/IR</div>
+                </div>
+                <div>
+                  <div class="text-[10px] text-[#9096A2]">Yield Líq. All-In</div>
+                  <div id="sim-yliq" class="text-xs font-bold text-[#DF4610] tabular"></div>
+                  <div class="text-[9px] text-[#7B818E]">CDI líq. 10,5%</div>
+                </div>
               </div>
-              <div id="sim-verdict" class="text-[10px] font-medium text-[#7B818E]"></div>
+              <div id="sim-verdict" class="text-[10.5px] font-semibold text-[#141517]"></div>
+              <div id="sim-sac-save" class="text-[10px] text-emerald-700 font-medium"></div>
+            </div>
+
+            <!-- RAIO-X "DINHEIRO NA MÃO" (CAIXA NECESSÁRIO HOJE) -->
+            <div class="rounded-xl bg-[#FFF7F3] border border-[#F2541B]/20 p-3 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-bold text-[#7C2D12]">Dinheiro na Mão · Caixa p/ Pegar as Chaves</span>
+                <span id="sim-caixa-total" class="text-sm font-bold text-[#DF4610] tabular">${fmtBRL(a.cash.totalCaixaHoje)}</span>
+              </div>
+              <div class="grid grid-cols-2 gap-x-3 gap-y-1 text-[10px] text-[#525866] tabular">
+                <div class="flex justify-between"><span>Entrada líquida${a.cash.fgts > 0 ? ' (c/ FGTS)' : ''}</span><strong id="sim-caixa-ent" class="text-[#141517]">${fmtBRL(a.cash.entradaLiquida)}</strong></div>
+                <div class="flex justify-between"><span>ITBI (${(a.cash.itbiRate * 100).toFixed(0)}% ${e.cidade || 'SA'})</span><strong class="text-[#141517]">${fmtBRL(a.cash.itbiTotal)}</strong></div>
+                <div class="flex justify-between"><span>Escritura + Registro</span><strong class="text-[#141517]">${fmtBRL(a.cash.cartorioRegistro)}</strong></div>
+                <div class="flex justify-between"><span>Avaliação + Obra</span><strong class="text-[#141517]">${fmtBRL(a.cash.taxaBancaria + a.cash.reformaTotal)}</strong></div>
+              </div>
+            </div>
+
+            <!-- FLUXO DE CAIXA LÍQUIDO & COMPRAR VS ALUGAR -->
+            <div class="rounded-xl bg-white border border-black/[0.07] p-3 space-y-2">
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="font-bold text-[#141517]">Renda Mensal Líquida · Comparativo</span>
+                <span class="text-[10px] font-semibold text-[#6B7280]">Break-even: ${a.rentVsBuy.breakEvenYears} anos</span>
+              </div>
+              <div class="grid grid-cols-3 gap-2 text-center text-[10px]">
+                <div class="bg-[#FAFAFB] rounded-lg p-2"><div class="text-[#7B818E]">Long-Stay Líq.</div><div class="text-xs font-bold text-[#141517] tabular mt-0.5">${fmtBRL(a.cashflow.alugLiquido)}</div><div class="text-[9px] text-[#9096A2]">Bruto ${fmtBRL(a.alugMes)}</div></div>
+                <div class="bg-[#FAFAFB] rounded-lg p-2"><div class="text-[#7B818E]">Short-Stay Líq.</div><div class="text-xs font-bold text-[#BE123C] tabular mt-0.5">${fmtBRL(a.abnb.liqMes)}</div><div class="text-[9px] text-[#9096A2]">${a.abnb.ocupPct}% ocup.</div></div>
+                <div class="bg-[#FAFAFB] rounded-lg p-2"><div class="text-[#7B818E]">CDI s/ Caixa</div><div class="text-xs font-bold text-emerald-700 tabular mt-0.5">${fmtBRL(a.cashflow.cdiSobreCaixaMes)}</div><div class="text-[9px] text-[#9096A2]">10,5% líq. a.a.</div></div>
+              </div>
+              <div class="text-[10.5px] text-[#4B5563] pt-1 border-t border-black/[0.045]">
+                <strong class="text-[#141517]">Comprar vs. Alugar (5 anos):</strong> ${a.rentVsBuy.verdict} (Patrimônio imóvel ${fmtK(a.rentVsBuy.equity5y)} vs. Carteira CDI ${fmtK(a.rentVsBuy.rentInv5y)}).
+              </div>
             </div>
           </div>` : ''}
 
-          <!-- BLOCO 2: DOT ARQUITETO (REFORMA & ESTIMATIVA DE OBRA) -->
+          <!-- BLOCO 2: DOT ARQUITETO (ORÇAMENTO ITEMIZADO INTERATIVO & AUDITORIA VISUAL SEMÂNTICA) -->
           ${showDot('arq') ? `
           <div class="rounded-2xl bg-white border border-black/[0.07] p-4 space-y-3">
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-2">
                 <span class="w-6 h-6 rounded-full flex items-center justify-center text-white text-[10px] font-bold" style="background:#2563EB">Aq</span>
                 <div>
-                  <div class="text-xs font-bold text-[#141517]">Dot Arquiteto · Reforma & Custo de Obra</div>
+                  <div class="text-xs font-bold text-[#141517]">Dot Arquiteto · Obra Itemizada & Visão</div>
                   <div class="text-[10px] text-[#9096A2]">Base CUB-SP · ${a.area} m² (${estLabel(e.est)})</div>
                 </div>
               </div>
@@ -4947,18 +5516,36 @@
 
             <div class="inline-flex bg-[#F3F4F6] p-0.5 rounded-lg w-full">
               <button class="seg-btn flex-1 !py-1 text-[10px] sm:text-[11px] ${state.reformaLevel === 'nenhuma' ? 'active' : ''}" onclick="setReformaLevel('nenhuma')">Sem obra</button>
-              <button class="seg-btn flex-1 !py-1 text-[10px] sm:text-[11px] ${state.reformaLevel === 'cosmetica' ? 'active' : ''}" onclick="setReformaLevel('cosmetica')">${a.qa ? 'Box + Marcenaria' : a.isNew ? 'Acabamento' : 'Cosmética'}</button>
-              <button class="seg-btn flex-1 !py-1 text-[10px] sm:text-[11px] ${state.reformaLevel === 'completa' ? 'active' : ''}" onclick="setReformaLevel('completa')">${a.qa ? 'Completa + Sacada' : a.isNew ? 'Alto Padrão' : 'Completa'}</button>
+              <button class="seg-btn flex-1 !py-1 text-[10px] sm:text-[11px] ${state.reformaLevel === 'cosmetica' ? 'active' : ''}" onclick="setReformaLevel('cosmetica')">Essencial</button>
+              <button class="seg-btn flex-1 !py-1 text-[10px] sm:text-[11px] ${state.reformaLevel === 'completa' ? 'active' : ''}" onclick="setReformaLevel('completa')">Completa</button>
+            </div>
+
+            <!-- ORÇAMENTO ITEMIZADO CLICÁVEL (RECALCULA ALL-IN, CAIXA E PROPOSTA) -->
+            <div class="space-y-1.5">
+              ${a.reforma.catalog.map(it => {
+                const on = !!a.reforma.activeMap[it.id];
+                return `
+                  <button onclick="toggleReformaItem('${it.id}')" class="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border text-left cursor-pointer transition ${on ? 'bg-[#EFF6FF] border-[#2563EB]/30' : 'bg-[#FAFAFB] border-black/[0.05] opacity-75 hover:opacity-100'}">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <span class="w-4 h-4 rounded-md border flex items-center justify-center text-[10px] shrink-0 ${on ? 'bg-[#2563EB] border-[#2563EB] text-white' : 'bg-white border-black/20'}">${on ? '✓' : ''}</span>
+                      <div class="min-w-0">
+                        <div class="text-[11px] font-semibold text-[#141517] truncate">${it.lbl}</div>
+                        <div class="text-[9.5px] text-[#7B818E]">${it.note}</div>
+                      </div>
+                    </div>
+                    <span class="text-[11px] font-bold tabular shrink-0 ${on ? 'text-[#1D4ED8]' : 'text-[#9CA3AF]'}">${fmtBRL(it.cost)}</span>
+                  </button>`;
+              }).join('')}
             </div>
 
             <div class="grid grid-cols-3 gap-2">
               <div class="bg-[#FAFAFB] rounded-xl p-2 sm:p-2.5 border border-black/[0.04]">
-                <div class="text-[10px] text-[#9096A2]">${a.qa ? 'Capex p/ morar' : 'Obra estimada'}</div>
+                <div class="text-[10px] text-[#9096A2]">Obra marcada</div>
                 <div class="text-xs font-bold text-[#1D4ED8] tabular mt-0.5">${fmtBRL(a.arq.reformaTotal)}</div>
                 <div class="text-[10px] text-[#9096A2] tabular">${fmtBRL(a.arq.reformaM2)}/m²</div>
               </div>
               <div class="bg-[#FAFAFB] rounded-xl p-2 sm:p-2.5 border border-black/[0.04]">
-                <div class="text-[10px] text-[#9096A2]">${a.qa ? 'All-In c/ Cartório' : 'Custo All-In'}</div>
+                <div class="text-[10px] text-[#9096A2]">All-In c/ Cartório</div>
                 <div class="text-xs font-bold text-[#141517] tabular mt-0.5">${fmtK(a.arq.allInPreco)}</div>
                 <div class="text-[10px] text-[#9096A2] tabular">${fmtBRL(a.arq.allInPm2)}/m²</div>
               </div>
@@ -4982,10 +5569,11 @@
 
             ${(state.uploadedPhotoAudit || a.qa?.visualAudit) ? (() => {
               const va = state.uploadedPhotoAudit || a.qa.visualAudit;
+              const findings = va.roomFindings || [];
               return `
-                <div class="rounded-xl bg-[#F8FAFC] border border-[#2563EB]/15 p-3 space-y-1.5">
+                <div class="rounded-xl bg-[#F8FAFC] border border-[#2563EB]/15 p-3 space-y-2">
                   <div class="flex items-center justify-between text-[10px]">
-                    <span class="font-bold text-[#1D4ED8] uppercase tracking-wider">Auditoria Visual das Fotos</span>
+                    <span class="font-bold text-[#1D4ED8] uppercase tracking-wider">Auditoria Visual por Ambiente</span>
                     <span class="font-bold tabular text-[#141517]">Luz ${va.iluminacaoScore}/100</span>
                   </div>
                   <div class="w-full h-1.5 bg-black/[0.06] rounded-full overflow-hidden">
@@ -4995,20 +5583,21 @@
                     <span>${va.iluminacaoLabel}</span>
                     <span class="font-semibold text-[#141517]">${va.acabamentoLabel}</span>
                   </div>
+                  ${findings.length ? `
+                    <div class="space-y-1 pt-1 border-t border-black/[0.05]">
+                      ${findings.slice(0, 4).map(rf => `
+                        <div class="text-[10px] flex items-start justify-between gap-2">
+                          <span class="text-[#4B5563]"><strong class="text-[#141517]">${rf.room}:</strong> ${rf.note}</span>
+                          <span class="px-1.5 py-0.5 rounded text-[9px] font-semibold shrink-0 ${rf.status === 'Favorável' || rf.status === 'OK' ? 'bg-emerald-500/15 text-emerald-700' : 'bg-amber-500/15 text-amber-700'}">${rf.status}</span>
+                        </div>
+                      `).join('')}
+                    </div>` : ''}
+                  ${Array.isArray(va.suggestedReformaItems) && va.suggestedReformaItems.length ? `
+                    <button onclick="applyVisualSuggestedReforma()" class="w-full py-1.5 rounded-lg bg-[#2563EB]/10 hover:bg-[#2563EB] text-[#1D4ED8] hover:text-white text-[10.5px] font-semibold cursor-pointer transition">
+                      Sincronizar orçamento com achados das fotos
+                    </button>` : ''}
                 </div>`;
             })() : ''}
-
-            <p class="text-[11px] text-[#525866] leading-relaxed">
-              ${a.qa
-                ? a.qa.photoSummary
-                : a.isNew
-                  ? `Imóvel ${estLabel(e.est).toLowerCase()} entrega no contrapiso/padrão construtora. Reserve ~${fmtBRL(a.arq.reformaTotal)} para piso, gesso, iluminação e marcenaria.`
-                  : state.reformaLevel === 'completa'
-                    ? `Reforma completa inclui elétrica, hidráulica, cozinha, banheiros e revestimentos (~45 a 75 dias de obra).`
-                    : state.reformaLevel === 'cosmetica'
-                      ? `Reforma cosmética cobre pintura, piso vinílico/porcelanato, iluminação e atualização de marcenaria (~20 a 30 dias).`
-                      : `Sem previsão de obra: pronto para entrada imediata após vistoria técnica.`}
-            </p>
 
             <!-- Photo Inspection Upload + Solar 3D Shortcut -->
             <div class="flex items-center justify-between gap-2 pt-2 border-t border-black/[0.045]">
@@ -5031,23 +5620,27 @@
             </div>
           </div>` : ''}
 
-          <!-- BLOCO 3: DOT ENTORNO & GIS -->
+          <!-- BLOCO 3: DOT ENTORNO & GIS (WALK SCORE + POIS REAIS OPENSTREETMAP) -->
           ${showDot('geo') ? `
           <div class="rounded-2xl bg-white border border-black/[0.07] p-4 space-y-3">
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-2">
                 <span class="w-6 h-6 rounded-full flex items-center justify-center text-white text-[10px] font-bold" style="background:#059669">Go</span>
                 <div>
-                  <div class="text-xs font-bold text-[#141517]">Dot Entorno · GIS & Mobilidade</div>
-                  <div class="text-[10px] text-[#9096A2]">OSM + IBGE 2022 + SSP-SP · ${e.bairro}</div>
+                  <div class="text-xs font-bold text-[#141517]">Dot Entorno · Walk Score & Mobilidade</div>
+                  <div class="text-[10px] text-[#9096A2]">${a.walk.source === 'osm_live' ? 'OpenStreetMap ao vivo (raio 1 km)' : 'Base GIS + IBGE + SSP-SP'} · ${e.bairro}</div>
                 </div>
               </div>
               <span class="text-xs font-bold tabular px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#047857]">${a.geo.score.toFixed(1)}/10</span>
             </div>
 
             <div class="grid grid-cols-3 gap-2 text-center">
-              <div class="bg-[#FAFAFB] rounded-xl p-2"><div class="text-[10px] text-[#9096A2]">Segurança</div><div class="text-xs font-bold text-[#141517] tabular">${b.seg}/100</div></div>
-              <div class="bg-[#FAFAFB] rounded-xl p-2"><div class="text-[10px] text-[#9096A2]">Comércios 600m</div><div class="text-xs font-bold text-[#141517] tabular">${e.c600 || b.pois}</div></div>
+              <div class="bg-[#ECFDF5] border border-emerald-500/20 rounded-xl p-2">
+                <div class="text-[10px] text-[#047857] font-semibold">Walk Score</div>
+                <div class="text-xs font-bold text-[#065F46] tabular">${a.walk.score}/100</div>
+                <div class="text-[9px] text-[#047857] truncate">${a.walk.label}</div>
+              </div>
+              <div class="bg-[#FAFAFB] rounded-xl p-2"><div class="text-[10px] text-[#9096A2]">Segurança</div><div class="text-xs font-bold text-[#141517] tabular">${b.seg}/100</div><div class="text-[9px] text-[#9096A2]">SSP-SP</div></div>
               <button onclick="setStaylineLayer('flood')" class="bg-[#FAFAFB] hover:bg-[#ECFDF5] rounded-xl p-2 cursor-pointer transition" title="Ver contorno hídrico no 3D">
                 <div class="text-[10px] text-[#9096A2]">Risco Hídrico 3D</div>
                 <div class="text-xs font-bold ${b.flood ? 'text-[#DF4610]' : 'text-[#047857]'}">${b.flood ? 'Atenção ↗' : 'Baixo ↗'}</div>
@@ -5055,7 +5648,11 @@
             </div>
 
             <div class="bg-[#FAFAFB] rounded-xl px-3 py-2 border border-black/[0.04]">
-              ${nearHTML || '<div class="text-xs text-[#9096A2]">Proximidade indisponível</div>'}
+              <div class="flex items-center justify-between text-[10px] font-semibold text-[#6B7280] pb-1.5 border-b border-black/[0.05]">
+                <span>Pontos reais no entorno (distância a pé)</span>
+                <span class="px-1.5 py-0.5 rounded ${a.walk.source === 'osm_live' ? 'bg-emerald-500/15 text-emerald-700' : 'bg-black/[0.05] text-[#525866]'}">${a.walk.source === 'osm_live' ? 'OSM Live' : 'GIS Local'}</span>
+              </div>
+              ${nearHTML || '<div class="text-xs text-[#9096A2] py-2">Proximidade indisponível</div>'}
               <div class="flex items-center justify-between pt-2 mt-1 border-t border-black/[0.05] text-[11px]">
                 <span class="text-[#7B818E]">CPTM / Metrô: <strong class="text-[#141517]">${b.st}</strong></span>
                 <span class="font-semibold text-[#141517] tabular">${b.st_min ? b.st_min + ' min' : fmtDist(b.st_m)}</span>
@@ -5063,7 +5660,7 @@
             </div>
           </div>` : ''}
 
-          <!-- BLOCO 4: DOT JURÍDICO & OBRA -->
+          <!-- BLOCO 4: DOT JURÍDICO & OBRA (100% DINÂMICO) -->
           ${showDot('jur') ? `
           <div class="rounded-2xl bg-white border border-black/[0.07] p-4 space-y-3">
             <div class="flex items-center justify-between gap-2">
@@ -5078,9 +5675,7 @@
             </div>
 
             <p class="text-[11px] text-[#525866] leading-relaxed">
-              ${a.qa
-                ? `Mercado secundário (prédio 2021). Separe <strong>${fmtBRL(a.qa.itbiTotal)}</strong> de ITBI (3% SA) + ~R$ 7.125 de escritura/registro = <strong>${fmtBRL(a.qa.cartorioTotal)}</strong>. Como também está anunciado para locação, confirme entrega livre e se a vaga é fixa ou rotativa na convenção.`
-                : `${a.jur.knownBuilder ? `Incorporadora consolidada no ABC (${e.const}).` : `Incorporação de ${e.const} — recomendo checar histórico de entregas.`} Zoneamento <strong>${b.luos || 'ZQU'}</strong> compatível com uso residencial.`}
+              ${a.jur.knownBuilder ? `Incorporação consolidada (${e.const}).` : `Origem: ${e.const} (${estLabel(e.est)}).`} Zoneamento <strong>${b.luos || 'ZQU'}</strong>. Separe <strong>${fmtBRL(a.cash.itbiTotal)}</strong> de ITBI (${(a.cash.itbiRate * 100).toFixed(0)}% em ${e.cidade || 'Santo André'}) + <strong>${fmtBRL(a.cash.cartorioRegistro)}</strong> de escritura/registro = <strong>${fmtBRL(a.cash.cartorioTotal)}</strong> com avaliação bancária.
             </p>
 
             <div class="space-y-1.5">
@@ -5095,7 +5690,7 @@
             </div>
           </div>` : ''}
 
-          <!-- BLOCO 5: DOT CONDOMÍNIO & CUSTO REAL -->
+          <!-- BLOCO 5: DOT CONDOMÍNIO & CUSTO REAL (100% DINÂMICO) -->
           ${showDot('cnd') ? `
           <div class="rounded-2xl bg-white border border-black/[0.07] p-4 space-y-3">
             <div class="flex items-center justify-between gap-2">
@@ -5103,21 +5698,21 @@
                 <span class="w-6 h-6 rounded-full flex items-center justify-center text-white text-[10px] font-bold" style="background:#0284C7">Cn</span>
                 <div>
                   <div class="text-xs font-bold text-[#141517]">Dot Condomínio · Custo Fixo de Morar</div>
-                  <div class="text-[10px] text-[#9096A2]">${a.qa ? 'Valores reais do anúncio QuintoAndar' : `Base padrão ${e.pad || 'Médio'}`} · ${a.area} m² + IPTU SA</div>
+                  <div class="text-[10px] text-[#9096A2]">${a.confidence.fields.find(f => f.k === 'condominio')?.status === 'real' ? 'Condomínio real do anúncio' : 'Estimado pelo padrão'} · ${a.area} m²</div>
                 </div>
               </div>
               <span class="text-xs font-bold tabular px-2 py-0.5 rounded-full bg-[#F0F9FF] text-[#0369A1]">${a.cnd.score.toFixed(1)}/10</span>
             </div>
             <div class="grid grid-cols-3 gap-2">
               <div class="bg-[#FAFAFB] rounded-xl p-2.5 border border-black/[0.04]">
-                <div class="text-[10px] text-[#9096A2]">${a.qa ? 'Condomínio real' : 'Condomínio est.'}</div>
+                <div class="text-[10px] text-[#9096A2]">Condomínio</div>
                 <div class="text-xs font-bold text-[#141517] tabular mt-0.5">${fmtBRL(a.cnd.condMes)}/mês</div>
                 <div class="text-[10px] text-[#9096A2] tabular">R$ ${a.cnd.condM2.toFixed(2).replace('.',',')}/m²</div>
               </div>
               <div class="bg-[#FAFAFB] rounded-xl p-2.5 border border-black/[0.04]">
-                <div class="text-[10px] text-[#9096A2]">${a.qa ? 'IPTU real' : 'IPTU mensal'}</div>
+                <div class="text-[10px] text-[#9096A2]">IPTU mensal</div>
                 <div class="text-xs font-bold text-[#141517] tabular mt-0.5">${fmtBRL(a.cnd.iptuMes)}/mês</div>
-                <div class="text-[10px] text-[#9096A2]">${a.qa ? 'R$ 348/ano (baixo)' : 'Base venal ITBI'}</div>
+                <div class="text-[10px] text-[#9096A2] tabular">${fmtBRL(a.cnd.iptuMes * 12)}/ano</div>
               </div>
               <div class="bg-[#FAFAFB] rounded-xl p-2.5 border border-black/[0.04]">
                 <div class="text-[10px] text-[#9096A2]">Custo Fixo Total</div>
@@ -5126,9 +5721,7 @@
               </div>
             </div>
             <p class="text-[11px] text-[#525866] leading-relaxed">
-              ${a.qa
-                ? `Prédio de 2021 com portaria 24h, piscina, academia e fachada conservada (baixo risco de rateio), mas o condomínio de <strong>R$ 13,53/m²</strong> pesa <strong>28,8%</strong> do aluguel (R$ 2.300). <strong>Atenção:</strong> ficha indica ausência de gás encanado e chuveiro elétrico — validar na visita.`
-                : `O pacote fixo mensal (condomínio + IPTU) representa <strong>${Math.round(a.cnd.pesoSobreAlug)}%</strong> do aluguel estimado do imóvel (${fmtBRL(a.alugMes)}/mês) — ${a.cnd.pesoSobreAlug <= 32 ? 'patamar saudável para liquidez e locação.' : 'atenção: taxa elevada pode reduzir margem líquida.'}`}
+              O pacote fixo mensal (condomínio + IPTU) soma <strong>${fmtBRL(a.cnd.custoFixoMes)}/mês</strong> (<strong>${Math.round(a.cnd.pesoSobreAlug)}%</strong> do aluguel bruto estimado de ${fmtBRL(a.alugMes)}) — ${a.cnd.pesoSobreAlug <= 28 ? 'patamar eficiente para liquidez e renda líquida.' : 'atenção: taxa elevada comprime yield líquido; peça as 3 últimas atas para checar fundo de obras.'}${e.qa && e.qa.hasGas === false ? ' <strong>Alerta:</strong> anúncio indica ausência de gás encanado.' : ''}
             </p>
           </div>` : ''}
 
@@ -5152,7 +5745,7 @@
             </div>
             <p class="text-[11px] text-[#525866] leading-relaxed">
               ${a.liq.isZeu ? `Localizado em <strong>Eixo ZEU</strong> (adensamento incentivado), com forte vetor de valorização urbana.` : `Bairro consolidado com ${b.verts} torres verticais e vacância de ${b.vac}%.`}
-              A valorização acumulada FipeZAP em Santo André nos últimos 36 meses foi de <strong>${fmtPct(DATA.fipezap.acum_venda['36m'])}</strong> (e aluguel +${DATA.fipezap.acum_aluguel['12m']}% em 12m).
+              A valorização acumulada FipeZAP na região nos últimos 36 meses foi de <strong>${fmtPct(DATA.fipezap.acum_venda['36m'])}</strong> (e aluguel +${DATA.fipezap.acum_aluguel['12m']}% em 12m).
             </p>
           </div>` : ''}
 
@@ -5163,7 +5756,7 @@
               <div class="flex items-center gap-2">
                 <span class="w-6 h-6 rounded-full flex items-center justify-center text-white text-[10px] font-bold" style="background:#E11D48">Ab</span>
                 <div>
-                  <div class="text-xs font-bold text-[#141517]">Dot Short-Stay · Airbnb vs. Tradicional</div>
+                  <div class="text-xs font-bold text-[#141517]">Dot Short-Stay · Airbnb vs. Long-Stay Líquido</div>
                   <div class="text-[10px] text-[#9096A2]">Vocação de curta temporada · ${a.area} m² em ${e.bairro}</div>
                 </div>
               </div>
@@ -5178,18 +5771,18 @@
               <div class="bg-[#FAFAFB] rounded-xl p-2.5 border border-black/[0.04]">
                 <div class="text-[10px] text-[#9096A2]">Líquido Short-Stay</div>
                 <div class="text-xs font-bold text-[#BE123C] tabular mt-0.5">${fmtBRL(a.abnb.liqMes)}/mês</div>
-                <div class="text-[10px] text-[#9096A2]">Já desc. taxas/cond</div>
+                <div class="text-[10px] text-[#9096A2]">Desc. taxas/cond</div>
               </div>
               <div class="bg-[#FAFAFB] rounded-xl p-2.5 border border-black/[0.04]">
-                <div class="text-[10px] text-[#9096A2]">vs Long-Stay</div>
+                <div class="text-[10px] text-[#9096A2]">vs Long Líquido</div>
                 <div class="text-xs font-bold text-[#141517] tabular mt-0.5">${a.abnb.verdictShort}</div>
-                <div class="text-[10px] text-[#9096A2] tabular">Trad: ${fmtBRL(a.alugMes)}</div>
+                <div class="text-[10px] text-[#9096A2] tabular">Long líq: ${fmtBRL(a.cashflow.alugLiquido)}</div>
               </div>
             </div>
             <p class="text-[11px] text-[#525866] leading-relaxed">
               ${a.abnb.vsLongPct >= 15
-                ? `Forte potencial para curta temporada (executivos/saúde/ABC): supera o aluguel tradicional em ~${Math.round(a.abnb.vsLongPct)}%. Confirme na convenção se o condomínio permite hospedagem < 30 dias.`
-                : `Pelo perfil de metragem/localização, a locação tradicional (${fmtBRL(a.alugMes)}/mês) tende a entregar melhor relação risco × trabalho operacional.`}
+                ? `Forte potencial para curta temporada: supera o aluguel tradicional líquido (${fmtBRL(a.cashflow.alugLiquido)}/mês) em ~${Math.round(a.abnb.vsLongPct)}%. Confirme na convenção se o condomínio permite hospedagem < 30 dias.`
+                : `Pelo perfil de metragem/localização, o Long-Stay líquido (${fmtBRL(a.cashflow.alugLiquido)}/mês) entrega melhor relação risco × gestão.`}
             </p>
           </div>` : ''}
 
@@ -5234,10 +5827,10 @@
             </div>
           </div>` : ''}
 
-          <!-- MINI-CHAT COM OS DOTS -->
+          <!-- CHAT CALCULADOR DE CENÁRIOS COM OS 9 DOTS -->
           <div class="rounded-2xl bg-[#FAFAFB] border border-black/[0.06] p-3.5 space-y-2.5 no-print">
-            <div class="flex items-center justify-between">
-              <span class="text-[11px] font-semibold text-[#141517]">Pergunte a um Dot especialista</span>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-bold text-[#141517]">Chat Calculador · 9 Dots</span>
               <select onchange="state.dotChatTarget=this.value" class="bg-white border border-black/[0.08] rounded-lg px-2 py-0.5 text-[10px] font-semibold text-[#4B5563] outline-none">
                 <option value="all" ${state.dotChatTarget==='all'?'selected':''}>Auto (melhor Dot)</option>
                 <option value="fin" ${state.dotChatTarget==='fin'?'selected':''}>🟠 Dot Financeiro</option>
@@ -5251,14 +5844,15 @@
               </select>
             </div>
             <div class="flex flex-wrap gap-1.5">
-              <button onclick="askDotAgent('Qual a estratégia de negociação?')" class="filter-pill !text-[10px] !py-0.5">Negociação?</button>
-              <button onclick="askDotAgent('Qual o condomínio e IPTU?')" class="filter-pill !text-[10px] !py-0.5">Condomínio?</button>
-              <button onclick="askDotAgent('Compensa colocar no Airbnb?')" class="filter-pill !text-[10px] !py-0.5">Airbnb?</button>
-              <button onclick="askDotAgent('Vende rápido / liquidez?')" class="filter-pill !text-[10px] !py-0.5">Liquidez?</button>
-              <button onclick="askDotAgent('Quanto custa reformar?')" class="filter-pill !text-[10px] !py-0.5">Reforma?</button>
+              <button onclick="askDotAgent('E se eu der 150 mil de entrada com FGTS?')" class="filter-pill !text-[10px] !py-0.5">Entrada 150k?</button>
+              <button onclick="askDotAgent('Vale mais SAC ou Price?')" class="filter-pill !text-[10px] !py-0.5">SAC vs Price?</button>
+              <button onclick="askDotAgent('Compensa comprar ou alugar?')" class="filter-pill !text-[10px] !py-0.5">Comprar ou alugar?</button>
+              <button onclick="askDotAgent('Qual preço para bater 0,7% ao mês líquido?')" class="filter-pill !text-[10px] !py-0.5">Yield 0,7%/mês?</button>
+              <button onclick="askDotAgent('Quanto preciso ter na mão hoje?')" class="filter-pill !text-[10px] !py-0.5">Quanto na mão?</button>
+              <button onclick="askDotAgent('Quais os red flags e riscos?')" class="filter-pill !text-[10px] !py-0.5">Red flags?</button>
             </div>
             ${state.dotChatLog.length ? `
-              <div class="space-y-2 max-h-36 overflow-y-auto pt-1">
+              <div class="space-y-2 max-h-44 overflow-y-auto pt-1">
                 ${state.dotChatLog.map(m => `
                   <div class="bg-white rounded-xl p-2.5 border border-black/[0.05] text-[11px]">
                     <div class="text-[10px] text-[#9096A2] mb-1">Você: ${m.q}</div>
@@ -5270,9 +5864,9 @@
                 `).join('')}
               </div>` : ''}
             <form onsubmit="event.preventDefault(); askDotAgent();" class="flex gap-1.5">
-              <input id="dot-chat-input" type="text" placeholder="Ex.: Vale a pena reformar para alugar?"
+              <input id="dot-chat-input" type="text" placeholder="Ex.: E se eu der 150k de entrada? ou SAC vs Price?"
                 class="flex-1 min-w-0 bg-white border border-black/[0.08] focus:border-[#F2541B] rounded-xl px-3 py-1.5 text-[16px] sm:text-xs outline-none" />
-              <button type="submit" class="px-3 py-1.5 rounded-xl bg-[#141517] hover:bg-[#F2541B] text-white text-xs font-semibold cursor-pointer transition shrink-0">Enviar</button>
+              <button type="submit" class="px-3 py-1.5 rounded-xl bg-[#141517] hover:bg-[#F2541B] text-white text-xs font-semibold cursor-pointer transition shrink-0">Calcular</button>
             </form>
           </div>
 

@@ -855,8 +855,204 @@ def _load_geocoding_cache() -> Dict[str, Any]:
 _GEOCODING_CACHE = _load_geocoding_cache()
 
 
-def _analyze_photo_bytes(blob: bytes) -> Optional[Dict[str, float]]:
-    """Calcula métricas reais de iluminação natural, temperatura de cor e nitidez/contraste com Pillow."""
+_OSM_POI_CACHE: Dict[str, Dict[str, Any]] = {}
+
+
+def _haversine_m(lat1: float, lon1: float, lat2: float, lon2: float) -> int:
+    import math as _m
+    r = 6371000.0
+    p1, p2 = _m.radians(lat1), _m.radians(lat2)
+    dp = _m.radians(lat2 - lat1)
+    dl = _m.radians(lon2 - lon1)
+    a = _m.sin(dp / 2) ** 2 + _m.cos(p1) * _m.cos(p2) * _m.sin(dl / 2) ** 2
+    return int(round(2 * r * _m.asin(_m.sqrt(max(0.0, min(1.0, a))))))
+
+
+def _fetch_osm_pois(lat: float, lon: float, radius_m: int = 1000) -> Dict[str, Any]:
+    """Consulta POIs reais no entorno via OpenStreetMap Overpass API e calcula Walk Score real (0–100)."""
+    cache_key = f"{round(lat, 3)},{round(lon, 3)},{radius_m}"
+    if cache_key in _OSM_POI_CACHE:
+        return _OSM_POI_CACHE[cache_key]
+
+    query = f"""
+    [out:json][timeout:4];
+    (
+      node["railway"~"station|subway_entrance"](around:{radius_m},{lat},{lon});
+      node["shop"~"supermarket|bakery"](around:{radius_m},{lat},{lon});
+      node["amenity"~"hospital|clinic|pharmacy|school|university|bank"](around:{radius_m},{lat},{lon});
+      node["leisure"~"park|fitness_centre"](around:{radius_m},{lat},{lon});
+      way["leisure"="park"](around:{radius_m},{lat},{lon});
+    );
+    out center 40;
+    """
+    pois: List[Dict[str, Any]] = []
+    source = "regional_fallback"
+    try:
+        req = urllib.request.Request(
+            "https://overpass-api.de/api/interpreter",
+            data=("data=" + urllib.parse.quote(query)).encode("utf-8"),
+            headers={"User-Agent": "ArkRealEstateGIS/2.0 (contact@ark.local)"},
+            method="POST",
+        )
+        raw = urllib.request.urlopen(req, timeout=4.5).read().decode("utf-8", errors="ignore")
+        js = json.loads(raw)
+        seen = set()
+        for el in js.get("elements") or []:
+            tags = el.get("tags") or {}
+            name = (tags.get("name") or "").strip()
+            if not name or len(name) < 3:
+                continue
+            elat = el.get("lat") or (el.get("center") or {}).get("lat")
+            elon = el.get("lon") or (el.get("center") or {}).get("lon")
+            if elat is None or elon is None:
+                continue
+            dist = _haversine_m(lat, lon, float(elat), float(elon))
+            if dist > radius_m + 150:
+                continue
+            cat = "Serviços"
+            if tags.get("railway") in ("station", "subway_entrance"):
+                cat = "Mobilidade"
+            elif tags.get("shop") in ("supermarket", "bakery"):
+                cat = "Mercado"
+            elif tags.get("leisure") == "park":
+                cat = "Parque"
+            elif tags.get("leisure") == "fitness_centre":
+                cat = "Academia"
+            elif tags.get("amenity") in ("hospital", "clinic", "pharmacy"):
+                cat = "Saúde"
+            elif tags.get("amenity") in ("school", "university"):
+                cat = "Educação"
+            key = f"{cat}:{name.lower()[:18]}"
+            if key in seen:
+                continue
+            seen.add(key)
+            pois.append({
+                "name": name[:36],
+                "cat": cat,
+                "distM": dist,
+                "walkMin": max(1, int(round(dist / 78.0))),
+            })
+        pois.sort(key=lambda x: x["distM"])
+        if pois:
+            source = "osm_live"
+    except Exception:
+        pois = []
+
+    # Calcula Walk Score real (0-100) ponderado por diversidade e proximidade
+    if pois:
+        cats_best: Dict[str, int] = {}
+        for p in pois:
+            c = p["cat"]
+            if c not in cats_best or p["distM"] < cats_best[c]:
+                cats_best[c] = p["distM"]
+        weights = {"Mobilidade": 24, "Mercado": 20, "Parque": 16, "Saúde": 16, "Educação": 14, "Academia": 10}
+        ws = 18.0
+        for cat, w in weights.items():
+            d = cats_best.get(cat)
+            if d is not None:
+                factor = 1.0 if d <= 350 else 0.82 if d <= 650 else 0.60 if d <= 950 else 0.35
+                ws += w * factor
+        walk_score = int(round(max(25, min(98, ws))))
+    else:
+        walk_score = 0
+
+    out = {
+        "source": source,
+        "walkScore": walk_score,
+        "walkLabel": (
+            "Paraíso a pé" if walk_score >= 88
+            else "Muito caminhável" if walk_score >= 74
+            else "Caminhável" if walk_score >= 58
+            else "Dependente de carro" if walk_score > 0
+            else "Base GIS regional"
+        ),
+        "pois": pois[:10],
+    }
+    _OSM_POI_CACHE[cache_key] = out
+    return out
+
+
+def _extract_listing_signals(
+    clean_text: str,
+    url: str,
+    preco: int,
+    area: int,
+    cond_mes: int,
+    alug_mes: int,
+    est: str,
+    vagas: int,
+    b_match: Dict[str, Any],
+    delta: float,
+    pm2: int,
+    itbi_m2: int,
+) -> Dict[str, Any]:
+    """NLP de sinais críticos (Red Flags) e gatilhos de valor (Green Flags) direto da descrição real do anúncio."""
+    import re as _re
+    low = _slugify_simple(f"{url} {clean_text[:14000]}").replace("-", " ")
+    raw_low = (clean_text[:14000] or "").lower()
+    flags: List[Dict[str, str]] = []
+    has_gas = True
+
+    def _add(ftype: str, tag: str, detail: str) -> None:
+        if not any(f["tag"] == tag for f in flags):
+            flags.append({"type": ftype, "tag": tag, "detail": detail})
+
+    # RED FLAGS / ALERTAS CRÍTICOS
+    if _re.search(r"sem\s+vaga|0\s+vagas?|nao\s+possui\s+vaga", low):
+        _add("red", "Sem vaga de garagem", "Reduz liquidez na revenda no ABC/SP e exige desconto de 6–9% na negociação.")
+    elif _re.search(r"vaga\s+(?:presa|rotativa|indeterminada|sorteio)", low):
+        _add("warn", "Vaga presa ou rotativa", "Confirmar convenção de garagem e facilidade de manobra na visita.")
+
+    if _re.search(r"sem\s+elevador|escala|escada|predio\s+sem\s+elevador|terreo|1o\s+andar|primeiro\s+andar", low):
+        if _re.search(r"sem\s+elevador|predio\s+sem\s+elevador", low):
+            _add("red", "Prédio sem elevador", "Limita público comprador (famílias/idosos) e pressiona liquidez.")
+        elif _re.search(r"\bterreo\b|primeiro\s+andar", low):
+            _add("warn", "Andar baixo / Térreo", "Checar ruído, privacidade e incidência solar direta na visita.")
+
+    if _re.search(r"sem\s+gas|nao\s+(?:tem|possui)\s+gas\s+encanado|botijao", low):
+        has_gas = False
+        _add("warn", "Sem gás encanado", "Validar potência do quadro elétrico (cooktop indução + chuveiro elétrico).")
+
+    if _re.search(r"ocupado|com\s+inquilino|alugado|locado", low):
+        _add("warn", "Imóvel ocupado / locado", "Validar prazo de desocupação ou contrato vigente (direito de preferência).")
+
+    if _re.search(r"leilao|somente\s+a\s+vista|nao\s+aceita\s+financiamento|sem\s+habite", low):
+        _add("red", "Restrição de financiamento / Leilão", "Exige análise jurídica reforçada (matrícula, habite-se e ônus reais).")
+
+    if _re.search(r"contrapiso|no\s+osso|sem\s+piso|entregue\s+no\s+contrapiso", low):
+        _add("warn", "Entrega no contrapiso", "Somar piso, rodapé, gesso e box ao orçamento de entrada.")
+
+    peso_cond = ((cond_mes) / max(1, alug_mes)) * 100.0
+    if cond_mes > 0 and peso_cond >= 30.0:
+        _add("red", f"Condomínio pesado ({int(round(peso_cond))}% do aluguel)", "Taxa condominial elevada comprime yield líquido e espanta inquilinos.")
+    if delta >= 10.0:
+        _add("red", f"Preço +{delta:.1f}% acima do bairro", "Forte gordura no valor pedido — abre margem objetiva para contraproposta.")
+    if b_match.get("flood"):
+        _add("warn", "Atenção hídrica na micro-região", "Verificar cota da garagem e histórico da rua em chuvas fortes.")
+
+    # GREEN FLAGS / PONTOS FORTES
+    if delta <= -4.0:
+        _add("green", f"{delta:.1f}% abaixo da média do bairro", "Preço competitivo frente aos comparáveis ativos na região.")
+    if pm2 <= itbi_m2 * 1.03:
+        _add("green", "Próximo/abaixo da referência ITBI", "Valor pedido próximo do patamar real de escritura na quadra.")
+    if _re.search(r"sol\s+da\s+manha|face\s+norte|face\s+leste", low):
+        _add("green", "Sol da manhã / Face nobre", "Melhor conforto térmico e maior velocidade de revenda.")
+    if _re.search(r"vaga\s+(?:livre|coberta|demarcada|escriturada)", low) or vagas >= 2:
+        _add("green", f"{'2+ vagas' if vagas >= 2 else 'Vaga livre/coberta'}", "Diferencial valorizado na região que protege liquidez.")
+    if _re.search(r"planejado|armarios?\s+embutid|mobiliado|porteira\s+fechada", low):
+        _add("green", "Com planejados / mobiliado", "Reduz desembolso inicial de marcenaria (economia típica de R$ 20k–45k).")
+    if _re.search(r"varanda\s+gourmet|sacada\s+envidracada|churrasqueira\s+na\s+varanda", low):
+        _add("green", "Varanda gourmet / envidraçada", "Item de alta procura em apartamentos modernos.")
+    if _re.search(r"aceita\s+fgts|aceita\s+permuta|aceita\s+financiamento", low):
+        _add("green", "Aceita FGTS / Financiamento", "Facilita composição de entrada e reduz caixa imediato.")
+    if _re.search(r"portaria\s+24|seguranca\s+24", low):
+        _add("green", "Portaria / Segurança 24h", "Atributo valorizado para moradia e locação residencial.")
+
+    return {"flags": flags[:8], "hasGas": has_gas}
+
+
+def _analyze_photo_bytes(blob: bytes, label: str = "") -> Optional[Dict[str, Any]]:
+    """Calcula métricas reais de iluminação natural, temperatura de cor, nitidez e perfil semântico com Pillow."""
     import io as _io
     try:
         from PIL import Image, ImageStat, ImageFilter
@@ -871,7 +1067,17 @@ def _analyze_photo_bytes(blob: bytes) -> Optional[Dict[str, float]]:
         edges = small.convert("L").filter(ImageFilter.FIND_EDGES)
         sharpness = ImageStat.Stat(edges).mean[0]
         contrast = sum(stat.stddev) / 3.0
+        low_lbl = (label or "").lower()
+        room = (
+            "Cozinha" if any(k in low_lbl for k in ("coz", "kitchen", "gourmet"))
+            else "Banheiro" if any(k in low_lbl for k in ("banh", "bath", "wc", "suite"))
+            else "Sacada / Fachada" if any(k in low_lbl for k in ("sacada", "varanda", "fachada", "extern", "torre"))
+            else "Dormitório" if any(k in low_lbl for k in ("quarto", "dorm", "room", "bed"))
+            else "Sala / Living"
+        )
         return {
+            "label": label or room,
+            "room": room,
             "light": round(light_score, 1),
             "warmth": round(warmth, 1),
             "sharpness": round(sharpness, 1),
@@ -882,11 +1088,14 @@ def _analyze_photo_bytes(blob: bytes) -> Optional[Dict[str, float]]:
 
 
 def _summarize_visual_audit(
-    metrics: List[Dict[str, float]],
+    metrics: List[Dict[str, Any]],
     est: str,
     missing_items: Optional[List[str]] = None,
+    raw_text: str = "",
 ) -> Dict[str, Any]:
-    missing_items = missing_items or []
+    import re as _re
+    missing_items = list(missing_items or [])
+    low_txt = _slugify_simple(raw_text[:8000]).replace("-", " ")
     if metrics:
         avg_light = round(sum(m["light"] for m in metrics) / len(metrics))
         avg_warm = sum(m["warmth"] for m in metrics) / len(metrics)
@@ -903,6 +1112,48 @@ def _summarize_visual_audit(
         else ("Acabamento quente/moderno" if avg_warm > 8 and avg_contrast > 42 else "Acabamento neutro/conservado")
     )
     conservacao = "Novo / Em obra" if est != "pronto" else ("Muito boa" if not missing_items and avg_light >= 70 else "Boa (requer adequação)")
+
+    # Diagnóstico semântico por cômodo + itens sugeridos p/ orçamento de reforma
+    suggested_items: List[str] = []
+    room_findings: List[Dict[str, str]] = []
+    has_planejados = bool(_re.search(r"(?<!sem\s)(?:planejado|armarios?\s+embutid|mobiliado)", low_txt))
+    has_box = bool(_re.search(r"(?<!sem\s)(?:\bbox\b|blindex)", low_txt))
+    has_sacada = bool(_re.search(r"sacada|varanda", low_txt))
+
+    if est != "pronto":
+        suggested_items.extend(["piso", "box", "marcenaria", "pintura"])
+        room_findings.append({"room": "Entrega Obra", "status": "Padrão construtora", "note": "Unidade nova/em obra normalmente demanda piso nas áreas secas, box e marcenaria."})
+    else:
+        if not has_planejados:
+            suggested_items.append("marcenaria")
+            room_findings.append({"room": "Cozinha & Armários", "status": "Atenção", "note": "Anúncio não destaca planejados completos — reservar verba de marcenaria."})
+        else:
+            room_findings.append({"room": "Cozinha & Armários", "status": "Favorável", "note": "Planejados/armários citados no anúncio — reduz capex imediato."})
+        if any("box" in x.lower() for x in missing_items) or _re.search(r"sem\s+box", low_txt):
+            suggested_items.append("box")
+            room_findings.append({"room": "Banheiro", "status": "Atenção", "note": "Ausência de box/blindex detectada — prever instalação no orçamento."})
+        if avg_light < 68:
+            suggested_items.extend(["pintura", "eletrica"])
+            room_findings.append({"room": "Sala & Iluminação", "status": "Atenção", "note": f"Claridade média {avg_light}/100 nas fotos — pintura clara e projeto LED elevam percepção de valor."})
+        else:
+            room_findings.append({"room": "Sala & Iluminação", "status": "Favorável", "note": f"Boa entrada de luz natural ({avg_light}/100) e contraste equilibrado."})
+
+    if has_sacada and not _re.search(r"envidrac|fechamento\s+de\s+sacada", low_txt):
+        suggested_items.append("sacada")
+        room_findings.append({"room": "Sacada / Varanda", "status": "Opcional", "note": "Possível ganho de conforto térmico/acústico com envidraçamento."})
+
+    if metrics:
+        for m in metrics[:3]:
+            tone = "tons quentes/madeira" if m["warmth"] > 8 else "tons neutros/frios"
+            room_findings.append({
+                "room": m.get("room") or m.get("label") or "Ambiente",
+                "status": "OK" if m["light"] >= 68 else "Validar luz",
+                "note": f"Luz {int(round(m['light']))}/100 · {tone} · nitidez {int(round(m['sharpness']))}.",
+            })
+
+    # Deduplica mantendo ordem
+    dedup_items = list(dict.fromkeys(suggested_items)) or (["pintura", "box"] if est == "pronto" else ["piso", "box", "marcenaria"])
+
     alertas: List[str] = []
     if missing_items:
         alertas.append(f"Ausência detectada: {', '.join(missing_items)}")
@@ -920,6 +1171,8 @@ def _summarize_visual_audit(
         "acabamentoLabel": acab_lbl,
         "conservacao": conservacao,
         "alertas": alertas,
+        "roomFindings": room_findings[:5],
+        "suggestedReformaItems": dedup_items,
     }
 
 
@@ -1351,7 +1604,10 @@ def _extract_generic_realestate_page(
                 blob = urllib.request.urlopen(urllib.request.Request(iu, headers={"User-Agent": "Mozilla/5.0"}), timeout=5).read()
                 if len(blob) < 5000:
                     continue
-                m_img = _analyze_photo_bytes(blob)
+                fname = iu.split("/")[-1].split("?")[0]
+                lbl = _re.sub(r"[_+\-]+", " ", fname).split(".")[0]
+                lbl = _re.sub(r"^(?:NIC|IMG|DSC)\s*\d*\s*", "", lbl, flags=_re.I).strip()[:16] or f"Foto {len(photos_out)+1}"
+                m_img = _analyze_photo_bytes(blob, lbl)
                 if m_img:
                     photo_metrics.append(m_img)
                 try:
@@ -1366,14 +1622,28 @@ def _extract_generic_realestate_page(
                 except Exception:
                     if len(blob) > 120_000:
                         continue
-                fname = iu.split("/")[-1].split("?")[0]
-                lbl = _re.sub(r"[_+\-]+", " ", fname).split(".")[0]
-                lbl = _re.sub(r"^(?:NIC|IMG|DSC)\s*\d*\s*", "", lbl, flags=_re.I).strip()[:16] or f"Foto {len(photos_out)+1}"
                 photos_out.append({"label": lbl, "src": "data:image/jpeg;base64," + base64.b64encode(blob).decode("ascii")})
             except Exception:
                 continue
 
     # 8. Monta o objeto do imóvel com base nos dados extraídos + catálogo GIS / Regional
+    vagas_extracted = int(structured.get("vagas") or 0)
+    if not vagas_extracted:
+        mv = _re.search(r"(\d)\s*(?:vagas?\s+de\s+garagem|vagas?\b)", clean_text, _re.I)
+        if mv:
+            try:
+                vagas_extracted = min(6, int(mv.group(1)))
+            except Exception:
+                pass
+    beds_extracted = int(structured.get("bedrooms") or 0)
+    if not beds_extracted:
+        mb = _re.search(r"(\d)\s*(?:quartos?|dormit[oó]rios?|dorms?\b)", clean_text, _re.I)
+        if mb:
+            try:
+                beds_extracted = min(6, int(mb.group(1)))
+            except Exception:
+                pass
+
     if matched_catalog:
         preco = page_price or int(matched_catalog["preco"])
         area_min = int(matched_catalog["m2Min"]) if matched_catalog.get("m2Min") else (m2_min or 65)
@@ -1387,14 +1657,15 @@ def _extract_generic_realestate_page(
         nome_final = matched_catalog["nome"]
         const_final = detected_brand or detected_portal or matched_catalog["const"]
         end_final = extracted_addr.upper() if extracted_addr else matched_catalog["end"]
-        near = matched_catalog.get("near") or [[b_match.get("st_m", 1100), b_match.get("st", "Estação CPTM"), "Mobilidade"]]
+        near = list(matched_catalog.get("near") or [[b_match.get("st_m", 1100), b_match.get("st", "Estação CPTM"), "Mobilidade"]])
         comps = int(matched_catalog.get("comps") or 8)
         est_final = matched_catalog.get("est") or est
         ent_final = matched_catalog.get("ent") or ("2026/2027" if est_final == "em_obras" else "Pronto")
         pad_final = matched_catalog.get("pad") or f"{area_min}–{area_max} m² · Alto padrão"
+        vagas_final = vagas_extracted or (2 if area_min >= 85 else 1)
     else:
-        beds = int(structured.get("bedrooms") or 0)
-        vagas = int(structured.get("vagas") or 0)
+        beds = beds_extracted
+        vagas_final = vagas_extracted or (2 if (m2_min or 68) >= 95 else 1)
         area_min = m2_min or ({1: 42, 2: 62, 3: 88, 4: 132}.get(beds, 68))
         area_max = m2_max or area_min
         reg_med = int(b_match.get("pm2") or 8000)
@@ -1412,15 +1683,16 @@ def _extract_generic_realestate_page(
         comps = max(5, int(b_match.get("_emps") or 8))
         est_final = est
         ent_final = "2026/2027" if est_final == "em_obras" else ("2028" if est_final == "lancamento" else "Pronto")
-        pad_bits = [f"{beds}q" if beds else "", f"{vagas}v" if vagas else "", f"{area_min}–{area_max} m²" if area_max != area_min else f"{area_min} m²", est_final.replace("_", " ").title()]
+        pad_bits = [f"{beds}q" if beds else "", f"{vagas_final}v" if vagas_final else "", f"{area_min}–{area_max} m²" if area_max != area_min else f"{area_min} m²", est_final.replace("_", " ").title()]
         pad_final = " · ".join([p for p in pad_bits if p])
 
     cond_m2 = round(cond_extracted / area_min, 2) if cond_extracted > 0 else (14.5 if cidade_final == "São Paulo" else 13.8 if b_match["slug"] in ("jardim", "vila-assuncao", "campestre") else 11.5)
     cond_mes = cond_extracted if cond_extracted > 0 else int(round(cond_m2 * area_min))
     iptu_mes = iptu_extracted if iptu_extracted > 0 else int(round((itbi_m2 * area_min * 0.0075) / 12))
     yield_bruto = round(((alug_mes * 12) / max(1, preco)) * 100.0, 2)
-    itbi_total = int(round(preco * 0.03))
-    cartorio_total = int(round(preco * 0.045))
+    itbi_rate = 0.03 if cidade_final == "São Paulo" else 0.02
+    itbi_total = int(round(preco * itbi_rate))
+    cartorio_total = int(round(preco * (itbi_rate + 0.014)))
     capex_cosmetica = int(round(area_min * (1050 if est_final != "pronto" else 900)))
     capex_completa = int(round(area_min * (2150 if est_final != "pronto" else 1950)))
     open_disc = min(0.12, max(0.05, (max(0.0, delta) / 150.0) + 0.06))
@@ -1446,8 +1718,30 @@ def _extract_generic_realestate_page(
     lead_inv = round(fin_score * 0.32 + liq_score * 0.22 + abnb_score * 0.14 + arq_score * 0.12 + geo_score * 0.10 + cnd_score * 0.10, 1)
     lead_all = round((lead_moradia + lead_inv) / 2.0, 1)
 
-    visual_audit = _summarize_visual_audit(photo_metrics, est_final)
+    visual_audit = _summarize_visual_audit(photo_metrics, est_final, raw_text=clean_text)
     volumetria = _build_volumetria(nome_final, b_match, est_final, area_min, int(structured.get("floors") or 0), structured.get("lat"), structured.get("lng"))
+    signals_out = _extract_listing_signals(
+        clean_text, url, preco, area_min, cond_mes, alug_mes, est_final,
+        vagas_final, b_match, delta, pm2, itbi_m2,
+    )
+    osm_out = _fetch_osm_pois(float(volumetria["lat"]), float(volumetria["lng"]), radius_m=1000)
+    if osm_out["pois"]:
+        # Enriquece 'near' com os POIs reais mais próximos via OpenStreetMap
+        osm_near = [[p["distM"], p["name"], p["cat"]] for p in osm_out["pois"][:4]]
+        near = osm_near + [n for n in near if not any(n[1][:10].lower() in x[1].lower() for x in osm_near)][:2]
+
+    extracted_fields = {
+        "preco": "real" if (page_price > 0 or matched_catalog) else "estimado",
+        "area": "real" if (m2_min > 0 or matched_catalog) else "estimado",
+        "condominio": "real" if cond_extracted > 0 else "estimado",
+        "iptu": "real" if iptu_extracted > 0 else "estimado",
+        "vagas": "real" if vagas_extracted > 0 else "estimado",
+        "endereco": "real" if (extracted_addr or matched_catalog) else "estimado",
+        "fotos": "real" if len(photos_out) > 0 else "estimado",
+        "entorno": "real" if osm_out["source"] == "osm_live" else "estimado",
+    }
+    real_cnt = sum(1 for v in extracted_fields.values() if v == "real")
+    confidence_pct = int(round(32 + (real_cnt / len(extracted_fields)) * 68))
 
     _fmt = lambda v: f"R$ {int(v):,}".replace(",", ".")
     source_note = (
@@ -1473,6 +1767,7 @@ def _extract_generic_realestate_page(
         "pm2Min": pm2,
         "pm2Max": pm2,
         "alug": round(alug_m2, 2),
+        "vagas": vagas_final,
         "unid": 1,
         "url": url,
         "regMed": reg_med,
@@ -1481,7 +1776,7 @@ def _extract_generic_realestate_page(
         "itbi": itbi_m2,
         "comps": comps,
         "near": near,
-        "c600": b_match.get("pois") or 20,
+        "c600": len(osm_out["pois"]) or b_match.get("pois") or 20,
         "volumetria": volumetria,
         "qa": {
             "id": f"web-{abs(hash(url)) % 1000000}",
@@ -1495,11 +1790,19 @@ def _extract_generic_realestate_page(
             "daysListed": 12,
             "published": "Página ativa",
             "allowDirectOffer": True,
-            "hasGas": True,
+            "hasGas": signals_out["hasGas"],
             "floodDistM": 1350 if not b_match.get("flood") else 320,
             "prontosMed": reg_med,
             "itbiTotal": itbi_total,
+            "itbiRate": itbi_rate,
             "cartorioTotal": cartorio_total,
+            "extractedFields": extracted_fields,
+            "confidencePct": confidence_pct,
+            "signals": signals_out["flags"],
+            "walkScore": osm_out["walkScore"],
+            "walkLabel": osm_out["walkLabel"],
+            "osmPois": osm_out["pois"],
+            "osmSource": osm_out["source"],
             "visualAudit": visual_audit,
             "photoSummary": (
                 f"{source_note} {len(photos_out)} fotos analisadas (iluminação {visual_audit['iluminacaoScore']}/100 · {visual_audit['acabamentoLabel']}). "
@@ -1707,7 +2010,7 @@ def api_analyze_url(req_body: AnalyzeUrlRequest) -> JSONResponse:
             )
             blob = urllib.request.urlopen(img_req, timeout=6).read()
             if len(blob) < 120_000:
-                m_img = _analyze_photo_bytes(blob)
+                m_img = _analyze_photo_bytes(blob, sub[:16])
                 if m_img:
                     photo_metrics.append(m_img)
                 seen_subs.add(key_sub)
@@ -1718,8 +2021,10 @@ def api_analyze_url(req_body: AnalyzeUrlRequest) -> JSONResponse:
         except Exception:
             continue
 
-    itbi_total = int(round(preco * 0.03))
-    cartorio_total = int(round(preco * 0.045))
+    cidade_qa = addr.get("city") or "Santo André"
+    itbi_rate = 0.03 if "paulo" in cidade_qa.lower() else 0.02
+    itbi_total = int(round(preco * itbi_rate))
+    cartorio_total = int(round(preco * (itbi_rate + 0.014)))
     open_disc = min(0.14, max(0.06, (delta / 100.0) * 0.4 + (0.05 if missing_items else 0.02) + 0.05))
     open_offer = int(round((preco * (1.0 - open_disc)) / 1000.0) * 1000)
     anchor_offer = int(round((preco * (1.0 - open_disc * 0.6)) / 1000.0) * 1000)
@@ -1749,11 +2054,32 @@ def api_analyze_url(req_body: AnalyzeUrlRequest) -> JSONResponse:
     number = condo_obj.get("number") or ""
     end_str = f"{street.upper()}{', ' + str(number) if number else ''}".strip() or bairro_name.upper()
     floors_hint = int(rf.get("max") or 0) + 2 if rf.get("max") else 0
-    visual_audit = _summarize_visual_audit(photo_metrics, "pronto", missing_items)
+    qa_desc = f"{h.get('description') or ''} {' '.join(yes_keys)}"
+    visual_audit = _summarize_visual_audit(photo_metrics, "pronto", missing_items, raw_text=qa_desc)
     volumetria = _build_volumetria(condo_nome, b_match, "pronto", area, floors_hint, lat, lng)
+    signals_out = _extract_listing_signals(
+        qa_desc, raw_url, preco, area, cond_mes, alug_mes, "pronto",
+        vagas, b_match, delta, pm2, itbi_m2,
+    )
+    osm_out = _fetch_osm_pois(float(lat), float(lng), radius_m=1000)
+    if osm_out["pois"]:
+        osm_near = [[p["distM"], p["name"], p["cat"]] for p in osm_out["pois"][:4]]
+        near = osm_near + [n for n in near if not any(n[1][:10].lower() in x[1].lower() for x in osm_near)][:2]
+
+    extracted_fields = {
+        "preco": "real",
+        "area": "real",
+        "condominio": "real" if cond_mes > 0 else "estimado",
+        "iptu": "real" if iptu_mes > 0 else "estimado",
+        "vagas": "real",
+        "endereco": "real" if street else "estimado",
+        "fotos": "real" if len(photos_out) > 0 else "estimado",
+        "entorno": "real" if osm_out["source"] == "osm_live" else "estimado",
+    }
+    confidence_pct = int(round(32 + (sum(1 for v in extracted_fields.values() if v == "real") / len(extracted_fields)) * 68))
 
     prop = {
-        "cidade": addr.get("city") or "Santo André",
+        "cidade": cidade_qa,
         "slug": bairro_slug,
         "bairro": b_match["name"],
         "macro": b_match["macro"],
@@ -1770,6 +2096,7 @@ def api_analyze_url(req_body: AnalyzeUrlRequest) -> JSONResponse:
         "pm2Min": pm2,
         "pm2Max": pm2,
         "alug": alug_m2,
+        "vagas": vagas,
         "unid": 1,
         "url": raw_url,
         "regMed": reg_med,
@@ -1778,7 +2105,7 @@ def api_analyze_url(req_body: AnalyzeUrlRequest) -> JSONResponse:
         "itbi": itbi_m2,
         "comps": comps,
         "near": near,
-        "c600": b_match.get("pois") or 18,
+        "c600": len(osm_out["pois"]) or b_match.get("pois") or 18,
         "volumetria": volumetria,
         "qa": {
             "id": qa_id,
@@ -1792,11 +2119,19 @@ def api_analyze_url(req_body: AnalyzeUrlRequest) -> JSONResponse:
             "daysListed": days_listed,
             "published": pub_str or "Recente",
             "allowDirectOffer": bool(h.get("allowDirectOffer")),
-            "hasGas": "GAS_ENCANADO" in yes_keys or "CHUVEIRO_A_GAS" in yes_keys,
+            "hasGas": ("GAS_ENCANADO" in yes_keys or "CHUVEIRO_A_GAS" in yes_keys) and signals_out["hasGas"],
             "floodDistM": flood_dist,
             "prontosMed": prontos_med,
             "itbiTotal": itbi_total,
+            "itbiRate": itbi_rate,
             "cartorioTotal": cartorio_total,
+            "extractedFields": extracted_fields,
+            "confidencePct": confidence_pct,
+            "signals": signals_out["flags"],
+            "walkScore": osm_out["walkScore"],
+            "walkLabel": osm_out["walkLabel"],
+            "osmPois": osm_out["pois"],
+            "osmSource": osm_out["source"],
             "visualAudit": visual_audit,
             "photoSummary": (
                 f"Análise automática da ficha e {len(photos_out)} fotos (iluminação {visual_audit['iluminacaoScore']}/100): "
@@ -1830,6 +2165,12 @@ def api_analyze_url(req_body: AnalyzeUrlRequest) -> JSONResponse:
     cache_set(cache_key, prop, ttl_s=24 * 3600)
     save_url_history(prop)
     return JSONResponse({"ok": True, "cached": False, "property": prop})
+
+
+@app.get("/api/osm-pois")
+def api_osm_pois(lat: float = Query(...), lon: float = Query(...), radius: int = Query(1000, ge=300, le=2000)) -> JSONResponse:
+    """Retorna Walk Score e POIs reais via OpenStreetMap Overpass para qualquer coordenada."""
+    return JSONResponse(_fetch_osm_pois(lat, lon, radius_m=radius))
 
 
 @app.get("/{filename}")
