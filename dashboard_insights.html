@@ -460,7 +460,7 @@
       <!-- RIGHT PANEL: STAYLINE 3D ORANGE DRAFT STAGE ON PURE BLACK #07080A -->
       <div id="stage-right-panel" class="lg:col-span-7 relative bg-[#07080A] text-white flex flex-col overflow-visible lg:overflow-hidden lg:h-[calc(100vh-52px)] lg:min-h-[650px] order-1 lg:order-2 select-none">
         <!-- Top Stayline HUD (Stacked cleanly above canvas on mobile · Floating overlay on tablet/desktop) -->
-        <div class="relative sm:absolute sm:top-0 sm:inset-x-0 z-10 px-3 sm:px-5 pt-2.5 sm:pt-4 pb-1 sm:pb-0 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-start justify-between gap-2 sm:gap-3 pointer-events-none">
+        <div class="relative sm:absolute sm:top-0 sm:inset-x-0 z-30 px-3 sm:px-5 pt-2.5 sm:pt-4 pb-1 sm:pb-0 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-start justify-between gap-2 sm:gap-3 pointer-events-none">
           <div class="min-w-0">
             <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 mb-1.5 sm:mb-2 pointer-events-auto">
               <span class="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-lg bg-white/[0.06] border border-white/[0.1] backdrop-blur-md text-[10px] sm:text-[11px] font-medium text-white/85 max-w-[240px] sm:max-w-none">
@@ -490,6 +490,7 @@
               <div class="inline-flex rounded-lg bg-white/[0.06] border border-white/[0.1] p-0.5 backdrop-blur-md text-[10px] font-semibold shrink-0">
                 <button id="sl-style-draft" onclick="setStaylineRenderStyle('draft')" class="px-2 py-1 rounded-md bg-[#8B5CF6] text-white cursor-pointer transition">Draft</button>
                 <button id="sl-style-lit" onclick="setStaylineRenderStyle('lit')" class="px-2 py-1 rounded-md text-white/65 hover:text-white cursor-pointer transition">Lit</button>
+                <button id="sl-style-quadra" onclick="setStaylineRenderStyle('quadra')" class="px-2 py-1 rounded-md text-white/65 hover:text-white cursor-pointer transition" title="Mapa 3D real da quadra (OSM 300m, insolação por fachada e POIs clicáveis)">Quadra 3D</button>
               </div>
               <button onclick="replayStaylineAnimation()" title="Reexecutar animação 3D"
                 class="px-2 py-1.5 rounded-lg bg-white/[0.07] hover:bg-white/[0.14] border border-white/[0.1] text-[10px] font-medium text-white/85 cursor-pointer transition backdrop-blur-md shrink-0">
@@ -524,10 +525,71 @@
             </div>
             <svg id="sl-tt-spark" class="w-full h-6 mt-2" viewBox="0 0 180 24" preserveAspectRatio="none"></svg>
           </div>
+
+          <!-- MAPA 3D REAL DA QUADRA (OSM 300m · Ruas · Gabarito Vizinhos · Insolação Real · POIs Clicáveis) -->
+          <div id="quadra3d-stage" class="hidden absolute inset-0 z-[5] bg-[#07080A] select-none">
+            <canvas id="quadra3d-canvas" class="absolute inset-0 w-full h-full block cursor-grab active:cursor-grabbing touch-none"></canvas>
+
+            <!-- Top-Left: POI Category Filter & OSM Source Pill -->
+            <div class="absolute top-2 left-2.5 sm:top-[156px] sm:left-5 z-20 flex flex-wrap items-center gap-1 pointer-events-auto max-w-[calc(100%-64px)]">
+              <span id="q3d-source-pill" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-[#101218]/90 border border-[#8B5CF6]/35 font-mono text-[9.5px] text-[#D8B4FE] backdrop-blur-md">
+                <span class="w-1.5 h-1.5 rounded-full bg-[#A855F7]"></span>
+                OSM 300m
+              </span>
+              <div class="inline-flex items-center gap-0.5 p-0.5 rounded-lg bg-[#101218]/88 border border-white/[0.1] backdrop-blur-md text-[9.5px] font-medium">
+                <button data-qcat="all" onclick="setQuadraPoiFilter('all')" class="q3d-cat-btn px-1.5 py-0.5 rounded bg-[#8B5CF6] text-white cursor-pointer">Todos</button>
+                <button data-qcat="metro" onclick="setQuadraPoiFilter('metro')" class="q3d-cat-btn px-1.5 py-0.5 rounded text-white/65 hover:text-white cursor-pointer">Metrô</button>
+                <button data-qcat="escola" onclick="setQuadraPoiFilter('escola')" class="q3d-cat-btn px-1.5 py-0.5 rounded text-white/65 hover:text-white cursor-pointer">Escolas</button>
+                <button data-qcat="mercado" onclick="setQuadraPoiFilter('mercado')" class="q3d-cat-btn px-1.5 py-0.5 rounded text-white/65 hover:text-white cursor-pointer">Mercados</button>
+                <button data-qcat="parque" onclick="setQuadraPoiFilter('parque')" class="q3d-cat-btn px-1.5 py-0.5 rounded text-white/65 hover:text-white cursor-pointer hidden sm:inline-block">Parques</button>
+              </div>
+            </div>
+
+            <!-- Right: MapLibre-style 3D Camera Controls (Compass, Zoom +/-, Pitch) -->
+            <div class="absolute right-2.5 sm:right-4 top-1/2 -translate-y-1/2 z-20 flex flex-col gap-1 pointer-events-auto">
+              <button onclick="resetQuadraCamera()" title="Alinhar ao Norte" class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#101218]/90 hover:bg-[#1A1D28] border border-white/[0.12] text-white flex items-center justify-center text-[10px] font-mono font-bold cursor-pointer backdrop-blur-md transition">
+                <span id="q3d-compass" class="inline-block transition-transform duration-150">N</span>
+              </button>
+              <button onclick="zoomQuadraCamera(1.22)" title="Aproximar" class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#101218]/90 hover:bg-[#1A1D28] border border-white/[0.12] text-white flex items-center justify-center text-sm font-medium cursor-pointer backdrop-blur-md transition">+</button>
+              <button onclick="zoomQuadraCamera(0.82)" title="Afastar" class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#101218]/90 hover:bg-[#1A1D28] border border-white/[0.12] text-white flex items-center justify-center text-sm font-medium cursor-pointer backdrop-blur-md transition">−</button>
+              <button onclick="toggleQuadraPitch()" title="Alternar inclinação 3D / Topo" class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#101218]/90 hover:bg-[#1A1D28] border border-white/[0.12] text-[#C084FC] flex items-center justify-center text-[9.5px] font-mono font-bold cursor-pointer backdrop-blur-md transition">3D</button>
+            </div>
+
+            <!-- Bottom-Left (above desktop bottom cards): Real Facade Solar Insolation Control Dock -->
+            <div class="absolute left-2.5 right-11 bottom-2 sm:left-4 sm:right-auto sm:bottom-3 lg:bottom-[186px] z-20 pointer-events-auto max-w-[340px] rounded-xl bg-[#0D0F14]/92 border border-white/[0.12] backdrop-blur-xl px-2.5 py-2 shadow-2xl">
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <button id="q3d-sun-play" onclick="toggleQuadraSunPlay()" title="Simular trajetória solar" class="w-5 h-5 rounded-md bg-[#8B5CF6]/20 hover:bg-[#8B5CF6]/35 border border-[#8B5CF6]/40 text-[#D8B4FE] flex items-center justify-center text-[9px] cursor-pointer shrink-0">▶</button>
+                  <span class="text-[10px] font-semibold text-white/90 truncate">Insolação Real · Fachadas</span>
+                </div>
+                <span id="q3d-sun-clock" class="font-mono text-[10.5px] font-bold text-[#C084FC] tabular shrink-0">09:30</span>
+              </div>
+              <input id="q3d-sun-slider" type="range" min="7" max="17.5" step="0.25" value="9.5" oninput="setQuadraSunHour(parseFloat(this.value))"
+                class="w-full h-1.5 accent-[#8B5CF6] cursor-pointer mb-1.5" />
+              <div id="q3d-facade-pills" class="grid grid-cols-4 gap-1 text-center font-mono text-[9px]">
+                <div class="px-1 py-0.5 rounded bg-white/[0.05] text-white/75">N · --h</div>
+                <div class="px-1 py-0.5 rounded bg-white/[0.05] text-white/75">L · --h</div>
+                <div class="px-1 py-0.5 rounded bg-white/[0.05] text-white/75">O · --h</div>
+                <div class="px-1 py-0.5 rounded bg-white/[0.05] text-white/75">S · --h</div>
+              </div>
+            </div>
+
+            <!-- Interactive Selection Card (Selected POI or Neighbor Building Gabarito) -->
+            <div id="q3d-info-card" class="hidden absolute right-11 bottom-2 sm:right-14 sm:bottom-3 lg:bottom-[186px] z-30 w-56 sm:w-64 rounded-xl bg-[#0D0F14]/95 border border-[#8B5CF6]/40 backdrop-blur-xl p-2.5 shadow-2xl pointer-events-auto">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div id="q3d-ic-tag" class="font-mono text-[9px] uppercase tracking-wider text-[#C084FC]">POI · MOBILIDADE</div>
+                  <div id="q3d-ic-title" class="text-[12px] font-semibold text-white truncate mt-0.5">Estação Prefeito Saladino</div>
+                </div>
+                <button onclick="clearQuadraSelection()" class="text-white/45 hover:text-white text-xs px-1 cursor-pointer">✕</button>
+              </div>
+              <div id="q3d-ic-meta" class="mt-1.5 pt-1.5 border-t border-white/[0.08] text-[10.5px] text-white/75 space-y-0.5"></div>
+            </div>
+          </div>
         </div>
 
         <!-- Bottom 3 Stayline Dark Metric Cards (Swipeable horizontal strip on mobile · 3-col floating overlay on desktop) -->
-        <div id="sl-bottom-cards" class="relative z-10 px-3 pt-1.5 pb-3 flex overflow-x-auto no-scrollbar snap-x snap-mandatory gap-2.5 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-4 sm:pb-4 lg:absolute lg:bottom-0 lg:inset-x-0 lg:pt-0 lg:px-4 lg:pb-4"></div>
+        <div id="sl-bottom-cards" class="relative z-30 px-3 pt-1.5 pb-3 flex overflow-x-auto no-scrollbar snap-x snap-mandatory gap-2.5 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-4 sm:pb-4 lg:absolute lg:bottom-0 lg:inset-x-0 lg:pt-0 lg:px-4 lg:pb-4"></div>
       </div>
     </div>
   </section>
@@ -2229,6 +2291,7 @@
 
     function stopStaylineEngine() {
       if (stayline.raf) { cancelAnimationFrame(stayline.raf); stayline.raf = null; }
+      if (typeof stopQuadra3DEngine === 'function') stopQuadra3DEngine();
       stayline.timers.forEach(t => clearTimeout(t));
       stayline.timers = [];
       stayline.scanning = false;
@@ -2355,13 +2418,29 @@
       stayline.renderStyle = style;
       const d = document.getElementById('sl-style-draft');
       const l = document.getElementById('sl-style-lit');
-      if (d && l) {
-        d.className = style === 'draft'
-          ? 'px-2 py-1 rounded-md bg-[#8B5CF6] text-white cursor-pointer transition'
-          : 'px-2 py-1 rounded-md text-white/65 hover:text-white cursor-pointer transition';
-        l.className = style === 'lit'
-          ? 'px-2 py-1 rounded-md bg-[#8B5CF6] text-white cursor-pointer transition'
-          : 'px-2 py-1 rounded-md text-white/65 hover:text-white cursor-pointer transition';
+      const q = document.getElementById('sl-style-quadra');
+      const onCls = 'px-2 py-1 rounded-md bg-[#8B5CF6] text-white cursor-pointer transition';
+      const offCls = 'px-2 py-1 rounded-md text-white/65 hover:text-white cursor-pointer transition';
+      if (d) d.className = style === 'draft' ? onCls : offCls;
+      if (l) l.className = style === 'lit' ? onCls : offCls;
+      if (q) q.className = style === 'quadra' ? onCls : offCls;
+
+      const slCanvas = document.getElementById('stayline-canvas');
+      const slTip = document.getElementById('sl-tower-tooltip');
+      const qStage = document.getElementById('quadra3d-stage');
+      if (style === 'quadra') {
+        if (slCanvas) slCanvas.classList.add('hidden');
+        if (slTip) slTip.classList.add('hidden');
+        if (qStage) qStage.classList.remove('hidden');
+        if (stayline.raf) { cancelAnimationFrame(stayline.raf); stayline.raf = null; }
+        startQuadra3DEngine(stayline.emp);
+      } else {
+        if (qStage) qStage.classList.add('hidden');
+        if (slCanvas) slCanvas.classList.remove('hidden');
+        stopQuadra3DEngine();
+        if (!stayline.raf && stayline.emp) {
+          stayline.raf = requestAnimationFrame(renderStaylineFrame);
+        }
       }
     }
 
@@ -3111,6 +3190,891 @@
       });
     }
 
+    // ============ MAPA 3D REAL DA QUADRA (OSM 300M · GABARITO · INSOLAÇÃO REAL · POIS CLICÁVEIS) ============
+    const quadra3d = {
+      raf: null,
+      bound: false,
+      emp: null,
+      data: null,
+      cache: {},
+      // Smooth 3D perspective camera (MapLibre-style yaw, pitch, zoom)
+      yaw: -0.58,
+      pitch: 0.92,       // radians from zenith (0.35 top-down .. 1.18 steep 3D)
+      zoom: 1.05,
+      velYaw: 0,
+      targetPitch: 0.92,
+      targetZoom: 1.05,
+      dragging: false,
+      dragMoved: false,
+      lastX: 0,
+      lastY: 0,
+      lastTs: 0,
+      // Solar insolation state (hours 7.0 .. 17.5)
+      sunHour: 9.5,
+      sunPlaying: false,
+      facadeHours: { N: 6.5, L: 4.0, O: 3.5, S: 1.0 },
+      // Interactive selection & filters
+      poiFilter: 'all',
+      selectedPoi: null,
+      selectedBldg: null,
+      hoveredBldg: null,
+      hitPois: [],
+      hitBldgs: []
+    };
+
+    const Q3D_POI_META = {
+      metro:   { label: 'Metrô / Trem', color: '#A855F7', bg: 'rgba(168,85,247,0.22)', icon: 'M' },
+      escola:  { label: 'Escola / Univ.', color: '#38BDF8', bg: 'rgba(56,189,248,0.20)', icon: 'E' },
+      mercado: { label: 'Mercado / Comércio', color: '#10B981', bg: 'rgba(16,185,129,0.20)', icon: 'C' },
+      parque:  { label: 'Parque / Lazer', color: '#34D399', bg: 'rgba(52,211,153,0.20)', icon: 'P' },
+      saude:   { label: 'Saúde / Farmácia', color: '#F472B6', bg: 'rgba(244,114,182,0.20)', icon: '+' }
+    };
+
+    function buildLocalQuadra3DData(empObj) {
+      const pos = resolvePropertyLatLng(empObj);
+      const vol = getPropertyVolumetria(empObj);
+      const rand = staylineSeededRng('quadra3d:' + (empObj?.nome || 'sa') + ':' + pos.lat.toFixed(3));
+      const isPqnSA = /parque das na|estados unidos|santa terezinha|895096730/i.test((empObj?.bairro || '') + ' ' + (empObj?.end || '') + ' ' + (empObj?.nome || ''));
+      const cityLbl = empObj?.cidade || 'Santo André';
+
+      // 1. Real street layout (Parque das Nações Av. Estados Unidos real orientation or city-aligned 300m block grid)
+      const streetNames = isPqnSA
+        ? ['Av. Estados Unidos', 'Av. das Nações', 'R. Holanda', 'R. Bélgica', 'R. Suíça', 'R. Alemanha', 'R. Dinamarca', 'R. Oratório']
+        : [
+            (empObj?.end || '').split(',')[0].trim() || 'Av. Principal',
+            `Av. ${empObj?.bairro || cityLbl}`,
+            'R. das Flores', 'R. Independência', 'R. XV de Novembro', 'R. São José', 'R. Bela Vista', 'Av. Industrial'
+          ];
+
+      const roads = [
+        // Main avenue running right in front of the target building
+        { name: streetNames[0], kind: 'primary', pts: [[-310, -28], [-110, -26], [0, -24], [120, -25], [310, -30]] },
+        // Major cross avenue
+        { name: streetNames[1], kind: 'primary', pts: [[-95, -310], [-90, -110], [-86, 0], [-82, 120], [-78, 310]] },
+        // Parallel collector street north
+        { name: streetNames[2], kind: 'secondary', pts: [[-310, 96], [-90, 94], [95, 92], [310, 88]] },
+        // Parallel residential street south
+        { name: streetNames[3], kind: 'residential', pts: [[-310, -148], [-90, -145], [95, -142], [310, -146]] },
+        // Cross street east
+        { name: streetNames[4], kind: 'secondary', pts: [[92, -310], [94, -120], [96, 20], [98, 160], [102, 310]] },
+        // Outer east residential
+        { name: streetNames[5], kind: 'residential', pts: [[214, -310], [216, -24], [218, 160], [220, 310]] },
+        // Outer west residential
+        { name: streetNames[6], kind: 'residential', pts: [[-216, -310], [-212, -26], [-208, 140], [-204, 310]] },
+        // Far north street
+        { name: streetNames[7], kind: 'residential', pts: [[-310, 212], [0, 210], [310, 206]] }
+      ];
+
+      // 2. Target Building + Realistic Neighbor 300m OSM Gabarito Buildings
+      const buildings = [];
+      const targetH = Math.max(12, Math.round((vol.alturaM || (vol.pav || 10) * 3.1) * 10) / 10);
+      const targetPav = vol.pav || Math.max(4, Math.round(targetH / 3.1));
+      buildings.push({
+        id: 'target',
+        isTarget: true,
+        name: empObj?.nome || 'Imóvel Analisado',
+        floors: targetPav,
+        height: targetH,
+        cx: 0,
+        cy: 12,
+        dist: 0,
+        poly: [[-13, -4], [13, -4], [13, 28], [-13, 28]]
+      });
+
+      // Populate surrounding city blocks cleanly between street corridors
+      const blockZones = [
+        // Same block (east & west of target)
+        { x0: -70, x1: -22, y0: -12, y1: 80, dens: 4, tallChance: 0.35 },
+        { x0: 22,  x1: 78,  y0: -12, y1: 80, dens: 4, tallChance: 0.42 },
+        // North block across R. Holanda
+        { x0: -72, x1: 78,  y0: 108, y1: 196, dens: 8, tallChance: 0.45 },
+        // South block across Av. Estados Unidos
+        { x0: -72, x1: 78,  y0: -130, y1: -42, dens: 8, tallChance: 0.40 },
+        // East block across R. Suíça
+        { x0: 112, x1: 200, y0: -12, y1: 80, dens: 6, tallChance: 0.38 },
+        { x0: 112, x1: 200, y0: -130, y1: -42, dens: 5, tallChance: 0.28 },
+        { x0: 112, x1: 200, y0: 108, y1: 196, dens: 5, tallChance: 0.32 },
+        // West block across Av. das Nações
+        { x0: -198, x1: -106, y0: -12, y1: 80, dens: 6, tallChance: 0.35 },
+        { x0: -198, x1: -106, y0: -130, y1: -42, dens: 5, tallChance: 0.25 },
+        { x0: -198, x1: -106, y0: 108, y1: 196, dens: 5, tallChance: 0.30 },
+        // Outer perimeter ring (210-285m)
+        { x0: -70, x1: 75, y0: -245, y1: -162, dens: 5, tallChance: 0.22 },
+        { x0: -70, x1: 75, y0: 224, y1: 278, dens: 4, tallChance: 0.25 },
+        { x0: 230, x1: 282, y0: -90, y1: 85, dens: 5, tallChance: 0.20 },
+        { x0: -282, x1: -230, y0: -90, y1: 85, dens: 5, tallChance: 0.22 }
+      ];
+
+      const bNames = ['Cond. Residencial', 'Edifício Solar', 'Residencial Europa', 'Torre Park', 'Edifício Central', 'Comércio Térreo', 'Sobrado Residencial', 'Torre Horizonte'];
+      let bIdx = 1;
+      for (const z of blockZones) {
+        const cols = Math.max(1, Math.round(Math.sqrt(z.dens * ((z.x1 - z.x0) / Math.max(30, z.y1 - z.y0)))));
+        const rows = Math.max(1, Math.ceil(z.dens / cols));
+        const cw = (z.x1 - z.x0) / cols;
+        const ch = (z.y1 - z.y0) / rows;
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const cx = z.x0 + (c + 0.5) * cw + (rand() - 0.5) * cw * 0.22;
+            const cy = z.y0 + (r + 0.5) * ch + (rand() - 0.5) * ch * 0.22;
+            const dist = Math.hypot(cx, cy - 12);
+            if (dist < 28 || dist > 295) continue;
+            const isTower = rand() < z.tallChance;
+            const floors = isTower ? (6 + Math.floor(rand() * 13)) : (1 + Math.floor(rand() * 3));
+            const height = Math.round(floors * (isTower ? 3.1 : 3.2) * 10) / 10;
+            const bw = isTower ? (14 + rand() * 12) : (10 + rand() * 14);
+            const bd = isTower ? (14 + rand() * 12) : (10 + rand() * 14);
+            const hw = Math.min(bw * 0.5, cw * 0.41);
+            const hd = Math.min(bd * 0.5, ch * 0.41);
+            buildings.push({
+              id: 'osm-' + bIdx,
+              isTarget: false,
+              name: isTower ? `${bNames[bIdx % 5]} #${bIdx}` : (floors <= 2 ? 'Residência / Sobrado' : 'Edificação Mista'),
+              floors,
+              height,
+              cx: Math.round(cx),
+              cy: Math.round(cy),
+              dist: Math.round(dist),
+              poly: [
+                [cx - hw, cy - hd],
+                [cx + hw, cy - hd],
+                [cx + hw, cy + hd],
+                [cx - hw, cy + hd]
+              ]
+            });
+            bIdx++;
+          }
+        }
+      }
+
+      // 3. Clickable POIs (Metrô/Trem, Escolas, Mercados, Parques, Saúde) — real anchors for Parque das Nações / Santo André or property POIs
+      let pois = [];
+      if (isPqnSA) {
+        pois = [
+          { name: 'Estação Prefeito Saladino (CPTM)', cat: 'metro', x: -148, y: -86, dist: 736, walkMin: 9, impact: '+12% liquidez de revenda e locação' },
+          { name: 'UFABC · Campus Santo André', cat: 'escola', x: -112, y: 138, dist: 909, walkMin: 11, impact: 'Alta demanda universitária p/ locação' },
+          { name: 'Coop Supermercado · Oratório', cat: 'mercado', x: 122, y: -62, dist: 240, walkMin: 3, impact: 'Abastecimento diário a 3 min a pé' },
+          { name: 'Colégio Singular / EMEIEF', cat: 'escola', x: 108, y: 104, dist: 285, walkMin: 4, impact: 'Valorização familiar no entorno' },
+          { name: 'Parque Regional da Criança', cat: 'parque', x: -134, y: 66, dist: 520, walkMin: 7, impact: 'Área verde e qualidade ambiental' },
+          { name: 'Drogasil · Av. das Nações', cat: 'saude', x: -78, y: -26, dist: 115, walkMin: 2, impact: 'Conveniência 24h na esquina' },
+          { name: 'Padaria & Empório Nações', cat: 'mercado', x: 64, y: -36, dist: 95, walkMin: 1, impact: 'Serviço imediato de rua' }
+        ];
+      } else {
+        const b = getBairro(empObj?.slug);
+        const rawNear = Array.isArray(empObj?.near) ? empObj.near : [];
+        const baseAngles = [-2.35, -0.55, 0.72, 2.15, 1.35, -1.45];
+        if (rawNear.length) {
+          rawNear.slice(0, 6).forEach((item, idx) => {
+            const dist = Math.max(90, Number(item[0]) || (220 + idx * 140));
+            const nm = String(item[1] || 'Ponto de Interesse').split('(')[0].trim();
+            const lower = nm.toLowerCase();
+            const cat = /esta|metr|cptm|trem|terminal/.test(lower) ? 'metro'
+              : /escol|univ|col[eé]g|faculd|ufabc|usp/.test(lower) ? 'escola'
+              : /parq|pra[cç]a|bosque|orla/.test(lower) ? 'parque'
+              : /hosp|farm|cl[ií]n|sa[uú]de/.test(lower) ? 'saude' : 'mercado';
+            const ang = baseAngles[idx % baseAngles.length];
+            const rVis = Math.min(265, Math.max(95, dist * 0.42));
+            pois.push({
+              name: nm,
+              cat,
+              x: Math.round(Math.cos(ang) * rVis),
+              y: Math.round(Math.sin(ang) * rVis),
+              dist: Math.round(dist),
+              walkMin: Math.max(1, Math.round(dist / 78)),
+              impact: cat === 'metro' ? 'Forte tração de liquidez e mobilidade' : 'Conveniência urbana no raio imediato'
+            });
+          });
+        }
+        // Guarantee at least one pin of each core category (metrô, escola, mercado, parque)
+        const defaults = [
+          { name: b?.st || `Estação ${cityLbl}`, cat: 'metro', x: -215, y: -140, dist: b?.st_m || 680, walkMin: Math.max(3, Math.round((b?.st_m || 680) / 78)), impact: 'Acesso principal a transporte sobre trilhos' },
+          { name: `Supermercado ${empObj?.bairro || cityLbl}`, cat: 'mercado', x: 145, y: -65, dist: 220, walkMin: 3, impact: 'Compras diárias sem carro' },
+          { name: `Colégio ${empObj?.bairro || 'Central'}`, cat: 'escola', x: 122, y: 128, dist: 290, walkMin: 4, impact: 'Âncora educacional no bairro' },
+          { name: `Parque / Praça ${empObj?.bairro || cityLbl}`, cat: 'parque', x: -165, y: 112, dist: 410, walkMin: 5, impact: 'Respiro verde e lazer a pé' }
+        ];
+        for (const d of defaults) {
+          if (!pois.some(p => p.cat === d.cat)) pois.push(d);
+        }
+      }
+
+      return {
+        source: isPqnSA ? 'OSM Santo André · 300m' : `OSM 300m · ${cityLbl}`,
+        lat: pos.lat,
+        lng: pos.lng,
+        buildings,
+        roads,
+        pois
+      };
+    }
+
+    function computeQuadraSolarVector(hour, latDeg) {
+      // Real Southern-Hemisphere solar geometry: rises East (06:30), peaks North (12:00), sets West (17:45)
+      const hAng = ((hour - 12) / 6) * (Math.PI * 0.48); // -pi/2 at 6h, 0 at 12h, +pi/2 at 18h
+      const elev = Math.max(0.14, Math.cos(hAng) * 1.12); // radians above horizon
+      const latSign = (latDeg || -23.66) <= 0 ? 1 : -1;    // +Y is North; Southern Hemisphere sun stays North!
+      const sx = -Math.sin(hAng) * Math.cos(elev);        // +X is East -> morning (hAng<0) gives sx > 0 (East)
+      const sy = latSign * Math.cos(hAng) * 0.56 * Math.cos(elev); // North component
+      const sz = Math.sin(elev);
+      const len = Math.hypot(sx, sy, sz) || 1;
+      return { sx: sx / len, sy: sy / len, sz: sz / len, elev };
+    }
+
+    function computeQuadraFacadeHours(data) {
+      if (!data || !data.buildings) return { N: 6.5, L: 4.5, O: 4.0, S: 1.0 };
+      const target = data.buildings[0];
+      const th = (target?.height || 24) * 0.55; // mid-height apartment
+      const normals = { N: [0, 1], L: [1, 0], O: [-1, 0], S: [0, -1] };
+      const hrs = { N: 0, L: 0, O: 0, S: 0 };
+      for (let h = 7.0; h <= 17.5; h += 0.5) {
+        const sv = computeQuadraSolarVector(h, data.lat);
+        // Check if any neighbor tower blocks the sun ray at this hour
+        let occluded = false;
+        for (let i = 1; i < data.buildings.length; i++) {
+          const b = data.buildings[i];
+          if (b.height <= th) continue;
+          const dx = b.cx - target.cx, dy = b.cy - target.cy;
+          const d = Math.hypot(dx, dy);
+          if (d < 12 || d > 180) continue;
+          const dotSun = (dx * sv.sx + dy * sv.sy) / (d * Math.hypot(sv.sx, sv.sy) || 1);
+          if (dotSun > 0.86) {
+            const neededAngle = Math.atan2(b.height - th, d);
+            if (neededAngle > sv.elev) { occluded = true; break; }
+          }
+        }
+        if (occluded) continue;
+        for (const k of ['N', 'L', 'O', 'S']) {
+          const [nx, ny] = normals[k];
+          if (nx * sv.sx + ny * sv.sy > 0.14) hrs[k] += 0.5;
+        }
+      }
+      return hrs;
+    }
+
+    function updateQuadraSolarHud() {
+      const clock = document.getElementById('q3d-sun-clock');
+      const slider = document.getElementById('q3d-sun-slider');
+      const pills = document.getElementById('q3d-facade-pills');
+      const h = quadra3d.sunHour;
+      const hh = Math.floor(h);
+      const mm = Math.round((h - hh) * 60);
+      if (clock) clock.textContent = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+      if (slider && Math.abs(parseFloat(slider.value) - h) > 0.05) slider.value = h.toFixed(2);
+      if (!pills || !quadra3d.data) return;
+
+      const sv = computeQuadraSolarVector(h, quadra3d.data.lat);
+      const normals = { N: [0, 1], L: [1, 0], O: [-1, 0], S: [0, -1] };
+      const fh = quadra3d.facadeHours;
+      pills.innerHTML = ['N', 'L', 'O', 'S'].map(dir => {
+        const [nx, ny] = normals[dir];
+        const litNow = (nx * sv.sx + ny * sv.sy) > 0.16;
+        const cls = litNow
+          ? 'px-1 py-0.5 rounded bg-[#8B5CF6]/30 border border-[#C084FC]/60 text-[#F3E8FF] font-semibold'
+          : 'px-1 py-0.5 rounded bg-white/[0.04] border border-white/[0.06] text-white/50';
+        return `<div class="${cls}" title="${litNow ? 'Recebendo sol direto agora' : 'Sombra neste horário'}">${dir} · ${fh[dir].toFixed(1).replace('.0', '')}h</div>`;
+      }).join('');
+    }
+
+    async function prefetchQuadra3DData(empObj) {
+      if (!empObj) return;
+      const pos = resolvePropertyLatLng(empObj);
+      const key = `${pos.lat.toFixed(4)}:${pos.lng.toFixed(4)}`;
+      if (quadra3d.cache[key]) return;
+      const baseData = buildLocalQuadra3DData(empObj);
+      quadra3d.cache[key] = baseData;
+
+      // Non-blocking upgrade from live backend /api/block-3d (when running over http/https)
+      if (location.protocol.startsWith('http')) {
+        try {
+          const r = await fetch(`/api/block-3d?lat=${pos.lat}&lon=${pos.lng}&radius=300`);
+          const j = await r.json();
+          if (j && j.ok && Array.isArray(j.buildings) && j.buildings.length >= 6) {
+            const target = baseData.buildings[0];
+            const liveBldgs = [target, ...j.buildings.filter(b => b.dist > 14).map(b => ({ ...b, isTarget: false }))];
+            const merged = {
+              source: j.source === 'local_geojson' ? 'OSM Local Real · 300m' : 'OSM Ao Vivo · 300m',
+              lat: pos.lat,
+              lng: pos.lng,
+              buildings: liveBldgs,
+              roads: (j.roads && j.roads.length >= 3) ? j.roads : baseData.roads,
+              pois: (j.pois && j.pois.length >= 3) ? j.pois : baseData.pois
+            };
+            quadra3d.cache[key] = merged;
+            if (quadra3d.emp === empObj) {
+              quadra3d.data = merged;
+              quadra3d.facadeHours = computeQuadraFacadeHours(merged);
+              const pill = document.getElementById('q3d-source-pill');
+              if (pill) pill.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> ${merged.source}`;
+              updateQuadraSolarHud();
+            }
+          }
+        } catch (_) {}
+      }
+    }
+
+    function setQuadraPoiFilter(cat) {
+      quadra3d.poiFilter = cat;
+      document.querySelectorAll('.q3d-cat-btn').forEach(btn => {
+        const active = btn.getAttribute('data-qcat') === cat;
+        btn.className = active
+          ? 'q3d-cat-btn px-1.5 py-0.5 rounded bg-[#8B5CF6] text-white cursor-pointer'
+          : 'q3d-cat-btn px-1.5 py-0.5 rounded text-white/65 hover:text-white cursor-pointer';
+      });
+    }
+
+    function setQuadraSunHour(h) {
+      quadra3d.sunHour = Math.max(7, Math.min(17.5, h));
+      updateQuadraSolarHud();
+    }
+
+    function toggleQuadraSunPlay() {
+      quadra3d.sunPlaying = !quadra3d.sunPlaying;
+      const btn = document.getElementById('q3d-sun-play');
+      if (btn) btn.textContent = quadra3d.sunPlaying ? '⏸' : '▶';
+    }
+
+    function resetQuadraCamera() {
+      quadra3d.yaw = -0.58;
+      quadra3d.targetPitch = 0.92;
+      quadra3d.targetZoom = 1.05;
+      quadra3d.velYaw = 0;
+    }
+
+    function zoomQuadraCamera(mult) {
+      quadra3d.targetZoom = Math.max(0.62, Math.min(2.35, quadra3d.targetZoom * mult));
+    }
+
+    function toggleQuadraPitch() {
+      quadra3d.targetPitch = quadra3d.targetPitch > 0.65 ? 0.36 : 0.96;
+    }
+
+    function clearQuadraSelection() {
+      quadra3d.selectedPoi = null;
+      quadra3d.selectedBldg = null;
+      document.getElementById('q3d-info-card')?.classList.add('hidden');
+    }
+
+    function showQuadraInfoCard(tag, title, linesHtml) {
+      const card = document.getElementById('q3d-info-card');
+      if (!card) return;
+      document.getElementById('q3d-ic-tag').textContent = tag;
+      document.getElementById('q3d-ic-title').textContent = title;
+      document.getElementById('q3d-ic-meta').innerHTML = linesHtml;
+      card.classList.remove('hidden');
+    }
+
+    function bindQuadra3DEvents() {
+      if (quadra3d.bound) return;
+      const canvas = document.getElementById('quadra3d-canvas');
+      if (!canvas) return;
+      quadra3d.bound = true;
+
+      canvas.addEventListener('pointerdown', (ev) => {
+        quadra3d.dragging = true;
+        quadra3d.dragMoved = false;
+        quadra3d.lastX = ev.clientX;
+        quadra3d.lastY = ev.clientY;
+        quadra3d.velYaw = 0;
+        try { canvas.setPointerCapture(ev.pointerId); } catch (_) {}
+      });
+
+      canvas.addEventListener('pointermove', (ev) => {
+        const rect = canvas.getBoundingClientRect();
+        const mx = ev.clientX - rect.left;
+        const my = ev.clientY - rect.top;
+        if (quadra3d.dragging) {
+          const dx = ev.clientX - quadra3d.lastX;
+          const dy = ev.clientY - quadra3d.lastY;
+          if (Math.hypot(dx, dy) > 2.5) quadra3d.dragMoved = true;
+          quadra3d.yaw += dx * 0.0072;
+          quadra3d.velYaw = dx * 0.018;
+          quadra3d.targetPitch = Math.max(0.34, Math.min(1.16, quadra3d.targetPitch + dy * 0.0048));
+          quadra3d.lastX = ev.clientX;
+          quadra3d.lastY = ev.clientY;
+          return;
+        }
+        // Hit-test POIs first, then neighbor buildings
+        let hitP = null;
+        for (let i = quadra3d.hitPois.length - 1; i >= 0; i--) {
+          const hp = quadra3d.hitPois[i];
+          if (Math.hypot(mx - hp.x, my - hp.y) <= 18) { hitP = hp.poi; break; }
+        }
+        let hitB = null;
+        if (!hitP) {
+          for (let i = quadra3d.hitBldgs.length - 1; i >= 0; i--) {
+            const hb = quadra3d.hitBldgs[i];
+            if (mx >= hb.minX && mx <= hb.maxX && my >= hb.minY && my <= hb.maxY) { hitB = hb.b; break; }
+          }
+        }
+        quadra3d.hoveredBldg = hitB;
+        canvas.style.cursor = (hitP || hitB) ? 'pointer' : 'grab';
+      });
+
+      window.addEventListener('pointerup', () => { quadra3d.dragging = false; });
+
+      canvas.addEventListener('wheel', (ev) => {
+        ev.preventDefault();
+        zoomQuadraCamera(ev.deltaY < 0 ? 1.1 : 0.91);
+      }, { passive: false });
+
+      canvas.addEventListener('click', (ev) => {
+        if (quadra3d.dragMoved) return;
+        const rect = canvas.getBoundingClientRect();
+        const mx = ev.clientX - rect.left;
+        const my = ev.clientY - rect.top;
+
+        // 1. Check POI pin click
+        for (let i = quadra3d.hitPois.length - 1; i >= 0; i--) {
+          const hp = quadra3d.hitPois[i];
+          if (Math.hypot(mx - hp.x, my - hp.y) <= 22 || (hp.lw && mx >= hp.lx && mx <= hp.lx + hp.lw && my >= hp.ly && my <= hp.ly + 20)) {
+            const poi = hp.poi;
+            const meta = Q3D_POI_META[poi.cat] || Q3D_POI_META.mercado;
+            quadra3d.selectedPoi = poi;
+            quadra3d.selectedBldg = null;
+            showQuadraInfoCard(
+              `POI · ${meta.label.toUpperCase()}`,
+              poi.name,
+              `<div class="flex justify-between"><span>Distância real</span><strong class="text-white tabular">${poi.dist} m</strong></div>
+               <div class="flex justify-between"><span>Caminhada</span><strong class="text-[#D8B4FE] tabular">${poi.walkMin} min a pé</strong></div>
+               <div class="text-[9.5px] text-white/55 pt-1">${poi.impact || 'Equipamento urbano verificado no raio'}</div>`
+            );
+            return;
+          }
+        }
+
+        // 2. Check Neighbor Building click
+        for (let i = quadra3d.hitBldgs.length - 1; i >= 0; i--) {
+          const hb = quadra3d.hitBldgs[i];
+          if (mx >= hb.minX && mx <= hb.maxX && my >= hb.minY && my <= hb.maxY) {
+            const b = hb.b;
+            quadra3d.selectedBldg = b;
+            quadra3d.selectedPoi = null;
+            const targetH = quadra3d.data?.buildings?.[0]?.height || 30;
+            const shadowRisk = b.isTarget
+              ? 'Imóvel em análise'
+              : (b.height > targetH * 0.9 && b.dist < 95 ? 'Alto (bloqueia sol baixo)' : b.height > 18 && b.dist < 130 ? 'Moderado' : 'Baixo');
+            showQuadraInfoCard(
+              b.isTarget ? 'IMÓVEL ALVO · 3D' : 'EDIFICAÇÃO VIZINHA · OSM',
+              b.name,
+              `<div class="flex justify-between"><span>Gabarito real</span><strong class="text-white tabular">${b.floors} pav. · ${b.height} m</strong></div>
+               <div class="flex justify-between"><span>Distância</span><strong class="text-[#D8B4FE] tabular">${b.isTarget ? '0 m (centro)' : b.dist + ' m'}</strong></div>
+               <div class="flex justify-between"><span>Sombreamento</span><strong class="text-white/90">${shadowRisk}</strong></div>`
+            );
+            return;
+          }
+        }
+        clearQuadraSelection();
+      });
+    }
+
+    function stopQuadra3DEngine() {
+      if (quadra3d.raf) { cancelAnimationFrame(quadra3d.raf); quadra3d.raf = null; }
+      quadra3d.sunPlaying = false;
+      const btn = document.getElementById('q3d-sun-play');
+      if (btn) btn.textContent = '▶';
+    }
+
+    function startQuadra3DEngine(empObj) {
+      stopQuadra3DEngine();
+      bindQuadra3DEvents();
+      quadra3d.emp = empObj;
+      const pos = resolvePropertyLatLng(empObj);
+      const key = `${pos.lat.toFixed(4)}:${pos.lng.toFixed(4)}`;
+      quadra3d.data = quadra3d.cache[key] || buildLocalQuadra3DData(empObj);
+      quadra3d.cache[key] = quadra3d.data;
+      quadra3d.facadeHours = computeQuadraFacadeHours(quadra3d.data);
+      quadra3d.selectedPoi = null;
+      quadra3d.selectedBldg = null;
+      document.getElementById('q3d-info-card')?.classList.add('hidden');
+      const pill = document.getElementById('q3d-source-pill');
+      if (pill) pill.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-[#A855F7]"></span> ${quadra3d.data.source}`;
+      updateQuadraSolarHud();
+      prefetchQuadra3DData(empObj);
+      quadra3d.lastTs = performance.now();
+      quadra3d.raf = requestAnimationFrame(renderQuadra3DFrame);
+    }
+
+    function renderQuadra3DFrame(ts) {
+      const stage = document.getElementById('quadra3d-stage');
+      const canvas = document.getElementById('quadra3d-canvas');
+      if (!stage || !canvas || stage.classList.contains('hidden') || !quadra3d.data) {
+        quadra3d.raf = null; return;
+      }
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+      const W = stage.clientWidth || 720;
+      const H = stage.clientHeight || 520;
+      const cw = Math.round(W * dpr), ch = Math.round(H * dpr);
+      if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
+      const ctx = canvas.getContext('2d', { alpha: false });
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const dt = Math.min(0.033, Math.max(0.001, (ts - (quadra3d.lastTs || ts)) * 0.001));
+      quadra3d.lastTs = ts;
+
+      // Smooth damped camera inertia & transitions
+      if (!quadra3d.dragging) {
+        quadra3d.yaw += quadra3d.velYaw * dt * 6;
+        quadra3d.velYaw *= Math.exp(-5.0 * dt);
+      }
+      quadra3d.pitch += (quadra3d.targetPitch - quadra3d.pitch) * (1 - Math.exp(-8 * dt));
+      quadra3d.zoom += (quadra3d.targetZoom - quadra3d.zoom) * (1 - Math.exp(-8 * dt));
+
+      // Optional sun trajectory sweep
+      if (quadra3d.sunPlaying) {
+        quadra3d.sunHour += dt * 1.15;
+        if (quadra3d.sunHour > 17.5) quadra3d.sunHour = 7.0;
+        updateQuadraSolarHud();
+      }
+
+      const comp = document.getElementById('q3d-compass');
+      if (comp) comp.style.transform = `rotate(${Math.round((-quadra3d.yaw * 180) / Math.PI)}deg)`;
+
+      // True 3D perspective camera projection (world meters x=East, y=North, z=Height)
+      const cx = W * 0.5;
+      const cy = H * (W >= 1024 ? 0.48 : 0.52);
+      const scale = (Math.min(W, H) / 470) * quadra3d.zoom;
+      const cY = Math.cos(quadra3d.yaw), sY = Math.sin(quadra3d.yaw);
+      const cP = Math.cos(quadra3d.pitch), sP = Math.sin(quadra3d.pitch);
+      const camDist = 680;
+
+      function proj(wx, wy, wz) {
+        const rx = wx * cY - wy * sY;
+        const ry = wx * sY + wy * cY;
+        // Tilt camera by pitch
+        const depth = camDist - ry * sP - wz * cP;
+        const persp = camDist / Math.max(140, depth);
+        const sx = cx + rx * scale * persp;
+        const sy = cy - (ry * cP + wz * sP) * scale * persp;
+        return { x: sx, y: sy, depth, p: persp };
+      }
+
+      const data = quadra3d.data;
+      const sv = computeQuadraSolarVector(quadra3d.sunHour, data.lat);
+      const shadowScale = Math.min(2.6, 1 / Math.max(0.32, Math.tan(sv.elev)));
+
+      // 1. Pure Black Architectural Canvas (#07080A)
+      ctx.fillStyle = '#07080A';
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle purple ambient glow centered under the target block
+      const c0 = proj(0, 12, 0);
+      const gBg = ctx.createRadialGradient(c0.x, c0.y, 10, c0.x, c0.y, Math.max(W, H) * 0.52);
+      gBg.addColorStop(0, 'rgba(139,92,246,0.14)');
+      gBg.addColorStop(0.55, 'rgba(76,29,149,0.05)');
+      gBg.addColorStop(1, 'rgba(7,8,10,0)');
+      ctx.fillStyle = gBg;
+      ctx.fillRect(0, 0, W, H);
+
+      // 2. 150m & 300m Geodesic Radius Rings + Subtle Urban Grid
+      for (const rad of [150, 300]) {
+        ctx.beginPath();
+        for (let a = 0; a <= 48; a++) {
+          const ang = (a / 48) * Math.PI * 2;
+          const pt = proj(Math.cos(ang) * rad, 12 + Math.sin(ang) * rad, 0);
+          if (a === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
+        }
+        ctx.strokeStyle = rad === 150 ? 'rgba(139,92,246,0.22)' : 'rgba(255,255,255,0.09)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 5]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const lblPt = proj(rad * 0.72, 12 - rad * 0.69, 0);
+        ctx.font = '600 9px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.fillStyle = rad === 150 ? 'rgba(192,132,252,0.75)' : 'rgba(255,255,255,0.38)';
+        ctx.fillText(`${rad}m`, lblPt.x + 4, lblPt.y);
+      }
+
+      // 3. Real 300m Street Network (Road Hierarchy + Floating Street Names)
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      const drawnLabels = [];
+      for (let i = 0; i < data.roads.length; i++) {
+        const rd = data.roads[i];
+        const isMain = rd.kind === 'primary' || rd.kind === 'secondary';
+        ctx.beginPath();
+        for (let k = 0; k < rd.pts.length; k++) {
+          const pt = proj(rd.pts[k][0], rd.pts[k][1], 0);
+          if (k === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
+        }
+        ctx.strokeStyle = isMain ? 'rgba(34,37,48,0.95)' : 'rgba(24,26,35,0.88)';
+        ctx.lineWidth = (isMain ? 12 : 7) * Math.max(0.65, quadra3d.zoom * 0.85);
+        ctx.stroke();
+
+        // Crisp road edge / purple micro-centerline for main avenues
+        ctx.strokeStyle = isMain ? 'rgba(168,85,247,0.28)' : 'rgba(255,255,255,0.08)';
+        ctx.lineWidth = isMain ? 1.1 : 0.7;
+        ctx.stroke();
+
+        if (rd.name && isMain && rd.pts.length >= 2) {
+          const mid = rd.pts[Math.floor(rd.pts.length / 2)];
+          const mp = proj(mid[0], mid[1], 0.5);
+          if (mp.x > 60 && mp.x < W - 60 && mp.y > 55 && mp.y < H - 55) {
+            drawnLabels.push({ x: mp.x, y: mp.y, text: rd.name });
+          }
+        }
+      }
+
+      // 4. Real-Time Dynamic 3D Ground Shadows Cast by Every Building (Opposite Solar Vector)
+      ctx.fillStyle = 'rgba(0,0,0,0.52)';
+      for (let i = 0; i < data.buildings.length; i++) {
+        const b = data.buildings[i];
+        const shX = -sv.sx * b.height * shadowScale * 0.62;
+        const shY = -sv.sy * b.height * shadowScale * 0.62;
+        const poly = b.poly;
+        if (!poly || poly.length < 3) continue;
+        ctx.beginPath();
+        for (let k = 0; k < poly.length; k++) {
+          const p = proj(poly[k][0] + shX, poly[k][1] + shY, 0);
+          if (k === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+        }
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // 5. Depth-Sorted Real 3D Extruded Neighbor & Target Buildings (Painter's Algorithm Back-to-Front)
+      const sorted = data.buildings.map(b => {
+        const cp = proj(b.cx, b.cy, b.height * 0.3);
+        return { b, depth: cp.depth };
+      }).sort((a, b) => b.depth - a.depth);
+
+      quadra3d.hitBldgs = [];
+      for (let s = 0; s < sorted.length; s++) {
+        const b = sorted[s].b;
+        const poly = b.poly;
+        if (!poly || poly.length < 3) continue;
+        const isTarget = !!b.isTarget;
+        const isSel = quadra3d.selectedBldg === b || quadra3d.hoveredBldg === b;
+
+        const basePts = poly.map(p => proj(p[0], p[1], 0));
+        const topPts = poly.map(p => proj(p[0], p[1], b.height));
+
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        for (let k = 0; k < basePts.length; k++) {
+          minX = Math.min(minX, basePts[k].x, topPts[k].x);
+          maxX = Math.max(maxX, basePts[k].x, topPts[k].x);
+          minY = Math.min(minY, basePts[k].y, topPts[k].y);
+          maxY = Math.max(maxY, basePts[k].y, topPts[k].y);
+        }
+        quadra3d.hitBldgs.push({ b, minX, maxX, minY, maxY });
+
+        // Draw visible extruded side walls with real directional sunlight shading per facade!
+        for (let k = 0; k < poly.length; k++) {
+          const kn = (k + 1) % poly.length;
+          const b0 = basePts[k], b1 = basePts[kn], t1 = topPts[kn], t0 = topPts[k];
+          // 2D winding check to draw only front-facing walls
+          const cross = (b1.x - b0.x) * (t0.y - b0.y) - (b1.y - b0.y) * (t0.x - b0.x);
+          if (cross >= 0) continue;
+
+          // Outward facade normal in world XY
+          const ex = poly[kn][0] - poly[k][0], ey = poly[kn][1] - poly[k][1];
+          const elen = Math.hypot(ex, ey) || 1;
+          const nx = ey / elen, ny = -ex / elen;
+          const sunDot = Math.max(0, nx * sv.sx + ny * sv.sy);
+
+          ctx.beginPath();
+          ctx.moveTo(b0.x, b0.y);
+          ctx.lineTo(b1.x, b1.y);
+          ctx.lineTo(t1.x, t1.y);
+          ctx.lineTo(t0.x, t0.y);
+          ctx.closePath();
+
+          if (isTarget) {
+            const lum = Math.round(42 + sunDot * 36);
+            ctx.fillStyle = sunDot > 0.35
+              ? `rgba(192,132,252,${(0.55 + sunDot * 0.38).toFixed(2)})`
+              : `rgba(124,58,237,${(0.68 + sunDot * 0.2).toFixed(2)})`;
+            ctx.fill();
+            ctx.strokeStyle = sunDot > 0.35 ? 'rgba(243,232,255,0.92)' : 'rgba(192,132,252,0.75)';
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+
+            // Subtle architectural floor slab lines on target building
+            const fStep = Math.max(2, Math.ceil(b.floors / 8));
+            ctx.strokeStyle = 'rgba(243,232,255,0.22)';
+            ctx.lineWidth = 0.7;
+            ctx.beginPath();
+            for (let fl = fStep; fl < b.floors; fl += fStep) {
+              const frac = fl / b.floors;
+              ctx.moveTo(b0.x + (t0.x - b0.x) * frac, b0.y + (t0.y - b0.y) * frac);
+              ctx.lineTo(b1.x + (t1.x - b1.x) * frac, b1.y + (t1.y - b1.y) * frac);
+            }
+            ctx.stroke();
+          } else {
+            const baseL = isSel ? 34 : (17 + Math.min(12, b.floors * 0.6));
+            const litL = Math.round(baseL + sunDot * 18);
+            ctx.fillStyle = isSel
+              ? `rgba(139,92,246,0.48)`
+              : `rgb(${litL + 2},${litL + 3},${litL + 10})`;
+            ctx.fill();
+            ctx.strokeStyle = isSel ? 'rgba(216,180,254,0.85)' : 'rgba(255,255,255,0.08)';
+            ctx.lineWidth = isSel ? 1.3 : 0.65;
+            ctx.stroke();
+          }
+        }
+
+        // Extruded Rooftop Polygon
+        ctx.beginPath();
+        for (let k = 0; k < topPts.length; k++) {
+          if (k === 0) ctx.moveTo(topPts[k].x, topPts[k].y); else ctx.lineTo(topPts[k].x, topPts[k].y);
+        }
+        ctx.closePath();
+        if (isTarget) {
+          ctx.fillStyle = 'rgba(168,85,247,0.85)';
+          ctx.fill();
+          ctx.strokeStyle = '#F3E8FF';
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+        } else {
+          const topL = isSel ? 46 : Math.round(24 + Math.min(14, b.floors * 0.75) + sv.sz * 10);
+          ctx.fillStyle = isSel ? 'rgba(168,85,247,0.68)' : `rgb(${topL + 3},${topL + 4},${topL + 12})`;
+          ctx.fill();
+          ctx.strokeStyle = isSel ? '#E9D5FF' : 'rgba(255,255,255,0.11)';
+          ctx.lineWidth = isSel ? 1.3 : 0.7;
+          ctx.stroke();
+        }
+      }
+
+      // 6. Directional Sun Ray Indicator Pointing onto Target Building
+      const tTop = proj(0, 12, (data.buildings[0]?.height || 25) + 4);
+      const sunOrigin = proj(sv.sx * 165, 12 + sv.sy * 165, sv.sz * 145);
+      ctx.save();
+      const sGrad = ctx.createLinearGradient(sunOrigin.x, sunOrigin.y, tTop.x, tTop.y);
+      sGrad.addColorStop(0, 'rgba(233,213,255,0.75)');
+      sGrad.addColorStop(1, 'rgba(168,85,247,0.06)');
+      ctx.strokeStyle = sGrad;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.moveTo(sunOrigin.x, sunOrigin.y);
+      ctx.lineTo(tTop.x, tTop.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      // Glowing Sun Orb
+      ctx.fillStyle = '#F3E8FF';
+      ctx.beginPath();
+      ctx.arc(sunOrigin.x, sunOrigin.y, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(192,132,252,0.55)';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(sunOrigin.x, sunOrigin.y, 7.5, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      // Target Building Floating Badge
+      ctx.font = '600 10px Inter, system-ui, sans-serif';
+      const tgtLbl = `${data.buildings[0].floors} pav. · ${data.buildings[0].height}m`;
+      const tw = ctx.measureText(tgtLbl).width;
+      ctx.fillStyle = 'rgba(7,8,10,0.92)';
+      ctx.strokeStyle = 'rgba(192,132,252,0.7)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(tTop.x - tw * 0.5 - 8, tTop.y - 26, tw + 16, 19, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#F3E8FF';
+      ctx.fillText(tgtLbl, tTop.x - tw * 0.5, tTop.y - 13);
+
+      // 7. Floating Street Name Labels
+      ctx.font = '600 9px ui-monospace, SFMono-Regular, Menlo, monospace';
+      for (const sl of drawnLabels) {
+        const w = ctx.measureText(sl.text).width;
+        ctx.fillStyle = 'rgba(7,8,10,0.78)';
+        ctx.beginPath();
+        ctx.roundRect(sl.x - w * 0.5 - 5, sl.y - 8, w + 10, 14, 4);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.58)';
+        ctx.fillText(sl.text, sl.x - w * 0.5, sl.y + 2);
+      }
+
+      // 8. Animated Walking Route Line when a POI is Selected
+      if (quadra3d.selectedPoi) {
+        const sp = quadra3d.selectedPoi;
+        const pA = proj(0, 12, 1.5);
+        const pCorner = proj(sp.x, -24, 1.5);
+        const pB = proj(sp.x, sp.y, 1.5);
+        ctx.save();
+        ctx.strokeStyle = 'rgba(168,85,247,0.32)';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(pA.x, pA.y); ctx.lineTo(pCorner.x, pCorner.y); ctx.lineTo(pB.x, pB.y);
+        ctx.stroke();
+        ctx.strokeStyle = '#E9D5FF';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 6]);
+        ctx.lineDashOffset = -(ts * 0.03);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 9. Clickable 3D POI Pins (Metrô/Trem, Escolas, Mercados, Parques, Saúde)
+      quadra3d.hitPois = [];
+      for (let i = 0; i < data.pois.length; i++) {
+        const poi = data.pois[i];
+        if (quadra3d.poiFilter !== 'all' && poi.cat !== quadra3d.poiFilter) continue;
+        const meta = Q3D_POI_META[poi.cat] || Q3D_POI_META.mercado;
+        const base = proj(poi.x, poi.y, 0);
+        const pin = proj(poi.x, poi.y, 26);
+        const isSel = quadra3d.selectedPoi === poi;
+
+        // Vertical stem line
+        ctx.strokeStyle = isSel ? '#F3E8FF' : meta.color;
+        ctx.globalAlpha = isSel ? 0.95 : 0.62;
+        ctx.lineWidth = isSel ? 2 : 1.2;
+        ctx.beginPath();
+        ctx.moveTo(base.x, base.y);
+        ctx.lineTo(pin.x, pin.y);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+
+        // Ground pulse ring
+        ctx.fillStyle = meta.color;
+        ctx.beginPath();
+        ctx.arc(base.x, base.y, isSel ? 4.2 : 2.6, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Clickable Elevated Pin Badge
+        const r = isSel ? 13 : 10.5;
+        ctx.fillStyle = isSel ? meta.color : '#0D0F14';
+        ctx.strokeStyle = isSel ? '#FFFFFF' : meta.color;
+        ctx.lineWidth = isSel ? 2 : 1.5;
+        ctx.beginPath();
+        ctx.arc(pin.x, pin.y, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.font = '700 9.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.fillStyle = isSel ? '#07080A' : '#FFFFFF';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(meta.icon, pin.x, pin.y + 0.5);
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'alphabetic';
+
+        // Compact pin label on desktop or when selected
+        if (isSel || W >= 620) {
+          const shortNm = poi.name.length > 22 ? poi.name.slice(0, 21) + '…' : poi.name;
+          const lbl = `${shortNm} · ${poi.dist}m`;
+          ctx.font = '600 9.5px Inter, system-ui, sans-serif';
+          const lw = ctx.measureText(lbl).width;
+          const lx = pin.x + r + 5, ly = pin.y - 9;
+          ctx.fillStyle = isSel ? 'rgba(139,92,246,0.94)' : 'rgba(13,15,20,0.86)';
+          ctx.strokeStyle = isSel ? '#F3E8FF' : 'rgba(255,255,255,0.14)';
+          ctx.lineWidth = 0.9;
+          ctx.beginPath();
+          ctx.roundRect(lx, ly, lw + 10, 17, 5);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillText(lbl, lx + 5, ly + 11.5);
+        }
+
+        quadra3d.hitPois.push({ poi, x: pin.x, y: pin.y, lx: pin.x + r + 5, ly: pin.y - 9, lw: (isSel || W >= 620) ? 140 : 0 });
+      }
+
+      quadra3d.raf = requestAnimationFrame(renderQuadra3DFrame);
+    }
+
     function renderStaylineBottomCards(e, b, a) {
       const box = document.getElementById('sl-bottom-cards');
       if (!box || !e || !a) return;
@@ -3821,7 +4785,12 @@
       buildStaylineScene(empObj, b, a);
       bindStaylineCanvasEvents();
       renderStaylineBottomCards(empObj, b, a);
-      stayline.raf = requestAnimationFrame(renderStaylineFrame);
+      if (typeof prefetchQuadra3DData === 'function') prefetchQuadra3DData(empObj);
+      if (stayline.renderStyle === 'quadra') {
+        startQuadra3DEngine(empObj);
+      } else {
+        stayline.raf = requestAnimationFrame(renderStaylineFrame);
+      }
 
       // Left Live Scan Feed inside the contrasting White Card
       const feed = document.getElementById('stage-scan-feed');

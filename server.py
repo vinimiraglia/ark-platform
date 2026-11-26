@@ -2552,6 +2552,191 @@ def api_osm_pois(lat: float = Query(...), lon: float = Query(...), radius: int =
     return JSONResponse(_fetch_osm_pois(lat, lon, radius_m=radius))
 
 
+_BLOCK_3D_CACHE: Dict[str, Dict[str, Any]] = {}
+
+
+def _fetch_osm_block_3d(lat: float, lon: float, radius_m: int = 300) -> Dict[str, Any]:
+    """Busca edifícios 3D (polígonos + gabarito), ruas e POIs num raio de 300m via GeoJSON local ou Overpass OSM."""
+    cache_key = f"{round(lat, 4)}:{round(lon, 4)}:{radius_m}"
+    cached = _BLOCK_3D_CACHE.get(cache_key)
+    if cached:
+        return cached
+
+    m_per_lat = 111320.0
+    m_per_lon = 111320.0 * math.cos(math.radians(lat))
+
+    def to_local(pt_lat: float, pt_lon: float) -> List[float]:
+        return [round((pt_lon - lon) * m_per_lon, 1), round((pt_lat - lat) * m_per_lat, 1)]
+
+    buildings: List[Dict[str, Any]] = []
+    roads: List[Dict[str, Any]] = []
+    pois: List[Dict[str, Any]] = []
+    source = "synthetic"
+
+    # 1. Prioriza base local real de Santo André (edificacoes_3d.geojson) quando dentro da cobertura
+    edif_path = BASE_DIR / "edificacoes_3d.geojson"
+    if edif_path.exists():
+        try:
+            gj = json.loads(edif_path.read_text(encoding="utf-8"))
+            for feat in gj.get("features", []):
+                props = feat.get("properties") or {}
+                f_lat, f_lon = props.get("lat"), props.get("lon")
+                if f_lat is None or f_lon is None:
+                    continue
+                dx = (f_lon - lon) * m_per_lon
+                dy = (f_lat - lat) * m_per_lat
+                dist = math.hypot(dx, dy)
+                if dist > radius_m:
+                    continue
+                geom = feat.get("geometry") or {}
+                ring = None
+                if geom.get("type") == "Polygon" and geom.get("coordinates"):
+                    ring = geom["coordinates"][0]
+                elif geom.get("type") == "MultiPolygon" and geom.get("coordinates"):
+                    ring = geom["coordinates"][0][0]
+                if not ring or len(ring) < 3:
+                    continue
+                poly = [to_local(p[1], p[0]) for p in ring[:-1][:12]]
+                pav = int(props.get("pavimentos") or 2)
+                alt = float(props.get("altura_m") or max(4.0, pav * 3.1))
+                buildings.append({
+                    "id": str(props.get("osm_id") or props.get("id_edificacao") or len(buildings)),
+                    "name": props.get("nome_edificio") or props.get("tipologia") or "Edificação OSM",
+                    "floors": pav,
+                    "height": round(alt, 1),
+                    "cx": round(dx, 1),
+                    "cy": round(dy, 1),
+                    "dist": int(round(dist)),
+                    "poly": poly,
+                })
+            if len(buildings) >= 8:
+                source = "local_geojson"
+        except Exception:
+            pass
+
+    # 2. Consulta OpenStreetMap Overpass ao vivo (edifícios + vias + POIs no raio de 300m)
+    if source != "local_geojson":
+        poi_r = max(radius_m, 750)
+        ql = (
+            f"[out:json][timeout:10];("
+            f'way["building"](around:{radius_m},{lat},{lon});'
+            f'way["highway"~"^(primary|secondary|tertiary|residential|unclassified|living_street|pedestrian)$"](around:{radius_m + 40},{lat},{lon});'
+            f'node["railway"~"^(station|halt|subway_entrance)$"](around:{poi_r},{lat},{lon});'
+            f'node["amenity"~"^(school|university|college|hospital|pharmacy)$"](around:{poi_r},{lat},{lon});'
+            f'node["shop"~"^(supermarket|bakery|convenience)$"](around:{poi_r},{lat},{lon});'
+            f'node["leisure"="park"](around:{poi_r},{lat},{lon});'
+            f");out body geom qt 260;"
+        )
+        try:
+            req = urllib.request.Request(
+                "https://overpass-api.de/api/interpreter",
+                data=("data=" + urllib.parse.quote(ql)).encode("utf-8"),
+                headers={"User-Agent": "Ark3DGIS/2.5 (block-3d)"},
+            )
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                data = json.loads(resp.read().decode("utf-8", errors="ignore"))
+            seen_poi = set()
+            for el in data.get("elements", []):
+                tags = el.get("tags") or {}
+                el_type = el.get("type")
+                if el_type == "way" and "building" in tags and el.get("geometry"):
+                    pts = el["geometry"]
+                    if len(pts) < 3:
+                        continue
+                    poly = [to_local(p["lat"], p["lon"]) for p in pts[:-1][:14]]
+                    if len(poly) < 3:
+                        continue
+                    cx = sum(p[0] for p in poly) / len(poly)
+                    cy = sum(p[1] for p in poly) / len(poly)
+                    dist = math.hypot(cx, cy)
+                    raw_lv = str(tags.get("building:levels") or "").strip()
+                    raw_h = str(tags.get("height") or "").replace("m", "").strip()
+                    floors = 2
+                    height_m = 6.5
+                    try:
+                        if raw_lv:
+                            floors = max(1, min(45, int(float(raw_lv))))
+                            height_m = floors * 3.1
+                        elif raw_h:
+                            height_m = max(3.5, min(140.0, float(raw_h)))
+                            floors = max(1, int(round(height_m / 3.1)))
+                        elif tags.get("building") in ("apartments", "commercial", "office"):
+                            floors = 8
+                            height_m = 24.8
+                    except Exception:
+                        pass
+                    buildings.append({
+                        "id": f"way/{el.get('id')}",
+                        "name": tags.get("name") or (tags.get("addr:street") or "Edificação OSM"),
+                        "floors": floors,
+                        "height": round(height_m, 1),
+                        "cx": round(cx, 1),
+                        "cy": round(cy, 1),
+                        "dist": int(round(dist)),
+                        "poly": poly,
+                    })
+                elif el_type == "way" and "highway" in tags and el.get("geometry"):
+                    pts = [to_local(p["lat"], p["lon"]) for p in el["geometry"][:28]]
+                    if len(pts) >= 2:
+                        roads.append({
+                            "name": tags.get("name") or "",
+                            "kind": tags.get("highway") or "residential",
+                            "pts": pts,
+                        })
+                elif el_type == "node" and el.get("lat") is not None:
+                    nm = tags.get("name") or ""
+                    if not nm or nm.lower() in seen_poi:
+                        continue
+                    seen_poi.add(nm.lower())
+                    cat = "mercado"
+                    if tags.get("railway"):
+                        cat = "metro"
+                    elif tags.get("amenity") in ("school", "university", "college"):
+                        cat = "escola"
+                    elif tags.get("leisure") == "park":
+                        cat = "parque"
+                    elif tags.get("amenity") in ("hospital", "pharmacy"):
+                        cat = "saude"
+                    loc = to_local(el["lat"], el["lon"])
+                    dist = int(round(math.hypot(loc[0], loc[1])))
+                    pois.append({
+                        "name": nm,
+                        "cat": cat,
+                        "x": loc[0],
+                        "y": loc[1],
+                        "dist": dist,
+                        "walkMin": max(1, int(round(dist / 78.0))),
+                    })
+            if buildings or roads:
+                source = "osm_overpass"
+        except Exception:
+            pass
+
+    buildings = sorted(buildings, key=lambda b: b["dist"])[:140]
+    pois = sorted(pois, key=lambda p: p["dist"])[:18]
+    out = {
+        "ok": True,
+        "source": source,
+        "center": {"lat": lat, "lon": lon},
+        "radius_m": radius_m,
+        "buildings": buildings,
+        "roads": roads[:60],
+        "pois": pois,
+    }
+    _BLOCK_3D_CACHE[cache_key] = out
+    return out
+
+
+@app.get("/api/block-3d")
+def api_block_3d(
+    lat: float = Query(...),
+    lon: float = Query(...),
+    radius: int = Query(300, ge=150, le=500),
+) -> JSONResponse:
+    """Retorna malha 3D real da quadra (polígonos OSM + gabaritos + vias + POIs) num raio de 300m."""
+    return JSONResponse(_fetch_osm_block_3d(lat, lon, radius_m=radius))
+
+
 @app.get("/{filename}")
 def serve_static_file(filename: str) -> FileResponse:
     if filename not in ALLOWED_STATIC:
