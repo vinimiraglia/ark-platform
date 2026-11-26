@@ -423,6 +423,99 @@
     </div>
   </section>
 
+  <!-- ============ TELA 2: STAYLINE SPLIT-SCREEN (ESQ: 9 DOTS · DIR: SILHUETA 3D) ============ -->
+  <section id="analysis-stage-view" class="hidden w-full bg-[#090A0C]">
+    <div class="grid grid-cols-1 lg:grid-cols-12 min-h-[640px] lg:h-[760px]">
+      <!-- LEFT PANEL: ANÁLISE DO IMÓVEL PELOS 9 DOTS -->
+      <div id="stage-left-panel" class="lg:col-span-5 bg-[#F5F6F8] border-r border-black/[0.08] flex flex-col lg:h-[760px] overflow-hidden order-2 lg:order-1">
+        <!-- Left Top Nav -->
+        <div class="px-5 py-3.5 bg-white border-b border-black/[0.06] flex items-center justify-between gap-2 shrink-0">
+          <div class="flex items-center gap-2 min-w-0">
+            <button onclick="showUrlHome()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#F3F4F6] hover:bg-black/10 text-[#141517] text-[11px] font-semibold cursor-pointer transition shrink-0">
+              ← Nova URL
+            </button>
+            <span id="stage-scan-pill" class="inline-flex items-center gap-1.5 text-[10px] font-semibold px-2 py-0.5 rounded-full pill-orange truncate">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#F2541B] animate-pulse"></span>
+              Escaneando...
+            </span>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="stage-cmp-btn" onclick="toggleCompareCurrent()" class="filter-pill !py-1 !px-2.5 !text-[11px]">+ Comparar</button>
+            <button onclick="openStagePropertyInDashboard()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#141517] hover:bg-[#F2541B] text-white text-[11px] font-semibold cursor-pointer transition">
+              Dashboard →
+            </button>
+          </div>
+        </div>
+
+        <!-- Left Property Identity Header -->
+        <div class="px-5 py-3.5 bg-white border-b border-black/[0.05] shrink-0">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div id="stage-prop-meta" class="text-[11px] text-[#7B818E] truncate">Parque das Nações · 49 m² · Pronto</div>
+              <h2 id="stage-prop-title" class="text-base font-bold text-[#141517] tracking-[-0.02em] truncate mt-0.5">Residencial América</h2>
+              <div id="stage-prop-address" class="text-[11px] text-[#6B7280] truncate">R$ 475.000 · Av. Estados Unidos, 439</div>
+            </div>
+            <a id="stage-ext-link" href="#" target="_blank" rel="noopener" class="text-[11px] font-semibold text-[#DF4610] hover:underline shrink-0 pt-0.5">Anúncio ↗</a>
+          </div>
+        </div>
+
+        <!-- Left Live Scan Feed (visible while scanning, then switches cleanly into full 9-Dots Dossier) -->
+        <div id="stage-scan-feed" class="hidden px-5 py-4 space-y-2.5 overflow-y-auto flex-1"></div>
+
+        <!-- Left Full Interactive 9-Dots Body -->
+        <div id="stage-left-body" class="p-4 sm:p-5 space-y-4 overflow-y-auto flex-1"></div>
+      </div>
+
+      <!-- RIGHT PANEL: STAYLINE 3D RISING DISTRICT & BUILDING SILHOUETTE STAGE -->
+      <div id="stage-right-panel" class="lg:col-span-7 relative bg-[#090A0C] text-white flex flex-col justify-between overflow-hidden h-[520px] lg:h-[760px] order-1 lg:order-2 select-none">
+        <!-- 60fps 3D Architectural Canvas -->
+        <canvas id="stayline-canvas" class="absolute inset-0 w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
+
+        <!-- Top Floating Stayline HUD -->
+        <div class="relative z-10 px-5 pt-4 flex items-start justify-between gap-3 pointer-events-none">
+          <div>
+            <div class="flex items-center gap-2 mb-2 pointer-events-auto">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/[0.06] border border-white/[0.1] backdrop-blur-md text-[11px] font-medium text-white/85">
+                <span class="w-1.5 h-1.5 rounded-full bg-[#F2541B]"></span>
+                <span id="sl-city-pill">Parque das Nações · Santo André</span>
+              </span>
+              <span id="sl-scan-status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/[0.05] border border-white/[0.08] backdrop-blur-md text-[10px] font-medium text-white/70">
+                Silhueta 3D · Escaneando...
+              </span>
+            </div>
+            <div id="sl-hero-metric" class="text-[36px] sm:text-[44px] font-light tracking-[-0.04em] leading-none text-white tabular">7,7/10</div>
+            <div id="sl-hero-sub" class="text-xs text-white/50 mt-1">Score Dot Líder · 7 empreendimentos vizinhos no raio</div>
+          </div>
+
+          <div class="flex items-center gap-1.5 pointer-events-auto">
+            <button onclick="replayStaylineAnimation()" title="Reexecutar animação 3D"
+              class="px-2.5 py-1.5 rounded-lg bg-white/[0.07] hover:bg-white/[0.14] border border-white/[0.1] text-[11px] font-medium text-white/85 cursor-pointer transition backdrop-blur-md">
+              ↻ Re-escanear
+            </button>
+          </div>
+        </div>
+
+        <!-- Floating Stayline Tower Tooltip (Casa Alfama style) -->
+        <div id="sl-tower-tooltip" class="hidden absolute z-20 pointer-events-none rounded-xl bg-[#14161B]/92 border border-white/[0.14] backdrop-blur-xl p-3 w-56 shadow-2xl transition-opacity duration-150">
+          <div class="flex items-center justify-between gap-2">
+            <span id="sl-tt-name" class="text-xs font-semibold text-white truncate">Residencial América</span>
+            <span id="sl-tt-badge" class="text-[11px] font-bold text-[#FF8552] tabular shrink-0">7,7/10</span>
+          </div>
+          <div id="sl-tt-sub" class="text-[10px] text-white/50 truncate mt-0.5">Parque das Nações · 49 m²</div>
+          <div class="grid grid-cols-3 gap-2 mt-2.5 pt-2 border-t border-white/[0.08] text-[10px]">
+            <div><div class="text-white/45">Preço/m²</div><div id="sl-tt-pm2" class="text-white font-semibold tabular mt-0.5">R$ 9.694</div></div>
+            <div><div class="text-white/45">vs Região</div><div id="sl-tt-delta" class="text-white font-semibold tabular mt-0.5">+1,4%</div></div>
+            <div><div class="text-white/45">Yield</div><div id="sl-tt-yield" class="text-emerald-400 font-semibold tabular mt-0.5">5,8%</div></div>
+          </div>
+          <svg id="sl-tt-spark" class="w-full h-6 mt-2" viewBox="0 0 180 24" preserveAspectRatio="none"></svg>
+        </div>
+
+        <!-- Bottom 3 Stayline Dark Metric Cards -->
+        <div id="sl-bottom-cards" class="relative z-10 px-4 pb-4 grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
+      </div>
+    </div>
+  </section>
+
   <div id="dashboard-shell" class="flex hidden">
     <!-- DESKTOP SIDEBAR -->
     <aside class="w-60 shrink-0 bg-[#F0F1F3] border-r border-black/[0.05] flex flex-col justify-between p-4 sticky top-0 max-h-[820px] overflow-y-auto hidden lg:flex">
@@ -1123,12 +1216,15 @@
       return e.preco > 0 ? ((alugM2 * (e.m2Min || 60) * 12) / e.preco) * 100 : 6.0;
     }
 
-    // ============ TELA INICIAL: URL-FIRST & ORQUESTRAÇÃO 9 DOTS ============
+    // ============ TELA INICIAL: URL-FIRST & STAYLINE 3D STAGE ============
     let sessionAnalyzedIds = [];
     let intakeGoal = 'moradia';
 
     function showUrlHome() {
+      state.activeView = 'home';
+      stopStaylineEngine();
       closeDrawer();
+      document.getElementById('analysis-stage-view')?.classList.add('hidden');
       document.getElementById('dashboard-shell')?.classList.add('hidden');
       document.getElementById('url-home-view')?.classList.remove('hidden');
       document.getElementById('dots-orchestrator')?.classList.add('hidden');
@@ -1137,14 +1233,24 @@
     }
 
     function enterDashboard(empIdx) {
+      state.activeView = 'dashboard';
+      stopStaylineEngine();
       document.getElementById('url-home-view')?.classList.add('hidden');
+      document.getElementById('analysis-stage-view')?.classList.add('hidden');
       document.getElementById('dashboard-shell')?.classList.remove('hidden');
+      const sb = document.getElementById('stage-left-body');
+      if (sb) sb.innerHTML = '';
       requestAnimationFrame(() => {
         renderAll();
         if (typeof empIdx === 'number' && empIdx >= 0) {
           openPropertyDrawer(empIdx);
         }
       });
+    }
+
+    function openStagePropertyInDashboard() {
+      const idx = state.drawerEmp ? DATA.emps.indexOf(state.drawerEmp) : -1;
+      enterDashboard(idx >= 0 ? idx : undefined);
     }
 
     function setIntakeMode(mode) {
@@ -1314,7 +1420,585 @@
       };
     }
 
-    function runOrchestrationAndOpen(empObj) {
+    // ============ STAYLINE 3D RISING DISTRICT & BUILDING SILHOUETTE ENGINE ============
+    const stayline = {
+      raf: null,
+      startTime: 0,
+      scanDurationMs: 2400,
+      scanning: false,
+      emp: null,
+      blocks: [],
+      towers: [],
+      globeDots: [],
+      mouseX: 0,
+      mouseY: 0,
+      targetYaw: 0,
+      targetPitch: 0,
+      curYaw: 0,
+      curPitch: 0,
+      hoveredTower: null,
+      boundEvents: false,
+      timers: []
+    };
+
+    function stopStaylineEngine() {
+      if (stayline.raf) { cancelAnimationFrame(stayline.raf); stayline.raf = null; }
+      stayline.timers.forEach(t => clearTimeout(t));
+      stayline.timers = [];
+      stayline.scanning = false;
+    }
+
+    function staylineSpring(t) {
+      if (t <= 0) return 0;
+      if (t >= 1) return 1;
+      // Smooth damped overshoot spring (Stayline --spring feel)
+      return 1 - Math.exp(-5.4 * t) * Math.cos(6.2 * t);
+    }
+
+    function staylineSeededRng(seedStr) {
+      let h = 2166136261 >>> 0;
+      for (let i = 0; i < seedStr.length; i++) {
+        h ^= seedStr.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return () => {
+        h += 0x6D2B79F5;
+        let t = Math.imul(h ^ (h >>> 15), 1 | h);
+        t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function buildStaylineScene(e, b, a) {
+      const rand = staylineSeededRng((e.nome || 'SA') + ':' + (e.preco || 500000));
+      stayline.blocks = [];
+      stayline.towers = [];
+      stayline.globeDots = [];
+
+      // 1. Curved dotted 3D horizon globe dots
+      for (let lat = 0; lat < 11; lat++) {
+        const arcR = 540 + lat * 28;
+        const count = 48 + lat * 4;
+        for (let i = 0; i < count; i++) {
+          const ang = -Math.PI * 0.88 + (i / (count - 1)) * Math.PI * 0.76;
+          stayline.globeDots.push({
+            ang,
+            arcR,
+            row: lat,
+            phase: rand() * Math.PI * 2,
+            alpha: (1 - lat / 12) * (0.14 + rand() * 0.22)
+          });
+        }
+      }
+
+      // 2. Real nearby comparable white towers (up to 5)
+      const sameBairro = DATA.emps.filter(x => x !== e && x.slug === e.slug);
+      const otherNearby = DATA.emps.filter(x => x !== e && x.slug !== e.slug && x.macro === e.macro);
+      const compList = [...sameBairro, ...otherNearby].slice(0, 5);
+      const maxPm2 = Math.max(e.pm2 || 9000, ...compList.map(c => c.pm2 || 8000), 10500);
+
+      // Coordinates of reserved hero + comparable towers in isometric grid (-6..6)
+      const towerSlots = [
+        { gx: 0, gz: 0, isTarget: true, emp: e },
+        { gx: -2.4, gz: -1.6, isTarget: false, emp: compList[0] },
+        { gx: 2.5, gz: -1.3, isTarget: false, emp: compList[1] },
+        { gx: -1.8, gz: 2.3, isTarget: false, emp: compList[2] },
+        { gx: 2.6, gz: 2.0, isTarget: false, emp: compList[3] },
+        { gx: -3.7, gz: 0.7, isTarget: false, emp: compList[4] }
+      ].filter(s => s.emp);
+
+      // 3. Matte charcoal urban district blocks around the grid
+      for (let gx = -6; gx <= 6; gx++) {
+        for (let gz = -5; gz <= 5; gz++) {
+          // Cut crisp urban avenues
+          if (Math.abs(gx) === 1 && Math.abs(gz) <= 1) continue;
+          if (gx === 0 && gz === 0) continue;
+          const distCenter = Math.hypot(gx, gz);
+          if (distCenter > 6.4) continue;
+          // Skip slots occupied by white towers
+          if (towerSlots.some(ts => Math.hypot(ts.gx - gx, ts.gz - gz) < 0.95)) continue;
+          if (rand() < 0.16) continue; // plazas/streets
+
+          const w = 0.44 + rand() * 0.34;
+          const d = 0.44 + rand() * 0.34;
+          const baseH = Math.max(0.28, (1.55 - distCenter * 0.15) * (0.4 + rand() * 1.15));
+          stayline.blocks.push({
+            gx: gx + (rand() - 0.5) * 0.18,
+            gz: gz + (rand() - 0.5) * 0.18,
+            w, d,
+            h: baseH,
+            delay: 0.06 + distCenter * 0.09 + rand() * 0.15,
+            isTarget: false,
+            isComp: false
+          });
+        }
+      }
+
+      // 4. Add Hero Target Building Silhouette + Comparable Silver-White Towers
+      towerSlots.forEach((slot, idx) => {
+        const item = slot.emp;
+        const normH = 1.9 + ((item.pm2 || 8000) / maxPm2) * 2.5;
+        const towerObj = {
+          gx: slot.gx,
+          gz: slot.gz,
+          w: slot.isTarget ? 0.88 : 0.62,
+          d: slot.isTarget ? 0.88 : 0.62,
+          h: slot.isTarget ? Math.max(3.8, normH + 0.55) : normH,
+          delay: slot.isTarget ? 0.12 : 0.25 + idx * 0.11,
+          isTarget: slot.isTarget,
+          isComp: !slot.isTarget,
+          emp: item,
+          screenBox: null,
+          topPt: null
+        };
+        stayline.blocks.push(towerObj);
+        stayline.towers.push(towerObj);
+      });
+    }
+
+    function projectStaylinePt(x, y, z, W, H, camScale, yaw, pitch) {
+      // Rotate around Y (yaw)
+      const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
+      const rx = x * cosY - z * sinY;
+      const rz = x * sinY + z * cosY;
+      // Isometric-perspective blend
+      const isoX = (rx - rz) * 0.866;
+      const isoZ = (rx + rz) * 0.5;
+      const persp = 1 / (1 + isoZ * 0.032);
+      const sx = W * 0.50 + isoX * camScale * persp;
+      const sy = H * 0.56 + (isoZ * (0.58 + pitch) - y * 0.92) * camScale * persp;
+      return { x: sx, y: sy, depth: isoZ };
+    }
+
+    function drawIsoBox(ctx, b, curH, W, H, camScale, yaw, pitch, scanProgress, nowSec, isHovered) {
+      const hw = b.w * 0.5, hd = b.d * 0.5;
+      const x0 = b.gx - hw, x1 = b.gx + hw;
+      const z0 = b.gz - hd, z1 = b.gz + hd;
+      const P = (x, y, z) => projectStaylinePt(x, y, z, W, H, camScale, yaw, pitch);
+
+      const b00 = P(x0, 0, z0), b10 = P(x1, 0, z0), b11 = P(x1, 0, z1), b01 = P(x0, 0, z1);
+      const t00 = P(x0, curH, z0), t10 = P(x1, curH, z0), t11 = P(x1, curH, z1), t01 = P(x0, curH, z1);
+
+      let topFill, leftFill, rightFill, strokeCol;
+      if (b.isTarget) {
+        topFill = '#FFFFFF';
+        leftFill = isHovered ? '#F3F4F6' : '#E5E7EB';
+        rightFill = isHovered ? '#D1D5DB' : '#AEB6C2';
+        strokeCol = 'rgba(255,255,255,0.45)';
+      } else if (b.isComp) {
+        topFill = isHovered ? '#FFFFFF' : '#E5E7EB';
+        leftFill = isHovered ? '#E5E7EB' : '#B8C0CC';
+        rightFill = isHovered ? '#B8C0CC' : '#7D8592';
+        strokeCol = isHovered ? 'rgba(242,84,27,0.55)' : 'rgba(255,255,255,0.16)';
+      } else {
+        topFill = '#2B2F37';
+        leftFill = '#1F2229';
+        rightFill = '#13151A';
+        strokeCol = 'rgba(255,255,255,0.035)';
+      }
+
+      // Soft ground shadow for white towers
+      if (b.isTarget || b.isComp) {
+        ctx.save();
+        ctx.fillStyle = b.isTarget ? 'rgba(242,84,27,0.12)' : 'rgba(0,0,0,0.42)';
+        ctx.beginPath();
+        ctx.moveTo(b00.x, b00.y); ctx.lineTo(b10.x, b10.y); ctx.lineTo(b11.x, b11.y); ctx.lineTo(b01.x, b01.y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Left face (x0 -> x1 at z1 front-left)
+      ctx.beginPath();
+      ctx.moveTo(b01.x, b01.y); ctx.lineTo(b11.x, b11.y); ctx.lineTo(t11.x, t11.y); ctx.lineTo(t01.x, t01.y);
+      ctx.closePath();
+      ctx.fillStyle = leftFill;
+      ctx.fill();
+      ctx.strokeStyle = strokeCol;
+      ctx.lineWidth = 0.6;
+      ctx.stroke();
+
+      // Right face (z0 -> z1 at x1 front-right)
+      ctx.beginPath();
+      ctx.moveTo(b10.x, b10.y); ctx.lineTo(b11.x, b11.y); ctx.lineTo(t11.x, t11.y); ctx.lineTo(t10.x, t10.y);
+      ctx.closePath();
+      ctx.fillStyle = rightFill;
+      ctx.fill();
+      ctx.stroke();
+
+      // Top face
+      ctx.beginPath();
+      ctx.moveTo(t00.x, t00.y); ctx.lineTo(t10.x, t10.y); ctx.lineTo(t11.x, t11.y); ctx.lineTo(t01.x, t01.y);
+      ctx.closePath();
+      ctx.fillStyle = topFill;
+      ctx.fill();
+      ctx.stroke();
+
+      // Target Building Silhouette Architectural Floor Lines + Holographic Scan Beam!
+      if (b.isTarget && curH > 0.3) {
+        // Subtle floor-plate wireframe grooves
+        const floors = Math.max(4, Math.round(curH * 3.2));
+        ctx.strokeStyle = 'rgba(20,21,23,0.14)';
+        ctx.lineWidth = 0.7;
+        for (let fl = 1; fl < floors; fl++) {
+          const fy = (fl / floors) * curH;
+          const f01 = P(x0, fy, z1), f11 = P(x1, fy, z1), f10 = P(x1, fy, z0);
+          ctx.beginPath();
+          ctx.moveTo(f01.x, f01.y); ctx.lineTo(f11.x, f11.y); ctx.lineTo(f10.x, f10.y);
+          ctx.stroke();
+        }
+
+        // Sweeping laser scan plane on the target silhouette
+        const sweepPhase = stayline.scanning
+          ? (0.5 + 0.5 * Math.sin(nowSec * 4.4))
+          : (0.5 + 0.5 * Math.sin(nowSec * 1.4));
+        const sy = Math.max(0.08, sweepPhase * curH);
+        const s00 = P(x0 - 0.09, sy, z0 - 0.09), s10 = P(x1 + 0.09, sy, z0 - 0.09);
+        const s11 = P(x1 + 0.09, sy, z1 + 0.09), s01 = P(x0 - 0.09, sy, z1 + 0.09);
+
+        ctx.save();
+        ctx.strokeStyle = stayline.scanning ? '#F2541B' : 'rgba(242,84,27,0.75)';
+        ctx.lineWidth = stayline.scanning ? 2.2 : 1.3;
+        ctx.shadowColor = '#F2541B';
+        ctx.shadowBlur = stayline.scanning ? 14 : 6;
+        ctx.beginPath();
+        ctx.moveTo(s00.x, s00.y); ctx.lineTo(s10.x, s10.y); ctx.lineTo(s11.x, s11.y); ctx.lineTo(s01.x, s01.y);
+        ctx.closePath();
+        ctx.stroke();
+        ctx.fillStyle = stayline.scanning ? 'rgba(242,84,27,0.18)' : 'rgba(242,84,27,0.06)';
+        ctx.fill();
+        ctx.restore();
+
+        // Rooftop beacon pulse
+        const topC = P(b.gx, curH + 0.06, b.gz);
+        const pulse = 3.5 + 2.2 * Math.sin(nowSec * 5);
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(topC.x, topC.y, pulse + 3, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(242,84,27,0.22)';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(topC.x, topC.y, 3.2, 0, Math.PI * 2);
+        ctx.fillStyle = '#F2541B';
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Save hit box for hoverable white towers
+      if (b.isTarget || b.isComp) {
+        const xs = [b00.x, b10.x, b11.x, b01.x, t00.x, t10.x, t11.x, t01.x];
+        const ys = [b00.y, b10.y, b11.y, b01.y, t00.y, t10.y, t11.y, t01.y];
+        b.screenBox = {
+          minX: Math.min(...xs) - 6, maxX: Math.max(...xs) + 6,
+          minY: Math.min(...ys) - 6, maxY: Math.max(...ys) + 6
+        };
+        b.topPt = P(b.gx, curH, b.gz);
+      }
+    }
+
+    function updateStaylineTooltip(tower, W, H) {
+      const tip = document.getElementById('sl-tower-tooltip');
+      if (!tip || !tower || !tower.topPt) { if (tip) tip.classList.add('hidden'); return; }
+      const item = tower.emp;
+      const bItem = getBairro(item.slug);
+      const aItem = computeDotsAnalysis(item, bItem);
+      document.getElementById('sl-tt-name').textContent = item.nome;
+      document.getElementById('sl-tt-badge').textContent = tower.isTarget ? `${aItem.lead.score.toFixed(1).replace('.', ',')}/10` : `${fmtPct(item.delta)}`;
+      document.getElementById('sl-tt-sub').textContent = `${item.bairro} · ${item.m2Min} m² · ${estLabel(item.est)}`;
+      document.getElementById('sl-tt-pm2').textContent = fmtBRL(item.pm2);
+      document.getElementById('sl-tt-delta').textContent = fmtPct(item.delta);
+      document.getElementById('sl-tt-yield').textContent = `${getEmpYield(item).toFixed(1).replace('.', ',')}%`;
+
+      // Crisp Stayline mini sparkline
+      const pts = [17, 15, 16, 13, 14, 11, 12, 9, 10, 7, 8, 5].map((y, i) => `${(i * 16.3).toFixed(1)},${(y + (tower.isTarget ? 0 : (i % 3) * 1.8)).toFixed(1)}`).join(' ');
+      document.getElementById('sl-tt-spark').innerHTML = `
+        <polyline fill="none" stroke="${tower.isTarget ? '#FF8552' : 'rgba(255,255,255,0.75)'}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" points="${pts}" />
+      `;
+
+      let left = tower.topPt.x + 26;
+      if (left + 236 > W) left = tower.topPt.x - 246;
+      left = Math.max(12, Math.min(W - 236, left));
+      const top = Math.max(78, Math.min(H - 210, tower.topPt.y - 16));
+      tip.style.left = left + 'px';
+      tip.style.top = top + 'px';
+      tip.classList.remove('hidden');
+    }
+
+    function renderStaylineFrame(ts) {
+      const canvas = document.getElementById('stayline-canvas');
+      const panel = document.getElementById('stage-right-panel');
+      if (!canvas || !panel || state.activeView !== 'stage') { stayline.raf = null; return; }
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const W = panel.clientWidth || 720;
+      const H = panel.clientHeight || 680;
+      if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
+        canvas.width = Math.round(W * dpr);
+        canvas.height = Math.round(H * dpr);
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const elapsed = Math.max(0, (ts - stayline.startTime) / 1000);
+      const flyT = staylineSpring(Math.min(1, elapsed / 1.15));
+      const camScale = (Math.min(W, H) * 0.068) * (0.76 + 0.24 * flyT);
+
+      // Smooth damped camera orbit
+      stayline.curYaw += (stayline.targetYaw - stayline.curYaw) * 0.06;
+      stayline.curPitch += (stayline.targetPitch - stayline.curPitch) * 0.06;
+      const yaw = -0.18 + stayline.curYaw + Math.sin(elapsed * 0.22) * 0.04;
+      const pitch = 0.04 + stayline.curPitch;
+
+      // 1. Deep dark background + Stayline curved horizon atmosphere
+      ctx.fillStyle = '#090A0C';
+      ctx.fillRect(0, 0, W, H);
+      const rad = ctx.createRadialGradient(W * 0.52, H * 0.62, 40, W * 0.52, H * 0.68, Math.max(W, H) * 0.72);
+      rad.addColorStop(0, '#23262E');
+      rad.addColorStop(0.45, '#131519');
+      rad.addColorStop(1, '#08090B');
+      ctx.fillStyle = rad;
+      ctx.fillRect(0, 0, W, H);
+
+      // 2. Curved dotted 3D globe horizon (Stayline signature!)
+      const globeCx = W * 0.50;
+      const globeCy = H * 1.12;
+      const globeScale = Math.min(W, H) / 620;
+      for (let i = 0; i < stayline.globeDots.length; i++) {
+        const gd = stayline.globeDots[i];
+        const a = gd.ang + stayline.curYaw * 0.25;
+        const r = gd.arcR * globeScale;
+        const dx = globeCx + Math.cos(a) * r * 1.38;
+        const dy = globeCy + Math.sin(a) * r * 0.88;
+        if (dy < 36 || dy > H * 0.72 || dx < -10 || dx > W + 10) continue;
+        const tw = 0.65 + 0.35 * Math.sin(elapsed * 1.6 + gd.phase);
+        ctx.fillStyle = `rgba(255,255,255,${(gd.alpha * tw).toFixed(3)})`;
+        ctx.fillRect(dx, dy, 1.4, 1.4);
+      }
+
+      // 3. Subtle isometric ground street grid + expanding radar scan ring from Target Building
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255,255,255,0.045)';
+      ctx.lineWidth = 0.75;
+      for (let g = -6; g <= 6; g++) {
+        const p1 = projectStaylinePt(g, 0, -5.5, W, H, camScale, yaw, pitch);
+        const p2 = projectStaylinePt(g, 0, 5.5, W, H, camScale, yaw, pitch);
+        ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+        const p3 = projectStaylinePt(-6, 0, g * 0.9, W, H, camScale, yaw, pitch);
+        const p4 = projectStaylinePt(6, 0, g * 0.9, W, H, camScale, yaw, pitch);
+        ctx.beginPath(); ctx.moveTo(p3.x, p3.y); ctx.lineTo(p4.x, p4.y); ctx.stroke();
+      }
+
+      // Concentric radar pulse rings on the ground around target building (0,0)
+      for (let rIdx = 0; rIdx < 2; rIdx++) {
+        const ringT = ((elapsed * 0.45 + rIdx * 0.5) % 1);
+        const radG = 0.7 + ringT * 4.8;
+        const alpha = (1 - ringT) * (stayline.scanning ? 0.48 : 0.18);
+        ctx.beginPath();
+        for (let seg = 0; seg <= 36; seg++) {
+          const ang = (seg / 36) * Math.PI * 2;
+          const pt = projectStaylinePt(Math.cos(ang) * radG, 0.02, Math.sin(ang) * radG, W, H, camScale, yaw, pitch);
+          if (seg === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
+        }
+        ctx.strokeStyle = `rgba(242,84,27,${alpha.toFixed(3)})`;
+        ctx.lineWidth = stayline.scanning ? 1.4 : 0.9;
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // 4. Sort blocks back-to-front by rotated depth and draw rising district + towers
+      const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
+      const sorted = stayline.blocks.map(b => {
+        const rx = b.gx * cosY - b.gz * sinY;
+        const rz = b.gx * sinY + b.gz * cosY;
+        return { b, depth: rx + rz };
+      }).sort((u, v) => u.depth - v.depth);
+
+      const scanProg = Math.min(1, elapsed / (stayline.scanDurationMs / 1000));
+      for (let i = 0; i < sorted.length; i++) {
+        const blk = sorted[i].b;
+        const localT = Math.max(0, Math.min(1, (elapsed - blk.delay) / 0.85));
+        const ease = staylineSpring(localT);
+        const curH = Math.max(0.02, blk.h * ease);
+        if (localT <= 0.005) continue;
+        drawIsoBox(ctx, blk, curH, W, H, camScale, yaw, pitch, scanProg, elapsed, stayline.hoveredTower === blk);
+      }
+
+      // 5. Floating GIS anchor distance callouts near ground edge once risen
+      if (elapsed > 0.7 && stayline.emp?.near?.length) {
+        ctx.save();
+        ctx.font = '500 10px Inter, sans-serif';
+        const anchorSpots = [
+          { gx: -4.2, gz: -3.2 },
+          { gx: 4.1, gz: -2.8 }
+        ];
+        stayline.emp.near.slice(0, 2).forEach((an, idx) => {
+          const sp = anchorSpots[idx];
+          const pt = projectStaylinePt(sp.gx, 0.25, sp.gz, W, H, camScale, yaw, pitch);
+          const lbl = `${an[1].split('—')[0].split('(')[0].trim()} · ${fmtDist(an[0])}`;
+          const tw = ctx.measureText(lbl).width + 14;
+          ctx.fillStyle = 'rgba(20,22,27,0.78)';
+          ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.roundRect(pt.x - tw / 2, pt.y - 10, tw, 20, 99);
+          ctx.fill(); ctx.stroke();
+          ctx.fillStyle = 'rgba(255,255,255,0.75)';
+          ctx.textAlign = 'center';
+          ctx.fillText(lbl, pt.x, pt.y + 3.5);
+        });
+        ctx.restore();
+      }
+
+      // 6. Position tooltip for hovered tower (or target tower after scan)
+      const activeTower = stayline.hoveredTower || (!stayline.scanning ? stayline.towers[0] : null);
+      if (activeTower && elapsed > 0.85) {
+        updateStaylineTooltip(activeTower, W, H);
+      } else {
+        document.getElementById('sl-tower-tooltip')?.classList.add('hidden');
+      }
+
+      stayline.raf = requestAnimationFrame(renderStaylineFrame);
+    }
+
+    function bindStaylineCanvasEvents() {
+      if (stayline.boundEvents) return;
+      const canvas = document.getElementById('stayline-canvas');
+      if (!canvas) return;
+      stayline.boundEvents = true;
+
+      canvas.addEventListener('mousemove', (ev) => {
+        const rect = canvas.getBoundingClientRect();
+        const mx = ev.clientX - rect.left;
+        const my = ev.clientY - rect.top;
+        stayline.targetYaw = ((mx / rect.width) - 0.5) * 0.28;
+        stayline.targetPitch = ((my / rect.height) - 0.5) * 0.10;
+        let hit = null;
+        for (let i = stayline.towers.length - 1; i >= 0; i--) {
+          const t = stayline.towers[i];
+          if (t.screenBox && mx >= t.screenBox.minX && mx <= t.screenBox.maxX && my >= t.screenBox.minY && my <= t.screenBox.maxY) {
+            hit = t; break;
+          }
+        }
+        stayline.hoveredTower = hit;
+        canvas.style.cursor = hit ? 'pointer' : 'grab';
+      });
+
+      canvas.addEventListener('mouseleave', () => {
+        stayline.targetYaw = 0;
+        stayline.targetPitch = 0;
+        stayline.hoveredTower = null;
+      });
+
+      canvas.addEventListener('click', () => {
+        if (stayline.hoveredTower && stayline.hoveredTower.emp && stayline.hoveredTower.emp !== stayline.emp) {
+          openStaylineStage(stayline.hoveredTower.emp);
+        }
+      });
+    }
+
+    function renderStaylineBottomCards(e, b, a) {
+      const box = document.getElementById('sl-bottom-cards');
+      if (!box || !e || !a) return;
+
+      // Update top floating HUD
+      document.getElementById('sl-city-pill').textContent = `${e.bairro} · Santo André`;
+      document.getElementById('sl-hero-metric').textContent = `${a.lead.score.toFixed(1).replace('.', ',')}/10`;
+      document.getElementById('sl-hero-sub').textContent = `${a.lead.verdict} · ${fmtBRL(e.pm2)}/m² (${fmtPct(e.delta)} vs ${e.comps || 7} vizinhos)`;
+
+      // Card 1: Preço/m² vs Comparáveis (Stayline bar chart card)
+      const bars = [
+        { lbl: 'Você', val: e.pm2, hi: true },
+        ...stayline.towers.filter(t => !t.isTarget).slice(0, 5).map(t => ({ lbl: t.emp.nome.slice(0, 6), val: t.emp.pm2, hi: false })),
+        { lbl: 'ITBI', val: e.itbi || Math.round(e.regMed * 0.88), hi: false },
+        { lbl: 'SA', val: a.cityPm2, hi: false }
+      ];
+      const maxBar = Math.max(...bars.map(x => x.val), 10000);
+
+      // Card 2: 9 Dots Pulse Blocks (mirroring Stayline 'Next 7 nights' square blocks)
+      const dotSquares = [
+        { id: 'fin', lbl: 'Fin', s: a.fin.score },
+        { id: 'arq', lbl: 'Arq', s: a.arq.score },
+        { id: 'geo', lbl: 'Geo', s: a.geo.score },
+        { id: 'cnd', lbl: 'Con', s: a.cnd.score },
+        { id: 'liq', lbl: 'Liq', s: a.liq.score },
+        { id: 'abnb', lbl: 'Air', s: a.abnb.score },
+        { id: 'neg', lbl: 'Neg', s: a.neg.score },
+        { id: 'jur', lbl: 'Jur', s: a.jur.score }
+      ];
+      const strongCount = dotSquares.filter(d => d.s >= 7.0).length;
+
+      // Card 3: Faixa de Negociação (mirroring Stayline 'Rate vs market' horizontal slider!)
+      const minR = Math.round(a.neg.openOffer * 0.96);
+      const maxR = Math.round(Math.max(e.preco * 1.08, a.neg.maxOffer * 1.06));
+      const pctOf = (v) => Math.max(6, Math.min(94, ((v - minR) / Math.max(1, maxR - minR)) * 100));
+      const posOpen = pctOf(a.neg.openOffer);
+      const posTarget = pctOf(a.neg.anchorOffer);
+      const posAsk = pctOf(e.preco);
+
+      box.innerHTML = `
+        <!-- CARD 1: PREÇO/M² VS MERCADO -->
+        <div class="rounded-2xl bg-[#121418]/88 border border-white/[0.09] backdrop-blur-xl p-3.5 flex flex-col justify-between">
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="text-white/55">Preço / m²</span>
+            <span class="px-1.5 py-0.5 rounded bg-white/[0.08] text-[10px] font-semibold tabular ${e.delta <= 0 ? 'text-emerald-400' : 'text-[#FF8552]'}">${fmtPct(e.delta)}</span>
+          </div>
+          <div class="text-xl font-semibold tracking-tight text-white tabular mt-1">${fmtBRL(e.pm2)}</div>
+          <div class="flex items-end gap-1 h-9 mt-2.5">
+            ${bars.map(br => `
+              <div class="flex-1 rounded-sm transition-all" title="${br.lbl}: ${fmtBRL(br.val)}/m²"
+                style="height:${Math.max(22, Math.round((br.val / maxBar) * 100))}%;background:${br.hi ? '#FFFFFF' : 'rgba(255,255,255,0.18)'}"></div>
+            `).join('')}
+          </div>
+          <div class="flex items-center justify-between text-[10px] text-white/45 mt-2 pt-1.5 border-t border-white/[0.06] tabular">
+            <span>ITBI ${fmtBRL(e.itbi || Math.round(e.regMed * 0.88))}</span>
+            <span>Méd. ${fmtBRL(e.regMed)}</span>
+          </div>
+        </div>
+
+        <!-- CARD 2: COMITÊ DOS 9 DOTS -->
+        <div class="rounded-2xl bg-[#121418]/88 border border-white/[0.09] backdrop-blur-xl p-3.5 flex flex-col justify-between">
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="text-white/55">Comitê 9 Dots</span>
+            <span class="text-[10px] text-white/45">Clique p/ focar</span>
+          </div>
+          <div class="text-xl font-semibold tracking-tight text-white tabular mt-1">${strongCount} de 8 <span class="text-[11px] font-normal text-white/45">≥ 7,0</span></div>
+          <div class="grid grid-cols-4 gap-1 mt-2">
+            ${dotSquares.map(d => {
+              const active = state.activeDot === d.id;
+              const bright = d.s >= 7.0;
+              return `<button onclick="setActiveDot('${d.id}')" class="rounded-md py-1 px-1 text-center cursor-pointer transition ${active ? 'ring-1 ring-[#F2541B] bg-[#F2541B] text-white' : bright ? 'bg-white text-[#141517] hover:bg-white/90' : 'bg-white/15 text-white/75 hover:bg-white/25'}">
+                <div class="text-[9px] font-bold leading-none">${d.lbl}</div>
+                <div class="text-[9px] tabular opacity-80 mt-0.5">${d.s.toFixed(1)}</div>
+              </button>`;
+            }).join('')}
+          </div>
+        </div>
+
+        <!-- CARD 3: FAIXA DE NEGOCIAÇÃO (STAYLINE SLIDER) -->
+        <div class="rounded-2xl bg-[#121418]/88 border border-white/[0.09] backdrop-blur-xl p-3.5 flex flex-col justify-between">
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="text-white/55">Alvo Negociação</span>
+            <span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 text-[10px] font-semibold tabular">-${Math.round(a.neg.openDisc * 100)}%</span>
+          </div>
+          <div class="text-xl font-semibold tracking-tight text-white tabular mt-1">${fmtBRL(a.neg.anchorOffer)}</div>
+          <div class="relative h-8 flex items-center mt-2">
+            <div class="w-full h-0.5 bg-white/15 rounded-full"></div>
+            <div class="absolute h-1 bg-[#F2541B]/70 rounded-full" style="left:${posOpen}%;width:${Math.max(4, posTarget - posOpen)}%"></div>
+            <div class="absolute w-2.5 h-2.5 rounded-full border border-white/60 bg-[#121418]" style="left:calc(${posOpen}% - 5px)" title="Abertura: ${fmtBRL(a.neg.openOffer)}"></div>
+            <div class="absolute w-3 h-3 rounded-full bg-[#F2541B] ring-2 ring-[#F2541B]/40" style="left:calc(${posTarget}% - 6px)" title="Alvo: ${fmtBRL(a.neg.anchorOffer)}"></div>
+            <div class="absolute -top-0.5 px-1.5 py-0.5 rounded-full bg-white text-[#141517] text-[9px] font-bold tabular shadow" style="left:calc(${Math.min(72, posAsk)}% - 22px)">Pedido ${fmtK(e.preco)}</div>
+          </div>
+          <div class="flex items-center justify-between text-[10px] text-white/45 pt-1.5 border-t border-white/[0.06] tabular">
+            <span>Abrir ${fmtK(a.neg.openOffer)}</span>
+            <span>Alvo ${fmtK(a.neg.anchorOffer)}</span>
+            <span>Teto ${fmtK(a.neg.maxOffer)}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function openStaylineStage(empObj) {
+      stopStaylineEngine();
       let idx = DATA.emps.findIndex(x => (empObj.qa && x.qa && x.qa.id === empObj.qa.id) || x === empObj);
       if (idx < 0) {
         DATA.emps.unshift(empObj);
@@ -1325,48 +2009,123 @@
       const keyId = empObj.qa ? empObj.qa.id : empObj.nome;
       sessionAnalyzedIds = [keyId, ...sessionAnalyzedIds.filter(k => k !== keyId)].slice(0, 4);
 
-      const orch = document.getElementById('dots-orchestrator');
-      const bar = document.getElementById('orch-bar');
-      const pct = document.getElementById('orch-pct');
-      const title = document.getElementById('orch-title');
-      const stepsEl = document.getElementById('orch-steps');
-      orch.classList.remove('hidden');
-      title.textContent = `Analisando ${empObj.nome}...`;
+      state.activeView = 'stage';
+      state.drawerMode = 'property';
+      state.drawerEmp = empObj;
+      state.dotsPreset = intakeGoal;
+      state.buyerGoal = intakeGoal === 'investidor' ? 'investimento' : 'moradia';
+      state.dotChatLog = [];
+      state.uploadedPhotoUrl = null;
+      state.activeDot = 'fin';
 
-      const steps = [
-        { badge: 'Fn', color: '#F2541B', lbl: 'Financeiro & ITBI' },
-        { badge: 'Aq', color: '#2563EB', lbl: 'Reforma & Fotos' },
-        { badge: 'Go', color: '#059669', lbl: 'GIS & Alagamentos' },
-        { badge: 'Cn', color: '#0284C7', lbl: 'Condomínio & IPTU' },
-        { badge: 'Lq', color: '#D97706', lbl: 'Liquidez & Short-Stay' },
-        { badge: 'Ng', color: '#0F766E', lbl: 'Negociador & Líder' }
+      // Show Stayline Split-Screen View
+      document.getElementById('url-home-view')?.classList.add('hidden');
+      document.getElementById('dashboard-shell')?.classList.add('hidden');
+      document.getElementById('dots-orchestrator')?.classList.add('hidden');
+      document.getElementById('analysis-stage-view')?.classList.remove('hidden');
+      document.getElementById('drawer-body').innerHTML = '';
+
+      // Populate Left Property Header
+      const b = getBairro(empObj.slug);
+      const a = computeDotsAnalysis(empObj, b);
+      document.getElementById('stage-prop-meta').textContent = `${empObj.bairro} · ${empObj.m2Min} m² · ${estLabel(empObj.est)} ${empObj.ent ? '· ' + empObj.ent : ''}`;
+      document.getElementById('stage-prop-title').textContent = empObj.nome;
+      document.getElementById('stage-prop-address').textContent = `${fmtBRL(empObj.preco)} (${fmtBRL(empObj.pm2)}/m²) · ${empObj.end}`;
+      const ext = document.getElementById('stage-ext-link');
+      if (empObj.url) { ext.href = empObj.url; ext.classList.remove('hidden'); } else ext.classList.add('hidden');
+      updateDrawerCompareBtn();
+
+      // Build & start Stayline 3D District + Target Silhouette Scan
+      stayline.emp = empObj;
+      stayline.scanning = true;
+      stayline.hoveredTower = null;
+      stayline.startTime = performance.now();
+      buildStaylineScene(empObj, b, a);
+      bindStaylineCanvasEvents();
+      renderStaylineBottomCards(empObj, b, a);
+      stayline.raf = requestAnimationFrame(renderStaylineFrame);
+
+      // Left Live Scan Feed synced with 3D building scan!
+      const feed = document.getElementById('stage-scan-feed');
+      const leftBody = document.getElementById('stage-left-body');
+      const scanPill = document.getElementById('stage-scan-pill');
+      const slStatus = document.getElementById('sl-scan-status');
+      feed.classList.remove('hidden');
+      leftBody.classList.add('hidden');
+      scanPill.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-[#F2541B] animate-pulse"></span> Escaneando silhueta...`;
+      slStatus.textContent = 'Silhueta 3D · Escaneando 9 Dots...';
+
+      const scanAgents = [
+        { badge: 'Fn', color: '#F2541B', name: 'Dot Financeiro', desc: `${fmtBRL(empObj.pm2)}/m² (${fmtPct(empObj.delta)}) · Yield ${a.yieldEst.toFixed(1).replace('.', ',')}%`, score: a.fin.score },
+        { badge: 'Aq', color: '#2563EB', name: 'Dot Arquiteto', desc: `Capex est. ${fmtK(a.arq.reformaTotal)} · All-in ${fmtK(a.arq.allInPreco)}`, score: a.arq.score },
+        { badge: 'Go', color: '#059669', name: 'Dot Entorno GIS', desc: `${empObj.near?.[0]?.[1]?.split('(')[0]?.trim() || b.st} a ${fmtDist(empObj.near?.[0]?.[0] || b.st_m)} · Risco hídrico ${b.flood ? 'atenção' : 'zero'}`, score: a.geo.score },
+        { badge: 'Cn', color: '#0284C7', name: 'Dot Condomínio', desc: `Fixo ${fmtBRL(a.cnd.custoFixoMes)}/mês (${Math.round(a.cnd.pesoSobreAlug)}% do aluguel)`, score: a.cnd.score },
+        { badge: 'Lq', color: '#D97706', name: 'Dot Liquidez', desc: `${a.liq.speed} · Vacância IBGE ${b.vac}%`, score: a.liq.score },
+        { badge: 'Ab', color: '#E11D48', name: 'Dot Short-Stay', desc: `${fmtBRL(a.abnb.liqMes)}/mês líq. · ${a.abnb.verdictShort}`, score: a.abnb.score },
+        { badge: 'Ng', color: '#0F766E', name: 'Dot Negociador', desc: `Abrir ${fmtK(a.neg.openOffer)} → Alvo ${fmtK(a.neg.anchorOffer)}`, score: a.neg.score },
+        { badge: 'Jr', color: '#7C3AED', name: 'Dot Jurídico', desc: `${(b.luos || 'ZQU').split('·')[0].trim()} · Cartório ~${fmtK(empObj.qa?.cartorioTotal || Math.round(empObj.preco * 0.045))}`, score: a.jur.score }
       ];
 
-      let cur = 0;
-      const tick = () => {
-        cur++;
-        const p = Math.min(100, Math.round((cur / steps.length) * 100));
-        bar.style.width = p + '%';
-        pct.textContent = p + '%';
-        stepsEl.innerHTML = steps.map((st, i) => `
-          <div class="flex items-center gap-1.5 px-2 py-1 rounded-lg ${i < cur ? 'bg-white/10 text-white' : 'bg-white/[0.03] text-white/40'}">
-            <span class="w-4 h-4 rounded-full flex items-center justify-center text-[8px] font-bold text-white shrink-0" style="background:${i < cur ? st.color : '#374151'}">${i < cur ? '✓' : st.badge}</span>
-            <span class="truncate">${st.lbl}</span>
+      let step = 0;
+      const runStep = () => {
+        step++;
+        const curAgent = scanAgents[Math.min(step - 1, scanAgents.length - 1)];
+        slStatus.textContent = `Escaneando · ${curAgent.name} (${Math.round((step / scanAgents.length) * 100)}%)`;
+        feed.innerHTML = `
+          <div class="rounded-2xl bg-[#141517] text-white p-4 space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold text-[#FF8552]">Análise em tempo real · ${step}/${scanAgents.length} Dots</span>
+              <span class="font-bold tabular">${Math.round((step / scanAgents.length) * 100)}%</span>
+            </div>
+            <div class="w-full h-1.5 bg-white/10 rounded-full overflow-hidden">
+              <div class="h-full bg-[#F2541B] rounded-full transition-all duration-200" style="width:${Math.round((step / scanAgents.length) * 100)}%"></div>
+            </div>
+            <div class="text-[11px] text-white/65">Cruzando silhueta 3D com ${empObj.comps || 7} comparáveis reais em ${empObj.bairro}...</div>
           </div>
-        `).join('');
-        if (cur < steps.length) {
-          setTimeout(tick, 185);
+          <div class="space-y-1.5">
+            ${scanAgents.map((ag, i) => {
+              const done = i < step;
+              const active = i === step - 1;
+              return `
+                <div class="flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl border transition-all duration-200 ${done ? 'bg-white border-black/[0.07]' : 'bg-white/40 border-black/[0.04] opacity-45'}">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold text-white shrink-0" style="background:${done ? ag.color : '#9CA3AF'}">${done ? '✓' : ag.badge}</span>
+                    <div class="min-w-0">
+                      <div class="text-xs font-semibold text-[#141517] truncate">${ag.name} ${active ? '<span class="text-[10px] text-[#DF4610] font-normal">· concluído</span>' : ''}</div>
+                      <div class="text-[11px] text-[#6B7280] truncate">${done ? ag.desc : 'Aguardando varredura...'}</div>
+                    </div>
+                  </div>
+                  <span class="text-xs font-bold tabular shrink-0 ${done ? 'text-[#141517]' : 'text-[#9CA3AF]'}">${done ? ag.score.toFixed(1).replace('.', ',') : '—'}</span>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+
+        if (step < scanAgents.length) {
+          stayline.timers.push(setTimeout(runStep, 260));
         } else {
-          setTimeout(() => {
-            orch.classList.add('hidden');
-            state.dotsPreset = intakeGoal;
-            state.buyerGoal = intakeGoal === 'investidor' ? 'investimento' : 'moradia';
-            const finalIdx = DATA.emps.indexOf(empObj);
-            enterDashboard(finalIdx >= 0 ? finalIdx : 0);
-          }, 220);
+          stayline.timers.push(setTimeout(() => {
+            stayline.scanning = false;
+            scanPill.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> 9 Dots concluídos`;
+            scanPill.className = 'inline-flex items-center gap-1.5 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#047857] truncate';
+            slStatus.textContent = 'Silhueta 3D · Passe o mouse nas torres';
+            feed.classList.add('hidden');
+            leftBody.classList.remove('hidden');
+            renderDrawerBody();
+          }, 340));
         }
       };
-      tick();
+      runStep();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function replayStaylineAnimation() {
+      if (stayline.emp) openStaylineStage(stayline.emp);
+    }
+
+    function runOrchestrationAndOpen(empObj) {
+      openStaylineStage(empObj);
     }
 
     async function submitUrlAnalysis() {
@@ -1512,7 +2271,7 @@
         </div>
         <div class="flex flex-wrap gap-1.5">
           ${items.map(it => `
-            <button onclick="enterDashboard(${it.idx})" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#F5F6F8] hover:bg-[#FFF1EB] border border-black/[0.07] text-[11px] font-medium text-[#141517] cursor-pointer transition">
+            <button onclick="openStaylineStage(DATA.emps[${it.idx}])" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#F5F6F8] hover:bg-[#FFF1EB] border border-black/[0.07] text-[11px] font-medium text-[#141517] cursor-pointer transition">
               <span class="w-1.5 h-1.5 rounded-full bg-[#F2541B]"></span>
               <span class="truncate max-w-[190px]">${it.emp.nome}</span>
               <span class="text-[#7B818E] tabular">${fmtK(it.emp.preco)}</span>
@@ -2167,11 +2926,14 @@
       else bar.classList.add('hidden');
     }
     function updateDrawerCompareBtn() {
-      const btn = document.getElementById('dr-btn-cmp');
-      if (!btn || !state.drawerEmp) return;
+      if (!state.drawerEmp) return;
       const inCmp = state.compareIds.includes(DATA.emps.indexOf(state.drawerEmp));
-      btn.textContent = inCmp ? '✓ No comparador' : '+ Comparar';
-      btn.classList.toggle('active', inCmp);
+      ['dr-btn-cmp', 'stage-cmp-btn'].forEach(id => {
+        const btn = document.getElementById(id);
+        if (!btn) return;
+        btn.textContent = inCmp ? '✓ No comparador' : '+ Comparar';
+        btn.classList.toggle('active', inCmp);
+      });
     }
 
     // ============ DRAWER ============
@@ -2599,11 +3361,21 @@
     }
 
     function renderDrawerBody() {
-      const body = document.getElementById('drawer-body');
+      const isStage = state.activeView === 'stage' && state.drawerMode === 'property';
+      const body = isStage ? document.getElementById('stage-left-body') : document.getElementById('drawer-body');
+      if (!body) return;
+      if (isStage) {
+        const dr = document.getElementById('drawer-body');
+        if (dr) dr.innerHTML = '';
+      } else {
+        const sb = document.getElementById('stage-left-body');
+        if (sb) sb.innerHTML = '';
+      }
 
       if (state.drawerMode === 'property' && state.drawerEmp) {
         const e = state.drawerEmp, b = getBairro(e.slug);
         const a = computeDotsAnalysis(e, b);
+        if (isStage) renderStaylineBottomCards(e, b, a);
         const diffCity = ((e.pm2 - a.cityPm2) / a.cityPm2) * 100;
 
         currentIsoItems = [
