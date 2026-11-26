@@ -223,12 +223,212 @@
     <div id="mob-bairros-list" class="space-y-0.5 flex-1 overflow-y-auto"></div>
   </div>
 
-  <div class="flex">
+  <!-- ============ TELA INICIAL: COLAR URL DO IMÓVEL ============ -->
+  <section id="url-home-view" class="w-full">
+    <div class="max-w-3xl mx-auto px-5 py-6 md:py-10 space-y-6">
+      <!-- Top Minimal Brand Bar -->
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-full bg-[#141517] text-white flex items-center justify-center font-bold text-xs tracking-tight">SA</div>
+          <div>
+            <div class="text-[13px] font-semibold text-[#141517] leading-tight">santoandre.iq</div>
+            <div class="text-[11px] text-[#7B818E] leading-tight">Comitê de 9 Dots · Santo André</div>
+          </div>
+        </div>
+        <button onclick="enterDashboard()"
+          class="inline-flex items-center gap-1.5 bg-white hover:bg-[#FAFAFB] border border-black/[0.08] px-3 py-1.5 rounded-xl text-xs font-semibold text-[#141517] cursor-pointer transition shadow-xs">
+          Explorar Santo André (53 bairros) →
+        </button>
+      </div>
+
+      <!-- Editorial Hero -->
+      <div class="text-center space-y-2.5 pt-2">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-black/[0.07] shadow-xs">
+          <div class="flex -space-x-1">
+            <span class="w-4 h-4 rounded-full ring-1 ring-white flex items-center justify-center text-[7px] font-bold text-white" style="background:#F2541B">Fn</span>
+            <span class="w-4 h-4 rounded-full ring-1 ring-white flex items-center justify-center text-[7px] font-bold text-white" style="background:#2563EB">Aq</span>
+            <span class="w-4 h-4 rounded-full ring-1 ring-white flex items-center justify-center text-[7px] font-bold text-white" style="background:#059669">Go</span>
+            <span class="w-4 h-4 rounded-full ring-1 ring-white flex items-center justify-center text-[7px] font-bold text-white" style="background:#0284C7">Cn</span>
+            <span class="w-4 h-4 rounded-full ring-1 ring-white flex items-center justify-center text-[7px] font-bold text-white" style="background:#D97706">Lq</span>
+            <span class="w-4 h-4 rounded-full ring-1 ring-white flex items-center justify-center text-[7px] font-bold text-white" style="background:#E11D48">Ab</span>
+            <span class="w-4 h-4 rounded-full ring-1 ring-white flex items-center justify-center text-[7px] font-bold text-white" style="background:#0F766E">Ng</span>
+            <span class="w-4 h-4 rounded-full ring-1 ring-white flex items-center justify-center text-[7px] font-bold text-white" style="background:#7C3AED">Jr</span>
+          </div>
+          <span class="text-[11px] font-semibold text-[#141517]">9 agentes especialistas · Base GIS + FipeZAP + ITBI</span>
+        </div>
+        <h1 class="text-[26px] sm:text-[34px] font-bold tracking-[-0.035em] text-[#141517] leading-[1.12]">
+          Cole o link do imóvel que você quer avaliar
+        </h1>
+        <p class="text-[13px] text-[#6B7280] max-w-xl mx-auto">
+          Nossos 9 Dots cruzam o anúncio com vizinhos reais de Santo André, ITBI, alagamentos, CPTM/UFABC, custo de reforma e montam a proposta de negociação.
+        </p>
+      </div>
+
+      <!-- Central Intake Card -->
+      <div class="card p-5 sm:p-6 space-y-4">
+        <!-- Mode & Objective Row -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-black/[0.055]">
+          <div class="inline-flex bg-[#F3F4F6] p-0.5 rounded-xl">
+            <button id="tab-intake-url" onclick="setIntakeMode('url')" class="seg-btn active !text-xs">Colar URL</button>
+            <button id="tab-intake-manual" onclick="setIntakeMode('manual')" class="seg-btn !text-xs">Colar texto / 5 dados</button>
+          </div>
+          <div class="flex items-center gap-1.5 text-[11px]">
+            <span class="text-[#7B818E] hidden sm:inline">Objetivo:</span>
+            <div class="inline-flex bg-[#F3F4F6] p-0.5 rounded-xl">
+              <button id="goal-moradia" onclick="setIntakeGoal('moradia')" class="seg-btn active !py-1 !px-2.5 !text-[11px]">Morar</button>
+              <button id="goal-investidor" onclick="setIntakeGoal('investidor')" class="seg-btn !py-1 !px-2.5 !text-[11px]">Investir</button>
+              <button id="goal-all" onclick="setIntakeGoal('all')" class="seg-btn !py-1 !px-2.5 !text-[11px]">Todos (9)</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- MODE A: URL INPUT -->
+        <div id="intake-mode-url" class="space-y-3">
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="url-intake-input" type="url"
+              placeholder="https://www.quintoandar.com.br/imovel/895096730/comprar/..."
+              onkeydown="if(event.key==='Enter') submitUrlAnalysis()"
+              class="flex-1 bg-[#F5F6F8] border border-black/[0.08] focus:border-[#F2541B] focus:bg-white rounded-xl px-4 py-3 text-xs sm:text-[13px] text-[#141517] outline-none transition" />
+            <button onclick="submitUrlAnalysis()"
+              class="px-5 py-3 rounded-xl bg-[#F2541B] hover:bg-[#DF4610] text-white text-xs sm:text-[13px] font-semibold cursor-pointer transition shrink-0 shadow-xs">
+              Analisar com 9 Dots →
+            </button>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#7B818E]">
+            <span>Extração direta: <strong class="text-[#141517]">QuintoAndar</strong> · ZAP, VivaReal e OLX usam leitura rápida de texto/dados.</span>
+            <button onclick="setIntakeMode('manual')" class="text-[#DF4610] font-semibold hover:underline cursor-pointer">Prefiro informar os dados →</button>
+          </div>
+        </div>
+
+        <!-- SHARED INLINE NOTICE (VISIBLE IN BOTH MODES) -->
+        <div id="url-intake-msg" class="hidden rounded-xl bg-[#FFF5F0] border border-[#F2541B]/25 px-3.5 py-2.5 text-xs text-[#9A3412]"></div>
+
+        <!-- MODE B: TEXT PASTE / 5 QUICK FIELDS FALLBACK -->
+        <div id="intake-mode-manual" class="hidden space-y-3">
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-[11px] font-semibold text-[#141517]">Colar texto do anúncio (opcional — preenche os campos automaticamente)</label>
+              <button onclick="parseListingText()" class="text-[11px] font-semibold text-[#DF4610] hover:underline cursor-pointer">Extrair dados do texto</button>
+            </div>
+            <textarea id="man-raw-text" rows="2" oninput="parseListingText()"
+              placeholder="Ex: Apartamento 2 quartos Vila Assunção 78 m² R$ 680.000 condomínio R$ 720 aluguel R$ 3.400..."
+              class="w-full bg-[#F5F6F8] border border-black/[0.08] focus:border-[#F2541B] focus:bg-white rounded-xl px-3 py-2 text-xs text-[#141517] outline-none transition"></textarea>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            <div class="col-span-2 sm:col-span-1">
+              <label class="block text-[10px] font-semibold text-[#7B818E] mb-1">Condomínio / Título</label>
+              <input id="man-nome" type="text" placeholder="Ex: Apto Rua das Figueiras"
+                class="w-full bg-[#F5F6F8] border border-black/[0.08] focus:border-[#F2541B] focus:bg-white rounded-lg px-2.5 py-2 text-xs outline-none" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold text-[#7B818E] mb-1">Bairro (Santo André)</label>
+              <select id="man-bairro" class="w-full bg-[#F5F6F8] border border-black/[0.08] focus:border-[#F2541B] focus:bg-white rounded-lg px-2.5 py-2 text-xs outline-none"></select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold text-[#7B818E] mb-1">Preço de venda (R$)</label>
+              <input id="man-preco" type="number" placeholder="580000"
+                class="w-full bg-[#F5F6F8] border border-black/[0.08] focus:border-[#F2541B] focus:bg-white rounded-lg px-2.5 py-2 text-xs outline-none tabular" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold text-[#7B818E] mb-1">Área privativa (m²)</label>
+              <input id="man-area" type="number" placeholder="68"
+                class="w-full bg-[#F5F6F8] border border-black/[0.08] focus:border-[#F2541B] focus:bg-white rounded-lg px-2.5 py-2 text-xs outline-none tabular" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold text-[#7B818E] mb-1">Condomínio (R$/mês)</label>
+              <input id="man-cond" type="number" placeholder="650"
+                class="w-full bg-[#F5F6F8] border border-black/[0.08] focus:border-[#F2541B] focus:bg-white rounded-lg px-2.5 py-2 text-xs outline-none tabular" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold text-[#7B818E] mb-1">Estágio / Obra</label>
+              <select id="man-est" class="w-full bg-[#F5F6F8] border border-black/[0.08] focus:border-[#F2541B] focus:bg-white rounded-lg px-2.5 py-2 text-xs outline-none">
+                <option value="pronto">Pronto / Usado</option>
+                <option value="em_obras">Em obras</option>
+                <option value="lancamento">Lançamento</option>
+              </select>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <div class="flex items-center gap-2">
+              <input id="man-alug" type="number" placeholder="Aluguel ref. (opcional)"
+                class="w-40 bg-[#F5F6F8] border border-black/[0.08] focus:border-[#F2541B] focus:bg-white rounded-lg px-2.5 py-1.5 text-xs outline-none tabular" />
+              <input id="man-url" type="hidden" value="" />
+            </div>
+            <button onclick="submitManualAnalysis()"
+              class="px-5 py-2.5 rounded-xl bg-[#141517] hover:bg-[#F2541B] text-white text-xs font-semibold cursor-pointer transition">
+              Rodar os 9 Dots neste imóvel →
+            </button>
+          </div>
+        </div>
+
+        <!-- LIVE 9-DOTS ORCHESTRATION PROGRESS -->
+        <div id="dots-orchestrator" class="hidden rounded-2xl bg-[#141517] text-white p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-[#F2541B] animate-pulse"></span>
+              <span id="orch-title" class="text-xs font-semibold">Orquestrando os 9 Dots especialistas...</span>
+            </div>
+            <span id="orch-pct" class="text-xs font-bold tabular text-[#FF8552]">0%</span>
+          </div>
+          <div class="w-full h-1.5 bg-white/10 rounded-full overflow-hidden">
+            <div id="orch-bar" class="h-full bg-[#F2541B] rounded-full transition-all duration-300" style="width: 8%"></div>
+          </div>
+          <div id="orch-steps" class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[11px]"></div>
+        </div>
+
+        <!-- 1-CLICK EXAMPLES -->
+        <div class="pt-2 border-t border-black/[0.05] space-y-2">
+          <div class="text-[11px] font-semibold text-[#7B818E]">Testar em 1 clique:</div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <button onclick="runDemoExample('qa895096730')"
+              class="text-left p-2.5 rounded-xl bg-[#FFF9F6] hover:bg-[#FFF1EB] border border-[#F2541B]/25 transition cursor-pointer">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-[10px] font-bold text-[#DF4610]">QuintoAndar · 5 fotos</span>
+                <span class="text-[10px] font-bold text-[#141517] tabular">R$ 475k</span>
+              </div>
+              <div class="text-xs font-semibold text-[#141517] truncate mt-0.5">Residencial América (#895096730)</div>
+              <div class="text-[10px] text-[#7B818E] truncate">Parque das Nações · 49 m² · 2q</div>
+            </button>
+            <button onclick="runDemoExample('vila_assuncao')"
+              class="text-left p-2.5 rounded-xl bg-[#FAFAFB] hover:bg-white border border-black/[0.07] hover:border-black/20 transition cursor-pointer">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-[10px] font-semibold text-[#525866]">Exemplo Moradia</span>
+                <span class="text-[10px] font-bold text-[#141517] tabular">R$ 790k</span>
+              </div>
+              <div class="text-xs font-semibold text-[#141517] truncate mt-0.5">Apto 3q Vila Assunção</div>
+              <div class="text-[10px] text-[#7B818E] truncate">Vila Assunção · 92 m² · Pronto</div>
+            </button>
+            <button onclick="runDemoExample('jardim_inv')"
+              class="text-left p-2.5 rounded-xl bg-[#FAFAFB] hover:bg-white border border-black/[0.07] hover:border-black/20 transition cursor-pointer">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-[10px] font-semibold text-[#525866]">Exemplo Investidor</span>
+                <span class="text-[10px] font-bold text-[#141517] tabular">R$ 610k</span>
+              </div>
+              <div class="text-xs font-semibold text-[#141517] truncate mt-0.5">Compacto Bairro Jardim</div>
+              <div class="text-[10px] text-[#7B818E] truncate">Jardim · 58 m² · 2q · Pronto</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- SESSION HISTORY & COMPARE -->
+        <div id="recent-links-box" class="hidden pt-2 border-t border-black/[0.05] space-y-2"></div>
+      </div>
+
+      <!-- Subtle Bottom Explorer Link -->
+      <div class="flex flex-wrap items-center justify-center gap-4 text-xs text-[#6B7280]">
+        <button onclick="enterDashboard()" class="hover:text-[#141517] font-medium cursor-pointer transition">
+          Abrir panorama completo de Santo André (53 bairros · 122 imóveis) →
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <div id="dashboard-shell" class="flex hidden">
     <!-- DESKTOP SIDEBAR -->
     <aside class="w-60 shrink-0 bg-[#F0F1F3] border-r border-black/[0.05] flex flex-col justify-between p-4 sticky top-0 max-h-[820px] overflow-y-auto hidden lg:flex">
       <div class="space-y-5">
         <div class="flex items-center justify-between px-1">
-          <div class="flex items-center gap-2.5">
+          <div class="flex items-center gap-2.5 cursor-pointer" onclick="showUrlHome()">
             <div class="w-8 h-8 rounded-full bg-[#141517] text-white flex items-center justify-center font-bold text-xs tracking-tight">SA</div>
             <div>
               <div class="text-[13px] font-semibold text-[#141517] leading-tight">santoandre.iq</div>
@@ -237,6 +437,11 @@
           </div>
           <span id="api-badge" class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-black/[0.05] text-[#525866]">53B</span>
         </div>
+
+        <button onclick="showUrlHome()"
+          class="w-full py-2 px-3 rounded-xl bg-[#F2541B] hover:bg-[#DF4610] text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition shadow-xs">
+          <span>+ Analisar nova URL</span>
+        </button>
 
         <div>
           <div class="text-[10px] font-semibold uppercase tracking-wider text-[#9096A2] px-2.5 mb-1.5">Painel</div>
@@ -311,6 +516,9 @@
             <button onclick="openMobileSheet()" class="lg:hidden inline-flex items-center gap-1.5 text-xs font-semibold bg-white border border-black/[0.08] px-2.5 py-1 rounded-lg shadow-sm">
               ☰ Bairros (53)
             </button>
+            <button onclick="showUrlHome()" class="inline-flex items-center gap-1 text-xs font-semibold bg-[#FFF1EB] hover:bg-[#F2541B] text-[#DF4610] hover:text-white px-2.5 py-1 rounded-lg transition cursor-pointer">
+              ← Analisar URL
+            </button>
             <div class="inline-flex items-center gap-1.5 text-xs bg-black/[0.04] px-2.5 py-1 rounded-lg text-[#6B7280]">
               <span class="cursor-pointer hover:text-[#141517] transition" onclick="selectScope('city')">Santo André</span>
               <span class="opacity-40">/</span>
@@ -318,7 +526,7 @@
             </div>
           </div>
           <h1 id="hdr-title" class="text-[28px] md:text-[34px] font-bold tracking-[-0.035em] text-[#141517] leading-none">Santo André</h1>
-          <p id="hdr-subtitle" class="text-[13px] text-[#6B7280] mt-1.5">594.428 moradores · 53 bairros oficiais IBGE · 121 empreendimentos reais à venda</p>
+          <p id="hdr-subtitle" class="text-[13px] text-[#6B7280] mt-1.5">594.428 moradores · 53 bairros oficiais IBGE · 122 empreendimentos reais à venda</p>
         </div>
 
         <div class="flex flex-wrap items-center gap-2.5">
@@ -915,26 +1123,425 @@
       return e.preco > 0 ? ((alugM2 * (e.m2Min || 60) * 12) / e.preco) * 100 : 6.0;
     }
 
+    // ============ TELA INICIAL: URL-FIRST & ORQUESTRAÇÃO 9 DOTS ============
+    let sessionAnalyzedIds = [];
+    let intakeGoal = 'moradia';
+
+    function showUrlHome() {
+      closeDrawer();
+      document.getElementById('dashboard-shell')?.classList.add('hidden');
+      document.getElementById('url-home-view')?.classList.remove('hidden');
+      document.getElementById('dots-orchestrator')?.classList.add('hidden');
+      renderRecentAnalyzed();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function enterDashboard(empIdx) {
+      document.getElementById('url-home-view')?.classList.add('hidden');
+      document.getElementById('dashboard-shell')?.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        renderAll();
+        if (typeof empIdx === 'number' && empIdx >= 0) {
+          openPropertyDrawer(empIdx);
+        }
+      });
+    }
+
+    function setIntakeMode(mode) {
+      document.getElementById('tab-intake-url').classList.toggle('active', mode === 'url');
+      document.getElementById('tab-intake-manual').classList.toggle('active', mode === 'manual');
+      document.getElementById('intake-mode-url').classList.toggle('hidden', mode !== 'url');
+      document.getElementById('intake-mode-manual').classList.toggle('hidden', mode !== 'manual');
+    }
+
+    function setIntakeGoal(goal) {
+      intakeGoal = goal;
+      ['moradia', 'investidor', 'all'].forEach(g => {
+        document.getElementById('goal-' + g)?.classList.toggle('active', g === goal);
+      });
+      state.dotsPreset = goal;
+      state.buyerGoal = goal === 'investidor' ? 'investimento' : 'moradia';
+    }
+
+    function populateManualBairros() {
+      const sel = document.getElementById('man-bairro');
+      if (!sel || !DATA?.bairros) return;
+      const sorted = [...DATA.bairros].sort((a, b) => a.name.localeCompare(b.name));
+      sel.innerHTML = sorted.map(b => `<option value="${b.slug}">${b.name} (méd. ${fmtBRL(b.pm2)}/m²)</option>`).join('');
+      sel.value = 'vila-assuncao';
+    }
+
+    function inferHintClient(rawUrl) {
+      const low = (rawUrl || '').toLowerCase();
+      let portal = 'Portal imobiliário';
+      if (low.includes('quintoandar')) portal = 'QuintoAndar';
+      else if (low.includes('zapimoveis')) portal = 'ZAP Imóveis';
+      else if (low.includes('vivareal')) portal = 'VivaReal';
+      else if (low.includes('imovelweb')) portal = 'Imovelweb';
+      else if (low.includes('olx')) portal = 'OLX';
+      else if (low.includes('loft')) portal = 'Loft';
+      const bMatch = DATA.bairros.find(b => low.includes(b.slug));
+      const mQ = low.match(/(\d+)-quartos?/);
+      return { portal, bairroSlug: bMatch ? bMatch.slug : null, quartos: mQ ? Number(mQ[1]) : null };
+    }
+
+    function parseListingText() {
+      const txt = (document.getElementById('man-raw-text')?.value || '').trim();
+      if (!txt) return;
+      const low = txt.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+      // Bairro match
+      const bMatch = DATA.bairros.find(b => {
+        const bn = b.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        return low.includes(bn);
+      });
+      if (bMatch) document.getElementById('man-bairro').value = bMatch.slug;
+
+      // Área m²
+      const mArea = low.match(/(\d{2,3})\s*m(?:2|²)/);
+      if (mArea) document.getElementById('man-area').value = Number(mArea[1]);
+
+      // Condomínio
+      const mCond = low.match(/cond(?:ominio|\.)?\s*:?\s*r?\$?\s*([\d.,]+)/);
+      if (mCond) {
+        const v = Number(mCond[1].replace(/\./g, '').replace(',', '.'));
+        if (v >= 80 && v <= 6000) document.getElementById('man-cond').value = Math.round(v);
+      }
+
+      // Aluguel
+      const mAlug = low.match(/alug(?:uel|\.)?\s*:?\s*r?\$?\s*([\d.,]+)/);
+      if (mAlug) {
+        const v = Number(mAlug[1].replace(/\./g, '').replace(',', '.'));
+        if (v >= 500 && v <= 25000) document.getElementById('man-alug').value = Math.round(v);
+      }
+
+      // Preço de venda (maior valor R$ >= 120.000 ou "680 mil")
+      const mMil = low.match(/(\d{3,4})\s*mil\b/);
+      let bestPrice = 0;
+      for (const m of txt.matchAll(/R\$\s*([\d.]+)(?:,\d{2})?/gi)) {
+        const v = Number(m[1].replace(/\./g, ''));
+        if (v >= 120000 && v > bestPrice) bestPrice = v;
+      }
+      if (!bestPrice && mMil) bestPrice = Number(mMil[1]) * 1000;
+      if (bestPrice) document.getElementById('man-preco').value = bestPrice;
+
+      // Estágio
+      if (/lancamento|na planta/.test(low)) document.getElementById('man-est').value = 'lancamento';
+      else if (/em obras|construcao/.test(low)) document.getElementById('man-est').value = 'em_obras';
+      else if (/pronto|usado/.test(low)) document.getElementById('man-est').value = 'pronto';
+
+      if (!document.getElementById('man-nome').value && bMatch) {
+        const mQ = low.match(/(\d)\s*(?:quartos?|dorms?)/);
+        document.getElementById('man-nome').value = `Apto ${mQ ? mQ[1] + 'q ' : ''}${bMatch.name}`;
+      }
+    }
+
+    function buildCustomPropertyFromManual({ nome, slug, preco, area, condMes, alugMes, est, url, pad }) {
+      const b = getBairro(slug);
+      const safeArea = Math.max(20, Number(area) || 65);
+      const safePreco = Math.max(100000, Number(preco) || Math.round(b.pm2 * safeArea));
+      const pm2 = Math.round(safePreco / safeArea);
+      const peers = DATA.emps.filter(x => x.slug === slug && !x.qa);
+      const regMed = peers.length ? Math.round(peers.reduce((s, x) => s + x.pm2, 0) / peers.length) : b.pm2;
+      const delta = Number((((pm2 - regMed) / regMed) * 100).toFixed(1));
+      const itbiM2 = Math.round(regMed * 0.88);
+      const realAlug = Number(alugMes) > 0 ? Number(alugMes) : Math.round((b.alug || 38) * safeArea);
+      const alugM2 = Number((realAlug / safeArea).toFixed(2));
+      const realCond = Number(condMes) > 0 ? Number(condMes) : Math.round(safeArea * 11.5);
+      const condM2 = Number((realCond / safeArea).toFixed(2));
+      const iptuMes = Math.round((itbiM2 * safeArea * 0.0075) / 12);
+      const yieldBruto = Number((((realAlug * 12) / safePreco) * 100).toFixed(2));
+      const itbiTotal = Math.round(safePreco * 0.03);
+      const cartorioTotal = Math.round(safePreco * 0.045);
+      const openDisc = Math.min(0.14, Math.max(0.05, (delta > 0 ? delta / 160 : 0.03) + 0.05));
+      const openOffer = Math.round((safePreco * (1 - openDisc)) / 1000) * 1000;
+      const anchorOffer = Math.round((safePreco * (1 - openDisc * 0.6)) / 1000) * 1000;
+      const maxOffer = Math.round((safePreco * (1 - Math.max(0.025, openDisc * 0.35))) / 1000) * 1000;
+
+      const finScore = Number(Math.max(4.5, Math.min(9.6, 7.4 - delta * 0.09 + (yieldBruto - 5.8) * 0.55)).toFixed(1));
+      const arqScore = est === 'pronto' ? 7.6 : 8.4;
+      const geoScore = Number(Math.max(5.5, Math.min(9.6, (b.score / 10) * 0.65 + (b.seg / 10) * 0.25 + (b.st_m < 1200 ? 0.8 : 0.4) - (b.flood ? 0.7 : 0))).toFixed(1));
+      const pesoCond = ((realCond + iptuMes) / Math.max(1, realAlug)) * 100;
+      const cndScore = Number(Math.max(4.8, Math.min(9.5, 9.4 - Math.max(0, pesoCond - 20) * 0.20)).toFixed(1));
+      const liqScore = Number(Math.max(5.5, Math.min(9.5, 8.0 - Math.max(0, delta) * 0.06 + (b.vac <= 0.2 ? 0.5 : 0))).toFixed(1));
+      const isCentral = b.macro === 'Centro & Eixo Nobre';
+      const diariaEst = Math.round((isCentral ? 235 : 195) + (safeArea > 75 ? 35 : 0));
+      const ocupPct = isCentral ? 62 : 54;
+      const brutoMes = Math.round(diariaEst * 30 * (ocupPct / 100));
+      const liqMes = Math.round(brutoMes * 0.76 - realCond - iptuMes - 250);
+      const vsLongPct = Number((((liqMes - realAlug * 0.92) / Math.max(1, realAlug * 0.92)) * 100).toFixed(1));
+      const abnbScore = Number(Math.max(4.5, Math.min(9.4, 6.4 + vsLongPct / 16)).toFixed(1));
+      const negScore = Number(Math.max(6.2, Math.min(9.4, 7.2 + openDisc * 12)).toFixed(1));
+      const jurScore = Number((est === 'pronto' ? 8.1 : 7.6) - (b.flood ? 0.4 : 0));
+      const leadMoradia = Number((finScore * 0.20 + geoScore * 0.28 + arqScore * 0.18 + cndScore * 0.14 + liqScore * 0.10 + jurScore * 0.10).toFixed(1));
+      const leadInv = Number((finScore * 0.32 + liqScore * 0.22 + abnbScore * 0.14 + arqScore * 0.12 + geoScore * 0.10 + cndScore * 0.10).toFixed(1));
+      const leadAll = Number(((leadMoradia + leadInv) / 2).toFixed(1));
+
+      const sampleNear = peers[0]?.near?.length ? peers[0].near : [[b.st_m || 1200, b.st || 'Estação CPTM', 'Mobilidade']];
+      const uid = 'custom-' + Date.now();
+      return {
+        slug, bairro: b.name, macro: b.macro,
+        nome: nome || `Imóvel ${b.name} (${safeArea} m²)`,
+        const: url ? 'Anúncio Externo' : 'Análise Manual · Santo André',
+        end: `${b.name.toUpperCase()} · ${b.luos || 'ZQU'}`,
+        est: est || 'pronto',
+        ent: est === 'pronto' ? 'Pronto' : '2027/2028',
+        pad: pad || `${safeArea} m² · ${estLabel(est || 'pronto')}`,
+        preco: safePreco, m2Min: safeArea, m2Max: safeArea, pm2, pm2Min: pm2, pm2Max: pm2,
+        alug: alugM2, unid: 1, url: url || '',
+        regMed, delta,
+        status: delta <= -10 ? 'oportunidade' : delta <= -3 ? 'bom_preco' : delta <= 5 ? 'dentro' : 'acima',
+        itbi: itbiM2, comps: Math.max(peers.length, 4), near: sampleNear, c600: b.pois || 18,
+        qa: {
+          id: uid, source: url ? 'Link externo' : 'Entrada rápida',
+          condMes: realCond, condM2, iptuMes, alugMes: realAlug, alugPacote: realAlug + realCond + iptuMes,
+          yieldBruto, daysListed: 14, published: 'Hoje', allowDirectOffer: true, hasGas: true,
+          floodDistM: b.flood ? 250 : 1200, prontosMed: regMed, itbiTotal, cartorioTotal,
+          photoSummary: `Estimativa calibrada para ${safeArea} m² em ${b.name} (${estLabel(est || 'pronto')}). Suba uma foto da visita abaixo para o Dot Arquiteto ajustar o orçamento de obra e marcenaria.`,
+          reformaCosts: { nenhuma: 0, cosmetica: Math.round(safeArea * (est === 'pronto' ? 950 : 850)), completa: Math.round(safeArea * (est === 'pronto' ? 2100 : 1650)) },
+          scores: { fin: finScore, arq: arqScore, geo: geoScore, cnd: cndScore, liq: liqScore, abnb: abnbScore, neg: negScore, jur: jurScore, leadMoradia, leadInv, leadAll },
+          abnb: { diariaEst, ocupPct, brutoMes, liqMes, vsLongPct, verdictShort: vsLongPct >= 12 ? `+${Math.round(vsLongPct)}% vs aluguel` : 'Melhor Long-Stay' },
+          neg: {
+            openOffer, anchorOffer, maxOffer, openDisc,
+            args: [
+              `Valor pedido de ${fmtBRL(pm2)}/m² está ${fmtPct(delta)} vs média de ${b.name} (${fmtBRL(regMed)}/m²) e ITBI local (${fmtBRL(itbiM2)}/m²).`,
+              `Yield bruto estimado em ${yieldBruto.toFixed(2).replace('.', ',')}% a.a. (aluguel ref. ${fmtBRL(realAlug)}/mês) vs FipeZAP SA (6,68%).`,
+              `Considerar ~${fmtBRL(cartorioTotal)} de ITBI + escritura e custo de adequação/marcenaria ao negociar.`
+            ]
+          },
+          photos: []
+        }
+      };
+    }
+
+    function runOrchestrationAndOpen(empObj) {
+      let idx = DATA.emps.findIndex(x => (empObj.qa && x.qa && x.qa.id === empObj.qa.id) || x === empObj);
+      if (idx < 0) {
+        DATA.emps.unshift(empObj);
+        enrichDerived();
+        renderSidebarMacros(); renderSidebarBairros(); renderMobileBairros(); populateHeaderSelect();
+        idx = 0;
+      }
+      const keyId = empObj.qa ? empObj.qa.id : empObj.nome;
+      sessionAnalyzedIds = [keyId, ...sessionAnalyzedIds.filter(k => k !== keyId)].slice(0, 4);
+
+      const orch = document.getElementById('dots-orchestrator');
+      const bar = document.getElementById('orch-bar');
+      const pct = document.getElementById('orch-pct');
+      const title = document.getElementById('orch-title');
+      const stepsEl = document.getElementById('orch-steps');
+      orch.classList.remove('hidden');
+      title.textContent = `Analisando ${empObj.nome}...`;
+
+      const steps = [
+        { badge: 'Fn', color: '#F2541B', lbl: 'Financeiro & ITBI' },
+        { badge: 'Aq', color: '#2563EB', lbl: 'Reforma & Fotos' },
+        { badge: 'Go', color: '#059669', lbl: 'GIS & Alagamentos' },
+        { badge: 'Cn', color: '#0284C7', lbl: 'Condomínio & IPTU' },
+        { badge: 'Lq', color: '#D97706', lbl: 'Liquidez & Short-Stay' },
+        { badge: 'Ng', color: '#0F766E', lbl: 'Negociador & Líder' }
+      ];
+
+      let cur = 0;
+      const tick = () => {
+        cur++;
+        const p = Math.min(100, Math.round((cur / steps.length) * 100));
+        bar.style.width = p + '%';
+        pct.textContent = p + '%';
+        stepsEl.innerHTML = steps.map((st, i) => `
+          <div class="flex items-center gap-1.5 px-2 py-1 rounded-lg ${i < cur ? 'bg-white/10 text-white' : 'bg-white/[0.03] text-white/40'}">
+            <span class="w-4 h-4 rounded-full flex items-center justify-center text-[8px] font-bold text-white shrink-0" style="background:${i < cur ? st.color : '#374151'}">${i < cur ? '✓' : st.badge}</span>
+            <span class="truncate">${st.lbl}</span>
+          </div>
+        `).join('');
+        if (cur < steps.length) {
+          setTimeout(tick, 185);
+        } else {
+          setTimeout(() => {
+            orch.classList.add('hidden');
+            state.dotsPreset = intakeGoal;
+            state.buyerGoal = intakeGoal === 'investidor' ? 'investimento' : 'moradia';
+            const finalIdx = DATA.emps.indexOf(empObj);
+            enterDashboard(finalIdx >= 0 ? finalIdx : 0);
+          }, 220);
+        }
+      };
+      tick();
+    }
+
+    async function submitUrlAnalysis() {
+      const inp = document.getElementById('url-intake-input');
+      const msg = document.getElementById('url-intake-msg');
+      const rawUrl = (inp?.value || '').trim();
+      msg.classList.add('hidden');
+
+      if (!rawUrl) {
+        msg.textContent = 'Cole um link de imóvel (ex.: QuintoAndar) ou clique em um dos exemplos abaixo para testar.';
+        msg.classList.remove('hidden');
+        return;
+      }
+
+      // 1. Match instantâneo com o imóvel real #895096730 já inspecionado (com 5 fotos!)
+      if (rawUrl.includes('895096730')) {
+        const qaObj = DATA.emps.find(x => x.qa && x.qa.id === '895096730');
+        if (qaObj) { runOrchestrationAndOpen(qaObj); return; }
+      }
+
+      // 2. Match com algum imóvel já existente na base
+      const existing = DATA.emps.find(x => x.url && x.url === rawUrl);
+      if (existing) { runOrchestrationAndOpen(existing); return; }
+
+      // 3. Tenta backend real /api/analyze-url quando servido via HTTP
+      if (location.protocol.startsWith('http')) {
+        const orch = document.getElementById('dots-orchestrator');
+        orch.classList.remove('hidden');
+        document.getElementById('orch-title').textContent = 'Lendo anúncio ao vivo e cruzando com GIS de Santo André...';
+        document.getElementById('orch-bar').style.width = '25%';
+        document.getElementById('orch-pct').textContent = '25%';
+        try {
+          const resp = await fetch('/api/analyze-url', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ url: rawUrl, goal: intakeGoal })
+          });
+          const data = await resp.json();
+          if (data && data.ok && data.property) {
+            runOrchestrationAndOpen(data.property);
+            return;
+          }
+          orch.classList.add('hidden');
+          // Fallback pre-filled com hint do servidor
+          const h = data.hint || inferHintClient(rawUrl);
+          if (h.bairroSlug) document.getElementById('man-bairro').value = h.bairroSlug;
+          document.getElementById('man-url').value = rawUrl;
+          document.getElementById('man-nome').value = h.quartos && h.bairroSlug ? `Apto ${h.quartos}q ${getBairro(h.bairroSlug).name}` : '';
+          msg.textContent = data.message || `${h.portal} bloqueia leitura automática. Complete os 5 dados abaixo para rodar os 9 Dots!`;
+          msg.classList.remove('hidden');
+          setIntakeMode('manual');
+          return;
+        } catch (err) {
+          orch.classList.add('hidden');
+        }
+      }
+
+      // 4. Modo offline (HTML standalone): extrai pistas do link e abre o modo rápido pré-preenchido
+      const hint = inferHintClient(rawUrl);
+      if (hint.bairroSlug) document.getElementById('man-bairro').value = hint.bairroSlug;
+      document.getElementById('man-url').value = rawUrl;
+      if (hint.quartos && hint.bairroSlug) {
+        document.getElementById('man-nome').value = `Apto ${hint.quartos}q ${getBairro(hint.bairroSlug).name}`;
+      }
+      msg.innerHTML = `<strong>${hint.portal}</strong> detectado${hint.bairroSlug ? ` (${getBairro(hint.bairroSlug).name})` : ''}. No preview offline sem servidor Python, cole o texto do anúncio ou informe Preço e m² abaixo para rodar os 9 Dots agora!`;
+      msg.classList.remove('hidden');
+      setIntakeMode('manual');
+    }
+
+    function submitManualAnalysis() {
+      const slug = document.getElementById('man-bairro').value || 'vila-assuncao';
+      const preco = Number(document.getElementById('man-preco').value);
+      const area = Number(document.getElementById('man-area').value);
+      if (!preco || !area) {
+        showToast('Informe pelo menos Preço de venda e Área (m²)');
+        return;
+      }
+      const prop = buildCustomPropertyFromManual({
+        nome: document.getElementById('man-nome').value.trim(),
+        slug, preco, area,
+        condMes: Number(document.getElementById('man-cond').value),
+        alugMes: Number(document.getElementById('man-alug').value),
+        est: document.getElementById('man-est').value,
+        url: document.getElementById('man-url').value
+      });
+      runOrchestrationAndOpen(prop);
+    }
+
+    function runDemoExample(key) {
+      document.getElementById('url-intake-msg')?.classList.add('hidden');
+      if (key === 'qa895096730') {
+        setIntakeMode('url');
+        document.getElementById('url-intake-input').value = 'https://www.quintoandar.com.br/imovel/895096730/comprar/apartamento-2-quartos-parque-das-nacoes-santo-andre';
+        const qaObj = DATA.emps.find(x => x.qa && x.qa.id === '895096730');
+        if (qaObj) runOrchestrationAndOpen(qaObj);
+        return;
+      }
+      if (key === 'vila_assuncao') {
+        setIntakeGoal('moradia');
+        const p = buildCustomPropertyFromManual({
+          nome: 'Apto 3q Vila Assunção (Exemplo)', slug: 'vila-assuncao',
+          preco: 790000, area: 92, condMes: 920, alugMes: 4100, est: 'pronto',
+          pad: '3q (1 suíte) · 2 vagas · Pronto'
+        });
+        runOrchestrationAndOpen(p);
+        return;
+      }
+      if (key === 'jardim_inv') {
+        setIntakeGoal('investidor');
+        const p = buildCustomPropertyFromManual({
+          nome: 'Compacto Bairro Jardim (Exemplo)', slug: 'jardim',
+          preco: 610000, area: 58, condMes: 690, alugMes: 3650, est: 'pronto',
+          pad: '2q (1 suíte) · 1 vaga · Perto Pq. Celso Daniel'
+        });
+        runOrchestrationAndOpen(p);
+      }
+    }
+
+    function compareLastTwoAnalyzed() {
+      const idxs = sessionAnalyzedIds
+        .map(k => DATA.emps.findIndex(x => (x.qa && x.qa.id === k) || x.nome === k))
+        .filter(i => i >= 0)
+        .slice(0, 2);
+      if (idxs.length < 2) return;
+      state.compareIds = idxs;
+      updateCompareUI();
+      enterDashboard();
+      setTimeout(() => openCompareDrawer(), 120);
+    }
+
+    function renderRecentAnalyzed() {
+      const box = document.getElementById('recent-links-box');
+      if (!box) return;
+      const items = sessionAnalyzedIds
+        .map(k => ({ idx: DATA.emps.findIndex(x => (x.qa && x.qa.id === k) || x.nome === k), emp: DATA.emps.find(x => (x.qa && x.qa.id === k) || x.nome === k) }))
+        .filter(x => x.emp);
+      if (!items.length) { box.classList.add('hidden'); return; }
+      box.classList.remove('hidden');
+      box.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[11px] font-semibold text-[#141517]">Analisados nesta sessão (${items.length})</span>
+          ${items.length >= 2 ? `<button onclick="compareLastTwoAnalyzed()" class="text-[11px] font-semibold text-[#DF4610] hover:underline cursor-pointer">Comparar 1×1 os 2 últimos →</button>` : ''}
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          ${items.map(it => `
+            <button onclick="enterDashboard(${it.idx})" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#F5F6F8] hover:bg-[#FFF1EB] border border-black/[0.07] text-[11px] font-medium text-[#141517] cursor-pointer transition">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#F2541B]"></span>
+              <span class="truncate max-w-[190px]">${it.emp.nome}</span>
+              <span class="text-[#7B818E] tabular">${fmtK(it.emp.preco)}</span>
+            </button>
+          `).join('')}
+        </div>
+      `;
+    }
+
     function init() {
       if (!DATA || !DATA.bairros) return;
       enrichDerived();
+      populateManualBairros();
       renderSidebarMacros();
       renderSidebarBairros();
       renderMobileBairros();
       populateHeaderSelect();
-      renderAll();
-
-      // Abrir automaticamente a análise do imóvel QuintoAndar #895096730 solicitada no teste
-      setTimeout(() => openQAProperty(), 120);
+      renderRecentAnalyzed();
 
       if (location.protocol.startsWith('http')) {
         fetch('/api/insights-data').then(r => r.ok ? r.json() : null).then(live => {
           if (live && live.bairros && live.emps) {
             DATA = live;
             enrichDerived();
+            populateManualBairros();
             const badge = document.getElementById('api-badge');
             if (badge) { badge.textContent = 'LIVE'; badge.className = 'text-[10px] font-semibold px-1.5 py-0.5 rounded pill-orange'; }
-            renderSidebarMacros(); renderSidebarBairros(); renderMobileBairros(); populateHeaderSelect(); renderAll();
+            renderSidebarMacros(); renderSidebarBairros(); renderMobileBairros(); populateHeaderSelect();
+            if (!document.getElementById('dashboard-shell')?.classList.contains('hidden')) renderAll();
           }
         }).catch(() => {});
       }

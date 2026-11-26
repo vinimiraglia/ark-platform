@@ -644,6 +644,403 @@ def api_insights_data() -> JSONResponse:
         raise HTTPException(status_code=500, detail=f"Erro ao montar base de insights: {exc}")
 
 
+# ---------------------------------------------------------------------------
+# ANÁLISE AUTOMÁTICA POR URL (QUINTOANDAR + BASE GIS SANTO ANDRÉ)
+# ---------------------------------------------------------------------------
+
+class AnalyzeUrlRequest(BaseModel):
+    url: str = Field(..., min_length=8, max_length=1200)
+    goal: str = Field("moradia", description="moradia | investimento | all")
+
+
+def _haversine_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    r = 6371000.0
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp = math.radians(lat2 - lat1)
+    dl = math.radians(lon2 - lon1)
+    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return 2.0 * r * math.asin(math.sqrt(a))
+
+
+def _slugify_simple(text: str) -> str:
+    import unicodedata
+    s = unicodedata.normalize("NFKD", (text or "").lower()).encode("ascii", "ignore").decode("ascii")
+    out = []
+    for ch in s:
+        out.append(ch if ch.isalnum() else "-")
+    return "-".join(p for p in "".join(out).split("-") if p)
+
+
+def _infer_url_hint(url: str, bairros: List[Dict[str, Any]]) -> Dict[str, Any]:
+    import re as _re
+    low = url.lower()
+    portal = "Portal imobiliário"
+    for dom, label in [
+        ("quintoandar", "QuintoAndar"),
+        ("zapimoveis", "ZAP Imóveis"),
+        ("vivareal", "VivaReal"),
+        ("imovelweb", "Imovelweb"),
+        ("olx", "OLX"),
+        ("loft", "Loft"),
+    ]:
+        if dom in low:
+            portal = label
+            break
+    matched_slug = None
+    for b in bairros:
+        sl = b.get("slug", "")
+        if sl and sl in low:
+            matched_slug = sl
+            break
+    m_q = _re.search(r"(\d+)-quartos?", low)
+    quartos = int(m_q.group(1)) if m_q else None
+    return {"portal": portal, "bairroSlug": matched_slug, "quartos": quartos}
+
+
+def _load_gis_packed() -> Dict[str, Any]:
+    import gzip as _gzip
+    import re as _re
+    idx_path = BASE_DIR / "index.html"
+    if not idx_path.exists():
+        return {}
+    txt = idx_path.read_text(encoding="utf-8", errors="ignore")
+    m = _re.search(r'PACKED_DATA_B64\s*=\s*"([^"]+)"', txt)
+    if not m:
+        return {}
+    return json.loads(_gzip.decompress(base64.b64decode(m.group(1))).decode("utf-8"))
+
+
+def _extract_quintoandar_house(url: str) -> Optional[Dict[str, Any]]:
+    import re as _re
+    req = urllib.request.Request(
+        url,
+        headers={
+            "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+            "Accept-Language": "pt-BR,pt;q=0.9",
+        },
+    )
+    html = urllib.request.urlopen(req, timeout=12).read().decode("utf-8", errors="ignore")
+    m = _re.search(r'<script id="__NEXT_DATA__" type="application/json">(.*?)</script>', html, _re.S)
+    if not m:
+        return None
+    data = json.loads(m.group(1))
+    pp = data.get("props", {}).get("pageProps", {})
+
+    def _find_house(obj: Any) -> Optional[Dict[str, Any]]:
+        if isinstance(obj, dict):
+            if ("salePrice" in obj or "rentPrice" in obj) and ("area" in obj and "bedrooms" in obj):
+                return obj
+            for v in obj.values():
+                r = _find_house(v)
+                if r:
+                    return r
+        elif isinstance(obj, list):
+            for v in obj[:6]:
+                r = _find_house(v)
+                if r:
+                    return r
+        return None
+
+    return _find_house(pp)
+
+
+@app.post("/api/analyze-url")
+def api_analyze_url(req_body: AnalyzeUrlRequest) -> JSONResponse:
+    """Extrai dados reais de anúncios (QuintoAndar) e cruza com o GIS de Santo André para os 9 Dots."""
+    import ipaddress
+    import socket
+    from datetime import datetime, timezone
+    import build_insights_data as bid
+
+    raw_url = req_body.url.strip()
+    parsed = urllib.parse.urlparse(raw_url)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        raise HTTPException(status_code=400, detail="URL inválida. Informe um link completo com https://")
+
+    host = (parsed.hostname or "").lower()
+    # Proteção básica contra SSRF em endereços internos
+    try:
+        resolved = socket.getaddrinfo(host, None)
+        for info in resolved:
+            ip_obj = ipaddress.ip_address(info[4][0])
+            if ip_obj.is_private or ip_obj.is_loopback or ip_obj.is_link_local or ip_obj.is_reserved:
+                raise HTTPException(status_code=400, detail="Host não permitido")
+    except HTTPException:
+        raise
+    except Exception:
+        pass
+
+    insights = bid.build_insights_payload(BASE_DIR)
+    bairros = insights.get("bairros", [])
+    hint = _infer_url_hint(raw_url, bairros)
+
+    cache_key = f"analyze_url:v1:{raw_url}"
+    cached = cache_get(cache_key)
+    if cached:
+        return JSONResponse({"ok": True, "cached": True, "property": cached})
+
+    if "quintoandar.com.br" not in host:
+        return JSONResponse({
+            "ok": False,
+            "fallback": True,
+            "message": f"{hint['portal']} bloqueia leitura automática direta. Preencha 5 dados rápidos (ou cole o texto do anúncio) para rodar os mesmos 9 Dots com a base GIS de Santo André.",
+            "hint": hint,
+        })
+
+    try:
+        h = _extract_quintoandar_house(raw_url)
+    except Exception as exc:
+        return JSONResponse({
+            "ok": False,
+            "fallback": True,
+            "message": f"Não foi possível ler o anúncio automaticamente ({exc}). Use o modo rápido abaixo para rodar os 9 Dots.",
+            "hint": hint,
+        })
+
+    if not h or not h.get("salePrice"):
+        return JSONResponse({
+            "ok": False,
+            "fallback": True,
+            "message": "Anúncio sem preço de venda identificável (pode ser somente locação ou indisponível). Use o modo manual abaixo.",
+            "hint": hint,
+        })
+
+    preco = int(round(float(h.get("salePrice") or 0)))
+    area = max(18, int(round(float(h.get("area") or 50))))
+    pm2 = int(round(preco / area))
+    alug_mes = int(round(float(h.get("rentPrice") or 0)))
+    cond_mes = int(round(float(h.get("condoPrice") or h.get("condoFee") or 0)))
+    iptu_mes = int(round(float(h.get("iptu") or 0)))
+    beds = int(h.get("bedrooms") or 2)
+    suites = int(h.get("suites") or 0)
+    vagas = int(h.get("parkingSpaces") or 0)
+    year = h.get("constructionYear") or (h.get("condominium") or {}).get("constructionYear") or ""
+    rf = h.get("rangeFloor") or {}
+    floor_str = f"{rf.get('min')}º–{rf.get('max')}º and." if rf.get("min") and rf.get("max") else ""
+
+    addr = h.get("address") or {}
+    condo_obj = h.get("condominium") or {}
+    lat = float(addr.get("lat") or -23.6639)
+    lng = float(addr.get("lng") or -46.5383)
+    bairro_name = addr.get("neighborhood") or condo_obj.get("neighborhood") or "Santo André"
+    bairro_slug = _slugify_simple(bairro_name)
+
+    b_match = next((b for b in bairros if b["slug"] == bairro_slug), None)
+    if not b_match:
+        # Busca por proximidade de nome ou fallback centroide
+        b_match = next((b for b in bairros if bairro_slug in b["slug"] or b["slug"] in bairro_slug), bairros[0])
+    bairro_slug = b_match["slug"]
+
+    # Cruzamento GIS real
+    gis = _load_gis_packed()
+    near: List[List[Any]] = []
+    for p in (gis.get("city_pois") or []):
+        if isinstance(p, list) and len(p) >= 8:
+            d = int(round(_haversine_m(lat, lng, float(p[6]), float(p[7]))))
+            near.append([d, p[3], "Âncora"])
+    near.sort(key=lambda x: x[0])
+    near = near[:5]
+
+    flood_dist = 2500
+    for fz in (gis.get("flood_zones") or []):
+        if isinstance(fz, dict) and "lat" in fz and ("lon" in fz or "lng" in fz):
+            d = int(round(_haversine_m(lat, lng, float(fz["lat"]), float(fz.get("lon", fz.get("lng"))))))
+            flood_dist = min(flood_dist, d)
+
+    # Comparáveis próximos na base GIS
+    emp_map = {e["nome"]: e for e in insights.get("emps", [])}
+    nearby_pm2: List[int] = []
+    nearby_prontos: List[int] = []
+    for er in (gis.get("empreendimentos_reais") or []):
+        if "lat" in er and ("lon" in er or "lng" in er):
+            d = _haversine_m(lat, lng, float(er["lat"]), float(er.get("lon", er.get("lng"))))
+            if d <= 800 and er.get("nome") in emp_map:
+                e_info = emp_map[er["nome"]]
+                nearby_pm2.append(int(e_info["pm2"]))
+                if e_info.get("est") == "pronto":
+                    nearby_prontos.append(int(e_info["pm2"]))
+
+    reg_med = int(round(sum(nearby_pm2) / len(nearby_pm2))) if nearby_pm2 else int(b_match.get("pm2") or 7500)
+    prontos_med = int(round(sum(nearby_prontos) / len(nearby_prontos))) if nearby_prontos else reg_med
+    delta = round(((pm2 - reg_med) / reg_med) * 100.0, 1) if reg_med > 0 else 0.0
+    itbi_m2 = int(round(reg_med * 0.86))
+    comps = len(nearby_pm2) if nearby_pm2 else max(3, b_match.get("_emps", 5))
+
+    if alug_mes <= 0:
+        alug_mes = int(round((b_match.get("alug") or 40) * area))
+    alug_m2 = round(alug_mes / area, 2)
+    yield_bruto = round((alug_mes * 12 / preco) * 100.0, 2) if preco > 0 else 5.8
+    cond_m2 = round(cond_mes / area, 2) if cond_mes > 0 else 11.5
+
+    # Detecta comodidades/ausência de armários/box para estimar capex real
+    yes_keys = set()
+    no_keys = set()
+    for field in ("amenities", "installations", "practicalityCommodities"):
+        for item in (h.get(field) or []):
+            if isinstance(item, dict):
+                k = str(item.get("key") or "").upper()
+                val = str(item.get("value") or "").upper()
+                if val in ("SIM", "TRUE", "YES"):
+                    yes_keys.add(k)
+                elif val in ("NAO", "FALSE", "NO"):
+                    no_keys.add(k)
+
+    missing_items = []
+    capex_cosmetica = 12000
+    if "BOX" in no_keys:
+        missing_items.append("box de vidro nos banheiros")
+        capex_cosmetica += 3800
+    if "ARMARIOS_NA_COZINHA" in no_keys or "ARMARIOS_EMBUTIDOS_NO_QUARTO" in no_keys:
+        missing_items.append("armários planejados")
+        capex_cosmetica += 20000
+    capex_completa = capex_cosmetica + 12000
+
+    days_listed = 15
+    pub_str = ""
+    pub_iso = h.get("lastPublishedDate") or ""
+    if pub_iso:
+        try:
+            dt = datetime.fromisoformat(pub_iso.replace("Z", "+00:00"))
+            days_listed = max(1, (datetime.now(timezone.utc) - dt).days)
+            pub_str = dt.strftime("%d/%m/%Y")
+        except Exception:
+            pass
+
+    # Baixa até 5 fotos leves (med) em base64
+    photos_out: List[Dict[str, str]] = []
+    seen_subs = set()
+    for ph in (h.get("photos") or []):
+        if len(photos_out) >= 5:
+            break
+        sub = (ph.get("subtitle") or "Ambiente").strip()
+        key_sub = sub.split()[0].lower()
+        if key_sub in seen_subs and len(photos_out) < 4:
+            continue
+        fname = ph.get("url") or ""
+        if not fname:
+            continue
+        try:
+            img_req = urllib.request.Request(
+                f"https://www.quintoandar.com.br/img/med/{fname}",
+                headers={"User-Agent": "Mozilla/5.0"},
+            )
+            blob = urllib.request.urlopen(img_req, timeout=6).read()
+            if len(blob) < 120_000:
+                seen_subs.add(key_sub)
+                photos_out.append({
+                    "label": sub[:16],
+                    "src": "data:image/jpeg;base64," + base64.b64encode(blob).decode("ascii"),
+                })
+        except Exception:
+            continue
+
+    itbi_total = int(round(preco * 0.03))
+    cartorio_total = int(round(preco * 0.045))
+    open_disc = min(0.14, max(0.06, (delta / 100.0) * 0.4 + (0.05 if missing_items else 0.02) + 0.05))
+    open_offer = int(round((preco * (1.0 - open_disc)) / 1000.0) * 1000)
+    anchor_offer = int(round((preco * (1.0 - open_disc * 0.6)) / 1000.0) * 1000)
+    max_offer = int(round((preco * (1.0 - max(0.03, open_disc * 0.35))) / 1000.0) * 1000)
+
+    fin_score = round(max(4.5, min(9.5, 7.2 - delta * 0.09 + (yield_bruto - 6.0) * 0.6)), 1)
+    arq_score = round(7.8 if not missing_items else 7.4, 1)
+    geo_score = round(max(5.5, min(9.5, (b_match.get("score", 70) / 10.0) * 0.65 + (b_match.get("seg", 75) / 10.0) * 0.25 + (0.9 if (near and near[0][0] < 900) else 0.4) - (0.7 if flood_dist < 400 else 0.0))), 1)
+    peso_cond = ((cond_mes + iptu_mes) / alug_mes * 100.0) if alug_mes > 0 else 28.0
+    cnd_score = round(max(4.8, min(9.4, 9.4 - max(0.0, peso_cond - 20.0) * 0.22)), 1)
+    liq_score = round(max(5.5, min(9.4, 8.2 - max(0.0, delta) * 0.06 + (0.4 if beds == 2 and vagas >= 1 else 0.0))), 1)
+    diaria_est = int(round(190 + (30 if beds >= 2 else 0) + (20 if "PISCINA" in yes_keys else 0)))
+    ocup_pct = 56
+    bruto_str = int(round(diaria_est * 30 * (ocup_pct / 100.0)))
+    liq_str = int(round(bruto_str * 0.78 - cond_mes - iptu_mes - 250))
+    vs_long_pct = round(((liq_str - alug_mes * 0.92) / max(1, alug_mes * 0.92)) * 100.0, 1)
+    abnb_score = round(max(4.5, min(9.2, 6.2 + (vs_long_pct / 18.0))), 1)
+    neg_score = round(max(6.2, min(9.2, 7.0 + open_disc * 12.0)), 1)
+    jur_score = round(8.2 if year and int(year) >= 2015 else 7.5, 1)
+    lead_moradia = round(fin_score * 0.20 + geo_score * 0.28 + arq_score * 0.18 + cnd_score * 0.14 + liq_score * 0.10 + jur_score * 0.10, 1)
+    lead_inv = round(fin_score * 0.32 + liq_score * 0.22 + abnb_score * 0.14 + arq_score * 0.12 + geo_score * 0.10 + cnd_score * 0.10, 1)
+    lead_all = round((lead_moradia + lead_inv) / 2.0, 1)
+
+    condo_nome = condo_obj.get("name") or f"Apartamento {beds}q {bairro_name}"
+    qa_id = str(h.get("id") or "")
+    street = addr.get("street") or condo_obj.get("address") or ""
+    number = condo_obj.get("number") or ""
+    end_str = f"{street.upper()}{', ' + str(number) if number else ''}".strip() or bairro_name.upper()
+
+    prop = {
+        "slug": bairro_slug,
+        "bairro": b_match["name"],
+        "macro": b_match["macro"],
+        "nome": f"{condo_nome} (QA #{qa_id})" if qa_id else condo_nome,
+        "const": f"QuintoAndar{' · Ano ' + str(year) if year else ''}",
+        "end": end_str,
+        "est": "pronto",
+        "ent": str(year) if year else "Pronto",
+        "pad": f"{beds}q{f' ({suites} suíte)' if suites else ''} · {vagas} vaga{'s' if vagas != 1 else ''}{f' · {floor_str}' if floor_str else ''}",
+        "preco": preco,
+        "m2Min": area,
+        "m2Max": area,
+        "pm2": pm2,
+        "pm2Min": pm2,
+        "pm2Max": pm2,
+        "alug": alug_m2,
+        "unid": 1,
+        "url": raw_url,
+        "regMed": reg_med,
+        "delta": delta,
+        "status": "oportunidade" if delta <= -10 else "bom_preco" if delta <= -3 else "dentro" if delta <= 5 else "acima",
+        "itbi": itbi_m2,
+        "comps": comps,
+        "near": near,
+        "c600": b_match.get("pois") or 18,
+        "qa": {
+            "id": qa_id,
+            "source": "QuintoAndar",
+            "condMes": cond_mes,
+            "condM2": cond_m2,
+            "iptuMes": iptu_mes,
+            "alugMes": alug_mes,
+            "alugPacote": int(h.get("totalCost") or (alug_mes + cond_mes + iptu_mes)),
+            "yieldBruto": yield_bruto,
+            "daysListed": days_listed,
+            "published": pub_str or "Recente",
+            "allowDirectOffer": bool(h.get("allowDirectOffer")),
+            "hasGas": "GAS_ENCANADO" in yes_keys or "CHUVEIRO_A_GAS" in yes_keys,
+            "floodDistM": flood_dist,
+            "prontosMed": prontos_med,
+            "itbiTotal": itbi_total,
+            "cartorioTotal": cartorio_total,
+            "photoSummary": (
+                f"Análise automática da ficha e {len(photos_out)} fotos do QuintoAndar: "
+                + (f"itens ausentes detectados ({', '.join(missing_items)}) geram capex estimado de R$ {capex_cosmetica:,}. ".replace(",", ".") if missing_items else "ficha indica itens básicos presentes; valide acabamento in loco. ")
+                + f"Custo all-in com cartório (R$ {cartorio_total:,}): R$ {preco + capex_cosmetica + cartorio_total:,}.".replace(",", ".")
+            ),
+            "reformaCosts": {"nenhuma": 0, "cosmetica": capex_cosmetica, "completa": capex_completa},
+            "scores": {
+                "fin": fin_score, "arq": arq_score, "geo": geo_score, "cnd": cnd_score,
+                "liq": liq_score, "abnb": abnb_score, "neg": neg_score, "jur": jur_score,
+                "leadMoradia": lead_moradia, "leadInv": lead_inv, "leadAll": lead_all,
+            },
+            "abnb": {
+                "diariaEst": diaria_est, "ocupPct": ocup_pct, "brutoMes": bruto_str,
+                "liqMes": liq_str, "vsLongPct": vs_long_pct,
+                "verdictShort": f"+{int(round(vs_long_pct))}% vs aluguel" if vs_long_pct >= 12 else "Melhor Long-Stay",
+            },
+            "neg": {
+                "openOffer": open_offer, "anchorOffer": anchor_offer, "maxOffer": max_offer, "openDisc": round(open_disc, 3),
+                "args": [
+                    f"Preço pedido de R$ {pm2:,}/m² está {delta:+.1f}% vs {comps} vizinhos próximos (R$ {reg_med:,}/m²) e vs ITBI estimado (R$ {itbi_m2:,}/m²).".replace(",", "."),
+                    f"Yield bruto de {yield_bruto:.2f}% a.a. (aluguel ref. R$ {alug_mes:,}/mês) vs média FipeZAP Santo André (6,68%).".replace(",", "."),
+                    f"Anúncio há {days_listed} dias no ar{' (aceita proposta direta)' if h.get('allowDirectOffer') else ''} com custo de vacância de R$ {cond_mes + iptu_mes:,}/mês.".replace(",", "."),
+                    f"Descontar ~R$ {capex_cosmetica:,} de adequação/marcenaria e R$ {cartorio_total:,} de ITBI + escritura.".replace(",", "."),
+                ],
+            },
+            "photos": photos_out,
+        },
+    }
+
+    cache_set(cache_key, prop, ttl_s=24 * 3600)
+    return JSONResponse({"ok": True, "cached": False, "property": prop})
+
+
 @app.get("/{filename}")
 def serve_static_file(filename: str) -> FileResponse:
     if filename not in ALLOWED_STATIC:
