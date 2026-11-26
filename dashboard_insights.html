@@ -338,43 +338,15 @@
         </div>
       </header>
 
-      <!-- COMITÊ MULTI-AGENTE · 9 DOTS ESPECIALISTAS (VISÍVEL NO TOPO) -->
-      <section class="card p-5 animate-in" style="animation-delay: 20ms">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3.5 border-b border-black/[0.05]">
-          <div class="flex items-center gap-2.5">
-            <div class="flex -space-x-1.5">
-              <span class="w-6 h-6 rounded-full ring-2 ring-white flex items-center justify-center text-[9px] font-bold text-white" style="background:#F2541B">Fn</span>
-              <span class="w-6 h-6 rounded-full ring-2 ring-white flex items-center justify-center text-[9px] font-bold text-white" style="background:#2563EB">Aq</span>
-              <span class="w-6 h-6 rounded-full ring-2 ring-white flex items-center justify-center text-[9px] font-bold text-white" style="background:#059669">Go</span>
-              <span class="w-6 h-6 rounded-full ring-2 ring-white flex items-center justify-center text-[9px] font-bold text-white" style="background:#0284C7">Cn</span>
-              <span class="w-6 h-6 rounded-full ring-2 ring-white flex items-center justify-center text-[9px] font-bold text-white" style="background:#D97706">Lq</span>
-              <span class="w-6 h-6 rounded-full ring-2 ring-white flex items-center justify-center text-[9px] font-bold text-white" style="background:#E11D48">Ab</span>
-              <span class="w-6 h-6 rounded-full ring-2 ring-white flex items-center justify-center text-[9px] font-bold text-white" style="background:#0F766E">Ng</span>
-              <span class="w-6 h-6 rounded-full ring-2 ring-white flex items-center justify-center text-[9px] font-bold text-white" style="background:#7C3AED">Jr</span>
-              <span class="w-6 h-6 rounded-full ring-2 ring-white flex items-center justify-center text-[9px] font-bold text-white bg-[#141517]">●</span>
-            </div>
-            <div>
-              <div class="flex items-center gap-2">
-                <span class="text-xs font-bold text-[#141517]">Comitê Multi-Agente · 9 Dots Especialistas</span>
-                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full pill-orange">Ao vivo</span>
-              </div>
-              <div id="dots-hero-sub" class="text-[11px] text-[#7B818E]">Analisando imóvel destaque do recorte · clique em qualquer Dot para inspecionar</div>
-            </div>
-          </div>
-          <div class="flex flex-wrap items-center gap-2 shrink-0">
-            <div class="inline-flex bg-black/[0.045] p-0.5 rounded-lg" id="dots-preset-bar">
-              <button class="seg-btn !py-1 !px-2 text-[11px] active" data-dpreset="all" onclick="setDotsPreset('all')">Todos (9)</button>
-              <button class="seg-btn !py-1 !px-2 text-[11px]" data-dpreset="moradia" onclick="setDotsPreset('moradia')">Moradia</button>
-              <button class="seg-btn !py-1 !px-2 text-[11px]" data-dpreset="investidor" onclick="setDotsPreset('investidor')">Investidor</button>
-            </div>
-            <button onclick="openFeaturedPropertyDots('all')"
-              class="inline-flex items-center gap-1.5 bg-[#141517] hover:bg-[#F2541B] text-white px-3.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer">
-              Abrir Comitê →
-            </button>
-          </div>
+      <!-- 01 · PANORAMA DA REGIÃO -->
+      <div class="flex items-center justify-between pt-1">
+        <div class="flex items-center gap-2">
+          <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#141517] text-white tabular">01</span>
+          <span class="text-xs font-semibold text-[#141517]">Panorama da Região</span>
+          <span class="text-xs text-[#9096A2] hidden sm:inline">· Preço/m², rentabilidade, renda e tendência FipeZAP</span>
         </div>
-        <div id="dots-hero-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-2.5 pt-3.5"></div>
-      </section>
+        <button onclick="scrollToSection('sec-catalogo')" class="text-xs font-semibold text-[#DF4610] hover:underline cursor-pointer">Ir para imóveis à venda ↓</button>
+      </div>
 
       <!-- ROW 1: 3 MINI KPI CARDS WITH GRADIENT SPARKLINES -->
       <section class="grid grid-cols-1 sm:grid-cols-3 gap-5 animate-in" style="animation-delay: 40ms">
@@ -420,12 +392,6 @@
           </div>
         </div>
       </section>
-
-      <!-- SECTION LABEL -->
-      <div class="flex items-baseline gap-2.5 pt-1">
-        <span class="text-xs font-semibold text-[#141517]">Mercado & Precificação</span>
-        <span class="text-xs text-[#9096A2]">Série FipeZAP Santo André · comparado com média municipal e ITBI</span>
-      </div>
 
       <!-- ROW 2: SMOOTH BEZIER AREA CHART + ORGANIC FUNNEL -->
       <section class="grid grid-cols-1 lg:grid-cols-12 gap-5 animate-in" style="animation-delay: 80ms">
@@ -504,10 +470,11 @@
         </div>
       </section>
 
-      <!-- SECTION LABEL -->
-      <div class="flex items-baseline gap-2.5 pt-1">
-        <span class="text-xs font-semibold text-[#141517]">Comparativo Regional & Mapa</span>
-        <span class="text-xs text-[#9096A2]">53 bairros oficiais · clique no mapa, barra ou ponto para filtrar</span>
+      <!-- 02 · EXPLORAR BAIRROS -->
+      <div class="flex items-center gap-2 pt-2">
+        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#141517] text-white tabular">02</span>
+        <span class="text-xs font-semibold text-[#141517]">Explorar Bairros</span>
+        <span class="text-xs text-[#9096A2]">· Clique no mapa ou no ranking para filtrar a região</span>
       </div>
 
       <!-- ROW 3: 3 BENTO CARDS -->
@@ -598,15 +565,41 @@
         </div>
       </section>
 
-      <!-- ROW 4: EMPREENDIMENTOS À VENDA (CLEAN HEADER + FILTER POPOVER + MICRO-BARS) -->
+      <!-- 03 · ESCOLHA UM IMÓVEL PARA ACIONAR OS DOTS -->
+      <div class="flex items-center gap-2 pt-2">
+        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#F2541B] text-white tabular">03</span>
+        <span class="text-xs font-semibold text-[#141517]">Empreendimentos à Venda & Comitê de Dots</span>
+        <span class="text-xs text-[#9096A2]">· Os 9 agentes só rodam quando você escolhe um imóvel abaixo</span>
+      </div>
+
+      <!-- ROW 4: EMPREENDIMENTOS À VENDA -->
       <section id="sec-catalogo" class="card p-6 animate-in" style="animation-delay: 160ms">
+        <!-- Standby Dots Status Bar -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 mb-4 rounded-2xl bg-[#FAFAFB] border border-black/[0.055]">
+          <div class="flex items-center gap-3">
+            <div class="flex -space-x-1.5 shrink-0">
+              <span class="w-5 h-5 rounded-full ring-2 ring-white flex items-center justify-center text-[8px] font-bold text-white" style="background:#F2541B">Fn</span>
+              <span class="w-5 h-5 rounded-full ring-2 ring-white flex items-center justify-center text-[8px] font-bold text-white" style="background:#2563EB">Aq</span>
+              <span class="w-5 h-5 rounded-full ring-2 ring-white flex items-center justify-center text-[8px] font-bold text-white" style="background:#059669">Go</span>
+              <span class="w-5 h-5 rounded-full ring-2 ring-white flex items-center justify-center text-[8px] font-bold text-white" style="background:#0284C7">Cn</span>
+              <span class="w-5 h-5 rounded-full ring-2 ring-white flex items-center justify-center text-[8px] font-bold text-white" style="background:#D97706">Lq</span>
+              <span class="w-5 h-5 rounded-full ring-2 ring-white flex items-center justify-center text-[8px] font-bold text-white" style="background:#E11D48">Ab</span>
+              <span class="w-5 h-5 rounded-full ring-2 ring-white flex items-center justify-center text-[8px] font-bold text-white" style="background:#0F766E">Ng</span>
+              <span class="w-5 h-5 rounded-full ring-2 ring-white flex items-center justify-center text-[8px] font-bold text-white" style="background:#7C3AED">Jr</span>
+            </div>
+            <div class="text-xs text-[#4B5563]">
+              <strong class="text-[#141517]">9 Dots em espera:</strong> clique em qualquer imóvel da lista para gerar a análise completa (Financeiro, Reforma, Entorno, Condomínio, Liquidez, Airbnb, Negociador e Jurídico).
+            </div>
+          </div>
+          <span class="text-[10px] font-semibold px-2.5 py-1 rounded-full bg-white border border-black/[0.08] text-[#6B7280] shrink-0">Aguardando imóvel</span>
+        </div>
+
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 border-b border-black/[0.055]">
           <div>
             <div class="flex items-center gap-2.5">
               <h2 id="cat-title" class="text-base font-bold text-[#141517] tracking-[-0.015em]">Empreendimentos à Venda</h2>
               <span id="cat-count-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full pill-orange tabular">121 imóveis</span>
             </div>
-            <p class="text-xs text-[#7B818E] mt-0.5">Clique em qualquer empreendimento para abrir insights, raio de conveniência, simulador e benchmark 3D</p>
           </div>
 
           <div class="flex flex-wrap items-center gap-2 relative">
@@ -950,21 +943,6 @@
       ).join('');
     }
 
-    function getFeaturedEmp() {
-      const emps = getEmpsForScope();
-      if (!emps.length) return DATA.emps[0];
-      return [...emps].sort((a, b) => a.delta - b.delta)[0];
-    }
-
-    function openFeaturedPropertyDots(dotId = 'all') {
-      const e = getFeaturedEmp();
-      if (!e) return;
-      state.activeDot = dotId;
-      state.dotChatLog = [];
-      state.uploadedPhotoUrl = null;
-      openPropertyDrawer(DATA.emps.indexOf(e));
-    }
-
     function getEnabledDots() {
       if (state.dotsPreset === 'moradia') return ['fin', 'arq', 'geo', 'cnd', 'jur'];
       if (state.dotsPreset === 'investidor') return ['fin', 'liq', 'abnb', 'neg', 'jur'];
@@ -975,50 +953,13 @@
       state.dotsPreset = preset;
       if (preset === 'moradia') state.buyerGoal = 'moradia';
       if (preset === 'investidor') state.buyerGoal = 'investimento';
-      document.querySelectorAll('[data-dpreset]').forEach(b => b.classList.toggle('active', b.dataset.dpreset === preset));
-      renderDotsHeroStrip();
+      const enabled = getEnabledDots();
+      if (state.activeDot !== 'all' && !enabled.includes(state.activeDot)) state.activeDot = enabled[0];
       if (state.drawerMode === 'property') renderDrawerBody();
     }
 
-    function renderDotsHeroStrip() {
-      const e = getFeaturedEmp();
-      if (!e) return;
-      const b = getBairro(e.slug);
-      const a = computeDotsAnalysis(e, b);
-      const enabled = getEnabledDots();
-      document.getElementById('dots-hero-sub').innerHTML =
-        `Imóvel destaque: <strong class="text-[#141517]">${e.nome}</strong> (${e.bairro} · ${fmtBRL(e.preco)}) — clique em qualquer Dot para abrir seu parecer`;
-
-      const allCards = [
-        { id: 'fin', badge: 'Fn', color: '#F2541B', name: 'Dot Financeiro', score: a.fin.score, line: `${fmtBRL(e.pm2)}/m² (${fmtPct(e.delta)}) · Yield ${a.yieldEst.toFixed(1)}%` },
-        { id: 'arq', badge: 'Aq', color: '#2563EB', name: 'Dot Arquiteto', score: a.arq.score, line: `Obra est. ${fmtK(a.arq.reformaTotal)} · All-In ${fmtBRL(a.arq.allInPm2)}/m²` },
-        { id: 'geo', badge: 'Go', color: '#059669', name: 'Dot Entorno', score: a.geo.score, line: `Seg ${b.seg}/100 · ${e.c600 || b.pois} comércios (600m)` },
-        { id: 'cnd', badge: 'Cn', color: '#0284C7', name: 'Dot Condomínio', score: a.cnd.score, line: `Cond. ${fmtBRL(a.cnd.condMes)} + IPTU ${fmtBRL(a.cnd.iptuMes)}/mês` },
-        { id: 'liq', badge: 'Lq', color: '#D97706', name: 'Dot Liquidez', score: a.liq.score, line: `${a.liq.speed} · ${b._emps} concorrentes no bairro` },
-        { id: 'abnb', badge: 'Ab', color: '#E11D48', name: 'Dot Short-Stay', score: a.abnb.score, line: `${a.abnb.verdictShort} · ${fmtBRL(a.abnb.liqMes)}/mês est.` },
-        { id: 'neg', badge: 'Ng', color: '#0F766E', name: 'Dot Negociador', score: a.neg.score, line: `Abrir em ${fmtK(a.neg.openOffer)} · Econ. até ${fmtK(a.neg.maxSave)}` },
-        { id: 'jur', badge: 'Jr', color: '#7C3AED', name: 'Dot Jurídico', score: a.jur.score, line: `${(b.luos || 'ZQU').split('·')[0].trim()} · ${e.const.slice(0, 18)}` },
-        { id: 'all', badge: '●', color: '#141517', name: 'Dot Líder', score: a.lead.score, line: `${a.lead.verdict} · Síntese ponderada` }
-      ];
-
-      const visible = allCards.filter(c => c.id === 'all' || enabled.includes(c.id));
-      document.getElementById('dots-hero-grid').innerHTML = visible.map(c => `
-        <div onclick="openFeaturedPropertyDots('${c.id}')"
-          class="p-3 rounded-2xl border border-black/[0.06] ${c.id === 'all' ? 'bg-[#141517] text-white hover:bg-[#1E2024]' : 'bg-[#FAFAFB] hover:bg-white hover:border-black/20'} hover:shadow-xs transition cursor-pointer flex flex-col justify-between gap-2">
-          <div class="flex items-center justify-between gap-1.5">
-            <div class="flex items-center gap-1.5 min-w-0">
-              <span class="w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-bold text-white shrink-0" style="background:${c.id === 'all' ? '#F2541B' : c.color}">${c.badge}</span>
-              <span class="text-xs font-semibold truncate ${c.id === 'all' ? 'text-white' : 'text-[#141517]'}">${c.name}</span>
-            </div>
-            <span class="text-[11px] font-bold tabular ${c.id === 'all' ? 'text-[#FF8552]' : 'text-[#141517]'}">${c.score.toFixed(1)}</span>
-          </div>
-          <div class="text-[11px] leading-snug line-clamp-2 ${c.id === 'all' ? 'text-white/75' : 'text-[#6B7280]'}">${c.line}</div>
-        </div>
-      `).join('');
-    }
-
     function renderAll() {
-      renderHeaderAndKPIs(); renderDotsHeroStrip(); renderAreaChart(); renderFunnel(); renderBarChart(); renderHeatmap(); renderHealthInsights(); renderCatalog();
+      renderHeaderAndKPIs(); renderAreaChart(); renderFunnel(); renderBarChart(); renderHeatmap(); renderHealthInsights(); renderCatalog();
     }
 
     // Sparkline with subtle soft gradient fill under curve (matches reference top cards)
@@ -1465,22 +1406,17 @@
         const empId = DATA.emps.indexOf(e);
         const inCmp = state.compareIds.includes(empId);
 
-        // Micro 5-bar spark indicator (mirrors Team table in screenshot 2!)
-        const barsHtml = [1, 2, 3, 4, 5].map(lvl => {
-          const active = lvl <= sm.score;
-          const h = 5 + lvl * 2.4;
-          return `<span class="inline-block w-1 rounded-sm" style="height:${h}px;background:${active ? (sm.score >= 4 ? '#F2541B' : '#9CA3AF') : '#E5E7EB'}"></span>`;
-        }).join('');
+        const isSelectedRow = state.drawerMode === 'property' && state.drawerEmp === e;
 
         return `
           <div onclick="openPropertyDrawer(${empId})"
-            class="grid grid-cols-1 md:grid-cols-12 gap-2 md:gap-3 items-center px-3 py-3.5 hover:bg-[#FAF8F6] transition cursor-pointer group rounded-xl">
+            class="grid grid-cols-1 md:grid-cols-12 gap-2 md:gap-3 items-center px-3 py-3.5 transition cursor-pointer group rounded-xl ${isSelectedRow ? 'bg-[#FFF5F0] ring-1 ring-[#F2541B]/30' : 'hover:bg-[#FAF8F6]'}">
             <div class="md:col-span-4 flex items-center gap-3 min-w-0">
-              <div class="w-8 h-8 rounded-full bg-[#F3F4F6] group-hover:bg-[#FFF1EB] text-[#4B5563] group-hover:text-[#DF4610] flex items-center justify-center text-[11px] font-bold shrink-0 transition">
+              <div class="w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0 transition ${isSelectedRow ? 'bg-[#F2541B] text-white' : 'bg-[#F3F4F6] group-hover:bg-[#FFF1EB] text-[#4B5563] group-hover:text-[#DF4610]'}">
                 ${e.nome.slice(0, 2).toUpperCase()}
               </div>
               <div class="min-w-0">
-                <div class="text-xs font-semibold text-[#141517] group-hover:text-[#DF4610] truncate transition">${e.nome}</div>
+                <div class="text-xs font-semibold truncate transition ${isSelectedRow ? 'text-[#DF4610]' : 'text-[#141517] group-hover:text-[#DF4610]'}">${e.nome}</div>
                 <div class="text-[11px] text-[#9096A2] truncate">${e.bairro} · ${e.const}</div>
               </div>
             </div>
@@ -1496,15 +1432,15 @@
               <div class="text-xs font-semibold text-[#141517] tabular">${fmtBRL(e.pm2)}/m²</div>
               <div class="text-[11px] tabular ${e.delta <= -5 ? 'text-[#DF4610] font-semibold' : 'text-[#9096A2]'}">${fmtPct(e.delta)} vs bairro</div>
             </div>
-            <div class="md:col-span-2 flex md:justify-end items-center gap-2.5">
-              <span class="inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-full ${sm.cls}">
+            <div class="md:col-span-2 flex md:justify-end items-center gap-2">
+              <span class="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full ${sm.cls}">
                 <span class="w-1.5 h-1.5 rounded-full" style="background:${sm.dot}"></span>
                 ${sm.label}
               </span>
-              <span class="hidden sm:inline-flex items-end gap-[2px] h-4" title="Índice de atratividade">${barsHtml}</span>
               <button onclick="event.stopPropagation(); toggleCompareId(${empId})"
                 class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md border transition cursor-pointer ${inCmp ? 'bg-[#141517] text-white border-[#141517]' : 'bg-white text-[#6B7280] border-black/[0.09] hover:border-[#F2541B] hover:text-[#DF4610]'}"
                 title="Comparar 1x1">${inCmp ? '✓' : '+1×1'}</button>
+              <span class="text-[11px] font-semibold text-[#141517] group-hover:text-[#DF4610] transition whitespace-nowrap">Dots →</span>
             </div>
           </div>
         `;
@@ -1544,18 +1480,23 @@
     function openPropertyDrawer(empIndex) {
       const e = DATA.emps[empIndex];
       if (!e) return;
+      if (state.drawerEmp !== e) {
+        state.dotChatLog = [];
+        state.uploadedPhotoUrl = null;
+        state.activeDot = 'fin';
+      }
       state.drawerMode = 'property'; state.drawerEmp = e;
       const sm = statusMeta(e.status);
-      document.getElementById('dr-badge').textContent = sm.label;
+      document.getElementById('dr-badge').textContent = `Analisando imóvel · ${sm.label}`;
       document.getElementById('dr-badge').className = `text-[10px] font-semibold px-2 py-0.5 rounded-full uppercase tracking-wide ${sm.cls}`;
-      document.getElementById('dr-sub-meta').textContent = `${e.bairro} · ${estLabel(e.est)} ${e.ent ? '· ' + e.ent : ''}`;
+      document.getElementById('dr-sub-meta').textContent = `${e.bairro} · ${e.m2Min}–${e.m2Max} m² · ${estLabel(e.est)}`;
       document.getElementById('dr-title').textContent = e.nome;
-      document.getElementById('dr-address').textContent = `${e.end} · ${e.const}`;
+      document.getElementById('dr-address').textContent = `${fmtBRL(e.preco)} · ${e.end} · ${e.const}`;
       const ext = document.getElementById('dr-ext-link');
       if (e.url) { ext.href = e.url; ext.classList.remove('hidden'); } else ext.classList.add('hidden');
       document.getElementById('dr-toggle-wrap').classList.remove('hidden');
       document.getElementById('dr-prop-actions').classList.remove('hidden');
-      updateDrawerCompareBtn(); renderDrawerBody(); openDrawerUI();
+      updateDrawerCompareBtn(); renderCatalog(); renderDrawerBody(); openDrawerUI();
     }
 
     function openRegionDrawer() {
@@ -1586,7 +1527,7 @@
     }
 
     function openDrawerUI() { document.getElementById('drawer-backdrop').classList.add('open'); document.getElementById('drawer-panel').classList.add('open'); }
-    function closeDrawer() { state.drawerMode = null; document.getElementById('drawer-backdrop').classList.remove('open'); document.getElementById('drawer-panel').classList.remove('open'); document.getElementById('mobile-sheet').classList.remove('open'); }
+    function closeDrawer() { state.drawerMode = null; document.getElementById('drawer-backdrop').classList.remove('open'); document.getElementById('drawer-panel').classList.remove('open'); document.getElementById('mobile-sheet').classList.remove('open'); if (typeof renderCatalog === 'function') renderCatalog(); }
     function setDrawerChartMode(mode) { state.drawerChartStyle = mode; document.getElementById('dr-mode-3d').classList.toggle('active', mode === '3d'); document.getElementById('dr-mode-grid').classList.toggle('active', mode === 'grid'); renderDrawerBody(); }
 
     function copyWhatsAppSummary() {
@@ -1991,17 +1932,16 @@
         }).join('');
 
         const enabledDots = getEnabledDots();
-        const dots = [
-          { id: 'all', name: `Todos (${enabledDots.length + 1})`, color: '#141517', score: a.lead.score },
-          { id: 'fin', name: 'Fin', color: '#F2541B', score: a.fin.score },
-          { id: 'arq', name: 'Arq', color: '#2563EB', score: a.arq.score },
-          { id: 'geo', name: 'Geo', color: '#059669', score: a.geo.score },
-          { id: 'cnd', name: 'Cond', color: '#0284C7', score: a.cnd.score },
-          { id: 'liq', name: 'Liq', color: '#D97706', score: a.liq.score },
-          { id: 'abnb', name: 'Airbnb', color: '#E11D48', score: a.abnb.score },
-          { id: 'neg', name: 'Negoc', color: '#0F766E', score: a.neg.score },
-          { id: 'jur', name: 'Jur', color: '#7C3AED', score: a.jur.score }
-        ].filter(d => d.id === 'all' || enabledDots.includes(d.id));
+        const dotCatalog = [
+          { id: 'fin', badge: 'Fn', name: 'Financeiro', color: '#F2541B', score: a.fin.score, brief: `${fmtBRL(e.pm2)}/m² (${fmtPct(e.delta)})` },
+          { id: 'arq', badge: 'Aq', name: 'Arquiteto', color: '#2563EB', score: a.arq.score, brief: `Obra ${fmtK(a.arq.reformaTotal)} · All-in ${fmtBRL(a.arq.allInPm2)}` },
+          { id: 'geo', badge: 'Go', name: 'Entorno', color: '#059669', score: a.geo.score, brief: `Seg ${b.seg}/100 · ${e.c600 || b.pois} locais` },
+          { id: 'cnd', badge: 'Cn', name: 'Condomínio', color: '#0284C7', score: a.cnd.score, brief: `Fixo ${fmtBRL(a.cnd.custoFixoMes)}/mês` },
+          { id: 'liq', badge: 'Lq', name: 'Liquidez', color: '#D97706', score: a.liq.score, brief: a.liq.speed },
+          { id: 'abnb', badge: 'Ab', name: 'Short-Stay', color: '#E11D48', score: a.abnb.score, brief: a.abnb.verdictShort },
+          { id: 'neg', badge: 'Ng', name: 'Negociador', color: '#0F766E', score: a.neg.score, brief: `Abrir em ${fmtK(a.neg.openOffer)}` },
+          { id: 'jur', badge: 'Jr', name: 'Jurídico', color: '#7C3AED', score: a.jur.score, brief: (b.luos || 'ZQU').split('·')[0].trim() }
+        ].filter(d => enabledDots.includes(d.id));
 
         const showDot = (id) => (state.activeDot === 'all' && enabledDots.includes(id)) || state.activeDot === id;
         const jurItems = [
@@ -2013,52 +1953,61 @@
         const peers = DATA.emps.filter(x => x.slug === e.slug && x.nome !== e.nome).slice(0, 3);
 
         body.innerHTML = `
-          <!-- MULTI-AGENT DOTS COMMITTEE BAR + BUYER GOAL -->
-          <div class="space-y-2.5 pb-3.5 border-b border-black/[0.055]">
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-1.5">
-                <span class="w-2 h-2 rounded-full bg-[#F2541B] animate-pulse"></span>
-                <span class="text-[11px] font-semibold text-[#141517]">Comitê de Dots Especialistas</span>
+          <!-- VEREDITO DO DOT LÍDER (SEMPRE EXPLICITANDO O IMÓVEL) -->
+          <div class="rounded-2xl bg-[#141517] text-white p-4 space-y-3 shadow-sm">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 text-[10px] text-[#FF8552] font-semibold uppercase tracking-wider">
+                  <span class="w-1.5 h-1.5 rounded-full bg-[#F2541B]"></span>
+                  Dossiê Multi-Agente · ${enabledDots.length + 1} Dots
+                </div>
+                <div class="text-sm font-bold text-white mt-0.5 truncate">${e.nome}</div>
+                <div class="text-[11px] text-white/60">${e.bairro} · ${fmtBRL(e.preco)} · ${e.m2Min}–${e.m2Max} m²</div>
               </div>
-              <div class="inline-flex bg-black/[0.05] p-0.5 rounded-lg">
-                <button class="seg-btn !py-0.5 !px-2 text-[10px] ${state.buyerGoal === 'moradia' ? 'active' : ''}" onclick="setBuyerGoal('moradia')">Moradia</button>
-                <button class="seg-btn !py-0.5 !px-2 text-[10px] ${state.buyerGoal === 'investimento' ? 'active' : ''}" onclick="setBuyerGoal('investimento')">Investimento</button>
+              <div class="text-right shrink-0">
+                <div class="text-xl font-bold tabular leading-none text-[#FF8552]">${a.lead.score.toFixed(1)}<span class="text-xs text-white/45">/10</span></div>
+                <div class="text-[10px] font-semibold text-white/90 mt-1">${a.lead.verdict}</div>
               </div>
             </div>
-            <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
-              ${dots.map(d => {
+            <p class="text-[11px] text-white/80 leading-relaxed border-t border-white/10 pt-2.5">
+              Para <strong class="text-white">${e.nome}</strong> (${state.buyerGoal === 'moradia' ? 'perfil Moradia' : 'perfil Investidor'}): preço a <strong>${fmtBRL(e.pm2)}/m²</strong> (${fmtPct(e.delta)} vs ${e.bairro}), custo all-in estimado em <strong>${fmtBRL(a.arq.allInPreco)}</strong> e abertura de proposta sugerida em <strong class="text-[#FF8552]">${fmtBRL(a.neg.openOffer)}</strong>.
+            </p>
+            <div class="flex items-center justify-between gap-2 pt-1">
+              <span class="text-[10px] text-white/55">Time de agentes:</span>
+              <div class="inline-flex bg-white/10 p-0.5 rounded-lg">
+                <button class="px-2 py-0.5 rounded-md text-[10px] font-semibold transition cursor-pointer ${state.dotsPreset === 'moradia' ? 'bg-white text-[#141517]' : 'text-white/75 hover:text-white'}" onclick="setDotsPreset('moradia')">Moradia (6)</button>
+                <button class="px-2 py-0.5 rounded-md text-[10px] font-semibold transition cursor-pointer ${state.dotsPreset === 'investidor' ? 'bg-white text-[#141517]' : 'text-white/75 hover:text-white'}" onclick="setDotsPreset('investidor')">Investidor (6)</button>
+                <button class="px-2 py-0.5 rounded-md text-[10px] font-semibold transition cursor-pointer ${state.dotsPreset === 'all' ? 'bg-white text-[#141517]' : 'text-white/75 hover:text-white'}" onclick="setDotsPreset('all')">Todos (9)</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- SCORECARD ORGANIZADO DOS DOTS (CLIQUE EM 1 PARA FOCAR) -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-semibold text-[#141517]">Parecer por Especialista (clique para abrir)</span>
+              <button onclick="setActiveDot('${state.activeDot === 'all' ? dotCatalog[0].id : 'all'}')"
+                class="text-[11px] font-semibold text-[#DF4610] hover:underline cursor-pointer">
+                ${state.activeDot === 'all' ? 'Focar 1 por vez' : 'Expandir todos'}
+              </button>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              ${dotCatalog.map(d => {
                 const act = state.activeDot === d.id;
                 return `<button onclick="setActiveDot('${d.id}')"
-                  class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold transition cursor-pointer shrink-0 border ${act ? 'bg-[#141517] text-white border-[#141517]' : 'bg-white text-[#4B5563] border-black/[0.08] hover:border-black/25'}">
-                  <span class="w-2 h-2 rounded-full shrink-0" style="background:${d.color}"></span>
-                  <span>${d.name}</span>
-                  <span class="tabular ${act ? 'text-white/75' : 'text-[#9096A2]'}">${d.score.toFixed(1)}</span>
+                  class="text-left p-2.5 rounded-xl border transition cursor-pointer ${act ? 'bg-white border-[#141517] ring-1 ring-[#141517]/15 shadow-xs' : 'bg-[#FAFAFB] border-black/[0.06] hover:bg-white hover:border-black/20'}">
+                  <div class="flex items-center justify-between gap-1.5">
+                    <div class="flex items-center gap-1.5 min-w-0">
+                      <span class="w-4 h-4 rounded-full flex items-center justify-center text-[8px] font-bold text-white shrink-0" style="background:${d.color}">${d.badge}</span>
+                      <span class="text-[11px] font-semibold text-[#141517] truncate">${d.name}</span>
+                    </div>
+                    <span class="text-[11px] font-bold tabular text-[#141517]">${d.score.toFixed(1)}</span>
+                  </div>
+                  <div class="text-[10px] text-[#7B818E] truncate mt-1">${d.brief}</div>
                 </button>`;
               }).join('')}
             </div>
           </div>
-
-          <!-- BLOCO 0: DOT LÍDER (VEREDITO CONSOLIDADO) -->
-          ${state.activeDot === 'all' ? `
-          <div class="rounded-2xl bg-[#141517] text-white p-4 space-y-2.5 shadow-sm">
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2">
-                <span class="w-5 h-5 rounded-full bg-white/15 flex items-center justify-center text-[10px] font-bold">●</span>
-                <div>
-                  <div class="text-xs font-semibold leading-tight">Dot Líder · Veredito (${state.buyerGoal === 'moradia' ? 'Moradia' : 'Investidor'})</div>
-                  <div class="text-[10px] text-white/60">Síntese dos 4 especialistas em paralelo</div>
-                </div>
-              </div>
-              <div class="text-right">
-                <div class="text-lg font-bold tabular leading-none text-[#FF8552]">${a.lead.score.toFixed(1)}<span class="text-xs text-white/50">/10</span></div>
-                <div class="text-[10px] font-semibold text-white/90 mt-0.5">${a.lead.verdict}</div>
-              </div>
-            </div>
-            <p class="text-[11px] text-white/80 leading-relaxed">
-              Imóvel a <strong>${fmtBRL(e.pm2)}/m²</strong> (${fmtPct(e.delta)} vs ${e.bairro}), com custo all-in estimado em <strong>${fmtBRL(a.arq.allInPreco)}</strong> (reforma ${state.reformaLevel}) e entorno nota <strong>${a.geo.score.toFixed(1)}/10</strong>.
-              Proposta inicial sugerida pelo comitê: <strong class="text-[#FF8552]">${fmtBRL(a.fin.suggestedOffer)}</strong>.
-            </p>
-          </div>` : ''}
 
           <!-- BLOCO 1: DOT FINANCEIRO -->
           ${showDot('fin') ? `
