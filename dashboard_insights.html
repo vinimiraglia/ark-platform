@@ -386,6 +386,10 @@
           </div>
 
           <div class="flex items-center gap-1.5 pointer-events-auto">
+            <div class="inline-flex rounded-lg bg-white/[0.06] border border-white/[0.1] p-0.5 backdrop-blur-md text-[10px] font-semibold">
+              <button id="sl-style-draft" onclick="setStaylineRenderStyle('draft')" class="px-2 py-1 rounded-md bg-[#F2541B] text-white cursor-pointer transition">Draft</button>
+              <button id="sl-style-lit" onclick="setStaylineRenderStyle('lit')" class="px-2 py-1 rounded-md text-white/65 hover:text-white cursor-pointer transition">Lit</button>
+            </div>
             <button onclick="replayStaylineAnimation()" title="Reexecutar animação 3D"
               class="px-2.5 py-1.5 rounded-lg bg-white/[0.07] hover:bg-white/[0.14] border border-white/[0.1] text-[11px] font-medium text-white/85 cursor-pointer transition backdrop-blur-md">
               ↻ Re-escanear
@@ -1621,22 +1625,260 @@
       return { x: sx, y: sy, depth: isoZ };
     }
 
+    function setStaylineRenderStyle(style) {
+      stayline.renderStyle = style;
+      const d = document.getElementById('sl-style-draft');
+      const l = document.getElementById('sl-style-lit');
+      if (d && l) {
+        d.className = style === 'draft'
+          ? 'px-2 py-1 rounded-md bg-[#F2541B] text-white cursor-pointer transition'
+          : 'px-2 py-1 rounded-md text-white/65 hover:text-white cursor-pointer transition';
+        l.className = style === 'lit'
+          ? 'px-2 py-1 rounded-md bg-[#F2541B] text-white cursor-pointer transition'
+          : 'px-2 py-1 rounded-md text-white/65 hover:text-white cursor-pointer transition';
+      }
+    }
+
+    function drawOrangeDraftTower(ctx, b, curH, P, nowSec, isHovered) {
+      const hw = b.w * 0.5, hd = b.d * 0.5;
+      const x0 = b.gx - hw, x1 = b.gx + hw;
+      const z0 = b.gz - hd, z1 = b.gz + hd;
+      const b00 = P(x0, 0, z0), b10 = P(x1, 0, z0), b11 = P(x1, 0, z1), b01 = P(x0, 0, z1);
+      const t00 = P(x0, curH, z0), t10 = P(x1, curH, z0), t11 = P(x1, curH, z1), t01 = P(x0, curH, z1);
+      const midPt = P(b.gx, curH * 0.52, b.gz);
+      const isLit = stayline.renderStyle === 'lit';
+
+      ctx.save();
+
+      // 1. Ambient orange hologram aura casting warm light around the building
+      ctx.globalCompositeOperation = 'lighter';
+      const auraR = Math.max(70, Math.hypot(t11.x - b00.x, t11.y - b00.y) * 0.62);
+      const aura = ctx.createRadialGradient(midPt.x, midPt.y, 4, midPt.x, midPt.y, auraR);
+      aura.addColorStop(0, isLit ? 'rgba(255,152,66,0.34)' : 'rgba(242,84,27,0.22)');
+      aura.addColorStop(0.45, isLit ? 'rgba(242,84,27,0.16)' : 'rgba(242,84,27,0.08)');
+      aura.addColorStop(1, 'rgba(242,84,27,0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(midPt.x, midPt.y, auraR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Base energy footprint glow
+      ctx.beginPath();
+      ctx.moveTo(b00.x, b00.y); ctx.lineTo(b10.x, b10.y); ctx.lineTo(b11.x, b11.y); ctx.lineTo(b01.x, b01.y);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(242,84,27,0.16)';
+      ctx.fill();
+
+      // 2. Translucent smoky glass faces (allows X-ray visibility of rear & internal mesh)
+      ctx.globalCompositeOperation = 'source-over';
+      const fillLeft = isLit ? 'rgba(242,84,27,0.20)' : 'rgba(242,84,27,0.06)';
+      const fillRight = isLit ? 'rgba(180,48,12,0.16)' : 'rgba(242,84,27,0.04)';
+      const fillTop = isLit ? 'rgba(255,176,102,0.24)' : 'rgba(255,120,58,0.08)';
+
+      ctx.beginPath(); ctx.moveTo(b01.x, b01.y); ctx.lineTo(b11.x, b11.y); ctx.lineTo(t11.x, t11.y); ctx.lineTo(t01.x, t01.y); ctx.closePath();
+      ctx.fillStyle = fillLeft; ctx.fill();
+      ctx.beginPath(); ctx.moveTo(b10.x, b10.y); ctx.lineTo(b11.x, b11.y); ctx.lineTo(t11.x, t11.y); ctx.lineTo(t10.x, t10.y); ctx.closePath();
+      ctx.fillStyle = fillRight; ctx.fill();
+      ctx.beginPath(); ctx.moveTo(t00.x, t00.y); ctx.lineTo(t10.x, t10.y); ctx.lineTo(t11.x, t11.y); ctx.lineTo(t01.x, t01.y); ctx.closePath();
+      ctx.fillStyle = fillTop; ctx.fill();
+
+      // Optional 'Lit' mode warm inner core ("lit from within" glow like right half of reference)
+      if (isLit && curH > 0.4) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const cTop = P(b.gx, curH * 0.72, b.gz);
+        const coreGrad = ctx.createRadialGradient(cTop.x, cTop.y, 2, midPt.x, midPt.y, auraR * 0.48);
+        coreGrad.addColorStop(0, 'rgba(255,232,168,0.78)');
+        coreGrad.addColorStop(0.35, 'rgba(255,128,48,0.42)');
+        coreGrad.addColorStop(1, 'rgba(242,84,27,0)');
+        ctx.fillStyle = coreGrad;
+        ctx.beginPath();
+        ctx.moveTo(b01.x, b01.y); ctx.lineTo(b11.x, b11.y); ctx.lineTo(b10.x, b10.y);
+        ctx.lineTo(t10.x, t10.y); ctx.lineTo(t00.x, t00.y); ctx.lineTo(t01.x, t01.y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 3. X-Ray Rear Wireframe + Internal Structural Core Mesh (hollow raw-geometry depth!)
+      ctx.globalCompositeOperation = 'lighter';
+      const floors = Math.max(7, Math.round(curH * 4.4));
+      const cols = 4;
+
+      // Rear edges & rear floor divisions
+      ctx.strokeStyle = 'rgba(242,84,27,0.22)';
+      ctx.lineWidth = 0.75;
+      ctx.beginPath();
+      ctx.moveTo(b00.x, b00.y); ctx.lineTo(t00.x, t00.y);
+      ctx.moveTo(b00.x, b00.y); ctx.lineTo(b10.x, b10.y);
+      ctx.moveTo(b00.x, b00.y); ctx.lineTo(b01.x, b01.y);
+      for (let fl = 1; fl < floors; fl += 2) {
+        const fy = (fl / floors) * curH;
+        const r00 = P(x0, fy, z0), r10 = P(x1, fy, z0), r01 = P(x0, fy, z1);
+        ctx.moveTo(r01.x, r01.y); ctx.lineTo(r00.x, r00.y); ctx.lineTo(r10.x, r10.y);
+      }
+      ctx.stroke();
+
+      // Internal Structural Core Shaft (dense glowing mesh inside, echoing jellyfish core!)
+      if (curH > 0.35) {
+        const cw = hw * 0.42, cd = hd * 0.42;
+        const cx0 = b.gx - cw, cx1 = b.gx + cw, cz0 = b.gz - cd, cz1 = b.gz + cd;
+        const cH = curH * 0.90;
+        ctx.strokeStyle = isLit ? 'rgba(255,196,122,0.52)' : 'rgba(255,112,48,0.36)';
+        ctx.lineWidth = 0.7;
+        ctx.beginPath();
+        const cb00 = P(cx0, 0, cz0), cb10 = P(cx1, 0, cz0), cb11 = P(cx1, 0, cz1), cb01 = P(cx0, 0, cz1);
+        const ct00 = P(cx0, cH, cz0), ct10 = P(cx1, cH, cz0), ct11 = P(cx1, cH, cz1), ct01 = P(cx0, cH, cz1);
+        ctx.moveTo(cb00.x, cb00.y); ctx.lineTo(ct00.x, ct00.y);
+        ctx.moveTo(cb10.x, cb10.y); ctx.lineTo(ct10.x, ct10.y);
+        ctx.moveTo(cb11.x, cb11.y); ctx.lineTo(ct11.x, ct11.y);
+        ctx.moveTo(cb01.x, cb01.y); ctx.lineTo(ct01.x, ct01.y);
+        const coreRings = Math.max(5, Math.round(floors * 0.75));
+        for (let r = 1; r <= coreRings; r++) {
+          const ry = (r / coreRings) * cH;
+          const p00 = P(cx0, ry, cz0), p10 = P(cx1, ry, cz0), p11 = P(cx1, ry, cz1), p01 = P(cx0, ry, cz1);
+          ctx.moveTo(p00.x, p00.y); ctx.lineTo(p10.x, p10.y); ctx.lineTo(p11.x, p11.y); ctx.lineTo(p01.x, p01.y); ctx.closePath();
+        }
+        ctx.stroke();
+      }
+
+      // 4. Front Architectural Wireframe Mesh (2-pass additive neon orange bloom!)
+      const traceFrontMesh = () => {
+        ctx.beginPath();
+        // Horizontal floor slabs across both front faces
+        for (let fl = 0; fl <= floors; fl++) {
+          const fy = (fl / floors) * curH;
+          const f01 = P(x0, fy, z1), f11 = P(x1, fy, z1), f10 = P(x1, fy, z0);
+          ctx.moveTo(f01.x, f01.y); ctx.lineTo(f11.x, f11.y); ctx.lineTo(f10.x, f10.y);
+        }
+        // Vertical structural columns/mullions
+        for (let c = 0; c <= cols; c++) {
+          const t = c / cols;
+          // Front-left face (x0..x1 at z1)
+          const gxL = x0 + (x1 - x0) * t;
+          const lb = P(gxL, 0, z1), lt = P(gxL, curH, z1);
+          ctx.moveTo(lb.x, lb.y); ctx.lineTo(lt.x, lt.y);
+          // Front-right face (z0..z1 at x1)
+          const gzR = z0 + (z1 - z0) * t;
+          const rb = P(x1, 0, gzR), rt = P(x1, curH, gzR);
+          ctx.moveTo(rb.x, rb.y); ctx.lineTo(rt.x, rt.y);
+        }
+        // Rooftop subdivision lattice (4x4)
+        for (let c = 0; c <= cols; c++) {
+          const t = c / cols;
+          const a = P(x0 + (x1 - x0) * t, curH, z0), c2 = P(x0 + (x1 - x0) * t, curH, z1);
+          ctx.moveTo(a.x, a.y); ctx.lineTo(c2.x, c2.y);
+          const d = P(x0, curH, z0 + (z1 - z0) * t), e2 = P(x1, curH, z0 + (z1 - z0) * t);
+          ctx.moveTo(d.x, d.y); ctx.lineTo(e2.x, e2.y);
+        }
+      };
+
+      // Pass 1: Soft wide orange bloom halo
+      ctx.shadowColor = '#F2541B';
+      ctx.shadowBlur = isHovered ? 16 : 11;
+      ctx.strokeStyle = isLit ? 'rgba(242,84,27,0.34)' : 'rgba(242,84,27,0.48)';
+      ctx.lineWidth = 2.1;
+      traceFrontMesh();
+      ctx.stroke();
+
+      // Pass 2: Crisp glowing inner wireframe lines
+      ctx.shadowBlur = 4;
+      ctx.strokeStyle = isLit ? 'rgba(255,188,136,0.72)' : 'rgba(255,146,84,0.82)';
+      ctx.lineWidth = 0.8;
+      traceFrontMesh();
+      ctx.stroke();
+
+      // Pass 3: Hot white-orange silhouette rim edges (rooftop + outer vertical edges)
+      ctx.shadowColor = '#FF7A3D';
+      ctx.shadowBlur = 14;
+      ctx.strokeStyle = '#FFD7BD';
+      ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      ctx.moveTo(t00.x, t00.y); ctx.lineTo(t10.x, t10.y); ctx.lineTo(t11.x, t11.y); ctx.lineTo(t01.x, t01.y); ctx.closePath();
+      ctx.moveTo(b01.x, b01.y); ctx.lineTo(t01.x, t01.y);
+      ctx.moveTo(b11.x, b11.y); ctx.lineTo(t11.x, t11.y);
+      ctx.moveTo(b10.x, b10.y); ctx.lineTo(t10.x, t10.y);
+      ctx.stroke();
+
+      // 5. Luminous Vertex Nodes + Sweeping Scan Plane + Rising Energy Particles
+      const sweepPhase = stayline.scanning
+        ? (0.5 + 0.5 * Math.sin(nowSec * 4.2))
+        : (0.5 + 0.5 * Math.sin(nowSec * 1.2));
+      const sy = Math.max(0.08, sweepPhase * curH);
+
+      // Glowing intersection micro-dots (brighter near the scan plane!)
+      ctx.shadowBlur = 6;
+      for (let fl = 0; fl <= floors; fl += 2) {
+        const fy = (fl / floors) * curH;
+        const nearScan = Math.max(0, 1 - Math.abs(fy - sy) / 0.55);
+        for (let c = 0; c <= cols; c += 2) {
+          const t = c / cols;
+          const pL = P(x0 + (x1 - x0) * t, fy, z1);
+          const pR = P(x1, fy, z0 + (z1 - z0) * t);
+          const rDot = 0.95 + nearScan * 1.25;
+          ctx.fillStyle = nearScan > 0.35 ? '#FFF3E8' : 'rgba(255,170,115,0.82)';
+          ctx.beginPath(); ctx.arc(pL.x, pL.y, rDot, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(pR.x, pR.y, rDot, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
+      // Sweeping holographic orange scan plane
+      const s00 = P(x0 - 0.08, sy, z0 - 0.08), s10 = P(x1 + 0.08, sy, z0 - 0.08);
+      const s11 = P(x1 + 0.08, sy, z1 + 0.08), s01 = P(x0 - 0.08, sy, z1 + 0.08);
+      ctx.shadowColor = '#FF7A3D';
+      ctx.shadowBlur = stayline.scanning ? 18 : 10;
+      ctx.strokeStyle = stayline.scanning ? '#FFE4CF' : 'rgba(255,152,92,0.85)';
+      ctx.lineWidth = stayline.scanning ? 2.0 : 1.2;
+      ctx.beginPath();
+      ctx.moveTo(s00.x, s00.y); ctx.lineTo(s10.x, s10.y); ctx.lineTo(s11.x, s11.y); ctx.lineTo(s01.x, s01.y);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.fillStyle = stayline.scanning ? 'rgba(242,84,27,0.22)' : 'rgba(242,84,27,0.08)';
+      ctx.fill();
+
+      // Subtle drifting mesh sparks rising along the silhouette edges
+      ctx.shadowBlur = 8;
+      for (let k = 0; k < 12; k++) {
+        const u = ((nowSec * (0.28 + (k % 3) * 0.09) + k * 0.27) % 1);
+        const ang = k * 1.9 + nowSec * 0.35;
+        const px = b.gx + Math.cos(ang) * (hw * 1.15);
+        const pz = b.gz + Math.sin(ang) * (hd * 1.15);
+        const pt = P(px, u * curH * 1.06, pz);
+        const alpha = Math.sin(u * Math.PI) * 0.85;
+        ctx.fillStyle = `rgba(255,190,140,${alpha.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 1.1 + (k % 2) * 0.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+
+      const xs = [b00.x, b10.x, b11.x, b01.x, t00.x, t10.x, t11.x, t01.x];
+      const ys = [b00.y, b10.y, b11.y, b01.y, t00.y, t10.y, t11.y, t01.y];
+      b.screenBox = {
+        minX: Math.min(...xs) - 8, maxX: Math.max(...xs) + 8,
+        minY: Math.min(...ys) - 8, maxY: Math.max(...ys) + 8
+      };
+      b.topPt = P(b.gx, curH, b.gz);
+    }
+
     function drawIsoBox(ctx, b, curH, W, H, camScale, yaw, pitch, scanProgress, nowSec, isHovered) {
       const hw = b.w * 0.5, hd = b.d * 0.5;
       const x0 = b.gx - hw, x1 = b.gx + hw;
       const z0 = b.gz - hd, z1 = b.gz + hd;
       const P = (x, y, z) => projectStaylinePt(x, y, z, W, H, camScale, yaw, pitch);
 
+      // Analyzed target building uses luminous Orange Wireframe Draft hologram!
+      if (b.isTarget) {
+        drawOrangeDraftTower(ctx, b, curH, P, nowSec, isHovered);
+        return;
+      }
+
       const b00 = P(x0, 0, z0), b10 = P(x1, 0, z0), b11 = P(x1, 0, z1), b01 = P(x0, 0, z1);
       const t00 = P(x0, curH, z0), t10 = P(x1, curH, z0), t11 = P(x1, curH, z1), t01 = P(x0, curH, z1);
 
       let topFill, leftFill, rightFill, strokeCol;
-      if (b.isTarget) {
-        topFill = '#FFFFFF';
-        leftFill = isHovered ? '#F3F4F6' : '#E5E7EB';
-        rightFill = isHovered ? '#D1D5DB' : '#AEB6C2';
-        strokeCol = 'rgba(255,255,255,0.45)';
-      } else if (b.isComp) {
+      if (b.isComp) {
         topFill = isHovered ? '#FFFFFF' : '#E5E7EB';
         leftFill = isHovered ? '#E5E7EB' : '#B8C0CC';
         rightFill = isHovered ? '#B8C0CC' : '#7D8592';
@@ -1648,10 +1890,9 @@
         strokeCol = 'rgba(255,255,255,0.035)';
       }
 
-      // Soft ground shadow for white towers
-      if (b.isTarget || b.isComp) {
+      if (b.isComp) {
         ctx.save();
-        ctx.fillStyle = b.isTarget ? 'rgba(242,84,27,0.12)' : 'rgba(0,0,0,0.42)';
+        ctx.fillStyle = 'rgba(0,0,0,0.42)';
         ctx.beginPath();
         ctx.moveTo(b00.x, b00.y); ctx.lineTo(b10.x, b10.y); ctx.lineTo(b11.x, b11.y); ctx.lineTo(b01.x, b01.y);
         ctx.closePath();
@@ -1659,84 +1900,23 @@
         ctx.restore();
       }
 
-      // Left face (x0 -> x1 at z1 front-left)
       ctx.beginPath();
       ctx.moveTo(b01.x, b01.y); ctx.lineTo(b11.x, b11.y); ctx.lineTo(t11.x, t11.y); ctx.lineTo(t01.x, t01.y);
       ctx.closePath();
-      ctx.fillStyle = leftFill;
-      ctx.fill();
-      ctx.strokeStyle = strokeCol;
-      ctx.lineWidth = 0.6;
-      ctx.stroke();
+      ctx.fillStyle = leftFill; ctx.fill();
+      ctx.strokeStyle = strokeCol; ctx.lineWidth = 0.6; ctx.stroke();
 
-      // Right face (z0 -> z1 at x1 front-right)
       ctx.beginPath();
       ctx.moveTo(b10.x, b10.y); ctx.lineTo(b11.x, b11.y); ctx.lineTo(t11.x, t11.y); ctx.lineTo(t10.x, t10.y);
       ctx.closePath();
-      ctx.fillStyle = rightFill;
-      ctx.fill();
-      ctx.stroke();
+      ctx.fillStyle = rightFill; ctx.fill(); ctx.stroke();
 
-      // Top face
       ctx.beginPath();
       ctx.moveTo(t00.x, t00.y); ctx.lineTo(t10.x, t10.y); ctx.lineTo(t11.x, t11.y); ctx.lineTo(t01.x, t01.y);
       ctx.closePath();
-      ctx.fillStyle = topFill;
-      ctx.fill();
-      ctx.stroke();
+      ctx.fillStyle = topFill; ctx.fill(); ctx.stroke();
 
-      // Target Building Silhouette Architectural Floor Lines + Holographic Scan Beam!
-      if (b.isTarget && curH > 0.3) {
-        // Subtle floor-plate wireframe grooves
-        const floors = Math.max(4, Math.round(curH * 3.2));
-        ctx.strokeStyle = 'rgba(20,21,23,0.14)';
-        ctx.lineWidth = 0.7;
-        for (let fl = 1; fl < floors; fl++) {
-          const fy = (fl / floors) * curH;
-          const f01 = P(x0, fy, z1), f11 = P(x1, fy, z1), f10 = P(x1, fy, z0);
-          ctx.beginPath();
-          ctx.moveTo(f01.x, f01.y); ctx.lineTo(f11.x, f11.y); ctx.lineTo(f10.x, f10.y);
-          ctx.stroke();
-        }
-
-        // Sweeping laser scan plane on the target silhouette
-        const sweepPhase = stayline.scanning
-          ? (0.5 + 0.5 * Math.sin(nowSec * 4.4))
-          : (0.5 + 0.5 * Math.sin(nowSec * 1.4));
-        const sy = Math.max(0.08, sweepPhase * curH);
-        const s00 = P(x0 - 0.09, sy, z0 - 0.09), s10 = P(x1 + 0.09, sy, z0 - 0.09);
-        const s11 = P(x1 + 0.09, sy, z1 + 0.09), s01 = P(x0 - 0.09, sy, z1 + 0.09);
-
-        ctx.save();
-        ctx.strokeStyle = stayline.scanning ? '#F2541B' : 'rgba(242,84,27,0.75)';
-        ctx.lineWidth = stayline.scanning ? 2.2 : 1.3;
-        ctx.shadowColor = '#F2541B';
-        ctx.shadowBlur = stayline.scanning ? 14 : 6;
-        ctx.beginPath();
-        ctx.moveTo(s00.x, s00.y); ctx.lineTo(s10.x, s10.y); ctx.lineTo(s11.x, s11.y); ctx.lineTo(s01.x, s01.y);
-        ctx.closePath();
-        ctx.stroke();
-        ctx.fillStyle = stayline.scanning ? 'rgba(242,84,27,0.18)' : 'rgba(242,84,27,0.06)';
-        ctx.fill();
-        ctx.restore();
-
-        // Rooftop beacon pulse
-        const topC = P(b.gx, curH + 0.06, b.gz);
-        const pulse = 3.5 + 2.2 * Math.sin(nowSec * 5);
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(topC.x, topC.y, pulse + 3, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(242,84,27,0.22)';
-        ctx.fill();
-        ctx.beginPath();
-        ctx.arc(topC.x, topC.y, 3.2, 0, Math.PI * 2);
-        ctx.fillStyle = '#F2541B';
-        ctx.fill();
-        ctx.restore();
-      }
-
-      // Save hit box for hoverable white towers
-      if (b.isTarget || b.isComp) {
+      if (b.isComp) {
         const xs = [b00.x, b10.x, b11.x, b01.x, t00.x, t10.x, t11.x, t01.x];
         const ys = [b00.y, b10.y, b11.y, b01.y, t00.y, t10.y, t11.y, t01.y];
         b.screenBox = {
