@@ -287,7 +287,7 @@
   <!-- ============ TELA INICIAL MINIMALISTA DARK · ARK ============ -->
   <section id="url-home-view" class="relative w-full bg-[#07080A] text-white overflow-hidden flex flex-col items-center justify-start">
     <!-- Subtle Rising 3D City Background Canvas (Positioned Below Search Bar) -->
-    <canvas id="home-city-canvas" class="absolute inset-0 w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
+    <canvas id="home-city-canvas" class="absolute inset-0 w-full h-full block cursor-grab active:cursor-grabbing touch-none select-none"></canvas>
     <!-- Atmospheric Top-to-Bottom Mask: Pure Black Behind Search, Full Unclipped Rising City Below -->
     <div id="home-globe-mask" class="absolute inset-0 pointer-events-none transition-opacity duration-500" style="background: linear-gradient(180deg, rgba(7,8,10,0.92) 0%, rgba(7,8,10,0.68) 28%, rgba(7,8,10,0.10) 48%, rgba(7,8,10,0.0) 76%, rgba(7,8,10,0.42) 100%);"></div>
 
@@ -1242,7 +1242,7 @@
       return e.preco > 0 ? ((alugM2 * (e.m2Min || 60) * 12) / e.preco) * 100 : 6.0;
     }
 
-    // ============ GITHUB GLOBE 3D ENGINE + ORBITAL ZOOM-IN (FUNDO PRETO + ROXO ARK) ============
+    // ============ GITHUB GLOBE 3D ENGINE + ORBITAL ZOOM-IN (FUNDO PRETO + ROXO ARK · 60/120FPS FLUID) ============
     const GLOBE_LAND_RAW = [759,-219,0,758,-1069,0,755,-543,0,751,-868,0,748,-343,0,748,1032,0,738,-467,0,737,908,0,734,-791,0,732,-266,0,731,1109,0,723,-390,0,722,985,0,721,-1240,0,717,1186,0,714,-514,0,713,861,0,711,1386,0,711,-839,0,710,536,0,709,-313,0,708,1062,0,707,-1163,0,706,1587,0,703,1262,0,702,-963,0,700,-437,0,700,938,0,698,1463,0,697,-762,0,697,613,0,696,-1612,0,695,1138,0,694,-1087,0,694,288,0,693,1664,0,692,814,0,691,-1411,0,690,1339,0,688,-361,0,687,1014,0,687,-1211,0,685,1540,0,685,-685,0,684,690,0,684,-1535,0,683,1215,0,681,365,0,681,1740,0,680,-485,0,680,890,0,679,-1335,0,678,1416,0,677,566,0,675,1091,0,675,-1134,0,674,241,0,674,1616,0,673,766,0,672,-1459,0,671,1292,0,670,-933,0,669,-1783,0,669,-408,0,668,967,0,668,-1258,0,667,1492,0,666,-733,0,665,642,0,665,-1583,0,664,1168,0,663,-1057,0,663,318,0,662,1693,0,662,-532,0,661,843,0,661,-1382,0,660,1368,0,659,518,0,658,-1707,0,657,1044,0,657,-1181,0,656,194,0,656,1569,0,655,719,0,654,-1506,0,653,1244,0,652,-981,0,651,1769,0,651,-456,0,650,920,0,650,-1305,0,649,1445,0,648,-780,0,648,595,0,647,-1630,0,646,1120,0,646,-1105,0,645,270,0,645,1645,0,644,796,0,644,-1429,0,643,1321,0,642,-904,0,642,471,0,640,996,0,640,-1229,0,639,146,0,639,1521,0,638,-703,0,638,672,0,637,-1553,0,637,-178,0,636,1197,0,636,-1028,0,635,347,0,635,1722,0,634,-503,0,634,872,0,633,-1353,0,632,1397,0,632,548,0,630,1073,0,630,-1152,0,629,223,0,629,1598,0,628,748,0,627,-1477,0,626,1273,0,626,-951,0,625,424,0,624,949,0,624,-1276,0,623,99,0,623,1474,0,622,624,0,621,-1601,0,620,1149,0,620,-1075,0,620,300,0,619,1675,0,618,825,0,618,-1400,0,617,1350,0,616,500,0,615,1025,0,614,-1199,0,613,1551,0,612,701,0,612,-1524,0,611,1226,0,611,-999,0,610,376,0,609,-474,0,609,901,0,608,-1323,0,608,52,0,608,1427,0,607,577,0,606,-1648,0,605,1102,0,605,-1123,0,605,252,0,604,1627,0,603,777,0,603,-1447,0,602,1303,0,601,453,0,600,978,0,599,-1247,0,599,128,0,599,1503,0,598,-722,0,598,653,0,597,-1571,0,596,1179,0,596,-1046,0,596,329,0,594,854,0,594,-1371,0,593,1379,0,592,530,0,591,1055,0,591,-1170,0,589,-645,0,589,730,0,588,1255,0,587,-970,0,587,406,0,586,931,0,585,-1294,0,585,81,0,584,-769,0,584,606,0,582,1131,0,582,-1094,0,582,282,0,580,807,0,580,-43,0,579,1332,0,578,482,0,577,1007,0,577,-1218,0,576,158,0,576,-692,0,575,683,0,575,-1542,0,574,1208,0,574,-1017,0,573,358,0,572,883,0,570,559,0,569,1084,0,569,-1141,0,568,234,0,568,1609,0,567,-616,0,567,759,0,566,1285,0,566,-940,0,565,435,0,564,960,0,564,-1265,0,562,-740,0,562,635,0,562,-1590,0,561,1161,0,561,-1064,0,560,311,0,559,836,0,558,1361,0,558,-864,0,557,511,0,556,1037,0,556,-1188,0,555,1562,0,555,-663,0,554,712,0,553,1237,0,553,-988,0,552,387,0,551,913,0,550,-787,0,549,588,0,549,-1637,0,548,1113,0,548,-1112,0,547,263,0,547,-586,0,546,789,0,546,-61,0,545,1314,0,545,-911,0,545,464,0,543,989,0,543,-1236,0,542,-710,0,542,665,0,541,1190,0,540,-1035,0,540,340,0,539,865,0,538,1391,0,537,-834,0,537,541,0,536,1066,0,536,-1159,0,535,216,0,535,1591,0,534,-634,0,534,741,0,533,1267,0,533,-958,0,532,417,0,531,942,0,531,-1283,0,531,92,0,530,-758,0,530,617,0,528,1143,0,528,-1082,0,528,293,0,527,818,0,526,-32,0,526,1343,0,525,-882,0,525,493,0,524,1019,0,524,-1206,0,523,169,0,523,-681,0,522,694,0,521,1219,0,521,-1006,0,520,369,0,519,895,0,519,45,0,518,1420,0,518,570,0,517,1095,0,516,-1130,0,516,245,0,515,-605,0,515,771,0,514,1296,0,514,-929,0,513,446,0,512,971,0,512,-1254,0,512,121,0,511,-728,0,511,647,0,510,1172,0,509,-1053,0,509,322,0,508,847,0,507,1372,0,507,-852,0,506,523,0,505,1048,0,505,-1177,0,504,198,0,504,-652,0,504,723,0,503,1248,0,502,-976,0,502,399,0,501,924,0,500,74,0,500,-776,0,499,599,0,498,1124,0,498,-1100,0,498,275,0,497,-575,0,497,800,0,496,1325,0,495,-900,0,495,475,0,494,1000,0,494,-1224,0,493,151,0,493,-699,0,492,676,0,491,1201,0,491,-1024,0,491,351,0,490,876,0,489,27,0,489,1402,0,488,-823,0,488,552,0,487,1077,0,487,-1148,0,487,227,0,486,752,0,485,1278,0,484,-947,0,484,428,0,483,953,0,482,103,0,482,-747,0,481,628,0,480,1154,0,480,-1071,0,480,304,0,479,-546,0,479,829,0,478,-21,0,478,1354,0,478,-871,0,477,505,0,476,1030,0,476,-1195,0,476,180,0,475,-670,0,475,705,0,474,1230,0,474,-995,0,473,381,0,472,906,0,472,56,0,471,1431,0,471,-794,0,471,581,0,470,1106,0,469,-1119,0,469,257,0,468,782,0,467,1307,0,467,-918,0,467,457,0,466,982,0,465,133,0,464,-717,0,464,658,0,463,1183,0,463,-1042,0,463,333,0,462,858,0,461,9,0,461,-841,0,460,534,0,459,1059,0,459,-1166,0,459,209,0,458,-641,0,458,734,0,457,1260,0,457,-965,0,456,410,0,455,935,0,455,85,0,454,-765,0,454,610,0,453,1136,0,453,-1089,0,452,286,0,451,811,0,451,1336,0,450,-889,0,449,1012,0,449,-1213,0,448,162,0,448,-688,0,448,687,0,447,1212,0,446,-1013,0,445,888,0,445,38,0,444,-812,0,444,563,0,443,1088,0,442,-1137,0,442,238,0,441,764,0,440,1289,0,440,-936,0,440,439,0,439,964,0,438,114,0,438,-735,0,437,640,0,437,1165,0,436,-1060,0,435,840,0,434,-10,0,434,-859,0,434,516,0,433,1041,0,432,-1184,0,432,191,0,431,716,0,430,1242,0,430,-983,0,429,917,0,428,-783,0,428,592,0,427,1118,0,426,-1107,0,426,268,0,425,793,0,425,-57,0,424,-907,0,424,468,0,423,994,0,423,-1231,0,422,144,0,421,669,0,421,1194,0,420,-1031,0,420,344,0,419,870,0,419,20,0,418,-830,0,418,545,0,417,1070,0,417,-1155,0,416,220,0,415,746,0,415,1271,0,414,-954,0,414,421,0,413,946,0,412,-753,0,412,622,0,411,1147,0,411,-1078,0,410,297,0,410,822,0,409,-28,0,408,-877,0,407,1023,0,407,-1202,0,407,173,0,406,698,0,405,1223,0,405,-1001,0,405,374,0,404,899,0,403,-801,0,402,574,0,401,1099,0,401,-1125,0,400,775,0,400,-75,0,399,-925,0,399,450,0,398,975,0,396,651,0,396,1176,0,395,-1049,0,395,326,0,394,851,0,393,-848,0,392,1052,0,392,-1173,0,391,727,0,390,1253,0,390,-972,0,389,403,0,389,928,0,387,-772,0,387,603,0,386,1129,0,386,-1096,0,386,279,0,385,804,0,384,-46,0,384,-896,0,384,480,0,383,1005,0,383,-1220,0,381,680,0,380,-1020,0,380,356,0,379,881,0,379,1406,0,378,-819,0,378,556,0,377,1081,0,377,-1144,0,377,232,0,376,757,0,375,1282,0,375,-943,0,375,432,0,374,957,0,372,633,0,372,1158,0,371,-1067,0,371,308,0,370,833,0,369,-866,0,368,1034,0,368,-1191,0,367,709,0,366,-990,0,365,385,0,365,910,0,364,60,0,364,-790,0,363,585,0,363,1111,0,362,-1114,0,361,786,0,360,-914,0,360,461,0,359,987,0,358,662,0,357,1187,0,357,-1038,0,356,863,0,355,13,0,355,1388,0,355,-837,0,354,538,0,354,1063,0,353,-1162,0,352,739,0,351,-961,0,351,414,0,350,939,0,350,89,0,349,615,0,348,1140,0,348,-1085,0,347,815,0,346,-35,0,346,1341,0,346,-884,0,346,491,0,345,1016,0,344,691,0,343,-1008,0,342,367,0,342,892,0,341,42,0,341,-808,0,340,567,0,339,1093,0,339,-1132,0,338,768,0,337,-932,0,337,443,0,336,969,0,335,644,0,334,1169,0,334,-1056,0,333,845,0,332,-5,0,332,-855,0,332,520,0,331,1045,0,330,721,0,329,-979,0,328,396,0,328,921,0,327,71,0,326,597,0,326,1122,0,325,-1103,0,324,797,0,324,-53,0,323,-902,0,323,473,0,322,998,0,322,148,0,321,673,0,320,1198,0,320,-1026,0,320,349,0,319,874,0,318,24,0,318,-826,0,318,549,0,317,1074,0,317,-1150,0,316,225,0,316,750,0,315,-950,0,315,425,0,314,950,0,313,101,0,313,626,0,312,1151,0,312,-1074,0,311,301,0,311,826,0,310,-23,0,310,-873,0,309,502,0,309,1027,0,308,177,0,307,702,0,306,-997,0,306,378,0,305,903,0,305,53,0,304,578,0,303,1104,0,303,-1121,0,303,254,0,302,779,0,302,-71,0,301,-921,0,301,455,0,300,980,0,300,130,0,299,655,0,298,1180,0,298,-1045,0,298,331,0,297,856,0,297,6,0,296,531,0,295,1056,0,295,207,0,294,732,0,293,-968,0,293,407,0,292,932,0,291,83,0,291,608,0,290,1133,0,290,-1092,0,289,283,0,289,808,0,288,-41,0,287,1009,0,286,159,0,286,684,0,285,1210,0,285,-1015,0,284,360,0,284,885,0,283,35,0,283,-815,0,282,560,0,282,1086,0,281,-1139,0,281,236,0,281,761,0,280,-89,0,279,436,0,279,962,0,278,112,0,277,637,0,277,1162,0,276,-1063,0,276,312,0,275,838,0,275,-12,0,274,1038,0,273,188,0,272,714,0,271,-986,0,271,389,0,270,914,0,270,64,0,269,590,0,269,1115,0,268,265,0,267,790,0,267,-60,0,266,466,0,265,991,0,265,141,0,264,666,0,264,1192,0,263,-1033,0,262,867,0,262,17,0,261,1068,0,260,218,0,259,743,0,259,-107,0,258,418,0,257,944,0,257,94,0,256,619,0,256,1144,0,255,-1081,0,255,294,0,254,820,0,254,-30,0,253,495,0,252,1020,0,252,170,0,251,696,0,250,-1004,0,249,896,0,249,46,0,248,1097,0,247,247,0,246,772,0,246,-78,0,245,448,0,245,973,0,244,123,0,243,1173,0,242,-1051,0,242,324,0,242,849,0,241,-1,0,240,524,0,240,1049,0,239,200,0,238,725,0,238,-125,0,237,400,0,237,925,0,236,76,0,235,1126,0,235,-1099,0,234,276,0,234,801,0,233,-48,0,232,477,0,232,1002,0,231,152,0,230,1203,0,230,-1022,0,229,353,0,229,878,0,228,28,0,228,-822,0,228,553,0,227,1079,0,226,229,0,226,754,0,225,-96,0,225,430,0,224,955,0,223,105,0,222,306,0,221,831,0,221,-19,0,220,506,0,219,1031,0,219,182,0,218,707,0,218,-143,0,217,-993,0,216,58,0,215,583,0,214,1108,0,214,258,0,213,783,0,213,-66,0,212,459,0,211,984,0,211,134,0,209,-1040,0,209,335,0,208,860,0,208,10,0,207,535,0,207,1061,0,206,211,0,205,736,0,205,-114,0,204,411,0,204,937,0,203,87,0,203,-763,0,201,287,0,201,813,0,200,-37,0,200,-887,0,200,488,0,199,1013,0,198,163,0,197,-161,0,197,-1011,0,197,364,0,196,39,0,195,565,0,194,1090,0,194,240,0,193,765,0,193,-85,0,192,441,0,191,966,0,191,116,0,189,317,0,188,842,0,188,-8,0,187,517,0,187,1043,0,186,193,0,185,-132,0,185,-982,0,183,69,0,183,-781,0,181,269,0,181,795,0,180,-55,0,180,-905,0,180,470,0,179,995,0,179,145,0,177,346,0,176,21,0,175,547,0,174,222,0,173,747,0,173,-103,0,172,-952,0,171,948,0,171,98,0,169,299,0,168,-26,0,167,499,0,167,1024,0,166,175,0,165,-150,0,165,375,0,163,51,0,162,251,0,161,776,0,161,-73,0,160,-923,0,160,452,0,159,977,0,159,127,0,157,328,0,156,3,0,155,-847,0,155,1054,0,154,204,0,153,-121,0,151,80,0,150,281,0,148,-44,0,148,-894,0,148,481,0,147,1006,0,147,157,0,146,-168,0,145,357,0,144,33,0,143,1083,0,142,233,0,141,758,0,141,-91,0,140,434,0,139,109,0,137,310,0,136,-15,0,136,-865,0,135,1036,0,135,186,0,134,-139,0,133,1236,0,133,386,0,132,62,0,130,262,0,129,788,0,129,-62,0,128,988,0,127,138,0,125,339,0,124,14,0,124,-835,0,123,1065,0,123,215,0,122,-110,0,121,416,0,120,91,0,118,292,0,117,-33,0,115,168,0,114,368,0,112,44,0,111,244,0,110,770,0,110,-80,0,108,120,0,107,-730,0,106,321,0,105,-4,0,105,-853,0,104,1047,0,103,197,0,102,-128,0,102,398,0,101,73,0,99,274,0,98,-51,0,97,474,0,96,150,0,96,-700,0,94,350,0,93,26,0,93,-824,0,92,226,0,91,-624,0,90,-98,0,90,427,0,89,102,0,88,-748,0,87,303,0,86,-22,0,84,179,0,84,-671,0,83,1229,0,83,380,0,81,55,0,80,256,0,79,-594,0,79,-69,0,78,456,0,77,132,0,77,-718,0,75,332,0,74,8,0,72,208,0,72,-642,0,71,-116,0,71,409,0,70,84,0,69,-766,0,68,285,0,67,810,0,67,-40,0,66,485,0,66,1011,0,65,161,0,65,-689,0,63,361,0,61,237,0,60,-612,0,60,-87,0,59,438,0,58,113,0,58,-736,0,57,1164,0,56,314,0,56,-536,0,55,-11,0,53,190,0,53,-660,0,52,391,0,51,66,0,49,267,0,49,-583,0,47,467,0,46,143,0,46,-707,0,45,343,0,42,219,0,41,-631,0,40,420,0,39,95,0,39,-755,0,38,1146,0,37,296,0,37,-554,0,35,1022,0,35,172,0,34,-678,0,33,373,0,30,249,0,30,-601,1,28,449,0,27,125,0,27,-725,0,26,1175,0,26,325,0,25,-525,1,23,201,0,22,-649,0,21,402,0,20,-773,0,19,1128,0,18,278,0,18,-572,1,16,1004,0,16,154,0,15,-696,1,14,355,0,11,231,0,11,-619,1,10,1281,0,9,431,0,8,107,0,8,-743,0,7,1157,0,7,307,0,6,-543,1,4,183,0,4,-667,1,2,384,0,1,-791,0,0,1110,0,-1,260,0,-1,-590,1,-3,136,0,-4,-714,0,-5,336,0,-5,-513,1,-8,212,0,-8,-637,1,-9,413,0,-11,88,0,-11,-761,0,-12,1139,0,-12,289,0,-13,-561,1,-13,1340,0,-15,1015,0,-15,165,0,-15,-685,1,-16,1216,0,-17,366,0,-17,-484,1,-19,242,0,-20,-608,1,-22,118,0,-23,-732,0,-24,318,0,-24,-532,1,-25,1369,0,-26,1044,0,-27,194,0,-27,-656,1,-28,395,0,-29,-455,1,-30,-780,0,-31,1121,0,-31,271,0,-32,-579,1,-34,147,0,-34,1522,0,-34,-703,0,-35,1197,0,-36,348,0,-36,-502,1,-37,1398,0,-38,224,0,-39,-626,1,-40,-426,1,-42,-750,0,-43,300,0,-43,-550,1,-46,176,0,-46,-674,1,-47,1227,0,-47,377,0,-48,-473,1,-49,1427,0,-49,-798,0,-50,253,0,-50,-597,1,-52,-396,1,-53,129,0,-53,-721,1,-55,330,0,-55,-520,1,-57,1055,0,-57,206,0,-58,-644,1,-59,-444,1,-60,1457,0,-60,-768,0,-62,282,0,-62,-568,1,-64,-367,1,-65,158,0,-65,-692,1,-66,359,0,-67,-491,1,-68,1409,0,-69,1085,0,-69,235,0,-69,-615,1,-71,-414,1,-72,-739,0,-74,311,0,-74,-538,1,-76,187,0,-77,-662,1,-78,388,0,-78,-462,1,-79,1439,0,-80,-786,0,-80,1114,0,-81,264,0,-81,-586,1,-83,-385,1,-84,140,0,-84,-710,1,-85,341,0,-86,-509,1,-88,217,0,-89,-633,1,-90,-433,1,-91,1468,0,-91,-757,0,-93,293,0,-93,-557,1,-95,-356,1,-95,169,0,-96,-681,1,-97,370,0,-98,-480,1,-100,246,0,-100,-604,1,-102,-403,1,-103,1497,0,-103,-728,0,-104,323,0,-105,-527,1,-107,199,0,-108,-651,1,-109,399,0,-109,-451,1,-111,-775,0,-112,275,0,-112,-575,1,-113,1326,0,-114,-374,1,-115,151,0,-115,-699,0,-116,352,0,-117,-498,1,-119,228,0,-120,-622,1,-121,-421,1,-122,-746,0,-124,305,0,-124,-545,1,-125,1355,0,-127,181,0,-127,-669,0,-128,381,0,-129,-469,1,-130,1432,0,-131,257,0,-132,-593,1,-132,1308,0,-133,-392,1,-134,133,0,-134,-717,0,-136,334,0,-136,-516,1,-139,210,0,-139,-640,0,-141,-439,1,-143,286,0,-144,-563,1,-144,1337,0,-145,487,0,-146,162,0,-146,-687,0,-148,363,0,-148,-487,1,-151,239,0,-151,-611,0,-152,1290,0,-153,-410,1,-154,-735,0,-155,316,0,-156,-534,1,-158,192,0,-159,-658,0,-160,392,0,-160,-458,1,-161,1443,0,-163,268,0,-163,-582,1,-164,1319,0,-165,469,0,-166,144,0,-166,-706,0,-167,345,0,-168,-505,1,-170,221,0,-171,-629,0,-172,1271,0,-172,-428,1,-175,298,0,-175,-552,1,-176,1348,0,-178,174,0,-178,-676,0,-179,1224,0,-180,-476,1,-181,1425,0,-183,250,0,-183,-600,0,-184,1301,0,-184,451,0,-185,-399,1,-185,126,0,-187,327,0,-188,-523,1,-189,1377,0,-190,203,0,-191,-647,0,-191,1253,0,-192,-446,1,-193,1454,0,-195,280,0,-195,-570,1,-196,1330,0,-197,480,0,-198,156,0,-198,-694,0,-199,1206,0,-200,-494,1,-201,1407,0,-203,232,0,-203,-618,0,-204,1283,0,-205,-417,1,-206,1483,0,-207,309,0,-208,-541,1,-209,1359,0,-210,185,0,-211,-665,0,-212,1235,0,-213,-464,1,-213,1436,0,-215,261,0,-215,-588,0,-216,1312,0,-217,462,0,-219,1188,0,-220,338,0,-220,-512,1,-221,1389,0,-223,214,0,-223,-636,0,-224,1265,0,-225,-435,1,-226,1465,0,-227,1141,0,-228,291,0,-228,-559,0,-229,1341,0,-231,167,0,-231,-683,0,-232,1217,0,-233,-483,1,-234,1418,0,-235,243,0,-236,-607,0,-237,1294,0,-237,444,0,-239,1494,0,-240,1170,0,-240,320,0,-241,-530,1,-242,1370,0,-243,196,0,-244,-654,0,-245,1246,0,-247,1447,0,-248,273,0,-249,-577,0,-250,1323,0,-251,149,0,-252,1524,0,-252,-701,0,-253,1199,0,-254,-501,1,-255,1400,0,-256,225,0,-257,-625,0,-258,1276,0,-260,1476,0,-261,1152,0,-261,302,0,-262,-548,0,-263,1352,0,-264,178,0,-265,-672,0,-266,1228,0,-268,1429,0,-269,255,0,-270,-595,0,-271,1305,0,-273,1506,0,-274,1181,0,-275,-519,1,-276,1382,0,-277,207,0,-278,-643,0,-279,1258,0,-281,1458,0,-282,284,0,-283,-566,0,-284,1334,0,-286,1535,0,-286,-690,0,-287,1210,0,-289,1411,0,-291,236,0,-291,-613,0,-292,1287,0,-294,1488,0,-295,1163,0,-296,-537,1,-297,1364,0,-299,189,0,-299,-661,0,-300,1240,0,-302,1440,0,-304,266,0,-305,-584,0,-306,1316,0,-308,1517,0,-308,-708,0,-309,1192,0,-310,-508,1,-311,1393,0,-313,218,0,-313,-632,0,-314,1269,0,-316,1469,0,-318,-555,0,-319,1345,0,-321,-679,0,-323,1221,0,-325,1422,0,-326,248,0,-327,-602,0,-330,1499,0,-331,1174,0,-335,200,0,-335,-650,0,-338,1451,0,-341,-573,0,-344,-697,0,-346,1729,0,-347,1404,0,-350,-620,0,-353,1481,0,-358,-668,0,-362,1433,0,-364,-591,0,-367,-715,0,-373,-638,0,-376,1463,0,-382,-686,0,-388,-609,0,-397,-657,0,-399,1769,0,-406,-704,0,-416,1474,0,-422,-675,0,-432,-722,0,-434,1704,0,-448,-693,0,-458,-740,0,-461,1685,0,-475,-711,0,-493,-682,0,-493,694,0,-504,-729,0,-523,-700,0,-542,-670,0];
     const homeGlobe = {
       raf: null,
@@ -1250,18 +1250,39 @@
       lastTs: 0,
       built: false,
       bound: false,
-      landPts: [],
+      // Flat typed arrays (zero per-frame allocations)
+      landCount: 0,
+      landX: null,
+      landY: null,
+      landZ: null,
+      landBr: null,
+      gratPolys: [],
       stars: [],
       arcs: [],
       hubs: [],
-      rotLng: -0.82, // ~ -47 deg (Americas / Brazil facing forward smoothly)
-      rotLat: -0.18, // gentle southern tilt showcasing Brazil & South America prominently
-      velLng: 0.085,
-      mouseX: 0,
-      mouseY: 0,
+      // Pre-allocated bucket scratch buffers for 5-pass batched dot rendering
+      bX: [new Float32Array(1500), new Float32Array(1500), new Float32Array(1500), new Float32Array(1500), new Float32Array(300)],
+      bY: [new Float32Array(1500), new Float32Array(1500), new Float32Array(1500), new Float32Array(1500), new Float32Array(300)],
+      bR: [new Float32Array(1500), new Float32Array(1500), new Float32Array(1500), new Float32Array(1500), new Float32Array(300)],
+      bN: new Int32Array(5),
+      // Offscreen cached sphere + Fresnel halo bitmap (1 GPU drawImage/frame!)
+      sphereCache: null,
+      sphereCacheR: 0,
+      sphereCacheDpr: 0,
+      // Smooth spring-damped motion state
+      rotLng: -0.82,
+      rotLat: -0.18,
+      baseVelLng: 0.145,
+      velLng: 0.145,
+      velLat: 0,
+      targetMouseX: 0,
+      targetMouseY: 0,
+      smoothMouseX: 0,
+      smoothMouseY: 0,
       dragging: false,
       dragLastX: 0,
       dragLastY: 0,
+      dragLastTs: 0,
       zoom: null
     };
 
@@ -1270,17 +1291,6 @@
       const lng = (lngDeg * Math.PI) / 180;
       const cLat = Math.cos(lat);
       return { x: cLat * Math.sin(lng), y: Math.sin(lat), z: cLat * Math.cos(lng) };
-    }
-
-    function globeProjectVec(vx, vy, vz, rotLng, rotLat, cx, cy, R) {
-      const cL = Math.cos(-rotLng), sL = Math.sin(-rotLng);
-      const x1 = vx * cL + vz * sL;
-      const z1 = -vx * sL + vz * cL;
-      const y1 = vy;
-      const cP = Math.cos(rotLat), sP = Math.sin(rotLat);
-      const y2 = y1 * cP - z1 * sP;
-      const z2 = y1 * sP + z1 * cP;
-      return { x: cx + x1 * R, y: cy - y2 * R, z: z2 };
     }
 
     function resolvePropertyLatLng(e) {
@@ -1321,32 +1331,118 @@
       return { lat: -23.6639, lng: -46.5383 };
     }
 
+    function ensureGlobeSphereCache(R, dpr) {
+      const qR = Math.round(R);
+      if (homeGlobe.sphereCache && Math.abs(homeGlobe.sphereCacheR - qR) <= 2 && homeGlobe.sphereCacheDpr === dpr) {
+        return homeGlobe.sphereCache;
+      }
+      const pad = 1.58; // generous radius for outer atmospheric glow
+      const half = Math.ceil(qR * pad);
+      const size = half * 2;
+      const off = homeGlobe.sphereCache || document.createElement('canvas');
+      off.width = Math.round(size * dpr);
+      off.height = Math.round(size * dpr);
+      const g = off.getContext('2d');
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.clearRect(0, 0, size, size);
+
+      // 1. Soft outer atmospheric aura
+      const aura = g.createRadialGradient(half, half, qR * 0.72, half, half, qR * 1.52);
+      aura.addColorStop(0, 'rgba(168,85,247,0.38)');
+      aura.addColorStop(0.28, 'rgba(139,92,246,0.20)');
+      aura.addColorStop(0.60, 'rgba(88,28,135,0.08)');
+      aura.addColorStop(1, 'rgba(7,8,10,0)');
+      g.fillStyle = aura;
+      g.beginPath();
+      g.arc(half, half, qR * 1.52, 0, Math.PI * 2);
+      g.fill();
+
+      // 2. Illuminated 3D Sphere Body (Deep Royal Purple -> Obsidian Black)
+      g.save();
+      g.beginPath();
+      g.arc(half, half, qR, 0, Math.PI * 2);
+      g.clip();
+
+      const sphereGrad = g.createRadialGradient(half - qR * 0.34, half - qR * 0.34, qR * 0.08, half, half, qR * 1.08);
+      sphereGrad.addColorStop(0, '#5B21B6');
+      sphereGrad.addColorStop(0.38, '#3B0764');
+      sphereGrad.addColorStop(0.75, '#190A2E');
+      sphereGrad.addColorStop(1, '#08060D');
+      g.fillStyle = sphereGrad;
+      g.fillRect(half - qR, half - qR, qR * 2, qR * 2);
+
+      // 3. Inner atmospheric purple Fresnel rim
+      const rim = g.createRadialGradient(half, half, qR * 0.74, half, half, qR);
+      rim.addColorStop(0, 'rgba(139,92,246,0)');
+      rim.addColorStop(0.76, 'rgba(168,85,247,0.16)');
+      rim.addColorStop(0.95, 'rgba(192,132,252,0.42)');
+      rim.addColorStop(1, 'rgba(233,213,255,0.65)');
+      g.fillStyle = rim;
+      g.fillRect(half - qR, half - qR, qR * 2, qR * 2);
+      g.restore();
+
+      // 4. Crisp outer sphere rim stroke
+      g.strokeStyle = 'rgba(192,132,252,0.36)';
+      g.lineWidth = 1.1;
+      g.beginPath();
+      g.arc(half, half, qR, 0, Math.PI * 2);
+      g.stroke();
+
+      homeGlobe.sphereCache = off;
+      homeGlobe.sphereCacheR = qR;
+      homeGlobe.sphereCacheDpr = dpr;
+      homeGlobe.sphereCachePad = pad;
+      return off;
+    }
+
     function buildHomeGlobeScene() {
       if (homeGlobe.built) return;
       homeGlobe.built = true;
       const rand = staylineSeededRng('ark-github-globe-v1');
 
-      homeGlobe.landPts = [];
-      for (let i = 0; i < GLOBE_LAND_RAW.length; i += 3) {
-        const lat = GLOBE_LAND_RAW[i] / 10;
-        const lng = GLOBE_LAND_RAW[i + 1] / 10;
-        const isBr = GLOBE_LAND_RAW[i + 2] === 1;
-        const v = globeLatLngToVec(lat, lng);
-        homeGlobe.landPts.push({ x: v.x, y: v.y, z: v.z, isBr, phase: rand() * Math.PI * 2 });
+      // 1. Pack 1,425 real Earth continent dots into flat Float32Arrays (zero GC!)
+      const nLand = Math.floor(GLOBE_LAND_RAW.length / 3);
+      homeGlobe.landCount = nLand;
+      homeGlobe.landX = new Float32Array(nLand);
+      homeGlobe.landY = new Float32Array(nLand);
+      homeGlobe.landZ = new Float32Array(nLand);
+      homeGlobe.landBr = new Uint8Array(nLand);
+      for (let i = 0; i < nLand; i++) {
+        const lat = (GLOBE_LAND_RAW[i * 3] * 0.1 * Math.PI) / 180;
+        const lng = (GLOBE_LAND_RAW[i * 3 + 1] * 0.1 * Math.PI) / 180;
+        const cLat = Math.cos(lat);
+        homeGlobe.landX[i] = cLat * Math.sin(lng);
+        homeGlobe.landY[i] = Math.sin(lat);
+        homeGlobe.landZ[i] = cLat * Math.cos(lng);
+        homeGlobe.landBr[i] = GLOBE_LAND_RAW[i * 3 + 2] === 1 ? 1 : 0;
       }
 
-      homeGlobe.stars = [];
-      for (let i = 0; i < 95; i++) {
-        homeGlobe.stars.push({
-          u: rand(),
-          v: rand(),
-          r: 0.6 + rand() * 1.15,
-          a: 0.10 + rand() * 0.34,
-          tw: 0.8 + rand() * 1.6,
-          ph: rand() * Math.PI * 2
-        });
+      // 2. Precompute graticule unit-sphere polylines ONCE (eliminates 420+ trig calls/frame)
+      homeGlobe.gratPolys = [];
+      for (let latG = -60; latG <= 60; latG += 30) {
+        const coords = [];
+        for (let lngG = -180; lngG <= 180; lngG += 10) {
+          const v = globeLatLngToVec(latG, lngG);
+          coords.push(v.x, v.y, v.z);
+        }
+        homeGlobe.gratPolys.push(new Float32Array(coords));
+      }
+      for (let lngG = -180; lngG < 180; lngG += 30) {
+        const coords = [];
+        for (let latG = -78; latG <= 78; latG += 10) {
+          const v = globeLatLngToVec(latG, lngG);
+          coords.push(v.x, v.y, v.z);
+        }
+        homeGlobe.gratPolys.push(new Float32Array(coords));
       }
 
+      // 3. Static starfield grouped into 3 twinkle buckets
+      homeGlobe.stars = [[], [], []];
+      for (let i = 0; i < 84; i++) {
+        homeGlobe.stars[i % 3].push({ u: rand(), v: rand(), r: 0.7 + rand() * 1.1 });
+      }
+
+      // 4. Global & Brazilian real-estate hubs
       const hubDefs = [
         { name: 'Santo André · ABC', lat: -23.66, lng: -46.54, primary: true },
         { name: 'São Paulo', lat: -23.55, lng: -46.63, primary: true },
@@ -1363,9 +1459,12 @@
         { name: 'Santiago', lat: -33.45, lng: -70.66 },
         { name: 'Tokyo', lat: 35.68, lng: 139.69 }
       ];
-      homeGlobe.hubs = hubDefs.map((h, idx) => ({ ...h, v: globeLatLngToVec(h.lat, h.lng), phase: idx * 0.7 }));
+      homeGlobe.hubs = hubDefs.map((h, idx) => {
+        const v = globeLatLngToVec(h.lat, h.lng);
+        return { vx: v.x, vy: v.y, vz: v.z, primary: !!h.primary, phase: idx * 0.7 };
+      });
 
-      // Animated 3D great-circle arcs in rich royal purple / violet / lilac
+      // 5. Precompute 3D great-circle arcs into flat Float32Arrays
       const pairs = [
         [0, 8, '#C084FC', 0.34],
         [0, 10, '#A855F7', 0.36],
@@ -1383,46 +1482,65 @@
         [11, 13, '#8B5CF6', 0.44]
       ];
       homeGlobe.arcs = pairs.map(([aIdx, bIdx, color, alt], i) => {
-        const va = homeGlobe.hubs[aIdx].v;
-        const vb = homeGlobe.hubs[bIdx].v;
+        const ha = homeGlobe.hubs[aIdx], hb = homeGlobe.hubs[bIdx];
         const steps = 28;
-        const pts = [];
+        const arr = new Float32Array((steps + 1) * 3);
         for (let s = 0; s <= steps; s++) {
           const t = s / steps;
-          let x = va.x * (1 - t) + vb.x * t;
-          let y = va.y * (1 - t) + vb.y * t;
-          let z = va.z * (1 - t) + vb.z * t;
-          const len = Math.hypot(x, y, z) || 1;
-          const lift = 1 + Math.sin(t * Math.PI) * alt;
-          pts.push({ x: (x / len) * lift, y: (y / len) * lift, z: (z / len) * lift });
+          const x = ha.vx * (1 - t) + hb.vx * t;
+          const y = ha.vy * (1 - t) + hb.vy * t;
+          const z = ha.vz * (1 - t) + hb.vz * t;
+          const inv = (1 + Math.sin(t * Math.PI) * alt) / (Math.hypot(x, y, z) || 1);
+          arr[s * 3] = x * inv;
+          arr[s * 3 + 1] = y * inv;
+          arr[s * 3 + 2] = z * inv;
         }
-        return { pts, color, speed: 0.24 + (i % 5) * 0.045, offset: (i / pairs.length) };
+        return { arr, steps, color, speed: 0.26 + (i % 5) * 0.045, offset: i / pairs.length };
       });
 
       if (!homeGlobe.bound) {
         homeGlobe.bound = true;
         const host = document.getElementById('url-home-view');
+        const canvas = document.getElementById('home-city-canvas');
         if (host) {
           host.addEventListener('pointermove', (ev) => {
             const rect = host.getBoundingClientRect();
-            homeGlobe.mouseX = ((ev.clientX - rect.left) / Math.max(1, rect.width) - 0.5) * 2;
-            homeGlobe.mouseY = ((ev.clientY - rect.top) / Math.max(1, rect.height) - 0.5) * 2;
+            homeGlobe.targetMouseX = ((ev.clientX - rect.left) / Math.max(1, rect.width) - 0.5) * 2;
+            homeGlobe.targetMouseY = ((ev.clientY - rect.top) / Math.max(1, rect.height) - 0.5) * 2;
             if (homeGlobe.dragging && !homeGlobe.zoom) {
-              homeGlobe.rotLng -= (ev.clientX - homeGlobe.dragLastX) * 0.0055;
-              homeGlobe.rotLat = Math.max(-0.95, Math.min(0.95, homeGlobe.rotLat + (ev.clientY - homeGlobe.dragLastY) * 0.0045));
+              const now = performance.now();
+              const moveDt = Math.max(0.008, (now - homeGlobe.dragLastTs) / 1000);
+              const dLng = -(ev.clientX - homeGlobe.dragLastX) * 0.0052;
+              const dLat = (ev.clientY - homeGlobe.dragLastY) * 0.0044;
+              homeGlobe.rotLng += dLng;
+              homeGlobe.rotLat = Math.max(-0.92, Math.min(0.92, homeGlobe.rotLat + dLat));
+              // Blend physical angular velocity for silky release inertia
+              const instVelLng = Math.max(-4.5, Math.min(4.5, dLng / moveDt));
+              const instVelLat = Math.max(-3.0, Math.min(3.0, dLat / moveDt));
+              homeGlobe.velLng = homeGlobe.velLng * 0.55 + instVelLng * 0.45;
+              homeGlobe.velLat = homeGlobe.velLat * 0.55 + instVelLat * 0.45;
               homeGlobe.dragLastX = ev.clientX;
               homeGlobe.dragLastY = ev.clientY;
+              homeGlobe.dragLastTs = now;
             }
-          });
-          const canvas = document.getElementById('home-city-canvas');
+          }, { passive: true });
+          host.addEventListener('pointerleave', () => {
+            homeGlobe.targetMouseX = 0;
+            homeGlobe.targetMouseY = 0;
+          }, { passive: true });
           if (canvas) {
             canvas.addEventListener('pointerdown', (ev) => {
               if (homeGlobe.zoom) return;
               homeGlobe.dragging = true;
               homeGlobe.dragLastX = ev.clientX;
               homeGlobe.dragLastY = ev.clientY;
+              homeGlobe.dragLastTs = performance.now();
+              homeGlobe.velLng = 0;
+              homeGlobe.velLat = 0;
+              try { canvas.setPointerCapture(ev.pointerId); } catch (_) {}
             });
             window.addEventListener('pointerup', () => { homeGlobe.dragging = false; });
+            window.addEventListener('pointercancel', () => { homeGlobe.dragging = false; });
           }
         }
       }
@@ -1438,20 +1556,24 @@
       const host = document.getElementById('url-home-view');
       if (!canvas || !host || host.classList.contains('hidden')) { homeGlobe.raf = null; return; }
 
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
       const W = host.clientWidth || 1000;
       const H = host.clientHeight || 680;
-      if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
-        canvas.width = Math.round(W * dpr);
-        canvas.height = Math.round(H * dpr);
+      const cw = Math.round(W * dpr), ch = Math.round(H * dpr);
+      if (canvas.width !== cw || canvas.height !== ch) {
+        canvas.width = cw;
+        canvas.height = ch;
       }
-      const ctx = canvas.getContext('2d');
+      const ctx = canvas.getContext('2d', { alpha: false });
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      const dt = Math.min(0.05, Math.max(0.001, (ts - (homeGlobe.lastTs || ts)) / 1000));
+      // Smoothly clamped frame delta (eliminates micro-stutter on variable refresh rates)
+      const rawDt = (ts - (homeGlobe.lastTs || ts)) * 0.001;
+      const dt = rawDt > 0 ? Math.min(0.033, rawDt) : 0.016;
       homeGlobe.lastTs = ts;
-      const elapsed = Math.max(0, (ts - homeGlobe.startTime) / 1000);
+      const elapsed = Math.max(0, (ts - homeGlobe.startTime) * 0.001);
       const isPortrait = H > W;
+      const easeInOutQuart = (u) => u < 0.5 ? 8 * u * u * u * u : 1 - Math.pow(-2 * u + 2, 4) / 2;
       const easeInOutCubic = (u) => u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
       const easeInExpo = (u) => u <= 0 ? 0 : Math.pow(2, 8 * (u - 1));
 
@@ -1469,7 +1591,7 @@
       if (homeGlobe.zoom) {
         const z = homeGlobe.zoom;
         const u = Math.max(0, Math.min(1, (ts - z.startTs) / z.durationMs));
-        const pRot = easeInOutCubic(Math.min(1, u / 0.46));
+        const pRot = easeInOutQuart(Math.min(1, u / 0.46));
         rotLng = z.startLng + (z.targetLng - z.startLng) * pRot;
         rotLat = z.startLat + (z.targetLat - z.startLat) * pRot;
         cy = restCy + (H * 0.50 - restCy) * pRot;
@@ -1478,8 +1600,7 @@
         if (u > 0.46) {
           const d = (u - 0.46) / 0.54;
           zoomDive = easeInOutCubic(d);
-          const scaleMult = 1 + zoomDive * 1.45 + easeInExpo(d) * 5.2;
-          R = baseR * scaleMult;
+          R = baseR * (1 + zoomDive * 1.45 + easeInExpo(d) * 5.2);
           flashAlpha = d > 0.74 ? Math.min(1, (d - 0.74) / 0.26) : 0;
         } else {
           R = baseR * (1 + pRot * 0.18);
@@ -1508,188 +1629,204 @@
           return;
         }
       } else {
+        // Spring-damped mouse parallax (silky, zero jitter)
+        const mEase = 1 - Math.exp(-5.5 * dt);
+        homeGlobe.smoothMouseX += (homeGlobe.targetMouseX - homeGlobe.smoothMouseX) * mEase;
+        homeGlobe.smoothMouseY += (homeGlobe.targetMouseY - homeGlobe.smoothMouseY) * mEase;
+
         if (!homeGlobe.dragging) {
+          // Exponential inertia damping smoothly returning to steady auto-spin
+          const damp = 1 - Math.exp(-3.2 * dt);
+          homeGlobe.velLng += (homeGlobe.baseVelLng - homeGlobe.velLng) * damp;
+          homeGlobe.velLat *= Math.exp(-4.2 * dt);
           homeGlobe.rotLng += homeGlobe.velLng * dt;
+          homeGlobe.rotLat = Math.max(-0.92, Math.min(0.92, homeGlobe.rotLat + homeGlobe.velLat * dt));
+          // Gently drift latitude back toward South America sweet-spot (-0.18) when idle
+          if (Math.abs(homeGlobe.velLat) < 0.015) {
+            homeGlobe.rotLat += (-0.18 - homeGlobe.rotLat) * (1 - Math.exp(-0.35 * dt));
+          }
         }
-        rotLng = homeGlobe.rotLng + homeGlobe.mouseX * 0.08;
-        rotLat = homeGlobe.rotLat - homeGlobe.mouseY * 0.05;
+        rotLng = homeGlobe.rotLng + homeGlobe.smoothMouseX * 0.085;
+        rotLat = homeGlobe.rotLat - homeGlobe.smoothMouseY * 0.055;
       }
 
-      // 1. Pure Sleek Black Background (#07080A — matching the Ark dark canvas)
+      // Precompute rotation trig ONCE per frame
+      const cL = Math.cos(-rotLng), sL = Math.sin(-rotLng);
+      const cP = Math.cos(rotLat), sP = Math.sin(rotLat);
+      const PI2 = Math.PI * 2;
+
+      // 1. Pure Black Space Backdrop (#07080A)
       ctx.fillStyle = '#07080A';
       ctx.fillRect(0, 0, W, H);
 
-      const bgGlow = ctx.createRadialGradient(cx, cy, R * 0.25, cx, cy, R * 1.9);
-      bgGlow.addColorStop(0, 'rgba(124,58,237,0.22)');
-      bgGlow.addColorStop(0.45, 'rgba(76,29,149,0.10)');
-      bgGlow.addColorStop(1, 'rgba(7,8,10,0)');
-      ctx.fillStyle = bgGlow;
-      ctx.fillRect(0, 0, W, H);
-
-      // 2. Subtle deep-black starfield
-      for (let i = 0; i < homeGlobe.stars.length; i++) {
-        const st = homeGlobe.stars[i];
-        const sx = st.u * W, sy = st.v * H;
-        const tw = 0.55 + 0.45 * Math.sin(elapsed * st.tw + st.ph);
-        ctx.fillStyle = `rgba(233,213,255,${(st.a * tw * (1 - zoomDive * 0.6)).toFixed(3)})`;
-        ctx.fillRect(sx, sy, st.r, st.r);
+      // 2. Batched Starfield (3 fill calls total)
+      const starFade = 1 - zoomDive * 0.65;
+      for (let g = 0; g < 3; g++) {
+        const grp = homeGlobe.stars[g];
+        const tw = (0.18 + 0.16 * Math.sin(elapsed * (1.1 + g * 0.45) + g * 2.1)) * starFade;
+        ctx.fillStyle = `rgba(233,213,255,${tw.toFixed(3)})`;
+        for (let i = 0; i < grp.length; i++) {
+          const st = grp[i];
+          ctx.fillRect(st.u * W, st.v * H, st.r, st.r);
+        }
       }
 
-      // 3. Outer Royal Purple Fresnel Atmospheric Halo
-      const halo = ctx.createRadialGradient(cx, cy, R * 0.86, cx, cy, R * 1.38);
-      halo.addColorStop(0, 'rgba(168,85,247,0.40)');
-      halo.addColorStop(0.28, 'rgba(139,92,246,0.20)');
-      halo.addColorStop(0.62, 'rgba(88,28,135,0.08)');
-      halo.addColorStop(1, 'rgba(7,8,10,0)');
-      ctx.fillStyle = halo;
+      // 3. Single-Blit Cached 3D Purple Sphere + Fresnel Halo + Rim (1 GPU drawImage!)
+      const cache = ensureGlobeSphereCache(baseR, dpr);
+      const drawHalf = R * homeGlobe.sphereCachePad;
+      ctx.drawImage(cache, cx - drawHalf, cy - drawHalf, drawHalf * 2, drawHalf * 2);
+
+      // 4. Precomputed Spherical Graticule (1 batched stroke call!)
       ctx.beginPath();
-      ctx.arc(cx, cy, R * 1.38, 0, Math.PI * 2);
-      ctx.fill();
-
-      // 4. Illuminated 3D Globe Sphere Body (Deep Purple-Violet -> Obsidian Black)
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(cx, cy, R, 0, Math.PI * 2);
-      ctx.clip();
-
-      const sphereGrad = ctx.createRadialGradient(cx - R * 0.34, cy - R * 0.34, R * 0.08, cx, cy, R * 1.08);
-      sphereGrad.addColorStop(0, '#5B21B6');
-      sphereGrad.addColorStop(0.38, '#3B0764');
-      sphereGrad.addColorStop(0.75, '#190A2E');
-      sphereGrad.addColorStop(1, '#08060D');
-      ctx.fillStyle = sphereGrad;
-      ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
-
-      // Subtle spherical latitude/longitude graticule lines
+      const polys = homeGlobe.gratPolys;
+      for (let pIdx = 0; pIdx < polys.length; pIdx++) {
+        const arr = polys[pIdx];
+        let started = false;
+        for (let k = 0; k < arr.length; k += 3) {
+          const vx = arr[k], vy = arr[k + 1], vz = arr[k + 2];
+          const x1 = vx * cL + vz * sL;
+          const z1 = -vx * sL + vz * cL;
+          const z2 = vy * sP + z1 * cP;
+          if (z2 > 0.03) {
+            const px = cx + x1 * R;
+            const py = cy - (vy * cP - z1 * sP) * R;
+            if (!started) { ctx.moveTo(px, py); started = true; } else ctx.lineTo(px, py);
+          } else {
+            started = false;
+          }
+        }
+      }
       ctx.strokeStyle = 'rgba(192,132,252,0.095)';
       ctx.lineWidth = 0.7;
-      for (let latG = -60; latG <= 60; latG += 30) {
-        ctx.beginPath();
-        let started = false;
-        for (let lngG = -180; lngG <= 180; lngG += 10) {
-          const v = globeLatLngToVec(latG, lngG);
-          const p = globeProjectVec(v.x, v.y, v.z, rotLng, rotLat, cx, cy, R);
-          if (p.z > 0.02) {
-            if (!started) { ctx.moveTo(p.x, p.y); started = true; } else ctx.lineTo(p.x, p.y);
-          } else started = false;
-        }
-        ctx.stroke();
-      }
-      for (let lngG = -180; lngG < 180; lngG += 30) {
-        ctx.beginPath();
-        let started = false;
-        for (let latG = -78; latG <= 78; latG += 8) {
-          const v = globeLatLngToVec(latG, lngG);
-          const p = globeProjectVec(v.x, v.y, v.z, rotLng, rotLat, cx, cy, R);
-          if (p.z > 0.02) {
-            if (!started) { ctx.moveTo(p.x, p.y); started = true; } else ctx.lineTo(p.x, p.y);
-          } else started = false;
-        }
-        ctx.stroke();
-      }
+      ctx.stroke();
 
-      // 5. Render all 1,425 REAL Earth Continent Hex-Dots
+      // 5. Ultra-Fast 5-Bucket Batched Continent Hex-Dots (5 ctx.fill() calls instead of 800!)
       const baseDotR = Math.max(1.15, Math.min(3.2, R * 0.0086));
-      for (let i = 0; i < homeGlobe.landPts.length; i++) {
-        const pt = homeGlobe.landPts[i];
-        const p = globeProjectVec(pt.x, pt.y, pt.z, rotLng, rotLat, cx, cy, R);
-        if (p.z <= 0.01) continue;
-        const shade = Math.pow(p.z, 0.52);
-        const dotR = baseDotR * (0.68 + 0.45 * shade);
-        if (pt.isBr) {
-          const pulse = 0.85 + 0.15 * Math.sin(elapsed * 2.2 + pt.phase);
-          ctx.fillStyle = `rgba(216,180,254,${(Math.min(1, (0.58 + 0.42 * shade) * pulse)).toFixed(3)})`;
-        } else {
-          ctx.fillStyle = `rgba(233,222,255,${(0.20 + 0.66 * shade).toFixed(3)})`;
-        }
+      const bN = homeGlobe.bN;
+      bN[0] = bN[1] = bN[2] = bN[3] = bN[4] = 0;
+      const bX = homeGlobe.bX, bY = homeGlobe.bY, bR = homeGlobe.bR;
+      const lx = homeGlobe.landX, ly = homeGlobe.landY, lz = homeGlobe.landZ, lbr = homeGlobe.landBr;
+      const nLand = homeGlobe.landCount;
+      for (let i = 0; i < nLand; i++) {
+        const vx = lx[i], vy = ly[i], vz = lz[i];
+        const x1 = vx * cL + vz * sL;
+        const z1 = -vx * sL + vz * cL;
+        const z2 = vy * sP + z1 * cP;
+        if (z2 <= 0.02) continue;
+        const px = cx + x1 * R;
+        const py = cy - (vy * cP - z1 * sP) * R;
+        if (px < -6 || px > W + 6 || py < -6 || py > H + 6) continue;
+        const bIdx = lbr[i] === 1 ? 4 : (z2 > 0.74 ? 3 : z2 > 0.45 ? 2 : z2 > 0.20 ? 1 : 0);
+        const pos = bN[bIdx]++;
+        bX[bIdx][pos] = px;
+        bY[bIdx][pos] = py;
+        bR[bIdx][pos] = baseDotR * (0.70 + 0.42 * z2);
+      }
+      const brPulse = 0.88 + 0.12 * Math.sin(elapsed * 2.2);
+      const bucketStyles = [
+        'rgba(233,222,255,0.28)',
+        'rgba(233,222,255,0.48)',
+        'rgba(233,222,255,0.70)',
+        'rgba(233,222,255,0.90)',
+        `rgba(216,180,254,${brPulse.toFixed(3)})`
+      ];
+      for (let b = 0; b < 5; b++) {
+        const cnt = bN[b];
+        if (cnt === 0) continue;
+        const xs = bX[b], ys = bY[b], rs = bR[b];
         ctx.beginPath();
-        ctx.arc(p.x, p.y, dotR, 0, Math.PI * 2);
+        for (let i = 0; i < cnt; i++) {
+          const px = xs[i], py = ys[i], r = rs[i];
+          ctx.moveTo(px + r, py);
+          ctx.arc(px, py, r, 0, PI2);
+        }
+        ctx.fillStyle = bucketStyles[b];
         ctx.fill();
       }
 
-      // Inner atmospheric purple Fresnel rim highlight
-      const rim = ctx.createRadialGradient(cx, cy, R * 0.74, cx, cy, R);
-      rim.addColorStop(0, 'rgba(139,92,246,0)');
-      rim.addColorStop(0.76, 'rgba(168,85,247,0.16)');
-      rim.addColorStop(0.95, 'rgba(192,132,252,0.42)');
-      rim.addColorStop(1, 'rgba(233,213,255,0.65)');
-      ctx.fillStyle = rim;
-      ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
-      ctx.restore();
-
-      // Crisp thin outer sphere rim
-      ctx.strokeStyle = 'rgba(192,132,252,0.34)';
-      ctx.lineWidth = 1.1;
-      ctx.beginPath();
-      ctx.arc(cx, cy, R, 0, Math.PI * 2);
-      ctx.stroke();
-
-      // 6. Live Animated 3D Great-Circle Orbital Arcs
-      const arcOpacity = Math.max(0.15, 1 - zoomDive * 0.85);
-      ctx.save();
-      for (let i = 0; i < homeGlobe.arcs.length; i++) {
-        const arc = homeGlobe.arcs[i];
+      // 6. Fast Layered-Glow 3D Great-Circle Arcs (ZERO shadowBlur software stalls!)
+      const arcOpacity = Math.max(0.12, 1 - zoomDive * 0.85);
+      const arcs = homeGlobe.arcs;
+      for (let i = 0; i < arcs.length; i++) {
+        const arc = arcs[i];
         const head = (elapsed * arc.speed + arc.offset) % 1.35;
         const tail = Math.max(0, head - 0.42);
-        const pts = arc.pts;
-        const n = pts.length - 1;
+        const n = arc.steps;
         const iStart = Math.max(0, Math.floor(tail * n));
         const iEnd = Math.min(n, Math.ceil(Math.min(1, head) * n));
         if (iEnd <= iStart) continue;
 
+        const arr = arc.arr;
         ctx.beginPath();
         let drawing = false;
-        let lastVisible = null;
+        let lastX = 0, lastY = 0, hasLast = false;
         for (let k = iStart; k <= iEnd; k++) {
-          const v = pts[k];
-          const p = globeProjectVec(v.x, v.y, v.z, rotLng, rotLat, cx, cy, R);
-          if (p.z > -0.15) {
-            if (!drawing) { ctx.moveTo(p.x, p.y); drawing = true; } else ctx.lineTo(p.x, p.y);
-            lastVisible = p;
-          } else drawing = false;
+          const o = k * 3;
+          const vx = arr[o], vy = arr[o + 1], vz = arr[o + 2];
+          const x1 = vx * cL + vz * sL;
+          const z1 = -vx * sL + vz * cL;
+          const z2 = vy * sP + z1 * cP;
+          if (z2 > -0.15) {
+            const px = cx + x1 * R;
+            const py = cy - (vy * cP - z1 * sP) * R;
+            if (!drawing) { ctx.moveTo(px, py); drawing = true; } else ctx.lineTo(px, py);
+            lastX = px; lastY = py; hasLast = true;
+          } else {
+            drawing = false;
+          }
         }
+        // Pass 1: soft outer glow (pure GPU stroke, no blur filter)
         ctx.strokeStyle = arc.color;
-        ctx.globalAlpha = 0.65 * arcOpacity;
-        ctx.lineWidth = 1.45;
-        ctx.shadowColor = arc.color;
-        ctx.shadowBlur = 8;
+        ctx.globalAlpha = 0.17 * arcOpacity;
+        ctx.lineWidth = 4.2;
+        ctx.stroke();
+        // Pass 2: crisp luminous core
+        ctx.globalAlpha = 0.78 * arcOpacity;
+        ctx.lineWidth = 1.35;
         ctx.stroke();
 
-        if (lastVisible && head <= 1.02) {
-          ctx.globalAlpha = 0.95 * arcOpacity;
+        if (hasLast && head <= 1.02) {
+          ctx.globalAlpha = 0.96 * arcOpacity;
           ctx.fillStyle = '#F3E8FF';
           ctx.beginPath();
-          ctx.arc(lastVisible.x, lastVisible.y, 2.2, 0, Math.PI * 2);
+          ctx.arc(lastX, lastY, 2.2, 0, PI2);
           ctx.fill();
         }
       }
-      ctx.restore();
+      ctx.globalAlpha = 1;
 
       // 7. Pulsing Hub Beacons
-      for (let i = 0; i < homeGlobe.hubs.length; i++) {
-        const h = homeGlobe.hubs[i];
-        const p = globeProjectVec(h.v.x, h.v.y, h.v.z, rotLng, rotLat, cx, cy, R);
-        if (p.z <= 0.12) continue;
+      const hubs = homeGlobe.hubs;
+      for (let i = 0; i < hubs.length; i++) {
+        const h = hubs[i];
+        const x1 = h.vx * cL + h.vz * sL;
+        const z1 = -h.vx * sL + h.vz * cL;
+        const z2 = h.vy * sP + z1 * cP;
+        if (z2 <= 0.12) continue;
+        const px = cx + x1 * R;
+        const py = cy - (h.vy * cP - z1 * sP) * R;
         const pulse = (elapsed * 0.7 + h.phase) % 1;
         ctx.strokeStyle = h.primary
           ? `rgba(216,180,254,${((1 - pulse) * 0.75).toFixed(3)})`
           : `rgba(168,85,247,${((1 - pulse) * 0.48).toFixed(3)})`;
         ctx.lineWidth = h.primary ? 1.4 : 1.0;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, (h.primary ? 3 : 2) + pulse * (h.primary ? 14 : 9), 0, Math.PI * 2);
+        ctx.arc(px, py, (h.primary ? 3 : 2) + pulse * (h.primary ? 14 : 9), 0, PI2);
         ctx.stroke();
 
         ctx.fillStyle = h.primary ? '#E9D5FF' : '#C084FC';
         ctx.beginPath();
-        ctx.arc(p.x, p.y, h.primary ? 2.7 : 1.8, 0, Math.PI * 2);
+        ctx.arc(px, py, h.primary ? 2.7 : 1.8, 0, PI2);
         ctx.fill();
       }
 
       // 8. Cinematic Orbital Target Lock Reticle + Dive Warp Lines (during zoom-in)
       if (homeGlobe.zoom && lockProgress > 0) {
         const z = homeGlobe.zoom;
-        const tv = globeLatLngToVec(z.targetLatDeg, z.targetLngDeg);
-        const tp = globeProjectVec(tv.x, tv.y, tv.z, rotLng, rotLat, cx, cy, R);
+        const tx1 = z.tvx * cL + z.tvz * sL;
+        const tz1 = -z.tvx * sL + z.tvz * cL;
+        const tpx = cx + tx1 * R;
+        const tpy = cy - (z.tvy * cP - tz1 * sP) * R;
 
         ctx.save();
         for (let ring = 0; ring < 3; ring++) {
@@ -1698,29 +1835,30 @@
           ctx.strokeStyle = `rgba(192,132,252,${((1 - rp) * 0.82 * lockProgress).toFixed(3)})`;
           ctx.lineWidth = 1.5;
           ctx.beginPath();
-          ctx.arc(tp.x, tp.y, rad, 0, Math.PI * 2);
+          ctx.arc(tpx, tpy, rad, 0, PI2);
           ctx.stroke();
         }
 
         const retR = 22 * (1 + zoomDive * 0.45);
-        ctx.strokeStyle = `rgba(216,180,254,${(0.92 * lockProgress).toFixed(3)})`;
-        ctx.lineWidth = 1.6;
-        ctx.shadowColor = '#A855F7';
-        ctx.shadowBlur = 14;
         ctx.beginPath();
-        ctx.arc(tp.x, tp.y, retR, 0, Math.PI * 2);
-        ctx.moveTo(tp.x - retR - 10, tp.y); ctx.lineTo(tp.x - retR + 6, tp.y);
-        ctx.moveTo(tp.x + retR - 6, tp.y); ctx.lineTo(tp.x + retR + 10, tp.y);
-        ctx.moveTo(tp.x, tp.y - retR - 10); ctx.lineTo(tp.x, tp.y - retR + 6);
-        ctx.moveTo(tp.x, tp.y + retR - 6); ctx.lineTo(tp.x, tp.y + retR + 10);
+        ctx.arc(tpx, tpy, retR, 0, PI2);
+        ctx.moveTo(tpx - retR - 10, tpy); ctx.lineTo(tpx - retR + 6, tpy);
+        ctx.moveTo(tpx + retR - 6, tpy); ctx.lineTo(tpx + retR + 10, tpy);
+        ctx.moveTo(tpx, tpy - retR - 10); ctx.lineTo(tpx, tpy - retR + 6);
+        ctx.moveTo(tpx, tpy + retR - 6); ctx.lineTo(tpx, tpy + retR + 10);
+        // Layered glow reticle (zero shadowBlur)
+        ctx.strokeStyle = `rgba(168,85,247,${(0.28 * lockProgress).toFixed(3)})`;
+        ctx.lineWidth = 5;
+        ctx.stroke();
+        ctx.strokeStyle = `rgba(216,180,254,${(0.95 * lockProgress).toFixed(3)})`;
+        ctx.lineWidth = 1.6;
         ctx.stroke();
 
         if (zoomDive < 0.72) {
-          ctx.shadowBlur = 0;
           ctx.font = '600 11px ui-monospace, SFMono-Regular, Menlo, monospace';
           const lbl = z.label.toUpperCase();
           const tw = ctx.measureText(lbl).width;
-          const bx = tp.x + retR + 12, by = tp.y - 12;
+          const bx = tpx + retR + 12, by = tpy - 12;
           ctx.fillStyle = 'rgba(7,8,10,0.88)';
           ctx.strokeStyle = 'rgba(192,132,252,0.55)';
           ctx.lineWidth = 1;
@@ -1736,19 +1874,20 @@
           const warpAlpha = Math.min(0.45, (zoomDive - 0.15) * 0.65);
           ctx.strokeStyle = `rgba(168,85,247,${warpAlpha.toFixed(3)})`;
           ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          const rIn = 40 + (1 - zoomDive) * 90;
+          const rOut = Math.max(W, H) * 0.75;
           for (let w = 0; w < 24; w++) {
-            const ang = (w / 24) * Math.PI * 2 + elapsed * 0.15;
-            const rIn = 40 + (1 - zoomDive) * 90;
-            const rOut = Math.max(W, H) * 0.75;
-            ctx.beginPath();
-            ctx.moveTo(tp.x + Math.cos(ang) * rIn, tp.y + Math.sin(ang) * rIn);
-            ctx.lineTo(tp.x + Math.cos(ang) * rOut, tp.y + Math.sin(ang) * rOut);
-            ctx.stroke();
+            const ang = (w / 24) * PI2 + elapsed * 0.15;
+            const ca = Math.cos(ang), sa = Math.sin(ang);
+            ctx.moveTo(tpx + ca * rIn, tpy + sa * rIn);
+            ctx.lineTo(tpx + ca * rOut, tpy + sa * rOut);
           }
+          ctx.stroke();
         }
 
         if (flashAlpha > 0) {
-          const bloom = ctx.createRadialGradient(tp.x, tp.y, 10, tp.x, tp.y, Math.max(W, H) * 0.9);
+          const bloom = ctx.createRadialGradient(tpx, tpy, 10, tpx, tpy, Math.max(W, H) * 0.9);
           bloom.addColorStop(0, `rgba(216,180,254,${(flashAlpha * 0.65).toFixed(3)})`);
           bloom.addColorStop(0.45, `rgba(139,92,246,${(flashAlpha * 0.85).toFixed(3)})`);
           bloom.addColorStop(1, `rgba(7,8,10,${(flashAlpha * 0.98).toFixed(3)})`);
@@ -1769,6 +1908,8 @@
       const mask = document.getElementById('home-globe-mask');
       if (mask) mask.style.opacity = '1';
       document.getElementById('globe-zoom-hud')?.classList.add('hidden');
+      homeGlobe.velLng = homeGlobe.baseVelLng;
+      homeGlobe.velLat = 0;
       homeGlobe.startTime = performance.now();
       homeGlobe.lastTs = homeGlobe.startTime;
       homeGlobe.raf = requestAnimationFrame(renderHomeGlobeFrame);
@@ -1784,8 +1925,12 @@
       const pos = resolvePropertyLatLng(empObj);
       const targetLngRad = (pos.lng * Math.PI) / 180;
       const targetLatRad = (pos.lat * Math.PI) / 180;
+      const tv = globeLatLngToVec(pos.lat, pos.lng);
 
-      let curLng = homeGlobe.rotLng % (Math.PI * 2);
+      // Start from exact visual angle (including parallax) so there is zero frame jump!
+      const visualLng = homeGlobe.rotLng + homeGlobe.smoothMouseX * 0.085;
+      const visualLat = homeGlobe.rotLat - homeGlobe.smoothMouseY * 0.055;
+      let curLng = visualLng % (Math.PI * 2);
       let diff = targetLngRad - curLng;
       while (diff > Math.PI) diff -= Math.PI * 2;
       while (diff < -Math.PI) diff += Math.PI * 2;
@@ -1813,11 +1958,12 @@
         startTs: performance.now(),
         durationMs: 2150,
         startLng: curLng,
-        startLat: homeGlobe.rotLat,
+        startLat: visualLat,
         targetLng: curLng + diff,
         targetLat: targetLatRad,
-        targetLatDeg: pos.lat,
-        targetLngDeg: pos.lng,
+        tvx: tv.x,
+        tvy: tv.y,
+        tvz: tv.z,
         label: fullLabel,
         onDone: () => {
           document.getElementById('globe-zoom-hud')?.classList.add('hidden');
