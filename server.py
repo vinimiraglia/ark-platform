@@ -683,6 +683,9 @@ ALLOWED_STATIC = {
 
 @app.get("/")
 def serve_root() -> FileResponse:
+    target = BASE_DIR / "dashboard_insights.html"
+    if target.exists():
+        return FileResponse(target)
     return FileResponse(BASE_DIR / "vila_assuncao_3d.html")
 
 
