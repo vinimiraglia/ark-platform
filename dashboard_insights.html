@@ -287,9 +287,9 @@
   <!-- ============ TELA INICIAL MINIMALISTA DARK · ARK ============ -->
   <section id="url-home-view" class="relative w-full bg-[#07080A] text-white overflow-hidden flex flex-col items-center justify-start">
     <!-- Subtle Rising 3D City Background Canvas (Positioned Below Search Bar) -->
-    <canvas id="home-city-canvas" class="absolute inset-0 w-full h-full block cursor-grab active:cursor-grabbing touch-none select-none"></canvas>
+    <canvas id="home-city-canvas" class="absolute inset-0 w-full h-full block pointer-events-none select-none"></canvas>
     <!-- Atmospheric Top-to-Bottom Mask: Pure Black Behind Search, Full Unclipped Rising City Below -->
-    <div id="home-globe-mask" class="absolute inset-0 pointer-events-none transition-opacity duration-500" style="background: linear-gradient(180deg, rgba(7,8,10,0.92) 0%, rgba(7,8,10,0.68) 28%, rgba(7,8,10,0.10) 48%, rgba(7,8,10,0.0) 76%, rgba(7,8,10,0.42) 100%);"></div>
+    <div id="home-globe-mask" class="absolute inset-0 pointer-events-none transition-opacity duration-500" style="background: linear-gradient(180deg, rgba(7,8,10,0.97) 0%, rgba(7,8,10,0.94) 48%, rgba(7,8,10,0.52) 66%, rgba(7,8,10,0.22) 84%, rgba(7,8,10,0.55) 100%);"></div>
 
     <!-- Ark Orange Brand Logo (Top-Left) -->
     <div class="absolute top-4 left-4 sm:top-7 sm:left-8 z-20 inline-flex items-center gap-2 sm:gap-2.5 select-none">
@@ -317,7 +317,7 @@
     </div>
 
     <!-- Centered Minimal Focal Point (Upper-Middle Zone, Above Rising City) -->
-    <div id="home-hero-box" class="relative z-10 w-full max-w-xl mx-auto px-4 sm:px-6 pt-[12vh] sm:pt-[14vh] flex flex-col items-center transition-all duration-500">
+    <div id="home-hero-box" class="relative z-10 w-full max-w-[600px] mx-auto px-4 sm:px-6 pt-[22vh] sm:pt-[25vh] flex flex-col items-center transition-all duration-500">
       <!-- Single Phrase at Top (Large Editorial Headline) -->
       <h1 class="text-[25px] sm:text-[38px] font-semibold tracking-[-0.035em] text-white text-center leading-[1.15] mb-6 sm:mb-7">
         Cole o link do imóvel para analisar
@@ -325,7 +325,7 @@
 
       <!-- Single Pill Search Bar (concentric optical padding: pl-4 sm:pl-5 pr-1.5 py-1.5) -->
       <div id="intake-mode-url" class="w-full">
-        <div class="flex items-center gap-2 sm:gap-2.5 bg-[#121419]/85 backdrop-blur-xl rounded-full border border-white/[0.12] hover:border-white/[0.22] focus-within:border-[#8B5CF6]/80 focus-within:ring-4 focus-within:ring-[#8B5CF6]/15 shadow-[0_14px_44px_rgba(0,0,0,0.65)] pl-4 sm:pl-5 pr-1.5 py-1.5 transition">
+        <div class="flex items-center gap-2 sm:gap-2.5 bg-[#111217]/95 backdrop-blur-xl rounded-full border border-white/[0.17] hover:border-white/[0.30] focus-within:border-white/45 focus-within:ring-4 focus-within:ring-[#8B5CF6]/18 shadow-[0_20px_56px_rgba(0,0,0,0.85)] pl-4 sm:pl-5 pr-1.5 py-1.5 transition">
           <svg class="w-4 h-4 text-white/35 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/>
           </svg>
@@ -1271,9 +1271,9 @@
       sphereCacheDpr: 0,
       // Smooth spring-damped motion state
       rotLng: -0.82,
-      rotLat: -0.18,
-      baseVelLng: 0.145,
-      velLng: 0.145,
+      rotLat: -0.52,
+      baseVelLng: 0.085,
+      velLng: 0.085,
       velLat: 0,
       targetMouseX: 0,
       targetMouseY: 0,
@@ -1498,52 +1498,7 @@
         return { arr, steps, color, speed: 0.26 + (i % 5) * 0.045, offset: i / pairs.length };
       });
 
-      if (!homeGlobe.bound) {
-        homeGlobe.bound = true;
-        const host = document.getElementById('url-home-view');
-        const canvas = document.getElementById('home-city-canvas');
-        if (host) {
-          host.addEventListener('pointermove', (ev) => {
-            const rect = host.getBoundingClientRect();
-            homeGlobe.targetMouseX = ((ev.clientX - rect.left) / Math.max(1, rect.width) - 0.5) * 2;
-            homeGlobe.targetMouseY = ((ev.clientY - rect.top) / Math.max(1, rect.height) - 0.5) * 2;
-            if (homeGlobe.dragging && !homeGlobe.zoom) {
-              const now = performance.now();
-              const moveDt = Math.max(0.008, (now - homeGlobe.dragLastTs) / 1000);
-              const dLng = -(ev.clientX - homeGlobe.dragLastX) * 0.0052;
-              const dLat = (ev.clientY - homeGlobe.dragLastY) * 0.0044;
-              homeGlobe.rotLng += dLng;
-              homeGlobe.rotLat = Math.max(-0.92, Math.min(0.92, homeGlobe.rotLat + dLat));
-              // Blend physical angular velocity for silky release inertia
-              const instVelLng = Math.max(-4.5, Math.min(4.5, dLng / moveDt));
-              const instVelLat = Math.max(-3.0, Math.min(3.0, dLat / moveDt));
-              homeGlobe.velLng = homeGlobe.velLng * 0.55 + instVelLng * 0.45;
-              homeGlobe.velLat = homeGlobe.velLat * 0.55 + instVelLat * 0.45;
-              homeGlobe.dragLastX = ev.clientX;
-              homeGlobe.dragLastY = ev.clientY;
-              homeGlobe.dragLastTs = now;
-            }
-          }, { passive: true });
-          host.addEventListener('pointerleave', () => {
-            homeGlobe.targetMouseX = 0;
-            homeGlobe.targetMouseY = 0;
-          }, { passive: true });
-          if (canvas) {
-            canvas.addEventListener('pointerdown', (ev) => {
-              if (homeGlobe.zoom) return;
-              homeGlobe.dragging = true;
-              homeGlobe.dragLastX = ev.clientX;
-              homeGlobe.dragLastY = ev.clientY;
-              homeGlobe.dragLastTs = performance.now();
-              homeGlobe.velLng = 0;
-              homeGlobe.velLat = 0;
-              try { canvas.setPointerCapture(ev.pointerId); } catch (_) {}
-            });
-            window.addEventListener('pointerup', () => { homeGlobe.dragging = false; });
-            window.addEventListener('pointercancel', () => { homeGlobe.dragging = false; });
-          }
-        }
-      }
+      homeGlobe.bound = true;
     }
 
     function stopHomeGlobeBg() {
@@ -1577,8 +1532,10 @@
       const easeInOutCubic = (u) => u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
       const easeInExpo = (u) => u <= 0 ? 0 : Math.pow(2, 8 * (u - 1));
 
-      const baseR = isPortrait ? Math.min(W * 0.39, H * 0.25) : Math.min(W * 0.24, H * 0.285);
-      const restCy = isPortrait ? H * 0.72 : H * 0.665;
+      // Half-dome anchored cleanly at bottom edge of viewport (search bar is the focal point)
+      const baseR = isPortrait ? Math.min(W * 0.46, H * 0.30) : Math.min(W * 0.32, H * 0.38);
+      const zoomBaseR = isPortrait ? Math.min(W * 0.39, H * 0.25) : Math.min(W * 0.25, H * 0.29);
+      const restCy = H + baseR * 0.04;
       let cx = W * 0.5;
       let cy = restCy;
       let R = baseR;
@@ -1587,6 +1544,7 @@
       let zoomDive = 0;
       let lockProgress = 0;
       let flashAlpha = 0;
+      let presence = 0.58; // calm understated ambient globe at rest; ramps to 1.0 on zoom-in
 
       if (homeGlobe.zoom) {
         const z = homeGlobe.zoom;
@@ -1595,15 +1553,17 @@
         rotLng = z.startLng + (z.targetLng - z.startLng) * pRot;
         rotLat = z.startLat + (z.targetLat - z.startLat) * pRot;
         cy = restCy + (H * 0.50 - restCy) * pRot;
+        presence = 0.58 + 0.42 * pRot;
         lockProgress = Math.max(0, Math.min(1, (u - 0.14) / 0.34));
 
+        const activeR = baseR + (zoomBaseR - baseR) * pRot;
         if (u > 0.46) {
           const d = (u - 0.46) / 0.54;
           zoomDive = easeInOutCubic(d);
-          R = baseR * (1 + zoomDive * 1.45 + easeInExpo(d) * 5.2);
+          R = zoomBaseR * (1 + zoomDive * 1.45 + easeInExpo(d) * 5.2);
           flashAlpha = d > 0.74 ? Math.min(1, (d - 0.74) / 0.26) : 0;
         } else {
-          R = baseR * (1 + pRot * 0.18);
+          R = activeR * (1 + pRot * 0.14);
         }
 
         const altEl = document.getElementById('gz-alt');
@@ -1629,25 +1589,11 @@
           return;
         }
       } else {
-        // Spring-damped mouse parallax (silky, zero jitter)
-        const mEase = 1 - Math.exp(-5.5 * dt);
-        homeGlobe.smoothMouseX += (homeGlobe.targetMouseX - homeGlobe.smoothMouseX) * mEase;
-        homeGlobe.smoothMouseY += (homeGlobe.targetMouseY - homeGlobe.smoothMouseY) * mEase;
-
-        if (!homeGlobe.dragging) {
-          // Exponential inertia damping smoothly returning to steady auto-spin
-          const damp = 1 - Math.exp(-3.2 * dt);
-          homeGlobe.velLng += (homeGlobe.baseVelLng - homeGlobe.velLng) * damp;
-          homeGlobe.velLat *= Math.exp(-4.2 * dt);
-          homeGlobe.rotLng += homeGlobe.velLng * dt;
-          homeGlobe.rotLat = Math.max(-0.92, Math.min(0.92, homeGlobe.rotLat + homeGlobe.velLat * dt));
-          // Gently drift latitude back toward South America sweet-spot (-0.18) when idle
-          if (Math.abs(homeGlobe.velLat) < 0.015) {
-            homeGlobe.rotLat += (-0.18 - homeGlobe.rotLat) * (1 - Math.exp(-0.35 * dt));
-          }
-        }
-        rotLng = homeGlobe.rotLng + homeGlobe.smoothMouseX * 0.085;
-        rotLat = homeGlobe.rotLat - homeGlobe.smoothMouseY * 0.055;
+        // Fixed at bottom horizon with calm, continuous 60/120fps spin
+        homeGlobe.rotLng += homeGlobe.baseVelLng * dt;
+        homeGlobe.rotLat = -0.52;
+        rotLng = homeGlobe.rotLng;
+        rotLat = homeGlobe.rotLat;
       }
 
       // Precompute rotation trig ONCE per frame
@@ -1671,10 +1617,12 @@
         }
       }
 
-      // 3. Single-Blit Cached 3D Purple Sphere + Fresnel Halo + Rim (1 GPU drawImage!)
+      // 3. Single-Blit Cached 3D Purple Sphere + Fresnel Halo + Rim (understated at rest, full glow on zoom)
       const cache = ensureGlobeSphereCache(baseR, dpr);
       const drawHalf = R * homeGlobe.sphereCachePad;
+      ctx.globalAlpha = presence;
       ctx.drawImage(cache, cx - drawHalf, cy - drawHalf, drawHalf * 2, drawHalf * 2);
+      ctx.globalAlpha = 1;
 
       // 4. Precomputed Spherical Graticule (1 batched stroke call!)
       ctx.beginPath();
@@ -1730,6 +1678,7 @@
         'rgba(233,222,255,0.90)',
         `rgba(216,180,254,${brPulse.toFixed(3)})`
       ];
+      ctx.globalAlpha = 0.25 + 0.75 * presence;
       for (let b = 0; b < 5; b++) {
         const cnt = bN[b];
         if (cnt === 0) continue;
@@ -1743,9 +1692,10 @@
         ctx.fillStyle = bucketStyles[b];
         ctx.fill();
       }
+      ctx.globalAlpha = 1;
 
       // 6. Fast Layered-Glow 3D Great-Circle Arcs (ZERO shadowBlur software stalls!)
-      const arcOpacity = Math.max(0.12, 1 - zoomDive * 0.85);
+      const arcOpacity = Math.max(0.10, (1 - zoomDive * 0.85) * (0.28 + 0.72 * presence));
       const arcs = homeGlobe.arcs;
       for (let i = 0; i < arcs.length; i++) {
         const arc = arcs[i];
@@ -1908,6 +1858,7 @@
       const mask = document.getElementById('home-globe-mask');
       if (mask) mask.style.opacity = '1';
       document.getElementById('globe-zoom-hud')?.classList.add('hidden');
+      homeGlobe.rotLat = -0.52;
       homeGlobe.velLng = homeGlobe.baseVelLng;
       homeGlobe.velLat = 0;
       homeGlobe.startTime = performance.now();
