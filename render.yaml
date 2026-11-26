@@ -1,9 +1,10 @@
 services:
   - type: web
-    name: atlas-3d-santo-andre
+    name: ark-imoveis-3d-gis
     runtime: python
     plan: free
-    buildCommand: pip install fastapi uvicorn
+    healthCheckPath: /api/health
+    buildCommand: pip install fastapi uvicorn pillow
     startCommand: uvicorn server:app --host 0.0.0.0 --port $PORT
     envVars:
       - key: PYTHON_VERSION

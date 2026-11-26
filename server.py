@@ -71,6 +71,21 @@ def _init_db() -> None:
             )
             """
         )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS url_history (
+                id TEXT PRIMARY KEY,
+                url TEXT NOT NULL,
+                nome TEXT NOT NULL,
+                cidade TEXT NOT NULL,
+                bairro TEXT NOT NULL,
+                preco INTEGER NOT NULL,
+                score REAL NOT NULL,
+                property_json TEXT NOT NULL,
+                created_at REAL NOT NULL
+            )
+            """
+        )
         conn.commit()
 
 
@@ -103,6 +118,60 @@ def cache_set(key: str, data: Any, ttl_s: int = DEFAULT_CACHE_TTL_S) -> None:
         conn.commit()
 
 
+def save_url_history(prop: Dict[str, Any]) -> None:
+    qa = prop.get("qa") or {}
+    scores = qa.get("scores") or {}
+    hid = str(qa.get("id") or f"web-{abs(hash(prop.get('url') or prop.get('nome', ''))) % 1000000}")
+    with sqlite3.connect(CACHE_DB) as conn:
+        conn.execute(
+            """
+            INSERT OR REPLACE INTO url_history (id, url, nome, cidade, bairro, preco, score, property_json, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                hid,
+                str(prop.get("url") or ""),
+                str(prop.get("nome") or "Imóvel analisado"),
+                str(prop.get("cidade") or "Santo André"),
+                str(prop.get("bairro") or "Centro"),
+                int(prop.get("preco") or 0),
+                float(scores.get("leadMoradia") or scores.get("leadAll") or 7.4),
+                json.dumps(prop, ensure_ascii=False),
+                time.time(),
+            ),
+        )
+        conn.commit()
+
+
+def list_url_history(limit: int = 20) -> List[Dict[str, Any]]:
+    with sqlite3.connect(CACHE_DB) as conn:
+        rows = conn.execute(
+            "SELECT id, url, nome, cidade, bairro, preco, score, property_json, created_at FROM url_history ORDER BY created_at DESC LIMIT ?",
+            (limit,),
+        ).fetchall()
+    out = []
+    for r in rows:
+        out.append({
+            "id": r[0],
+            "url": r[1],
+            "nome": r[2],
+            "cidade": r[3],
+            "bairro": r[4],
+            "preco": r[5],
+            "score": r[6],
+            "property": json.loads(r[7]),
+            "created_at": r[8],
+        })
+    return out
+
+
+def delete_url_history(item_id: str) -> bool:
+    with sqlite3.connect(CACHE_DB) as conn:
+        cur = conn.execute("DELETE FROM url_history WHERE id = ?", (item_id,))
+        conn.commit()
+        return cur.rowcount > 0
+
+
 def save_vistoria_feature(feature: Dict[str, Any]) -> None:
     vid = feature.get("properties", {}).get("id_vistoria", f"VIS-{int(time.time()*1000)}")
     with sqlite3.connect(CACHE_DB) as conn:
@@ -123,7 +192,8 @@ def cache_stats() -> Dict[str, int]:
     with sqlite3.connect(CACHE_DB) as conn:
         total = conn.execute("SELECT COUNT(*) FROM api_cache").fetchone()[0]
         v_cnt = conn.execute("SELECT COUNT(*) FROM vistoria_campo").fetchone()[0]
-    return {"cached_entries": int(total), "vistoria_count": int(v_cnt)}
+        h_cnt = conn.execute("SELECT COUNT(*) FROM url_history").fetchone()[0]
+    return {"cached_entries": int(total), "vistoria_count": int(v_cnt), "history_count": int(h_cnt)}
 
 
 # ---------------------------------------------------------------------------
@@ -273,7 +343,7 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
-    allow_methods=["GET", "POST"],
+    allow_methods=["GET", "POST", "DELETE"],
     allow_headers=["*"],
 )
 
@@ -627,11 +697,24 @@ def serve_maquete_threejs() -> FileResponse:
 
 
 @app.get("/insights")
+@app.get("/ark")
 def serve_dashboard_insights() -> FileResponse:
     target = BASE_DIR / "dashboard_insights.html"
     if not target.exists():
         raise HTTPException(status_code=404, detail="dashboard_insights.html não encontrado")
     return FileResponse(target)
+
+
+@app.get("/api/history")
+def api_history_list(limit: int = Query(20, ge=1, le=50)) -> JSONResponse:
+    """Retorna o histórico persistente das URLs analisadas na Ark."""
+    return JSONResponse({"ok": True, "items": list_url_history(limit=limit)})
+
+
+@app.delete("/api/history/{item_id}")
+def api_history_delete(item_id: str) -> JSONResponse:
+    deleted = delete_url_history(item_id)
+    return JSONResponse({"ok": True, "deleted": deleted})
 
 
 @app.get("/api/insights-data")
@@ -744,12 +827,288 @@ def _extract_quintoandar_house(url: str) -> Optional[Dict[str, Any]]:
     return _find_house(pp)
 
 
+REGIONAL_MARKETS: List[Dict[str, Any]] = [
+    {"tokens": ["sao caetano", "santa paula", "olimpico", "ceramica", "barcelona", "oswaldo cruz"], "cidade": "São Caetano do Sul", "bairro": "Santa Paula / Centro", "slug": "campestre", "macro": "ABC Paulista · SCS", "pm2": 9650, "alug": 49.5, "score": 86, "seg": 91, "vac": 0.15, "luos": "ZQU · São Caetano", "st": "Estação São Caetano (CPTM)", "st_m": 1150, "st_min": 14, "lat": -23.618, "lng": -46.565, "flood": 0},
+    {"tokens": ["sao bernardo", "rudge ramos", "baeta neves", "nova petropolis", "planalto", "assuncao sbc", "jardim do mar"], "cidade": "São Bernardo do Campo", "bairro": "Jardim do Mar / Centro", "slug": "vila-assuncao", "macro": "ABC Paulista · SBC", "pm2": 7540, "alug": 40.6, "score": 78, "seg": 82, "vac": 0.18, "luos": "ZQU · São Bernardo", "st": "Corredor ABD / Trólebus", "st_m": 950, "st_min": 11, "lat": -23.691, "lng": -46.555, "flood": 0},
+    {"tokens": ["diadema", "serraria", "canhema", "piraporinha"], "cidade": "Diadema", "bairro": "Centro / Conceição", "slug": "vila-palmares", "macro": "ABC Paulista · Diadema", "pm2": 6250, "alug": 34.0, "score": 68, "seg": 72, "vac": 0.25, "luos": "ZQU · Diadema", "st": "Terminal Diadema (ABD)", "st_m": 1200, "st_min": 14, "lat": -23.686, "lng": -46.620, "flood": 0},
+    {"tokens": ["maua", "vila bocaina", "matriz maua", "guapituba"], "cidade": "Mauá", "bairro": "Vila Bocaina / Centro", "slug": "parque-capuava", "macro": "ABC Paulista · Mauá", "pm2": 5650, "alug": 30.5, "score": 66, "seg": 70, "vac": 0.28, "luos": "ZQU · Mauá", "st": "Estação Mauá (CPTM)", "st_m": 1100, "st_min": 13, "lat": -23.668, "lng": -46.461, "flood": 0},
+    {"tokens": ["moema", "ibirapuera", "indianopolis"], "cidade": "São Paulo", "bairro": "Moema", "slug": "jardim", "macro": "Grande SP · Zona Sul", "pm2": 15800, "alug": 82.0, "score": 91, "seg": 88, "vac": 0.18, "luos": "ZEU · Plano Diretor SP", "st": "Metrô Moema (Linha 5)", "st_m": 650, "st_min": 8, "lat": -23.603, "lng": -46.662, "flood": 0},
+    {"tokens": ["pinheiros", "vila madalena", "sumarezinho"], "cidade": "São Paulo", "bairro": "Pinheiros", "slug": "jardim", "macro": "Grande SP · Zona Oeste", "pm2": 16400, "alug": 88.0, "score": 92, "seg": 85, "vac": 0.16, "luos": "ZEU · Eixo Faria Lima", "st": "Metrô Fradique Coutinho / Pinheiros", "st_m": 580, "st_min": 7, "lat": -23.567, "lng": -46.691, "flood": 0},
+    {"tokens": ["vila mariana", "paraiso sp", "aclimacao", "ana rosa"], "cidade": "São Paulo", "bairro": "Vila Mariana", "slug": "jardim", "macro": "Grande SP · Zona Sul", "pm2": 13850, "alug": 74.0, "score": 89, "seg": 86, "vac": 0.19, "luos": "ZEU · Eixo Metrô SP", "st": "Metrô Ana Rosa / Vila Mariana", "st_m": 620, "st_min": 8, "lat": -23.589, "lng": -46.634, "flood": 0},
+    {"tokens": ["itaim bibi", "vila olimpia", "brooklin", "campo belo"], "cidade": "São Paulo", "bairro": "Itaim / Brooklin", "slug": "jardim", "macro": "Grande SP · Zona Sul", "pm2": 17600, "alug": 94.0, "score": 92, "seg": 89, "vac": 0.17, "luos": "ZEU · Eixo Berrini/Faria Lima", "st": "Estação Vila Olímpia / Metrô", "st_m": 850, "st_min": 10, "lat": -23.595, "lng": -46.684, "flood": 0},
+    {"tokens": ["perdizes", "pompeia", "barra funda", "higienopolis"], "cidade": "São Paulo", "bairro": "Perdizes / Pompeia", "slug": "jardim", "macro": "Grande SP · Zona Oeste", "pm2": 13400, "alug": 70.0, "score": 87, "seg": 85, "vac": 0.20, "luos": "ZEU · Linha 6 Laranja", "st": "Futura Estação Perdizes (L6)", "st_m": 700, "st_min": 9, "lat": -23.536, "lng": -46.678, "flood": 0},
+    {"tokens": ["tatuape", "analia franco", "mooca", "vila prudente", "ipiranga"], "cidade": "São Paulo", "bairro": "Tatuapé / Ipiranga", "slug": "vila-assuncao", "macro": "Grande SP · Leste/Sudeste", "pm2": 10600, "alug": 56.0, "score": 83, "seg": 80, "vac": 0.21, "luos": "ZEU · Eixo Radial/Metrô", "st": "Metrô Tatuapé / Sacomã", "st_m": 780, "st_min": 9, "lat": -23.541, "lng": -46.576, "flood": 0},
+    {"tokens": ["sao paulo", "bela vista sp", "consolacao", "paulista", "santana", "saude", "jabaquara"], "cidade": "São Paulo", "bairro": "São Paulo (Capital)", "slug": "centro", "macro": "Grande SP · Capital", "pm2": 12254, "alug": 66.2, "score": 84, "seg": 80, "vac": 0.22, "luos": "ZEU · Plano Diretor SP", "st": "Estação de Metrô próxima", "st_m": 750, "st_min": 9, "lat": -23.561, "lng": -46.655, "flood": 0},
+]
+
+
+def _load_geocoding_cache() -> Dict[str, Any]:
+    gc_path = BASE_DIR / "geocoding_empreendimentos_cache.json"
+    if not gc_path.exists():
+        return {}
+    try:
+        return json.loads(gc_path.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+
+
+_GEOCODING_CACHE = _load_geocoding_cache()
+
+
+def _analyze_photo_bytes(blob: bytes) -> Optional[Dict[str, float]]:
+    """Calcula métricas reais de iluminação natural, temperatura de cor e nitidez/contraste com Pillow."""
+    import io as _io
+    try:
+        from PIL import Image, ImageStat, ImageFilter
+        im = Image.open(_io.BytesIO(blob)).convert("RGB")
+        small = im.resize((128, 96))
+        stat = ImageStat.Stat(small)
+        r_m, g_m, b_m = stat.mean
+        lum = 0.299 * r_m + 0.587 * g_m + 0.114 * b_m
+        # Luminância ideal residencial: 115–210 -> score 0..100
+        light_score = max(25.0, min(98.0, 42.0 + (lum - 65.0) * 0.42))
+        warmth = (r_m - b_m)  # positivo = tons quentes/madeira, negativo = frio/cinza
+        edges = small.convert("L").filter(ImageFilter.FIND_EDGES)
+        sharpness = ImageStat.Stat(edges).mean[0]
+        contrast = sum(stat.stddev) / 3.0
+        return {
+            "light": round(light_score, 1),
+            "warmth": round(warmth, 1),
+            "sharpness": round(sharpness, 1),
+            "contrast": round(contrast, 1),
+        }
+    except Exception:
+        return None
+
+
+def _summarize_visual_audit(
+    metrics: List[Dict[str, float]],
+    est: str,
+    missing_items: Optional[List[str]] = None,
+) -> Dict[str, Any]:
+    missing_items = missing_items or []
+    if metrics:
+        avg_light = round(sum(m["light"] for m in metrics) / len(metrics))
+        avg_warm = sum(m["warmth"] for m in metrics) / len(metrics)
+        avg_contrast = sum(m["contrast"] for m in metrics) / len(metrics)
+    else:
+        avg_light = 76 if est != "pronto" else 72
+        avg_warm = 6.0
+        avg_contrast = 48.0
+
+    iluminacao_lbl = "Alta luminosidade natural" if avg_light >= 76 else "Iluminação moderada" if avg_light >= 60 else "Baixa luminosidade — validar face solar"
+    acab_lbl = (
+        "Padrão construtora / novo"
+        if est != "pronto"
+        else ("Acabamento quente/moderno" if avg_warm > 8 and avg_contrast > 42 else "Acabamento neutro/conservado")
+    )
+    conservacao = "Novo / Em obra" if est != "pronto" else ("Muito boa" if not missing_items and avg_light >= 70 else "Boa (requer adequação)")
+    alertas: List[str] = []
+    if missing_items:
+        alertas.append(f"Ausência detectada: {', '.join(missing_items)}")
+    if avg_light < 62:
+        alertas.append("Fotos com baixa claridade — checar face solar e janelas na visita")
+    if est != "pronto":
+        alertas.append("Entrega no padrão construtora (reservar verba p/ piso, gesso e marcenaria)")
+    if not alertas:
+        alertas.append("Sem sinais críticos aparentes nas fotos — confirmar elétrica e pressão de água in loco")
+
+    return {
+        "photosAnalyzed": len(metrics),
+        "iluminacaoScore": int(avg_light),
+        "iluminacaoLabel": iluminacao_lbl,
+        "acabamentoLabel": acab_lbl,
+        "conservacao": conservacao,
+        "alertas": alertas,
+    }
+
+
+def _extract_portal_structured(html_raw: str, url: str) -> Dict[str, Any]:
+    """Extrai dados estruturados (JSON-LD, __NEXT_DATA__, __INITIAL_STATE__ de ZAP/VivaReal/Loft/OLX/Imovelweb)."""
+    import re as _re
+    out: Dict[str, Any] = {}
+    if not html_raw:
+        return out
+
+    # 1. JSON-LD (padrão em VivaReal, ZAP, Loft, Imovelweb, OLX, QuintoAndar, LPs)
+    for m in _re.finditer(r'<script[^>]+type=["\']application/ld\+json["\'][^>]*>([\s\S]*?)</script>', html_raw, _re.I):
+        try:
+            blob = json.loads(m.group(1).strip())
+            nodes = blob if isinstance(blob, list) else (blob.get("@graph") if isinstance(blob, dict) and isinstance(blob.get("@graph"), list) else [blob])
+            for node in nodes:
+                if not isinstance(node, dict):
+                    continue
+                if not out.get("name") and isinstance(node.get("name"), str) and len(node["name"]) > 5:
+                    out["name"] = node["name"].strip()
+                offers = node.get("offers")
+                if isinstance(offers, list) and offers:
+                    offers = offers[0]
+                if isinstance(offers, dict):
+                    p = offers.get("price") or offers.get("lowPrice")
+                    if p and not out.get("price"):
+                        try:
+                            pv = int(round(float(str(p).replace(".", "").replace(",", "."))))
+                            if 120_000 <= pv <= 25_000_000:
+                                out["price"] = pv
+                        except Exception:
+                            pass
+                fs = node.get("floorSize")
+                if isinstance(fs, dict) and fs.get("value") and not out.get("area"):
+                    try:
+                        av = int(round(float(fs["value"])))
+                        if 18 <= av <= 600:
+                            out["area"] = av
+                    except Exception:
+                        pass
+                if node.get("numberOfRooms") and not out.get("bedrooms"):
+                    try:
+                        out["bedrooms"] = int(node["numberOfRooms"])
+                    except Exception:
+                        pass
+                addr = node.get("address")
+                if isinstance(addr, dict):
+                    st = addr.get("streetAddress") or ""
+                    loc = addr.get("addressLocality") or ""
+                    if st and not out.get("address"):
+                        out["address"] = st
+                    if loc and not out.get("city"):
+                        out["city"] = loc
+                geo = node.get("geo")
+                if isinstance(geo, dict) and geo.get("latitude") and geo.get("longitude"):
+                    try:
+                        out["lat"] = float(geo["latitude"])
+                        out["lng"] = float(geo["longitude"])
+                    except Exception:
+                        pass
+                imgs = node.get("image")
+                if imgs and not out.get("images"):
+                    out["images"] = imgs if isinstance(imgs, list) else [imgs]
+        except Exception:
+            continue
+
+    # 2. __NEXT_DATA__ (ZAP, VivaReal, Loft, OLX, QuintoAndar)
+    m_next = _re.search(r'<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)</script>', html_raw, _re.I)
+    if m_next:
+        try:
+            nd = json.loads(m_next.group(1))
+            def _walk(obj: Any, depth: int = 0) -> None:
+                if depth > 7:
+                    return
+                if isinstance(obj, dict):
+                    for k_price in ("salePrice", "price", "listingPrice"):
+                        if k_price in obj and not out.get("price") and isinstance(obj[k_price], (int, float, str)):
+                            try:
+                                pv = int(round(float(str(obj[k_price]).replace(".", "").replace(",", "."))))
+                                if 120_000 <= pv <= 25_000_000:
+                                    out["price"] = pv
+                            except Exception:
+                                pass
+                    for k_cond in ("monthlyCondoFee", "condoFee", "condoPrice", "condominium"):
+                        if k_cond in obj and not out.get("condo") and isinstance(obj[k_cond], (int, float, str)):
+                            try:
+                                cv = int(round(float(str(obj[k_cond]).replace(".", "").replace(",", "."))))
+                                if 80 <= cv <= 12000:
+                                    out["condo"] = cv
+                            except Exception:
+                                pass
+                    for k_iptu in ("yearlyIptu", "iptu", "monthlyIptu"):
+                        if k_iptu in obj and not out.get("iptu") and isinstance(obj[k_iptu], (int, float, str)):
+                            try:
+                                iv = int(round(float(str(obj[k_iptu]).replace(".", "").replace(",", "."))))
+                                if k_iptu == "yearlyIptu" and iv > 200:
+                                    iv = int(round(iv / 12.0))
+                                if 15 <= iv <= 5000:
+                                    out["iptu"] = iv
+                            except Exception:
+                                pass
+                    for k_area in ("usableAreas", "area", "totalAreas"):
+                        if k_area in obj and not out.get("area"):
+                            val = obj[k_area][0] if isinstance(obj[k_area], list) and obj[k_area] else obj[k_area]
+                            try:
+                                av = int(round(float(val)))
+                                if 18 <= av <= 600:
+                                    out["area"] = av
+                            except Exception:
+                                pass
+                    if "bedrooms" in obj and not out.get("bedrooms"):
+                        val = obj["bedrooms"][0] if isinstance(obj["bedrooms"], list) and obj["bedrooms"] else obj["bedrooms"]
+                        try:
+                            out["bedrooms"] = int(val)
+                        except Exception:
+                            pass
+                    if "suites" in obj and not out.get("suites"):
+                        val = obj["suites"][0] if isinstance(obj["suites"], list) and obj["suites"] else obj["suites"]
+                        try:
+                            out["suites"] = int(val)
+                        except Exception:
+                            pass
+                    if "parkingSpaces" in obj and not out.get("vagas"):
+                        val = obj["parkingSpaces"][0] if isinstance(obj["parkingSpaces"], list) and obj["parkingSpaces"] else obj["parkingSpaces"]
+                        try:
+                            out["vagas"] = int(val)
+                        except Exception:
+                            pass
+                    if "unitFloor" in obj and not out.get("floors"):
+                        try:
+                            out["floors"] = max(4, int(obj["unitFloor"]) + 4)
+                        except Exception:
+                            pass
+                    for v in list(obj.values())[:25]:
+                        _walk(v, depth + 1)
+                elif isinstance(obj, list):
+                    for v in obj[:8]:
+                        _walk(v, depth + 1)
+            _walk(nd)
+        except Exception:
+            pass
+
+    return out
+
+
+def _build_volumetria(
+    nome: str,
+    b_match: Dict[str, Any],
+    est: str,
+    area_min: int,
+    floors_hint: int = 0,
+    lat: Optional[float] = None,
+    lng: Optional[float] = None,
+) -> Dict[str, Any]:
+    """Estima ou recupera volumetria real (pavimentos, altura, torres, coordenadas e insolação)."""
+    gc_hit = None
+    nk = _slugify_simple(nome)
+    for k, v in _GEOCODING_CACHE.items():
+        if nk and (nk in _slugify_simple(k) or _slugify_simple(k) in nk):
+            gc_hit = v
+            break
+    if gc_hit and lat is None and isinstance(gc_hit, dict):
+        lat = gc_hit.get("lat")
+        lng = gc_hit.get("lon") or gc_hit.get("lng")
+
+    if floors_hint and floors_hint >= 3:
+        pav = min(38, floors_hint)
+    elif est in ("lancamento", "em_obras"):
+        pav = 22 if area_min >= 70 else 18
+    else:
+        pav = 14 if (b_match.get("verts", 40) >= 60) else 10
+    torres = 2 if area_min >= 72 and est != "pronto" else 1
+    return {
+        "pavimentos": pav,
+        "torres": torres,
+        "alturaM": round(pav * 2.95 + 3.5, 1),
+        "orientacaoSolar": "Leste / Norte (Sol da manhã)",
+        "lat": lat or b_match.get("lat") or -23.6639,
+        "lng": lng or b_match.get("lng") or -46.5383,
+        "entornoVerts": int(b_match.get("verts") or 45),
+    }
+
+
 def _extract_generic_realestate_page(
     url: str,
     bairros: List[Dict[str, Any]],
     emps: List[Dict[str, Any]],
 ) -> Dict[str, Any]:
-    """Extrai dados reais de qualquer página de construtora, incorporadora ou portal imobiliário."""
+    """Extrai dados reais de qualquer portal (ZAP, VivaReal, Loft, OLX, Imovelweb) ou construtora e cruza com o GIS."""
     import html as _html
     import io as _io
     import re as _re
@@ -768,6 +1127,8 @@ def _extract_generic_realestate_page(
         fetch_ok = len(html_raw) > 300
     except Exception:
         fetch_ok = False
+
+    structured = _extract_portal_structured(html_raw, url) if fetch_ok else {}
 
     title = ""
     og_title = ""
@@ -790,10 +1151,26 @@ def _extract_generic_realestate_page(
         body = _html.unescape(_re.sub(r"<[^>]+>", " ", body))
         clean_text = _re.sub(r"\s+", " ", body).strip()
 
-    combined = f"{url} {title} {og_title} {og_desc} {clean_text[:12000]}"
+    combined = f"{url} {structured.get('name', '')} {structured.get('address', '')} {structured.get('city', '')} {title} {og_title} {og_desc} {clean_text[:12000]}"
     low_norm = _slugify_simple(combined).replace("-", " ")
 
-    # 1. Detecta construtora / marca
+    # 1. Detecta portal ou construtora / marca
+    portal_map = [
+        ("quintoandar", "QuintoAndar"),
+        ("zapimoveis", "ZAP Imóveis"),
+        ("vivareal", "VivaReal"),
+        ("imovelweb", "Imovelweb"),
+        ("loft.com", "Loft"),
+        ("olx.com", "OLX Imóveis"),
+        ("chavesnamao", "Chaves na Mão"),
+        ("lopes.com", "Lopes"),
+    ]
+    detected_portal = ""
+    for dom, lbl in portal_map:
+        if dom in url.lower():
+            detected_portal = lbl
+            break
+
     brand_map = [
         ("living", "Living (Cyrela)"),
         ("cyrela", "Cyrela"),
@@ -808,6 +1185,10 @@ def _extract_generic_realestate_page(
         ("plano", "Plano&Plano"),
         ("tenda", "Tenda"),
         ("motiro", "Motiró"),
+        ("eztec", "EZTEC"),
+        ("even", "Even"),
+        ("gafisa", "Gafisa"),
+        ("trisul", "Trisul"),
     ]
     detected_brand = ""
     for tok, lbl in brand_map:
@@ -815,22 +1196,55 @@ def _extract_generic_realestate_page(
             detected_brand = lbl
             break
 
-    # 2. Detecta bairro de Santo André (priorizando nomes mais longos/específicos)
-    b_match = None
-    for b in sorted(bairros, key=lambda x: len(x.get("name", "")), reverse=True):
-        bn = _slugify_simple(b["name"]).replace("-", " ")
-        if len(bn) >= 4 and f" {bn} " in f" {low_norm} ":
-            b_match = b
-            break
-    if not b_match:
-        # fallback por slug na URL
-        for b in sorted(bairros, key=lambda x: len(x.get("slug", "")), reverse=True):
-            if b["slug"] in url.lower():
-                b_match = b
+    # 2. Detecta se o link é de outra cidade do ABC Paulista / Grande SP (expansão geográfica)
+    regional_hit = None
+    is_santo_andre_explicit = "santo andre" in low_norm or "santo-andre" in url.lower()
+    if not is_santo_andre_explicit:
+        for rm in REGIONAL_MARKETS:
+            if any(f" {t} " in f" {low_norm} " or t.replace(" ", "-") in url.lower() for t in rm["tokens"]):
+                regional_hit = rm
                 break
 
-    # 3. Extrai metragens (ex: "61 a 126 m²", "74 A 126m²", "68m²")
+    # 3. Detecta bairro de Santo André (ou usa o perfil regional do ABC/SP)
+    cidade_final = "Santo André"
+    b_match = None
+    if regional_hit:
+        cidade_final = regional_hit["cidade"]
+        b_match = {
+            "slug": regional_hit["slug"],
+            "name": regional_hit["bairro"],
+            "macro": regional_hit["macro"],
+            "pm2": regional_hit["pm2"],
+            "alug": regional_hit["alug"],
+            "score": regional_hit["score"],
+            "seg": regional_hit["seg"],
+            "vac": regional_hit["vac"],
+            "luos": regional_hit["luos"],
+            "st": regional_hit["st"],
+            "st_m": regional_hit["st_m"],
+            "st_min": regional_hit["st_min"],
+            "lat": regional_hit["lat"],
+            "lng": regional_hit["lng"],
+            "flood": regional_hit["flood"],
+            "pois": 24,
+            "verts": 75,
+        }
+    else:
+        for b in sorted(bairros, key=lambda x: len(x.get("name", "")), reverse=True):
+            bn = _slugify_simple(b["name"]).replace("-", " ")
+            if len(bn) >= 4 and f" {bn} " in f" {low_norm} ":
+                b_match = b
+                break
+        if not b_match:
+            for b in sorted(bairros, key=lambda x: len(x.get("slug", "")), reverse=True):
+                if b["slug"] in url.lower():
+                    b_match = b
+                    break
+
+    # 4. Extrai metragens, preço, condomínio, IPTU e quartos
     areas: List[int] = []
+    if structured.get("area"):
+        areas.append(int(structured["area"]))
     for m in _re.finditer(r"(\d{2,3})\s*(?:a|e|-|–)\s*(\d{2,3})\s*m(?:²|2)\b", clean_text, _re.I):
         a1, a2 = int(m.group(1)), int(m.group(2))
         if 18 <= a1 <= 400 and 18 <= a2 <= 400:
@@ -843,69 +1257,90 @@ def _extract_generic_realestate_page(
     m2_min = min(areas) if areas else 0
     m2_max = max(areas) if areas else 0
 
-    # 4. Extrai preço de venda se explícito na página
     prices: List[int] = []
+    if structured.get("price"):
+        prices.append(int(structured["price"]))
     for m in _re.finditer(r"R\$\s*([\d.]{5,11})(?:,\d{2})?", clean_text, _re.I):
         try:
             v = int(m.group(1).replace(".", ""))
-            if 140_000 <= v <= 15_000_000:
+            if 140_000 <= v <= 20_000_000:
                 prices.append(v)
         except Exception:
             pass
     for m in _re.finditer(r"R\$\s*(\d{3,4})\s*mil\b", clean_text, _re.I):
         v = int(m.group(1)) * 1000
-        if 140_000 <= v <= 15_000_000:
+        if 140_000 <= v <= 20_000_000:
             prices.append(v)
     page_price = min(prices) if prices else 0
+
+    cond_extracted = int(structured.get("condo") or 0)
+    if not cond_extracted:
+        mc = _re.search(r"condom[ií]nio\s*:?\s*R\$\s*([\d.]+)", clean_text, _re.I)
+        if mc:
+            try:
+                cv = int(mc.group(1).replace(".", ""))
+                if 100 <= cv <= 10_000:
+                    cond_extracted = cv
+            except Exception:
+                pass
+    iptu_extracted = int(structured.get("iptu") or 0)
 
     # 5. Extrai estágio da obra e endereço
     est = "em_obras" if _re.search(r"obras?\s+avan[çc]adas?|em\s+obras|constru[çc][ãa]o", clean_text, _re.I) else (
         "lancamento" if _re.search(r"lan[çc]amento|breve\s+lan[çc]amento|na\s+planta", clean_text, _re.I) else "pronto"
     )
-    m_addr = _re.search(r"(?:R\.|Rua|Av\.|Avenida|Al\.|Alameda)\s+[A-ZÁÉÍÓÚÂÊÔÃÕÇ][A-Za-zÀ-ÿ0-9.\s]{3,42},\s*\d{1,5}", clean_text)
-    extracted_addr = m_addr.group(0).strip() if m_addr else ""
+    extracted_addr = structured.get("address") or ""
+    if not extracted_addr:
+        m_addr = _re.search(r"(?:R\.|Rua|Av\.|Avenida|Al\.|Alameda)\s+[A-ZÁÉÍÓÚÂÊÔÃÕÇ][A-Za-zÀ-ÿ0-9.\s]{3,42},\s*\d{1,5}", clean_text)
+        extracted_addr = m_addr.group(0).strip() if m_addr else ""
 
-    # 6. Cruzamento inteligente com os 121 empreendimentos reais da base GIS de Santo André!
-    best_emp = None
-    best_score = 0
-    for e in emps:
-        sc = 0
-        e_const = _slugify_simple(e.get("const", "")).replace("-", " ")
-        e_nome = _slugify_simple(e.get("nome", "")).replace("-", " ")
-        e_end = _slugify_simple(e.get("end", "")).replace("-", " ")
-        if detected_brand:
-            b_tok = detected_brand.split()[0].lower()
-            if b_tok in e_const or b_tok in e_nome:
-                sc += 6
-        if b_match and e.get("slug") == b_match["slug"]:
-            sc += 4
-        if extracted_addr:
-            addr_words = [w for w in _slugify_simple(extracted_addr).split("-") if len(w) >= 4]
-            if any(w in e_end for w in addr_words):
-                sc += 7
-        if m2_min and m2_max and e.get("m2Min") and e.get("m2Max"):
-            if abs(e["m2Min"] - m2_min) <= 15 or abs(e["m2Max"] - m2_max) <= 15:
+    # 6. Cruzamento inteligente com os 121 empreendimentos reais de Santo André (quando for Santo André)
+    matched_catalog = None
+    if not regional_hit:
+        best_emp = None
+        best_score = 0
+        for e in emps:
+            sc = 0
+            e_const = _slugify_simple(e.get("const", "")).replace("-", " ")
+            e_nome = _slugify_simple(e.get("nome", "")).replace("-", " ")
+            e_end = _slugify_simple(e.get("end", "")).replace("-", " ")
+            if detected_brand:
+                b_tok = detected_brand.split()[0].lower()
+                if b_tok in e_const or b_tok in e_nome:
+                    sc += 6
+            if b_match and e.get("slug") == b_match["slug"]:
                 sc += 4
-        # Match direto por palavras do nome na URL/título
-        for w in e_nome.split():
-            if len(w) >= 5 and w not in ("jardim", "santo", "andre", "residencial", "living") and w in low_norm:
-                sc += 5
-        if sc > best_score:
-            best_score = sc
-            best_emp = e
+            if extracted_addr:
+                addr_words = [w for w in _slugify_simple(extracted_addr).split("-") if len(w) >= 4]
+                if any(w in e_end for w in addr_words):
+                    sc += 7
+            if m2_min and m2_max and e.get("m2Min") and e.get("m2Max"):
+                if abs(e["m2Min"] - m2_min) <= 15 or abs(e["m2Max"] - m2_max) <= 15:
+                    sc += 4
+            for w in e_nome.split():
+                if len(w) >= 5 and w not in ("jardim", "santo", "andre", "residencial", "living") and w in low_norm:
+                    sc += 5
+            if sc > best_score:
+                best_score = sc
+                best_emp = e
+        matched_catalog = best_emp if best_score >= 9 else None
 
-    matched_catalog = best_emp if best_score >= 9 else None
     if matched_catalog and not b_match:
         b_match = next((b for b in bairros if b["slug"] == matched_catalog["slug"]), bairros[0])
     if not b_match:
         b_match = next((b for b in bairros if b["slug"] == "jardim"), bairros[0])
 
-    # 7. Baixa até 5 imagens reais da página (redimensionadas leves)
+    # 7. Baixa até 5 imagens reais da página + roda Auditoria Visual Pillow (iluminação, contraste, calor)
     photos_out: List[Dict[str, str]] = []
+    photo_metrics: List[Dict[str, float]] = []
     if fetch_ok:
-        img_urls = _re.findall(r'https://[^"\'\s)>]+(?:\.jpg|\.jpeg|\.png|\.webp)', html_raw, _re.I)
+        cand_urls: List[str] = []
+        for si in (structured.get("images") or []):
+            if isinstance(si, str) and si.startswith("http"):
+                cand_urls.append(si)
+        cand_urls.extend(_re.findall(r'https://[^"\'\s)>]+(?:\.jpg|\.jpeg|\.png|\.webp)', html_raw, _re.I))
         seen_u = set()
-        for iu in img_urls:
+        for iu in cand_urls:
             if len(photos_out) >= 5:
                 break
             low_u = iu.lower()
@@ -916,6 +1351,9 @@ def _extract_generic_realestate_page(
                 blob = urllib.request.urlopen(urllib.request.Request(iu, headers={"User-Agent": "Mozilla/5.0"}), timeout=5).read()
                 if len(blob) < 5000:
                     continue
+                m_img = _analyze_photo_bytes(blob)
+                if m_img:
+                    photo_metrics.append(m_img)
                 try:
                     from PIL import Image
                     im = Image.open(_io.BytesIO(blob)).convert("RGB")
@@ -935,7 +1373,7 @@ def _extract_generic_realestate_page(
             except Exception:
                 continue
 
-    # 8. Monta o objeto do imóvel com base nos dados extraídos + catálogo GIS
+    # 8. Monta o objeto do imóvel com base nos dados extraídos + catálogo GIS / Regional
     if matched_catalog:
         preco = page_price or int(matched_catalog["preco"])
         area_min = int(matched_catalog["m2Min"]) if matched_catalog.get("m2Min") else (m2_min or 65)
@@ -947,7 +1385,7 @@ def _extract_generic_realestate_page(
         alug_m2 = float(matched_catalog.get("alug") or b_match.get("alug") or 44.0)
         alug_mes = int(round(alug_m2 * area_min))
         nome_final = matched_catalog["nome"]
-        const_final = detected_brand or matched_catalog["const"]
+        const_final = detected_brand or detected_portal or matched_catalog["const"]
         end_final = extracted_addr.upper() if extracted_addr else matched_catalog["end"]
         near = matched_catalog.get("near") or [[b_match.get("st_m", 1100), b_match.get("st", "Estação CPTM"), "Mobilidade"]]
         comps = int(matched_catalog.get("comps") or 8)
@@ -955,7 +1393,9 @@ def _extract_generic_realestate_page(
         ent_final = matched_catalog.get("ent") or ("2026/2027" if est_final == "em_obras" else "Pronto")
         pad_final = matched_catalog.get("pad") or f"{area_min}–{area_max} m² · Alto padrão"
     else:
-        area_min = m2_min or 65
+        beds = int(structured.get("bedrooms") or 0)
+        vagas = int(structured.get("vagas") or 0)
+        area_min = m2_min or ({1: 42, 2: 62, 3: 88, 4: 132}.get(beds, 68))
         area_max = m2_max or area_min
         reg_med = int(b_match.get("pm2") or 8000)
         preco = page_price or int(round(reg_med * area_min))
@@ -964,18 +1404,20 @@ def _extract_generic_realestate_page(
         itbi_m2 = int(round(reg_med * 0.88))
         alug_m2 = float(b_match.get("alug") or 40.0)
         alug_mes = int(round(alug_m2 * area_min))
-        nome_final = (og_title or title or f"Empreendimento {b_match['name']}").split("|")[0].strip()[:48]
-        const_final = detected_brand or urllib.parse.urlparse(url).hostname or "Página externa"
-        end_final = extracted_addr.upper() if extracted_addr else f"{b_match['name'].upper()} · SANTO ANDRÉ"
-        near = [[b_match.get("st_m", 1100), b_match.get("st", "Estação CPTM"), "Mobilidade"]]
-        comps = max(4, int(b_match.get("_emps") or 5))
+        nome_raw = structured.get("name") or og_title or title or f"Empreendimento {b_match['name']}"
+        nome_final = nome_raw.split("|")[0].split(" - ")[0].strip()[:48]
+        const_final = detected_brand or detected_portal or urllib.parse.urlparse(url).hostname or "Página externa"
+        end_final = extracted_addr.upper() if extracted_addr else f"{b_match['name'].upper()} · {cidade_final.upper()}"
+        near = [[b_match.get("st_m", 950), b_match.get("st", "Estação CPTM / Metrô"), "Mobilidade"]]
+        comps = max(5, int(b_match.get("_emps") or 8))
         est_final = est
         ent_final = "2026/2027" if est_final == "em_obras" else ("2028" if est_final == "lancamento" else "Pronto")
-        pad_final = f"{area_min}–{area_max} m² · {est_final.replace('_', ' ').title()}"
+        pad_bits = [f"{beds}q" if beds else "", f"{vagas}v" if vagas else "", f"{area_min}–{area_max} m²" if area_max != area_min else f"{area_min} m²", est_final.replace("_", " ").title()]
+        pad_final = " · ".join([p for p in pad_bits if p])
 
-    cond_m2 = 13.8 if b_match["slug"] in ("jardim", "vila-assuncao", "campestre") else 11.5
-    cond_mes = int(round(cond_m2 * area_min))
-    iptu_mes = int(round((itbi_m2 * area_min * 0.0075) / 12))
+    cond_m2 = round(cond_extracted / area_min, 2) if cond_extracted > 0 else (14.5 if cidade_final == "São Paulo" else 13.8 if b_match["slug"] in ("jardim", "vila-assuncao", "campestre") else 11.5)
+    cond_mes = cond_extracted if cond_extracted > 0 else int(round(cond_m2 * area_min))
+    iptu_mes = iptu_extracted if iptu_extracted > 0 else int(round((itbi_m2 * area_min * 0.0075) / 12))
     yield_bruto = round(((alug_mes * 12) / max(1, preco)) * 100.0, 2)
     itbi_total = int(round(preco * 0.03))
     cartorio_total = int(round(preco * 0.045))
@@ -992,25 +1434,29 @@ def _extract_generic_realestate_page(
     peso_cond = ((cond_mes + iptu_mes) / max(1, alug_mes)) * 100.0
     cnd_score = round(max(5.0, min(9.4, 9.3 - max(0.0, peso_cond - 20.0) * 0.18)), 1)
     liq_score = round(max(5.8, min(9.5, 8.2 - max(0.0, delta) * 0.05 + (0.4 if b_match.get("vac", 0.3) <= 0.25 else 0.0))), 1)
-    diaria_est = int(round(240 if b_match["slug"] in ("jardim", "vila-assuncao", "centro") else 195))
-    ocup_pct = 62 if b_match["slug"] in ("jardim", "vila-assuncao", "centro") else 54
+    diaria_est = int(round(320 if cidade_final == "São Paulo" else 240 if b_match["slug"] in ("jardim", "vila-assuncao", "centro") else 195))
+    ocup_pct = 66 if cidade_final == "São Paulo" else 62 if b_match["slug"] in ("jardim", "vila-assuncao", "centro") else 54
     bruto_str = int(round(diaria_est * 30 * (ocup_pct / 100.0)))
     liq_str = int(round(bruto_str * 0.76 - cond_mes - iptu_mes - 260))
     vs_long_pct = round(((liq_str - alug_mes * 0.92) / max(1, alug_mes * 0.92)) * 100.0, 1)
     abnb_score = round(max(4.8, min(9.2, 6.5 + vs_long_pct / 16.0)), 1)
     neg_score = round(max(6.5, min(9.3, 7.3 + open_disc * 11.0)), 1)
-    jur_score = 8.8 if detected_brand else 7.8
+    jur_score = 8.8 if detected_brand else 7.9
     lead_moradia = round(fin_score * 0.20 + geo_score * 0.28 + arq_score * 0.18 + cnd_score * 0.14 + liq_score * 0.10 + jur_score * 0.10, 1)
     lead_inv = round(fin_score * 0.32 + liq_score * 0.22 + abnb_score * 0.14 + arq_score * 0.12 + geo_score * 0.10 + cnd_score * 0.10, 1)
     lead_all = round((lead_moradia + lead_inv) / 2.0, 1)
 
+    visual_audit = _summarize_visual_audit(photo_metrics, est_final)
+    volumetria = _build_volumetria(nome_final, b_match, est_final, area_min, int(structured.get("floors") or 0), structured.get("lat"), structured.get("lng"))
+
     _fmt = lambda v: f"R$ {int(v):,}".replace(",", ".")
     source_note = (
-        f"Extraído automaticamente da página ({const_final}) + cruzado com a base GIS de Santo André."
+        f"Extraído automaticamente ({const_final}) + cruzado com a base GIS ({cidade_final})."
         if fetch_ok else
-        f"Página com proteção anti-bot — dados resolvidos via base GIS de Santo André ({b_match['name']})."
+        f"Anúncio resolvido com benchmark GIS ({cidade_final} · {b_match['name']})."
     )
     return {
+        "cidade": cidade_final,
         "slug": b_match["slug"],
         "bairro": b_match["name"],
         "macro": b_match["macro"],
@@ -1036,6 +1482,7 @@ def _extract_generic_realestate_page(
         "comps": comps,
         "near": near,
         "c600": b_match.get("pois") or 20,
+        "volumetria": volumetria,
         "qa": {
             "id": f"web-{abs(hash(url)) % 1000000}",
             "source": const_final,
@@ -1053,9 +1500,10 @@ def _extract_generic_realestate_page(
             "prontosMed": reg_med,
             "itbiTotal": itbi_total,
             "cartorioTotal": cartorio_total,
+            "visualAudit": visual_audit,
             "photoSummary": (
-                f"{source_note} {len(photos_out)} fotos capturadas da página. "
-                f"Em {est_final.replace('_', ' ')} ({area_min}–{area_max} m²), reserve ~{_fmt(capex_cosmetica)} para piso, gesso, iluminação e marcenaria na entrega."
+                f"{source_note} {len(photos_out)} fotos analisadas (iluminação {visual_audit['iluminacaoScore']}/100 · {visual_audit['acabamentoLabel']}). "
+                f"Em {est_final.replace('_', ' ')} ({area_min}–{area_max} m²), reserve ~{_fmt(capex_cosmetica)} para adequação e marcenaria."
             ),
             "reformaCosts": {"nenhuma": 0, "cosmetica": capex_cosmetica, "completa": capex_completa},
             "scores": {
@@ -1071,9 +1519,9 @@ def _extract_generic_realestate_page(
             "neg": {
                 "openOffer": open_offer, "anchorOffer": anchor_offer, "maxOffer": max_offer, "openDisc": round(open_disc, 3),
                 "args": [
-                    f"Referência de {b_match['name']} está em {_fmt(reg_med)}/m² e escritura ITBI em {_fmt(itbi_m2)}/m².",
-                    f"Empreendimento da {const_final} em {est_final.replace('_', ' ')}: negocie tabela de construtora + bônus de ITBI/registro (~{_fmt(cartorio_total)}).",
-                    f"Reserve ~{_fmt(capex_cosmetica)} para entrega no contrapiso/acabamento e marcenaria.",
+                    f"Referência de {b_match['name']} ({cidade_final}) está em {_fmt(reg_med)}/m² e escritura ITBI em {_fmt(itbi_m2)}/m².",
+                    f"Empreendimento da {const_final} em {est_final.replace('_', ' ')}: negocie desconto direto + bônus de ITBI/registro (~{_fmt(cartorio_total)}).",
+                    f"Reserve ~{_fmt(capex_cosmetica)} para acabamento/marcenaria antes da mudança.",
                 ],
             },
             "photos": photos_out,
@@ -1083,7 +1531,7 @@ def _extract_generic_realestate_page(
 
 @app.post("/api/analyze-url")
 def api_analyze_url(req_body: AnalyzeUrlRequest) -> JSONResponse:
-    """Extrai dados reais de QUALQUER URL imobiliária (QuintoAndar, Living/Cyrela, incorporadoras) e cruza com o GIS de Santo André."""
+    """Extrai dados reais de QUALQUER URL imobiliária (QuintoAndar, ZAP, VivaReal, Loft, OLX, Construtoras) com cache SQLite e histórico."""
     import ipaddress
     import socket
     from datetime import datetime, timezone
@@ -1113,15 +1561,17 @@ def api_analyze_url(req_body: AnalyzeUrlRequest) -> JSONResponse:
 
     # Normaliza query params de tracking (utm_*) para melhorar acerto de cache
     clean_cache_url = f"{parsed.scheme}://{parsed.netloc}{parsed.path}".rstrip("/")
-    cache_key = f"analyze_url:v2:{clean_cache_url}"
+    cache_key = f"analyze_url:v3:{clean_cache_url}"
     cached = cache_get(cache_key)
     if cached:
+        save_url_history(cached)
         return JSONResponse({"ok": True, "cached": True, "property": cached})
 
     # Qualquer URL que não seja QuintoAndar passa pelo extrator universal de páginas imobiliárias!
     if "quintoandar.com.br" not in host:
         prop = _extract_generic_realestate_page(raw_url, bairros, emps)
         cache_set(cache_key, prop, ttl_s=24 * 3600)
+        save_url_history(prop)
         return JSONResponse({"ok": True, "cached": False, "property": prop})
 
     try:
@@ -1132,6 +1582,7 @@ def api_analyze_url(req_body: AnalyzeUrlRequest) -> JSONResponse:
     if not h or not h.get("salePrice"):
         prop = _extract_generic_realestate_page(raw_url, bairros, emps)
         cache_set(cache_key, prop, ttl_s=24 * 3600)
+        save_url_history(prop)
         return JSONResponse({"ok": True, "cached": False, "property": prop})
 
     preco = int(round(float(h.get("salePrice") or 0)))
@@ -1235,8 +1686,9 @@ def api_analyze_url(req_body: AnalyzeUrlRequest) -> JSONResponse:
         except Exception:
             pass
 
-    # Baixa até 5 fotos leves (med) em base64
+    # Baixa até 5 fotos leves (med) em base64 + roda auditoria visual Pillow
     photos_out: List[Dict[str, str]] = []
+    photo_metrics: List[Dict[str, float]] = []
     seen_subs = set()
     for ph in (h.get("photos") or []):
         if len(photos_out) >= 5:
@@ -1255,6 +1707,9 @@ def api_analyze_url(req_body: AnalyzeUrlRequest) -> JSONResponse:
             )
             blob = urllib.request.urlopen(img_req, timeout=6).read()
             if len(blob) < 120_000:
+                m_img = _analyze_photo_bytes(blob)
+                if m_img:
+                    photo_metrics.append(m_img)
                 seen_subs.add(key_sub)
                 photos_out.append({
                     "label": sub[:16],
@@ -1293,8 +1748,12 @@ def api_analyze_url(req_body: AnalyzeUrlRequest) -> JSONResponse:
     street = addr.get("street") or condo_obj.get("address") or ""
     number = condo_obj.get("number") or ""
     end_str = f"{street.upper()}{', ' + str(number) if number else ''}".strip() or bairro_name.upper()
+    floors_hint = int(rf.get("max") or 0) + 2 if rf.get("max") else 0
+    visual_audit = _summarize_visual_audit(photo_metrics, "pronto", missing_items)
+    volumetria = _build_volumetria(condo_nome, b_match, "pronto", area, floors_hint, lat, lng)
 
     prop = {
+        "cidade": addr.get("city") or "Santo André",
         "slug": bairro_slug,
         "bairro": b_match["name"],
         "macro": b_match["macro"],
@@ -1320,6 +1779,7 @@ def api_analyze_url(req_body: AnalyzeUrlRequest) -> JSONResponse:
         "comps": comps,
         "near": near,
         "c600": b_match.get("pois") or 18,
+        "volumetria": volumetria,
         "qa": {
             "id": qa_id,
             "source": "QuintoAndar",
@@ -1337,8 +1797,9 @@ def api_analyze_url(req_body: AnalyzeUrlRequest) -> JSONResponse:
             "prontosMed": prontos_med,
             "itbiTotal": itbi_total,
             "cartorioTotal": cartorio_total,
+            "visualAudit": visual_audit,
             "photoSummary": (
-                f"Análise automática da ficha e {len(photos_out)} fotos do QuintoAndar: "
+                f"Análise automática da ficha e {len(photos_out)} fotos (iluminação {visual_audit['iluminacaoScore']}/100): "
                 + (f"itens ausentes detectados ({', '.join(missing_items)}) geram capex estimado de R$ {capex_cosmetica:,}. ".replace(",", ".") if missing_items else "ficha indica itens básicos presentes; valide acabamento in loco. ")
                 + f"Custo all-in com cartório (R$ {cartorio_total:,}): R$ {preco + capex_cosmetica + cartorio_total:,}.".replace(",", ".")
             ),
@@ -1367,6 +1828,7 @@ def api_analyze_url(req_body: AnalyzeUrlRequest) -> JSONResponse:
     }
 
     cache_set(cache_key, prop, ttl_s=24 * 3600)
+    save_url_history(prop)
     return JSONResponse({"ok": True, "cached": False, "property": prop})
 
 

@@ -14,10 +14,15 @@
       padding: 0;
     }
     html.stage-dark-mode, html.stage-dark-mode body {
-      background: #090A0C !important;
+      background: #07080A !important;
+      color: #FFFFFF;
     }
     #url-home-view {
       height: max(100vh, 620px);
+    }
+    #analysis-stage-view {
+      min-height: max(100vh, 640px);
+      background: #07080A;
     }
     body {
       margin: 0;
@@ -202,14 +207,40 @@
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: rgba(17, 24, 39, 0.13); border-radius: 99px; }
+    .stage-tab-btn {
+      padding: 6px 8px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #6B7280;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      text-align: center;
+      white-space: nowrap;
+    }
+    .stage-tab-btn:hover { color: #141517; background: rgba(17, 24, 39, 0.045); }
+    .stage-tab-btn.active {
+      background: #141517;
+      color: #FFFFFF;
+      box-shadow: 0 2px 8px rgba(17, 24, 39, 0.16);
+    }
+    .hud-layer-btn {
+      padding: 4px 8px;
+      border-radius: 7px;
+      font-size: 10px;
+      font-weight: 600;
+      color: rgba(255,255,255,0.62);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .hud-layer-btn:hover { color: #FFFFFF; background: rgba(255,255,255,0.08); }
+    .hud-layer-btn.active { background: #F2541B; color: #FFFFFF; }
+    #print-dossier-sheet { display: none; }
     @media print {
-      aside, header button, #compare-bar, .no-print { display: none !important; }
-      body { background: #FFFFFF !important; }
-      .drawer-panel.open {
-        position: static !important; width: 100% !important; transform: none !important;
-        box-shadow: none !important; border: none !important; background: #FFFFFF !important;
-      }
-      main { display: none !important; }
+      html, body { background: #FFFFFF !important; color: #141517 !important; overflow: visible !important; }
+      aside, header button, #compare-bar, #url-home-view, #analysis-stage-view, #dashboard-shell, #drawer-backdrop, #drawer-panel, #mobile-sheet, #toast, .no-print { display: none !important; }
+      #print-dossier-sheet { display: block !important; padding: 18px 24px; color: #141517; background: #FFFFFF; }
     }
   </style>
 </head>
@@ -297,83 +328,131 @@
     </div>
   </section>
 
-  <!-- ============ TELA 2: STAYLINE SPLIT-SCREEN (ESQ: 9 DOTS · DIR: SILHUETA 3D) ============ -->
-  <section id="analysis-stage-view" class="hidden w-full bg-[#090A0C]">
-    <div class="grid grid-cols-1 lg:grid-cols-12 min-h-[640px] lg:h-[760px]">
-      <!-- LEFT PANEL: ANÁLISE DO IMÓVEL PELOS 9 DOTS -->
-      <div id="stage-left-panel" class="lg:col-span-5 bg-[#F5F6F8] border-r border-black/[0.08] flex flex-col lg:h-[760px] overflow-hidden order-2 lg:order-1">
-        <!-- Left Top Nav -->
-        <div class="px-5 py-3.5 bg-white border-b border-black/[0.06] flex items-center justify-between gap-2 shrink-0">
-          <div class="flex items-center gap-2 min-w-0">
-            <button onclick="showUrlHome()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#F3F4F6] hover:bg-black/10 text-[#141517] text-[11px] font-semibold cursor-pointer transition shrink-0">
-              ← Nova URL
-            </button>
-            <span id="stage-scan-pill" class="inline-flex items-center gap-1.5 text-[10px] font-semibold px-2 py-0.5 rounded-full pill-orange truncate">
-              <span class="w-1.5 h-1.5 rounded-full bg-[#F2541B] animate-pulse"></span>
-              Escaneando...
-            </span>
-          </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button id="stage-cmp-btn" onclick="toggleCompareCurrent()" class="filter-pill !py-1 !px-2.5 !text-[11px]">+ Comparar</button>
-            <button onclick="openStagePropertyInDashboard()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#141517] hover:bg-[#F2541B] text-white text-[11px] font-semibold cursor-pointer transition">
-              Dashboard →
-            </button>
-          </div>
-        </div>
-
-        <!-- Left Property Identity Header -->
-        <div class="px-5 py-3.5 bg-white border-b border-black/[0.05] shrink-0">
-          <div class="flex items-start justify-between gap-2">
-            <div class="min-w-0">
-              <div id="stage-prop-meta" class="text-[11px] text-[#7B818E] truncate">Parque das Nações · 49 m² · Pronto</div>
-              <h2 id="stage-prop-title" class="text-base font-bold text-[#141517] tracking-[-0.02em] truncate mt-0.5">Residencial América</h2>
-              <div id="stage-prop-address" class="text-[11px] text-[#6B7280] truncate">R$ 475.000 · Av. Estados Unidos, 439</div>
-            </div>
-            <a id="stage-ext-link" href="#" target="_blank" rel="noopener" class="text-[11px] font-semibold text-[#DF4610] hover:underline shrink-0 pt-0.5">Anúncio ↗</a>
-          </div>
-        </div>
-
-        <!-- Left Live Scan Feed (visible while scanning, then switches cleanly into full 9-Dots Dossier) -->
-        <div id="stage-scan-feed" class="hidden px-5 py-4 space-y-2.5 overflow-y-auto flex-1"></div>
-
-        <!-- Left Full Interactive 9-Dots Body -->
-        <div id="stage-left-body" class="p-4 sm:p-5 space-y-4 overflow-y-auto flex-1"></div>
+  <!-- ============ TELA 2: ANÁLISE DARK ARK (FUNDO PRETO #07080A · CARD DE ANÁLISE BRANCO · 3D DRAFT LARANJA) ============ -->
+  <section id="analysis-stage-view" class="hidden w-full bg-[#07080A] text-white flex flex-col">
+    <!-- Top Dark Stage Bar (Minimalist Black matching Start Screen) -->
+    <div class="px-4 sm:px-6 py-2.5 bg-[#07080A] border-b border-white/[0.07] flex items-center justify-between gap-3 shrink-0 no-print">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <button onclick="showUrlHome()" class="inline-flex items-center gap-2 cursor-pointer group shrink-0" title="Voltar à tela inicial">
+          <span class="w-6 h-6 rounded-full bg-gradient-to-br from-[#FF8A4C] via-[#F2541B] to-[#9A2707] shadow-[0_0_14px_rgba(242,84,27,0.65)] ring-1 ring-[#FFB085]/50 flex items-center justify-center shrink-0">
+            <span class="w-2 h-2 rounded-full bg-[#FFF0E6] opacity-90"></span>
+          </span>
+          <span class="text-[16px] font-bold tracking-[-0.03em] text-white group-hover:text-[#FF8552] transition">Ark</span>
+        </button>
+        <span class="w-px h-4 bg-white/15 shrink-0"></span>
+        <button onclick="showUrlHome()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/[0.07] hover:bg-white/[0.14] border border-white/[0.09] text-white/90 text-[11px] font-medium cursor-pointer transition shrink-0">
+          ← Nova URL
+        </button>
+        <span id="stage-scan-pill" class="hidden sm:inline-flex items-center gap-1.5 text-[10px] font-semibold px-2.5 py-1 rounded-full bg-[#F2541B]/15 text-[#FF8552] border border-[#F2541B]/30 truncate">
+          <span class="w-1.5 h-1.5 rounded-full bg-[#F2541B] animate-pulse"></span>
+          Escaneando...
+        </span>
       </div>
 
-      <!-- RIGHT PANEL: STAYLINE 3D RISING DISTRICT & BUILDING SILHOUETTE STAGE -->
-      <div id="stage-right-panel" class="lg:col-span-7 relative bg-[#090A0C] text-white flex flex-col justify-between overflow-hidden h-[520px] lg:h-[760px] order-1 lg:order-2 select-none">
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="stage-cmp-btn" onclick="setStageTab('compare')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/[0.07] hover:bg-white/[0.14] border border-white/[0.09] text-white/85 text-[11px] font-medium cursor-pointer transition">
+          + Comparar URL
+        </button>
+        <button onclick="shareDossierLink()" title="Copiar link compartilhável do dossiê" class="hidden md:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/[0.07] hover:bg-white/[0.14] border border-white/[0.09] text-white/85 text-[11px] font-medium cursor-pointer transition">
+          Compartilhar
+        </button>
+        <button onclick="exportCleanDossierPDF()" title="Exportar dossiê em PDF limpo" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/[0.07] hover:bg-white/[0.14] border border-white/[0.09] text-white/85 text-[11px] font-medium cursor-pointer transition">
+          PDF
+        </button>
+        <button onclick="openStagePropertyInDashboard()" class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#F2541B] hover:bg-[#FF662E] text-white text-[11px] font-semibold cursor-pointer transition shadow-[0_0_16px_rgba(242,84,27,0.35)]">
+          Explorar GIS →
+        </button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 flex-1 min-h-0 bg-[#07080A]">
+      <!-- LEFT COLUMN (BLACK CANVAS FRAME HOLDING THE CONTRASTING WHITE ANALYSIS CARD) -->
+      <div class="lg:col-span-5 bg-[#07080A] p-3 sm:p-4 flex flex-col lg:h-[calc(100vh-52px)] lg:min-h-[650px] order-2 lg:order-1">
+        <!-- FLOATING WHITE ANALYSIS CARD FOR HIGH-CONTRAST READING -->
+        <div id="stage-left-panel" class="flex-1 bg-white text-[#141517] rounded-[24px] shadow-[0_24px_70px_rgba(0,0,0,0.72)] ring-1 ring-white/15 flex flex-col overflow-hidden">
+          <!-- White Card Property Identity Header -->
+          <div class="px-5 pt-4 pb-3 bg-white border-b border-black/[0.06] shrink-0">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span id="stage-city-chip" class="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#FFF1EB] text-[#DF4610] shrink-0">Santo André</span>
+                  <div id="stage-prop-meta" class="text-[11px] text-[#7B818E] truncate">Parque das Nações · 49 m² · Pronto</div>
+                </div>
+                <h2 id="stage-prop-title" class="text-[16px] font-bold text-[#141517] tracking-[-0.02em] truncate mt-1">Residencial América</h2>
+                <div id="stage-prop-address" class="text-[11px] text-[#6B7280] truncate">R$ 475.000 · Av. Estados Unidos, 439</div>
+              </div>
+              <a id="stage-ext-link" href="#" target="_blank" rel="noopener" class="text-[11px] font-semibold text-[#DF4610] hover:underline shrink-0 pt-0.5">Anúncio ↗</a>
+            </div>
+          </div>
+
+          <!-- White Card 4-Tab Bar (9 Dots · Comparar · Proposta · Visita & PDF) -->
+          <div class="px-3.5 py-2 bg-[#F8F9FA] border-b border-black/[0.06] grid grid-cols-4 gap-1 shrink-0 no-print">
+            <button id="st-tab-dots" onclick="setStageTab('dots')" class="stage-tab-btn active">9 Dots</button>
+            <button id="st-tab-compare" onclick="setStageTab('compare')" class="stage-tab-btn">Comparar</button>
+            <button id="st-tab-proposta" onclick="setStageTab('proposta')" class="stage-tab-btn">Proposta</button>
+            <button id="st-tab-visita" onclick="setStageTab('visita')" class="stage-tab-btn">Visita & PDF</button>
+          </div>
+
+          <!-- Left Live Scan Feed (visible while scanning, then switches cleanly into active White Card tab) -->
+          <div id="stage-scan-feed" class="hidden px-5 py-4 space-y-2.5 overflow-y-auto flex-1 bg-white"></div>
+
+          <!-- Left Full Interactive Body (White Surface) -->
+          <div id="stage-left-body" class="p-4 sm:p-5 space-y-4 overflow-y-auto flex-1 bg-white"></div>
+        </div>
+      </div>
+
+      <!-- RIGHT PANEL: STAYLINE 3D ORANGE DRAFT STAGE ON PURE BLACK #07080A -->
+      <div id="stage-right-panel" class="lg:col-span-7 relative bg-[#07080A] text-white flex flex-col justify-between overflow-hidden h-[540px] lg:h-[calc(100vh-52px)] lg:min-h-[650px] order-1 lg:order-2 select-none">
         <!-- 60fps 3D Architectural Canvas -->
         <canvas id="stayline-canvas" class="absolute inset-0 w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
 
         <!-- Top Floating Stayline HUD -->
-        <div class="relative z-10 px-5 pt-4 flex items-start justify-between gap-3 pointer-events-none">
+        <div class="relative z-10 px-5 pt-4 flex flex-wrap items-start justify-between gap-3 pointer-events-none">
           <div>
-            <div class="flex items-center gap-2 mb-2 pointer-events-auto">
+            <div class="flex flex-wrap items-center gap-2 mb-2 pointer-events-auto">
               <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/[0.06] border border-white/[0.1] backdrop-blur-md text-[11px] font-medium text-white/85">
                 <span class="w-1.5 h-1.5 rounded-full bg-[#F2541B]"></span>
                 <span id="sl-city-pill">Parque das Nações · Santo André</span>
               </span>
-              <span id="sl-scan-status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/[0.05] border border-white/[0.08] backdrop-blur-md text-[10px] font-medium text-white/70">
-                Silhueta 3D · Escaneando...
+              <span id="sl-scan-status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/[0.05] border border-white/[0.08] backdrop-blur-md text-[10px] font-medium text-white/75">
+                Silhueta Draft 3D · Escaneando...
               </span>
             </div>
-            <div id="sl-hero-metric" class="text-[36px] sm:text-[44px] font-light tracking-[-0.04em] leading-none text-white tabular">7,7/10</div>
+            <div class="flex items-baseline gap-3">
+              <div id="sl-hero-metric" class="text-[36px] sm:text-[42px] font-light tracking-[-0.04em] leading-none text-white tabular">7,7/10</div>
+              <span id="sl-vol-meta" class="text-[10px] font-medium text-[#FF9B6B]/85 px-2 py-0.5 rounded-full bg-[#F2541B]/12 border border-[#F2541B]/25">14 pav. · 44,8m</span>
+            </div>
             <div id="sl-hero-sub" class="text-xs text-white/50 mt-1">Score Dot Líder · 7 empreendimentos vizinhos no raio</div>
           </div>
 
-          <div class="flex items-center gap-1.5 pointer-events-auto">
-            <div class="inline-flex rounded-lg bg-white/[0.06] border border-white/[0.1] p-0.5 backdrop-blur-md text-[10px] font-semibold">
-              <button id="sl-style-draft" onclick="setStaylineRenderStyle('draft')" class="px-2 py-1 rounded-md bg-[#F2541B] text-white cursor-pointer transition">Draft</button>
-              <button id="sl-style-lit" onclick="setStaylineRenderStyle('lit')" class="px-2 py-1 rounded-md text-white/65 hover:text-white cursor-pointer transition">Lit</button>
+          <div class="flex flex-col items-end gap-1.5 pointer-events-auto">
+            <div class="flex flex-wrap items-center justify-end gap-1.5">
+              <!-- Reactive 3D Layer Switcher (Synced with 9 Dots!) -->
+              <div class="inline-flex rounded-lg bg-white/[0.06] border border-white/[0.1] p-0.5 backdrop-blur-md">
+                <button id="sl-layer-fin" onclick="setStaylineLayer('fin')" class="hud-layer-btn active" title="Comparáveis e R$/m² no 3D">Comparáveis</button>
+                <button id="sl-layer-geo" onclick="setStaylineLayer('geo')" class="hud-layer-btn" title="Arcos luminosos para CPTM, parques e âncoras">Mobilidade</button>
+                <button id="sl-layer-arq" onclick="setStaylineLayer('arq')" class="hud-layer-btn" title="Estudo solar Manhã/Tarde e volumetria">Solar</button>
+                <button id="sl-layer-flood" onclick="setStaylineLayer('flood')" class="hud-layer-btn" title="Cota topográfica e manchas de alagamento">Hídrico</button>
+              </div>
+              <div class="inline-flex rounded-lg bg-white/[0.06] border border-white/[0.1] p-0.5 backdrop-blur-md text-[10px] font-semibold">
+                <button id="sl-style-draft" onclick="setStaylineRenderStyle('draft')" class="px-2 py-1 rounded-md bg-[#F2541B] text-white cursor-pointer transition">Draft</button>
+                <button id="sl-style-lit" onclick="setStaylineRenderStyle('lit')" class="px-2 py-1 rounded-md text-white/65 hover:text-white cursor-pointer transition">Lit</button>
+              </div>
+              <button onclick="replayStaylineAnimation()" title="Reexecutar animação 3D"
+                class="px-2 py-1.5 rounded-lg bg-white/[0.07] hover:bg-white/[0.14] border border-white/[0.1] text-[10px] font-medium text-white/85 cursor-pointer transition backdrop-blur-md">
+                ↻
+              </button>
             </div>
-            <button onclick="replayStaylineAnimation()" title="Reexecutar animação 3D"
-              class="px-2.5 py-1.5 rounded-lg bg-white/[0.07] hover:bg-white/[0.14] border border-white/[0.1] text-[11px] font-medium text-white/85 cursor-pointer transition backdrop-blur-md">
-              ↻ Re-escanear
-            </button>
+            <!-- Solar Manhã / Tarde quick toggle (appears cleanly when Solar layer is active) -->
+            <div id="sl-sun-controls" class="hidden inline-flex items-center gap-1 rounded-lg bg-[#14161B]/85 border border-amber-400/25 px-1.5 py-0.5 backdrop-blur-md text-[10px]">
+              <span class="text-amber-300/80 px-1">Insolação:</span>
+              <button id="sl-sun-manha" onclick="setStaylineSunPhase('manha')" class="px-2 py-0.5 rounded bg-amber-500/25 text-amber-200 font-semibold cursor-pointer">☀ Manhã (Leste)</button>
+              <button id="sl-sun-tarde" onclick="setStaylineSunPhase('tarde')" class="px-2 py-0.5 rounded text-white/60 hover:text-white cursor-pointer">🌇 Tarde (Oeste)</button>
+            </div>
           </div>
         </div>
 
-        <!-- Floating Stayline Tower Tooltip (Casa Alfama style) -->
+        <!-- Floating Stayline Tower Tooltip -->
         <div id="sl-tower-tooltip" class="hidden absolute z-20 pointer-events-none rounded-xl bg-[#14161B]/92 border border-white/[0.14] backdrop-blur-xl p-3 w-56 shadow-2xl transition-opacity duration-150">
           <div class="flex items-center justify-between gap-2">
             <span id="sl-tt-name" class="text-xs font-semibold text-white truncate">Residencial América</span>
@@ -393,6 +472,9 @@
       </div>
     </div>
   </section>
+
+  <!-- CLEAN EXECUTIVE PRINT SHEET (VISIBLE ONLY ON PDF/PRINT) -->
+  <div id="print-dossier-sheet"></div>
 
   <div id="dashboard-shell" class="flex hidden">
     <!-- DESKTOP SIDEBAR -->
@@ -1463,7 +1545,7 @@
       };
     }
 
-    // ============ STAYLINE 3D RISING DISTRICT & BUILDING SILHOUETTE ENGINE ============
+    // ============ STAYLINE 3D RISING DISTRICT & REACTIVE ORANGE DRAFT ENGINE ============
     const stayline = {
       raf: null,
       startTime: 0,
@@ -1481,8 +1563,71 @@
       curPitch: 0,
       hoveredTower: null,
       boundEvents: false,
-      timers: []
+      timers: [],
+      renderStyle: 'draft',
+      activeLayer: 'fin',
+      hoverLayer: null,
+      sunPhase: 'manha',
+      offerDiscountPct: 0
     };
+
+    function getEffectiveStaylineLayer() {
+      return stayline.hoverLayer || stayline.activeLayer || 'fin';
+    }
+
+    function setStaylineLayer(layer, silent) {
+      stayline.activeLayer = layer;
+      const layerMap = { fin: 'fin', liq: 'fin', cnd: 'fin', abnb: 'fin', geo: 'geo', arq: 'arq', flood: 'flood', neg: 'neg', jur: 'jur', compare: 'compare' };
+      const hudKey = layerMap[layer] || 'fin';
+      ['fin', 'geo', 'arq', 'flood'].forEach(k => {
+        document.getElementById('sl-layer-' + k)?.classList.toggle('active', hudKey === k);
+      });
+      const sunCtrl = document.getElementById('sl-sun-controls');
+      if (sunCtrl) sunCtrl.classList.toggle('hidden', hudKey !== 'arq');
+      const st = document.getElementById('sl-scan-status');
+      if (st && !stayline.scanning && !silent) {
+        const labels = {
+          fin: 'Camada 3D · Comparáveis & R$/m²',
+          geo: 'Camada 3D · Mobilidade & Âncoras GIS',
+          arq: 'Camada 3D · Insolação Solar & Volumetria',
+          flood: 'Camada 3D · Cota Hídrica & Topografia',
+          neg: 'Camada 3D · Simulador de Proposta',
+          jur: 'Camada 3D · Perímetro & Zoneamento LUOS',
+          compare: 'Camada 3D · Batalha Multi-Imóvel'
+        };
+        st.textContent = labels[layer] || 'Silhueta Draft 3D · Interativo';
+      }
+    }
+
+    function previewStaylineLayer(dotId) {
+      stayline.hoverLayer = dotId || null;
+      const eff = getEffectiveStaylineLayer();
+      const sunCtrl = document.getElementById('sl-sun-controls');
+      if (sunCtrl) sunCtrl.classList.toggle('hidden', eff !== 'arq');
+    }
+
+    function setStaylineSunPhase(phase) {
+      stayline.sunPhase = phase;
+      const m = document.getElementById('sl-sun-manha');
+      const t = document.getElementById('sl-sun-tarde');
+      if (m && t) {
+        m.className = phase === 'manha' ? 'px-2 py-0.5 rounded bg-amber-500/25 text-amber-200 font-semibold cursor-pointer' : 'px-2 py-0.5 rounded text-white/60 hover:text-white cursor-pointer';
+        t.className = phase === 'tarde' ? 'px-2 py-0.5 rounded bg-orange-500/30 text-orange-200 font-semibold cursor-pointer' : 'px-2 py-0.5 rounded text-white/60 hover:text-white cursor-pointer';
+      }
+      const vm = document.getElementById('sl-vol-meta');
+      if (vm && stayline.emp) {
+        const vol = getPropertyVolumetria(stayline.emp);
+        vm.textContent = `${vol.pavimentos} pav. · ${vol.alturaM.toFixed(0)}m · ${phase === 'manha' ? 'Sol Manhã' : 'Sol Tarde'}`;
+      }
+    }
+
+    function getPropertyVolumetria(e) {
+      if (e && e.volumetria && e.volumetria.pavimentos) return e.volumetria;
+      const pad = String(e?.pad || '').toLowerCase();
+      const mFloor = pad.match(/(\d+)[ºo]\s*and/);
+      const pav = mFloor ? Math.max(6, Number(mFloor[1]) + 3) : (e?.est === 'pronto' ? 12 : 20);
+      return { pavimentos: pav, torres: (e?.m2Max || 65) >= 85 && e?.est !== 'pronto' ? 2 : 1, alturaM: Math.round((pav * 2.95 + 3) * 10) / 10, orientacaoSolar: 'Leste / Norte' };
+    }
 
     function stopStaylineEngine() {
       if (stayline.raf) { cancelAnimationFrame(stayline.raf); stayline.raf = null; }
@@ -1494,7 +1639,6 @@
     function staylineSpring(t) {
       if (t <= 0) return 0;
       if (t >= 1) return 1;
-      // Smooth damped overshoot spring (Stayline --spring feel)
       return 1 - Math.exp(-5.4 * t) * Math.cos(6.2 * t);
     }
 
@@ -1517,6 +1661,7 @@
       stayline.blocks = [];
       stayline.towers = [];
       stayline.globeDots = [];
+      const vol = getPropertyVolumetria(e);
 
       // 1. Curved dotted 3D horizon globe dots
       for (let lat = 0; lat < 11; lat++) {
@@ -1525,22 +1670,19 @@
         for (let i = 0; i < count; i++) {
           const ang = -Math.PI * 0.88 + (i / (count - 1)) * Math.PI * 0.76;
           stayline.globeDots.push({
-            ang,
-            arcR,
-            row: lat,
-            phase: rand() * Math.PI * 2,
+            ang, arcR, row: lat, phase: rand() * Math.PI * 2,
             alpha: (1 - lat / 12) * (0.14 + rand() * 0.22)
           });
         }
       }
 
-      // 2. Real nearby comparable white towers (up to 5)
-      const sameBairro = DATA.emps.filter(x => x !== e && x.slug === e.slug);
-      const otherNearby = DATA.emps.filter(x => x !== e && x.slug !== e.slug && x.macro === e.macro);
-      const compList = [...sameBairro, ...otherNearby].slice(0, 5);
+      // 2. Real nearby comparable towers (prioritize stage-compared items if any!)
+      const cmpExtras = (state.stageCompareEmps || []).filter(x => x && x !== e);
+      const sameBairro = DATA.emps.filter(x => x !== e && !cmpExtras.includes(x) && x.slug === e.slug);
+      const otherNearby = DATA.emps.filter(x => x !== e && !cmpExtras.includes(x) && x.slug !== e.slug && x.macro === e.macro);
+      const compList = [...cmpExtras, ...sameBairro, ...otherNearby].slice(0, 5);
       const maxPm2 = Math.max(e.pm2 || 9000, ...compList.map(c => c.pm2 || 8000), 10500);
 
-      // Coordinates of reserved hero + comparable towers in isometric grid (-6..6)
       const towerSlots = [
         { gx: 0, gz: 0, isTarget: true, emp: e },
         { gx: -2.4, gz: -1.6, isTarget: false, emp: compList[0] },
@@ -1553,14 +1695,12 @@
       // 3. Matte charcoal urban district blocks around the grid
       for (let gx = -6; gx <= 6; gx++) {
         for (let gz = -5; gz <= 5; gz++) {
-          // Cut crisp urban avenues
           if (Math.abs(gx) === 1 && Math.abs(gz) <= 1) continue;
           if (gx === 0 && gz === 0) continue;
           const distCenter = Math.hypot(gx, gz);
           if (distCenter > 6.4) continue;
-          // Skip slots occupied by white towers
           if (towerSlots.some(ts => Math.hypot(ts.gx - gx, ts.gz - gz) < 0.95)) continue;
-          if (rand() < 0.16) continue; // plazas/streets
+          if (rand() < 0.16) continue;
 
           const w = 0.44 + rand() * 0.34;
           const d = 0.44 + rand() * 0.34;
@@ -1568,28 +1708,29 @@
           stayline.blocks.push({
             gx: gx + (rand() - 0.5) * 0.18,
             gz: gz + (rand() - 0.5) * 0.18,
-            w, d,
-            h: baseH,
+            w, d, h: baseH,
             delay: 0.06 + distCenter * 0.09 + rand() * 0.15,
-            isTarget: false,
-            isComp: false
+            isTarget: false, isComp: false
           });
         }
       }
 
-      // 4. Add Hero Target Building Silhouette + Comparable Silver-White Towers
+      // 4. Hero Target Draft Building (real volumetria height & floors) + Comparable Silver Towers
+      const targetHeight = Math.max(3.2, Math.min(5.2, 2.3 + (vol.pavimentos / 22) * 2.5));
       towerSlots.forEach((slot, idx) => {
         const item = slot.emp;
-        const normH = 1.9 + ((item.pm2 || 8000) / maxPm2) * 2.5;
+        const normH = 1.9 + ((item.pm2 || 8000) / maxPm2) * 2.4;
+        const cmpRank = (state.stageCompareEmps || []).indexOf(item);
         const towerObj = {
-          gx: slot.gx,
-          gz: slot.gz,
-          w: slot.isTarget ? 0.88 : 0.62,
+          gx: slot.gx, gz: slot.gz,
+          w: slot.isTarget ? (vol.torres > 1 ? 1.05 : 0.88) : 0.62,
           d: slot.isTarget ? 0.88 : 0.62,
-          h: slot.isTarget ? Math.max(3.8, normH + 0.55) : normH,
+          h: slot.isTarget ? targetHeight : normH,
+          floors: slot.isTarget ? Math.max(7, Math.min(26, Math.round(vol.pavimentos * 0.85))) : 10,
           delay: slot.isTarget ? 0.12 : 0.25 + idx * 0.11,
           isTarget: slot.isTarget,
           isComp: !slot.isTarget,
+          cmpRank: slot.isTarget ? 0 : cmpRank,
           emp: item,
           screenBox: null,
           topPt: null
@@ -1600,11 +1741,9 @@
     }
 
     function projectStaylinePt(x, y, z, W, H, camScale, yaw, pitch) {
-      // Rotate around Y (yaw)
       const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
       const rx = x * cosY - z * sinY;
       const rz = x * sinY + z * cosY;
-      // Isometric-perspective blend
       const isoX = (rx - rz) * 0.866;
       const isoZ = (rx + rz) * 0.5;
       const persp = 1 / (1 + isoZ * 0.032);
@@ -1670,7 +1809,7 @@
       ctx.beginPath(); ctx.moveTo(t00.x, t00.y); ctx.lineTo(t10.x, t10.y); ctx.lineTo(t11.x, t11.y); ctx.lineTo(t01.x, t01.y); ctx.closePath();
       ctx.fillStyle = fillTop; ctx.fill();
 
-      // Optional 'Lit' mode warm inner core ("lit from within" glow like right half of reference)
+      // Optional 'Lit' mode warm inner core ("lit from within" glow)
       if (isLit && curH > 0.4) {
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
@@ -1688,9 +1827,26 @@
         ctx.restore();
       }
 
-      // 3. X-Ray Rear Wireframe + Internal Structural Core Mesh (hollow raw-geometry depth!)
+      // Solar insolation directional facade highlight when Solar/Arq layer is active
+      if (getEffectiveStaylineLayer() === 'arq' && curH > 0.4) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const isMorning = stayline.sunPhase === 'manha';
+        ctx.fillStyle = isMorning ? 'rgba(255,204,92,0.24)' : 'rgba(255,134,54,0.28)';
+        ctx.beginPath();
+        if (isMorning) {
+          ctx.moveTo(b10.x, b10.y); ctx.lineTo(b11.x, b11.y); ctx.lineTo(t11.x, t11.y); ctx.lineTo(t10.x, t10.y);
+        } else {
+          ctx.moveTo(b01.x, b01.y); ctx.lineTo(b11.x, b11.y); ctx.lineTo(t11.x, t11.y); ctx.lineTo(t01.x, t01.y);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 3. X-Ray Rear Wireframe + Internal Structural Core Mesh (real floor count from volumetria!)
       ctx.globalCompositeOperation = 'lighter';
-      const floors = Math.max(7, Math.round(curH * 4.4));
+      const floors = b.floors ? Math.max(6, Math.round(b.floors * (curH / Math.max(0.5, b.h)))) : Math.max(7, Math.round(curH * 4.4));
       const cols = 4;
 
       // Rear edges & rear floor divisions
@@ -1968,17 +2124,20 @@
       const yaw = -0.18 + stayline.curYaw + Math.sin(elapsed * 0.22) * 0.04;
       const pitch = 0.04 + stayline.curPitch;
 
-      // 1. Deep dark background + Stayline curved horizon atmosphere
-      ctx.fillStyle = '#090A0C';
+      // 1. Deep black #07080A architectural canvas + soft graphite horizon glow
+      ctx.fillStyle = '#07080A';
       ctx.fillRect(0, 0, W, H);
       const rad = ctx.createRadialGradient(W * 0.52, H * 0.62, 40, W * 0.52, H * 0.68, Math.max(W, H) * 0.72);
-      rad.addColorStop(0, '#23262E');
-      rad.addColorStop(0.45, '#131519');
-      rad.addColorStop(1, '#08090B');
+      rad.addColorStop(0, '#1D2028');
+      rad.addColorStop(0.45, '#0F1115');
+      rad.addColorStop(1, '#07080A');
       ctx.fillStyle = rad;
       ctx.fillRect(0, 0, W, H);
 
-      // 2. Curved dotted 3D globe horizon (Stayline signature!)
+      const effLayer = getEffectiveStaylineLayer();
+      const P = (x, y, z) => projectStaylinePt(x, y, z, W, H, camScale, yaw, pitch);
+
+      // 2. Curved dotted 3D globe horizon
       const globeCx = W * 0.50;
       const globeCy = H * 1.12;
       const globeScale = Math.min(W, H) / 620;
@@ -1994,32 +2153,104 @@
         ctx.fillRect(dx, dy, 1.4, 1.4);
       }
 
-      // 3. Subtle isometric ground street grid + expanding radar scan ring from Target Building
+      // 3. Isometric ground street grid + Layer-specific ground telemetry (Radar / Flood / Solar Shadow / LUOS / Negotiation)
       ctx.save();
       ctx.strokeStyle = 'rgba(255,255,255,0.045)';
       ctx.lineWidth = 0.75;
       for (let g = -6; g <= 6; g++) {
-        const p1 = projectStaylinePt(g, 0, -5.5, W, H, camScale, yaw, pitch);
-        const p2 = projectStaylinePt(g, 0, 5.5, W, H, camScale, yaw, pitch);
+        const p1 = P(g, 0, -5.5), p2 = P(g, 0, 5.5);
         ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
-        const p3 = projectStaylinePt(-6, 0, g * 0.9, W, H, camScale, yaw, pitch);
-        const p4 = projectStaylinePt(6, 0, g * 0.9, W, H, camScale, yaw, pitch);
+        const p3 = P(-6, 0, g * 0.9), p4 = P(6, 0, g * 0.9);
         ctx.beginPath(); ctx.moveTo(p3.x, p3.y); ctx.lineTo(p4.x, p4.y); ctx.stroke();
       }
 
-      // Concentric radar pulse rings on the ground around target building (0,0)
+      // Layer FLOOD (Risco Hídrico & Topografia): concentric altitude + hydrological contour ribbon
+      if (effLayer === 'flood' || effLayer === 'geo') {
+        const floodM = stayline.emp?.qa?.floodDistM ?? (getBairro(stayline.emp?.slug)?.flood ? 300 : 1150);
+        const isRisk = floodM < 550;
+        const contourR = isRisk ? 2.1 : 3.9;
+        ctx.save();
+        for (let k = 0; k < 3; k++) {
+          const rCur = contourR + k * 0.65;
+          ctx.beginPath();
+          for (let seg = 0; seg <= 42; seg++) {
+            const ang = (seg / 42) * Math.PI * 2;
+            const wobble = 1 + 0.08 * Math.sin(ang * 3 + k + elapsed * 0.5);
+            const pt = P(Math.cos(ang) * rCur * wobble, 0.03, Math.sin(ang) * rCur * wobble);
+            if (seg === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
+          }
+          ctx.closePath();
+          ctx.fillStyle = isRisk ? `rgba(56,189,248,${(0.11 - k * 0.03).toFixed(3)})` : `rgba(16,185,129,${(0.07 - k * 0.02).toFixed(3)})`;
+          ctx.fill();
+          ctx.strokeStyle = isRisk ? `rgba(56,189,248,${(0.55 - k * 0.14).toFixed(2)})` : `rgba(52,211,153,${(0.42 - k * 0.1).toFixed(2)})`;
+          ctx.lineWidth = k === 0 ? 1.4 : 0.8;
+          ctx.stroke();
+        }
+        if (effLayer === 'flood') {
+          const fPt = P(0, 0.08, contourR + 0.2);
+          const fLbl = isRisk ? `Atenção hídrica · Mancha a ${fmtDist(floodM)}` : `Cota segura · Manchas a ${fmtDist(floodM)}`;
+          ctx.font = '600 10px Inter, sans-serif';
+          const tw = ctx.measureText(fLbl).width + 16;
+          ctx.fillStyle = isRisk ? 'rgba(12,74,110,0.88)' : 'rgba(6,78,59,0.88)';
+          ctx.strokeStyle = isRisk ? 'rgba(56,189,248,0.65)' : 'rgba(52,211,153,0.65)';
+          ctx.beginPath(); ctx.roundRect(fPt.x - tw / 2, fPt.y - 10, tw, 20, 99); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#FFFFFF'; ctx.textAlign = 'center'; ctx.fillText(fLbl, fPt.x, fPt.y + 3.5);
+        }
+        ctx.restore();
+      }
+
+      // Layer JUR (Zoneamento LUOS): parcel setback boundary polygon
+      if (effLayer === 'jur') {
+        ctx.save();
+        const lp = [P(-1.15, 0.03, -1.15), P(1.15, 0.03, -1.15), P(1.15, 0.03, 1.15), P(-1.15, 0.03, 1.15)];
+        ctx.beginPath();
+        lp.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(124,58,237,0.16)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(167,139,250,0.85)';
+        ctx.setLineDash([4, 3]);
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.setLineDash([]);
+        const zPt = P(0, 0.06, 1.55);
+        const zLbl = `Lote · ${(getBairro(stayline.emp?.slug)?.luos || 'ZQU Residencial').split('·')[0].trim()}`;
+        ctx.font = '600 10px Inter, sans-serif';
+        const tw = ctx.measureText(zLbl).width + 14;
+        ctx.fillStyle = 'rgba(46,16,101,0.9)'; ctx.strokeStyle = 'rgba(167,139,250,0.65)';
+        ctx.beginPath(); ctx.roundRect(zPt.x - tw / 2, zPt.y - 10, tw, 20, 99); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#EDE9FE'; ctx.textAlign = 'center'; ctx.fillText(zLbl, zPt.x, zPt.y + 3.5);
+        ctx.restore();
+      }
+
+      // Layer ARQ (Solar shadow on opposite side of Draft tower)
+      if (effLayer === 'arq') {
+        ctx.save();
+        const isMorning = stayline.sunPhase === 'manha';
+        const shDirX = isMorning ? -2.4 : 2.4;
+        const shDirZ = isMorning ? 1.6 : -1.5;
+        const sb1 = P(-0.44, 0.02, -0.44), sb2 = P(0.44, 0.02, 0.44);
+        const sb3 = P(0.44 + shDirX, 0.02, 0.44 + shDirZ), sb4 = P(-0.44 + shDirX, 0.02, -0.44 + shDirZ);
+        ctx.beginPath();
+        ctx.moveTo(sb1.x, sb1.y); ctx.lineTo(sb2.x, sb2.y); ctx.lineTo(sb3.x, sb3.y); ctx.lineTo(sb4.x, sb4.y); ctx.closePath();
+        ctx.fillStyle = 'rgba(0,0,0,0.48)';
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Concentric radar pulse rings (accented in emerald when negotiating!)
       for (let rIdx = 0; rIdx < 2; rIdx++) {
         const ringT = ((elapsed * 0.45 + rIdx * 0.5) % 1);
-        const radG = 0.7 + ringT * 4.8;
-        const alpha = (1 - ringT) * (stayline.scanning ? 0.48 : 0.18);
+        const radG = 0.7 + ringT * (effLayer === 'neg' ? 3.2 : 4.8);
+        const alpha = (1 - ringT) * (stayline.scanning ? 0.48 : effLayer === 'neg' ? 0.42 : 0.18);
         ctx.beginPath();
         for (let seg = 0; seg <= 36; seg++) {
           const ang = (seg / 36) * Math.PI * 2;
-          const pt = projectStaylinePt(Math.cos(ang) * radG, 0.02, Math.sin(ang) * radG, W, H, camScale, yaw, pitch);
+          const pt = P(Math.cos(ang) * radG, 0.02, Math.sin(ang) * radG);
           if (seg === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
         }
-        ctx.strokeStyle = `rgba(242,84,27,${alpha.toFixed(3)})`;
-        ctx.lineWidth = stayline.scanning ? 1.4 : 0.9;
+        ctx.strokeStyle = effLayer === 'neg' ? `rgba(16,185,129,${alpha.toFixed(3)})` : `rgba(242,84,27,${alpha.toFixed(3)})`;
+        ctx.lineWidth = stayline.scanning || effLayer === 'neg' ? 1.4 : 0.9;
         ctx.stroke();
       }
       ctx.restore();
@@ -2039,37 +2270,184 @@
         const ease = staylineSpring(localT);
         const curH = Math.max(0.02, blk.h * ease);
         if (localT <= 0.005) continue;
-        drawIsoBox(ctx, blk, curH, W, H, camScale, yaw, pitch, scanProg, elapsed, stayline.hoveredTower === blk);
+        drawIsoBox(ctx, blk, curH, W, H, camScale, yaw, pitch, scanProg, elapsed, stayline.hoveredTower === blk || (effLayer === 'compare' && blk.cmpRank >= 0));
       }
 
-      // 5. Floating GIS anchor distance callouts near ground edge once risen
-      if (elapsed > 0.7 && stayline.emp?.near?.length) {
-        ctx.save();
-        ctx.font = '500 10px Inter, sans-serif';
-        const anchorSpots = [
-          { gx: -4.2, gz: -3.2 },
-          { gx: 4.1, gz: -2.8 }
-        ];
-        stayline.emp.near.slice(0, 2).forEach((an, idx) => {
-          const sp = anchorSpots[idx];
-          const pt = projectStaylinePt(sp.gx, 0.25, sp.gz, W, H, camScale, yaw, pitch);
-          const lbl = `${an[1].split('—')[0].split('(')[0].trim()} · ${fmtDist(an[0])}`;
-          const tw = ctx.measureText(lbl).width + 14;
-          ctx.fillStyle = 'rgba(20,22,27,0.78)';
-          ctx.strokeStyle = 'rgba(255,255,255,0.12)';
-          ctx.lineWidth = 1;
+      // 5. REACTIVE 3D OVERLAYS ABOVE BUILDINGS (Synced with Active/Hovered Dot!)
+      const heroTower = stayline.towers[0];
+      if (elapsed > 0.7 && heroTower && heroTower.topPt) {
+        // 5A. COMPARÁVEIS ('fin' or 'compare'): luminous peer R$/m² badges + dashed connector beams
+        if (effLayer === 'fin' || effLayer === 'compare' || effLayer === 'liq') {
+          ctx.save();
+          ctx.font = '600 10px Inter, sans-serif';
+          stayline.towers.slice(1).forEach((tw, idx) => {
+            if (!tw.topPt) return;
+            const isCmpSelected = effLayer === 'compare' && tw.cmpRank >= 0;
+            // Subtle dashed beam from Draft tower to comparable
+            ctx.beginPath();
+            ctx.setLineDash([3, 4]);
+            ctx.moveTo(heroTower.topPt.x, heroTower.topPt.y + 12);
+            ctx.lineTo(tw.topPt.x, tw.topPt.y + 4);
+            ctx.strokeStyle = isCmpSelected ? 'rgba(242,84,27,0.75)' : 'rgba(255,255,255,0.16)';
+            ctx.lineWidth = isCmpSelected ? 1.5 : 0.9;
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Floating 3D R$/m² tag above comparable tower
+            const tagLbl = isCmpSelected
+              ? `#${tw.cmpRank + 1} · ${fmtBRL(tw.emp.pm2)}/m²`
+              : `${fmtBRL(tw.emp.pm2)}/m² · ${fmtPct(tw.emp.delta)}`;
+            const wPill = ctx.measureText(tagLbl).width + 14;
+            const px = tw.topPt.x, py = tw.topPt.y - 16;
+            ctx.fillStyle = isCmpSelected ? 'rgba(242,84,27,0.92)' : 'rgba(18,20,26,0.88)';
+            ctx.strokeStyle = isCmpSelected ? '#FFB085' : (tw.emp.delta <= 0 ? 'rgba(52,211,153,0.45)' : 'rgba(255,255,255,0.18)');
+            ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.roundRect(px - wPill / 2, py - 9, wPill, 18, 99); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = isCmpSelected ? '#FFFFFF' : (tw.emp.delta <= 0 ? '#6EE7B7' : 'rgba(255,255,255,0.88)');
+            ctx.textAlign = 'center';
+            ctx.fillText(tagLbl, px, py + 3.2);
+          });
+          ctx.restore();
+        }
+
+        // 5B. MOBILIDADE & ÂNCORAS ('geo'): animated luminous orange Bézier arcs to CPTM / Parque / UFABC / Shopping
+        if (effLayer === 'geo' && stayline.emp?.near?.length) {
+          ctx.save();
+          ctx.font = '600 10px Inter, sans-serif';
+          const anchorSpots = [
+            { gx: -4.4, gz: -3.2 },
+            { gx: 4.3, gz: -2.9 },
+            { gx: -4.2, gz: 3.1 },
+            { gx: 4.1, gz: 2.9 }
+          ];
+          stayline.emp.near.slice(0, 4).forEach((an, idx) => {
+            const sp = anchorSpots[idx];
+            const dst = P(sp.gx, 0.12, sp.gz);
+            const src = heroTower.topPt;
+            const ctrlX = (src.x + dst.x) * 0.5;
+            const ctrlY = Math.min(src.y, dst.y) - 42 - idx * 8;
+
+            // Luminous orange arc
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.strokeStyle = 'rgba(242,84,27,0.55)';
+            ctx.lineWidth = 1.6;
+            ctx.shadowColor = '#F2541B';
+            ctx.shadowBlur = 10;
+            ctx.beginPath();
+            ctx.moveTo(src.x, src.y + 8);
+            ctx.quadraticCurveTo(ctrlX, ctrlY, dst.x, dst.y);
+            ctx.stroke();
+
+            // Traveling energy photon along the curve
+            const t = (elapsed * 0.45 + idx * 0.25) % 1;
+            const bx = (1 - t) * (1 - t) * src.x + 2 * (1 - t) * t * ctrlX + t * t * dst.x;
+            const by = (1 - t) * (1 - t) * (src.y + 8) + 2 * (1 - t) * t * ctrlY + t * t * dst.y;
+            ctx.fillStyle = '#FFE4CF';
+            ctx.beginPath(); ctx.arc(bx, by, 2.6, 0, Math.PI * 2); ctx.fill();
+            // Ground beacon
+            ctx.fillStyle = '#F2541B';
+            ctx.beginPath(); ctx.arc(dst.x, dst.y, 3.5, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+
+            const walkMin = Math.max(2, Math.round(an[0] / 78));
+            const lbl = `${an[1].split('—')[0].split('(')[0].trim().slice(0, 22)} · ${fmtDist(an[0])} (~${walkMin}m)`;
+            const tw = ctx.measureText(lbl).width + 14;
+            ctx.fillStyle = 'rgba(18,20,26,0.92)';
+            ctx.strokeStyle = 'rgba(242,84,27,0.55)';
+            ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.roundRect(dst.x - tw / 2, dst.y - 24, tw, 19, 99); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#FFF0E6'; ctx.textAlign = 'center'; ctx.fillText(lbl, dst.x, dst.y - 11.5);
+          });
+          ctx.restore();
+        } else if (stayline.emp?.near?.length && effLayer !== 'arq') {
+          // Subtle compact ambient anchor pills in default modes
+          ctx.save();
+          ctx.font = '500 10px Inter, sans-serif';
+          const anchorSpots = [{ gx: -4.2, gz: -3.2 }, { gx: 4.1, gz: -2.8 }];
+          stayline.emp.near.slice(0, 2).forEach((an, idx) => {
+            const pt = P(anchorSpots[idx].gx, 0.25, anchorSpots[idx].gz);
+            const lbl = `${an[1].split('—')[0].split('(')[0].trim()} · ${fmtDist(an[0])}`;
+            const tw = ctx.measureText(lbl).width + 14;
+            ctx.fillStyle = 'rgba(20,22,27,0.78)';
+            ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+            ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.roundRect(pt.x - tw / 2, pt.y - 10, tw, 20, 99); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = 'rgba(255,255,255,0.72)'; ctx.textAlign = 'center'; ctx.fillText(lbl, pt.x, pt.y + 3.5);
+          });
+          ctx.restore();
+        }
+
+        // 5C. INSOLAÇÃO SOLAR ('arq'): curved East -> West golden solar path + sun orb + light rays
+        if (effLayer === 'arq') {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          const isMorning = stayline.sunPhase === 'manha';
+          const arcL = { x: W * 0.16, y: H * 0.44 };
+          const arcTop = { x: W * 0.50, y: H * 0.16 };
+          const arcR = { x: W * 0.84, y: H * 0.44 };
+
+          ctx.setLineDash([4, 5]);
+          ctx.strokeStyle = 'rgba(251,191,36,0.38)';
+          ctx.lineWidth = 1.4;
           ctx.beginPath();
-          ctx.roundRect(pt.x - tw / 2, pt.y - 10, tw, 20, 99);
-          ctx.fill(); ctx.stroke();
-          ctx.fillStyle = 'rgba(255,255,255,0.75)';
-          ctx.textAlign = 'center';
-          ctx.fillText(lbl, pt.x, pt.y + 3.5);
-        });
-        ctx.restore();
+          ctx.moveTo(arcL.x, arcL.y);
+          ctx.quadraticCurveTo(arcTop.x, arcTop.y, arcR.x, arcR.y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          const uSun = isMorning ? 0.78 : 0.22;
+          const sunX = (1 - uSun) * (1 - uSun) * arcL.x + 2 * (1 - uSun) * uSun * arcTop.x + uSun * uSun * arcR.x;
+          const sunY = (1 - uSun) * (1 - uSun) * arcL.y + 2 * (1 - uSun) * uSun * arcTop.y + uSun * uSun * arcR.y;
+
+          // Sun corona & orb
+          const sg = ctx.createRadialGradient(sunX, sunY, 3, sunX, sunY, 44);
+          sg.addColorStop(0, '#FFF7D6');
+          sg.addColorStop(0.28, isMorning ? 'rgba(251,191,36,0.75)' : 'rgba(249,115,22,0.75)');
+          sg.addColorStop(1, 'rgba(242,84,27,0)');
+          ctx.fillStyle = sg;
+          ctx.beginPath(); ctx.arc(sunX, sunY, 44, 0, Math.PI * 2); ctx.fill();
+
+          // Soft directional solar rays towards the Draft tower
+          const rayGrad = ctx.createLinearGradient(sunX, sunY, heroTower.topPt.x, heroTower.topPt.y + 45);
+          rayGrad.addColorStop(0, isMorning ? 'rgba(253,224,71,0.22)' : 'rgba(251,146,60,0.24)');
+          rayGrad.addColorStop(1, 'rgba(242,84,27,0)');
+          ctx.fillStyle = rayGrad;
+          ctx.beginPath();
+          ctx.moveTo(sunX, sunY);
+          ctx.lineTo(heroTower.topPt.x - 24, heroTower.topPt.y + 70);
+          ctx.lineTo(heroTower.topPt.x + 34, heroTower.topPt.y - 4);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.font = '600 10px Inter, sans-serif';
+          const sLbl = isMorning ? '☀ Sol da Manhã · Fachada Leste/Norte' : '🌇 Sol da Tarde · Fachada Oeste';
+          const tw = ctx.measureText(sLbl).width + 14;
+          ctx.fillStyle = 'rgba(24,18,12,0.88)'; ctx.strokeStyle = 'rgba(251,191,36,0.5)';
+          ctx.beginPath(); ctx.roundRect(sunX - tw / 2, sunY - 28, tw, 19, 99); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#FDE68A'; ctx.textAlign = 'center'; ctx.fillText(sLbl, sunX, sunY - 15.5);
+          ctx.restore();
+        }
+
+        // 5D. NEGOCIAÇÃO ('neg'): live floating discount badge synced with Proposal Simulator slider
+        if (effLayer === 'neg' && stayline.emp) {
+          ctx.save();
+          const disc = stayline.offerDiscountPct || Math.round((computeDotsAnalysis(stayline.emp, getBairro(stayline.emp.slug)).neg.openDisc || 0.08) * 100);
+          const offerVal = Math.round((stayline.emp.preco * (1 - disc / 100)) / 1000) * 1000;
+          const nLbl = `Alvo Proposta: ${fmtBRL(offerVal)} (-${disc}%)`;
+          ctx.font = '700 11px Inter, sans-serif';
+          const tw = ctx.measureText(nLbl).width + 18;
+          const nx = heroTower.topPt.x, ny = heroTower.topPt.y - 24;
+          ctx.fillStyle = 'rgba(6,78,59,0.92)'; ctx.strokeStyle = 'rgba(52,211,153,0.75)';
+          ctx.beginPath(); ctx.roundRect(nx - tw / 2, ny - 11, tw, 22, 99); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#ECFDF5'; ctx.textAlign = 'center'; ctx.fillText(nLbl, nx, ny + 3.8);
+          ctx.restore();
+        }
       }
 
       // 6. Position tooltip for hovered tower (or target tower after scan)
-      const activeTower = stayline.hoveredTower || (!stayline.scanning ? stayline.towers[0] : null);
+      const activeTower = stayline.hoveredTower || (!stayline.scanning && effLayer !== 'geo' && effLayer !== 'arq' && effLayer !== 'neg' ? stayline.towers[0] : null);
       if (activeTower && elapsed > 0.85) {
         updateStaylineTooltip(activeTower, W, H);
       } else {
@@ -2119,21 +2497,22 @@
       const box = document.getElementById('sl-bottom-cards');
       if (!box || !e || !a) return;
 
-      // Update top floating HUD
-      document.getElementById('sl-city-pill').textContent = `${e.bairro} · Santo André`;
+      const vol = getPropertyVolumetria(e);
+      const cityLbl = e.cidade || 'Santo André';
+      document.getElementById('sl-city-pill').textContent = `${e.bairro} · ${cityLbl}`;
       document.getElementById('sl-hero-metric').textContent = `${a.lead.score.toFixed(1).replace('.', ',')}/10`;
       document.getElementById('sl-hero-sub').textContent = `${a.lead.verdict} · ${fmtBRL(e.pm2)}/m² (${fmtPct(e.delta)} vs ${e.comps || 7} vizinhos)`;
+      const vm = document.getElementById('sl-vol-meta');
+      if (vm) vm.textContent = `${vol.pavimentos} pav. · ${vol.alturaM.toFixed(0)}m · ${stayline.sunPhase === 'manha' ? 'Sol Manhã' : 'Sol Tarde'}`;
 
-      // Card 1: Preço/m² vs Comparáveis (Stayline bar chart card)
       const bars = [
         { lbl: 'Você', val: e.pm2, hi: true },
         ...stayline.towers.filter(t => !t.isTarget).slice(0, 5).map(t => ({ lbl: t.emp.nome.slice(0, 6), val: t.emp.pm2, hi: false })),
         { lbl: 'ITBI', val: e.itbi || Math.round(e.regMed * 0.88), hi: false },
-        { lbl: 'SA', val: a.cityPm2, hi: false }
+        { lbl: 'Méd.', val: a.cityPm2, hi: false }
       ];
       const maxBar = Math.max(...bars.map(x => x.val), 10000);
 
-      // Card 2: 9 Dots Pulse Blocks (mirroring Stayline 'Next 7 nights' square blocks)
       const dotSquares = [
         { id: 'fin', lbl: 'Fin', s: a.fin.score },
         { id: 'arq', lbl: 'Arq', s: a.arq.score },
@@ -2146,7 +2525,6 @@
       ];
       const strongCount = dotSquares.filter(d => d.s >= 7.0).length;
 
-      // Card 3: Faixa de Negociação (mirroring Stayline 'Rate vs market' horizontal slider!)
       const minR = Math.round(a.neg.openOffer * 0.96);
       const maxR = Math.round(Math.max(e.preco * 1.08, a.neg.maxOffer * 1.06));
       const pctOf = (v) => Math.max(6, Math.min(94, ((v - minR) / Math.max(1, maxR - minR)) * 100));
@@ -2156,7 +2534,7 @@
 
       box.innerHTML = `
         <!-- CARD 1: PREÇO/M² VS MERCADO -->
-        <div class="rounded-2xl bg-[#121418]/88 border border-white/[0.09] backdrop-blur-xl p-3.5 flex flex-col justify-between">
+        <div onclick="setStaylineLayer('fin')" class="rounded-2xl bg-[#111317]/90 hover:border-white/[0.18] border border-white/[0.09] backdrop-blur-xl p-3.5 flex flex-col justify-between cursor-pointer transition">
           <div class="flex items-center justify-between text-[11px]">
             <span class="text-white/55">Preço / m²</span>
             <span class="px-1.5 py-0.5 rounded bg-white/[0.08] text-[10px] font-semibold tabular ${e.delta <= 0 ? 'text-emerald-400' : 'text-[#FF8552]'}">${fmtPct(e.delta)}</span>
@@ -2165,7 +2543,7 @@
           <div class="flex items-end gap-1 h-9 mt-2.5">
             ${bars.map(br => `
               <div class="flex-1 rounded-sm transition-all" title="${br.lbl}: ${fmtBRL(br.val)}/m²"
-                style="height:${Math.max(22, Math.round((br.val / maxBar) * 100))}%;background:${br.hi ? '#FFFFFF' : 'rgba(255,255,255,0.18)'}"></div>
+                style="height:${Math.max(22, Math.round((br.val / maxBar) * 100))}%;background:${br.hi ? '#F2541B' : 'rgba(255,255,255,0.2)'}"></div>
             `).join('')}
           </div>
           <div class="flex items-center justify-between text-[10px] text-white/45 mt-2 pt-1.5 border-t border-white/[0.06] tabular">
@@ -2174,18 +2552,19 @@
           </div>
         </div>
 
-        <!-- CARD 2: COMITÊ DOS 9 DOTS -->
-        <div class="rounded-2xl bg-[#121418]/88 border border-white/[0.09] backdrop-blur-xl p-3.5 flex flex-col justify-between">
+        <!-- CARD 2: COMITÊ DOS 9 DOTS (SINCRO DIRETO COM 3D) -->
+        <div class="rounded-2xl bg-[#111317]/90 border border-white/[0.09] backdrop-blur-xl p-3.5 flex flex-col justify-between">
           <div class="flex items-center justify-between text-[11px]">
             <span class="text-white/55">Comitê 9 Dots</span>
-            <span class="text-[10px] text-white/45">Clique p/ focar</span>
+            <span class="text-[10px] text-[#FF8552]">Sincronizado ao 3D</span>
           </div>
           <div class="text-xl font-semibold tracking-tight text-white tabular mt-1">${strongCount} de 8 <span class="text-[11px] font-normal text-white/45">≥ 7,0</span></div>
           <div class="grid grid-cols-4 gap-1 mt-2">
             ${dotSquares.map(d => {
               const active = state.activeDot === d.id;
               const bright = d.s >= 7.0;
-              return `<button onclick="setActiveDot('${d.id}')" class="rounded-md py-1 px-1 text-center cursor-pointer transition ${active ? 'ring-1 ring-[#F2541B] bg-[#F2541B] text-white' : bright ? 'bg-white text-[#141517] hover:bg-white/90' : 'bg-white/15 text-white/75 hover:bg-white/25'}">
+              return `<button onclick="setStageTab('dots'); setActiveDot('${d.id}')" onmouseenter="previewStaylineLayer('${d.id}')" onmouseleave="previewStaylineLayer(null)"
+                class="rounded-md py-1 px-1 text-center cursor-pointer transition ${active ? 'ring-1 ring-[#F2541B] bg-[#F2541B] text-white' : bright ? 'bg-white text-[#141517] hover:bg-white/90' : 'bg-white/15 text-white/75 hover:bg-white/25'}">
                 <div class="text-[9px] font-bold leading-none">${d.lbl}</div>
                 <div class="text-[9px] tabular opacity-80 mt-0.5">${d.s.toFixed(1)}</div>
               </button>`;
@@ -2193,10 +2572,10 @@
           </div>
         </div>
 
-        <!-- CARD 3: FAIXA DE NEGOCIAÇÃO (STAYLINE SLIDER) -->
-        <div class="rounded-2xl bg-[#121418]/88 border border-white/[0.09] backdrop-blur-xl p-3.5 flex flex-col justify-between">
+        <!-- CARD 3: FAIXA DE NEGOCIAÇÃO (ABRE SIMULADOR DE PROPOSTA) -->
+        <div onclick="setStageTab('proposta')" class="rounded-2xl bg-[#111317]/90 hover:border-[#F2541B]/45 border border-white/[0.09] backdrop-blur-xl p-3.5 flex flex-col justify-between cursor-pointer transition">
           <div class="flex items-center justify-between text-[11px]">
-            <span class="text-white/55">Alvo Negociação</span>
+            <span class="text-white/55">Simular Proposta ↗</span>
             <span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 text-[10px] font-semibold tabular">-${Math.round(a.neg.openDisc * 100)}%</span>
           </div>
           <div class="text-xl font-semibold tracking-tight text-white tabular mt-1">${fmtBRL(a.neg.anchorOffer)}</div>
@@ -2216,6 +2595,549 @@
       `;
     }
 
+    // ============ STAGE TABS: 9 DOTS · COMPARAR 2-3 URLS · SIMULADOR PROPOSTA · VISITA & PDF ============
+    function updateStageTabButtons() {
+      const tab = state.stageTab || 'dots';
+      ['dots', 'compare', 'proposta', 'visita'].forEach(t => {
+        document.getElementById('st-tab-' + t)?.classList.toggle('active', tab === t);
+      });
+      const cmpCnt = (state.stageCompareEmps || []).length;
+      const cmpTab = document.getElementById('st-tab-compare');
+      if (cmpTab) cmpTab.textContent = cmpCnt > 1 ? `Comparar (${cmpCnt})` : 'Comparar';
+      const cmpBtn = document.getElementById('stage-cmp-btn');
+      if (cmpBtn) cmpBtn.textContent = cmpCnt > 1 ? `Comparar (${cmpCnt})` : '+ Comparar URL';
+    }
+
+    function setStageTab(tab) {
+      state.stageTab = tab;
+      updateStageTabButtons();
+      if (tab === 'compare') setStaylineLayer('compare');
+      else if (tab === 'proposta') setStaylineLayer('neg');
+      else if (tab === 'visita') setStaylineLayer('jur');
+      else setStaylineLayer(state.activeDot || 'fin');
+      renderStageActiveTab();
+    }
+
+    function renderStageActiveTab() {
+      if (state.activeView !== 'stage' || !state.drawerEmp) return;
+      const tab = state.stageTab || 'dots';
+      if (tab === 'dots') {
+        renderDrawerBody();
+        return;
+      }
+      const body = document.getElementById('stage-left-body');
+      if (!body) return;
+      if (tab === 'compare') renderStageCompareTab(body);
+      else if (tab === 'proposta') renderStagePropostaTab(body);
+      else if (tab === 'visita') renderStageVisitaTab(body);
+    }
+
+    function calcPriceInstallment(preco, entPct = 20, anos = 30, jurosAa = 10.5) {
+      const fin = preco * (1 - entPct / 100);
+      const r = (jurosAa / 100) / 12, n = anos * 12;
+      return fin * (r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
+    }
+
+    // --- TAB 2: COMPARADOR 2 OU 3 IMÓVEIS LADO A LADO POR URL ---
+    async function addCompareUrlFromInput() {
+      const inp = document.getElementById('stage-cmp-url-input');
+      const rawUrl = (inp?.value || '').trim();
+      if (!rawUrl || (!rawUrl.includes('.') && !rawUrl.startsWith('http'))) {
+        showToast('Cole uma URL válida de imóvel para comparar.');
+        return;
+      }
+      const normalized = /^https?:\/\//i.test(rawUrl) ? rawUrl : 'https://' + rawUrl;
+      let resolved = null;
+      if (location.protocol.startsWith('http')) {
+        try {
+          showToast('Extraindo anúncio para comparação...');
+          const resp = await fetch('/api/analyze-url', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ url: normalized, goal: intakeGoal })
+          });
+          const data = await resp.json();
+          if (data && data.ok && data.property) resolved = data.property;
+        } catch (_) {}
+      }
+      if (!resolved) resolved = resolveUrlInBrowser(normalized);
+      addCompareEmpObject(resolved);
+      if (inp) inp.value = '';
+    }
+
+    function addCompareEmpObject(empObj) {
+      if (!empObj) return;
+      let idx = DATA.emps.findIndex(x => (empObj.qa && x.qa && x.qa.id === empObj.qa.id) || x.nome === empObj.nome);
+      if (idx < 0) { DATA.emps.unshift(empObj); enrichDerived(); } else empObj = DATA.emps[idx];
+      if (!state.stageCompareEmps) state.stageCompareEmps = state.drawerEmp ? [state.drawerEmp] : [];
+      if (state.stageCompareEmps.some(x => x.nome === empObj.nome)) {
+        showToast('Imóvel já está na comparação.');
+        return;
+      }
+      if (state.stageCompareEmps.length >= 3) state.stageCompareEmps = [state.stageCompareEmps[0], state.stageCompareEmps[1], empObj];
+      else state.stageCompareEmps.push(empObj);
+      saveLocalHistory(empObj);
+      updateStageTabButtons();
+      const b = getBairro(state.drawerEmp.slug);
+      buildStaylineScene(state.drawerEmp, b, computeDotsAnalysis(state.drawerEmp, b));
+      setStaylineLayer('compare');
+      renderStageActiveTab();
+      showToast(`${empObj.nome} adicionado ao comparador!`);
+    }
+
+    function removeCompareAt(idx) {
+      if (!state.stageCompareEmps || idx === 0) return;
+      state.stageCompareEmps.splice(idx, 1);
+      updateStageTabButtons();
+      const b = getBairro(state.drawerEmp.slug);
+      buildStaylineScene(state.drawerEmp, b, computeDotsAnalysis(state.drawerEmp, b));
+      renderStageActiveTab();
+    }
+
+    function renderStageCompareTab(body) {
+      const e0 = state.drawerEmp;
+      if (!state.stageCompareEmps || !state.stageCompareEmps.length || state.stageCompareEmps[0] !== e0) {
+        state.stageCompareEmps = [e0, ...(state.stageCompareEmps || []).filter(x => x && x !== e0)].slice(0, 3);
+      }
+      const list = state.stageCompareEmps;
+      const analyzed = list.map(e => {
+        const b = getBairro(e.slug);
+        const a = computeDotsAnalysis(e, b);
+        const parc = calcPriceInstallment(e.preco, state.simEntradaPct, state.simPrazoAnos, state.simJurosAa);
+        const custoMesTotal = Math.round(parc + a.cnd.custoFixoMes);
+        const valorScore = a.lead.score * 0.65 + (10 - Math.max(-10, Math.min(20, e.delta)) * 0.15) * 0.35;
+        return { e, b, a, parc, custoMesTotal, valorScore };
+      });
+      const winner = analyzed.length >= 2 ? [...analyzed].sort((x, y) => y.valorScore - x.valorScore)[0] : null;
+      const quickPeers = [
+        ...sessionAnalyzedIds.map(k => DATA.emps.find(x => (x.qa && x.qa.id === k) || x.nome === k)),
+        ...DATA.emps.filter(x => x.slug === e0.slug && x !== e0).slice(0, 4)
+      ].filter((x, i, arr) => x && !list.includes(x) && arr.indexOf(x) === i).slice(0, 4);
+
+      const metricRow = (label, vals, bestMode) => {
+        const nums = vals.map(v => v.num);
+        const bestNum = bestMode === 'min' ? Math.min(...nums) : bestMode === 'max' ? Math.max(...nums) : null;
+        return `
+          <div class="grid items-center px-3 py-2 text-[11px] bg-white border-b border-black/[0.045] last:border-0" style="grid-template-columns: 1.15fr repeat(${list.length}, 1fr)">
+            <div class="text-[#6B7280] font-medium pr-2">${label}</div>
+            ${vals.map(v => {
+              const isWin = bestNum !== null && list.length >= 2 && v.num === bestNum;
+              return `<div class="text-right tabular ${isWin ? 'font-bold text-[#DF4610]' : 'font-medium text-[#141517]'}">${v.txt}${isWin ? ' ★' : ''}</div>`;
+            }).join('')}
+          </div>`;
+      };
+
+      body.innerHTML = `
+        <!-- Colar 2ª ou 3ª URL -->
+        <div class="rounded-2xl bg-[#F8F9FA] border border-black/[0.07] p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-[#141517]">Batalha 1×1×1 por URL (${list.length}/3 imóveis)</span>
+            <span class="text-[10px] text-[#7B818E]">Cole outro link abaixo</span>
+          </div>
+          <div class="flex items-center gap-1.5 bg-white rounded-xl border border-black/[0.1] focus-within:border-[#F2541B] pl-3 pr-1 py-1 transition">
+            <input id="stage-cmp-url-input" type="url" placeholder="https://... (QuintoAndar, ZAP, VivaReal, construtora)"
+              onkeydown="if(event.key==='Enter') addCompareUrlFromInput()"
+              class="flex-1 text-xs text-[#141517] placeholder:text-[#9CA3AF] outline-none min-w-0 bg-transparent" />
+            <button onclick="addCompareUrlFromInput()" class="px-3 py-1.5 rounded-lg bg-[#F2541B] hover:bg-[#DF4610] text-white text-[11px] font-semibold cursor-pointer transition shrink-0">
+              + Comparar
+            </button>
+          </div>
+          ${quickPeers.length && list.length < 3 ? `
+            <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
+              <span class="text-[10px] text-[#7B818E]">Adicionar rápido:</span>
+              ${quickPeers.map(p => {
+                const idx = DATA.emps.indexOf(p);
+                return `<button onclick="addCompareEmpObject(DATA.emps[${idx}])" class="px-2 py-0.5 rounded-full bg-white hover:bg-[#FFF1EB] border border-black/[0.08] hover:border-[#F2541B]/40 text-[10px] font-medium text-[#141517] cursor-pointer transition">+ ${p.nome.slice(0, 22)}</button>`;
+              }).join('')}
+            </div>` : ''}
+        </div>
+
+        ${winner ? `
+          <div class="rounded-2xl bg-[#141517] text-white p-4 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-[#FF8552]">Veredito Ark · Melhor Valor / Real</span>
+              <span class="text-xs font-bold tabular text-emerald-400">${winner.a.lead.score.toFixed(1)}/10</span>
+            </div>
+            <div class="text-sm font-bold">${winner.e.nome} vence o comparativo</div>
+            <p class="text-[11px] text-white/75 leading-relaxed">
+              Entrega <strong>${fmtBRL(winner.e.pm2)}/m²</strong> (${fmtPct(winner.e.delta)} vs bairro), custo mensal real de <strong>${fmtBRL(winner.custoMesTotal)}/mês</strong> (parcela + cond + IPTU) e yield bruto de <strong>${winner.a.yieldEst.toFixed(1).replace('.', ',')}%</strong>.
+            </p>
+          </div>` : `
+          <div class="rounded-2xl bg-[#FFF7F3] border border-[#F2541B]/20 p-3.5 text-xs text-[#7C2D12]">
+            Cole uma <strong>2ª ou 3ª URL</strong> acima (ou escolha um vizinho em "Adicionar rápido") para abrir o placar completo dos 9 Dots lado a lado.
+          </div>`}
+
+        <!-- Cards cabeçalho dos imóveis comparados -->
+        <div class="grid gap-2" style="grid-template-columns: repeat(${list.length}, minmax(0, 1fr))">
+          ${analyzed.map((it, idx) => `
+            <div class="p-3 rounded-2xl border ${idx === 0 ? 'bg-[#FFF7F3] border-[#F2541B]/35' : 'bg-[#FAFAFB] border-black/[0.07]'} relative">
+              <div class="flex items-center justify-between gap-1 mb-1">
+                <span class="text-[9px] font-bold px-1.5 py-0.5 rounded ${idx === 0 ? 'bg-[#F2541B] text-white' : 'bg-[#141517] text-white'}">#${idx + 1}</span>
+                ${idx > 0 ? `<button onclick="removeCompareAt(${idx})" class="text-[10px] text-[#9CA3AF] hover:text-[#141517] cursor-pointer">✕</button>` : `<span class="text-[9px] font-semibold text-[#DF4610]">Atual</span>`}
+              </div>
+              <div class="text-[11px] font-bold text-[#141517] leading-snug line-clamp-2">${it.e.nome}</div>
+              <div class="text-[10px] text-[#7B818E] truncate mt-0.5">${it.e.bairro} · ${it.e.m2Min} m²</div>
+              <div class="text-xs font-bold text-[#DF4610] tabular mt-1">${it.a.lead.score.toFixed(1)}/10</div>
+            </div>
+          `).join('')}
+        </div>
+
+        <!-- Matriz financeira + 8 Dots -->
+        <div class="rounded-2xl border border-black/[0.07] overflow-hidden">
+          <div class="px-3 py-2 bg-[#F8F9FA] text-[10px] font-bold uppercase tracking-wider text-[#6B7280] border-b border-black/[0.06]">Financeiro & Custo Real Mensal</div>
+          ${metricRow('Preço pedido', analyzed.map(x => ({ num: x.e.preco, txt: fmtK(x.e.preco) })), 'min')}
+          ${metricRow('Preço / m²', analyzed.map(x => ({ num: x.e.pm2, txt: fmtBRL(x.e.pm2) })), 'min')}
+          ${metricRow('vs. Bairro', analyzed.map(x => ({ num: x.e.delta, txt: fmtPct(x.e.delta) })), 'min')}
+          ${metricRow('Custo Mensal Real*', analyzed.map(x => ({ num: x.custoMesTotal, txt: fmtBRL(x.custoMesTotal) })), 'min')}
+          ${metricRow('All-In (c/ Obra)', analyzed.map(x => ({ num: x.a.arq.allInPreco, txt: fmtK(x.a.arq.allInPreco) })), 'min')}
+          ${metricRow('Yield Bruto', analyzed.map(x => ({ num: x.a.yieldEst, txt: x.a.yieldEst.toFixed(1).replace('.', ',') + '%' })), 'max')}
+          ${metricRow('Cond. + IPTU/mês', analyzed.map(x => ({ num: x.a.cnd.custoFixoMes, txt: fmtBRL(x.a.cnd.custoFixoMes) })), 'min')}
+          <div class="px-3 py-2 bg-[#F8F9FA] text-[10px] font-bold uppercase tracking-wider text-[#6B7280] border-y border-black/[0.06]">Placar dos 8 Especialistas</div>
+          ${metricRow('Dot Financeiro', analyzed.map(x => ({ num: x.a.fin.score, txt: x.a.fin.score.toFixed(1) })), 'max')}
+          ${metricRow('Dot Arquiteto', analyzed.map(x => ({ num: x.a.arq.score, txt: x.a.arq.score.toFixed(1) })), 'max')}
+          ${metricRow('Dot Entorno GIS', analyzed.map(x => ({ num: x.a.geo.score, txt: x.a.geo.score.toFixed(1) })), 'max')}
+          ${metricRow('Dot Condomínio', analyzed.map(x => ({ num: x.a.cnd.score, txt: x.a.cnd.score.toFixed(1) })), 'max')}
+          ${metricRow('Dot Liquidez', analyzed.map(x => ({ num: x.a.liq.score, txt: x.a.liq.score.toFixed(1) })), 'max')}
+          ${metricRow('Dot Short-Stay', analyzed.map(x => ({ num: x.a.abnb.score, txt: x.a.abnb.score.toFixed(1) })), 'max')}
+          ${metricRow('Dot Negociador', analyzed.map(x => ({ num: x.a.neg.score, txt: x.a.neg.score.toFixed(1) })), 'max')}
+          ${metricRow('Dot Jurídico', analyzed.map(x => ({ num: x.a.jur.score, txt: x.a.jur.score.toFixed(1) })), 'max')}
+        </div>
+        <div class="text-[10px] text-[#9096A2]">*Custo Mensal Real = parcela Price (${state.simEntradaPct}% entrada, ${state.simPrazoAnos}a, ${state.simJurosAa}% a.a.) + condomínio + IPTU.</div>
+      `;
+    }
+
+    // --- TAB 3: SIMULADOR INTERATIVO DE PROPOSTA & NEGOCIAÇÃO ---
+    function setOfferPreset(discPct) {
+      state.offerDiscountPct = discPct;
+      stayline.offerDiscountPct = discPct;
+      const sl = document.getElementById('offer-disc-slider');
+      if (sl) sl.value = String(discPct);
+      updateOfferSimulatorDOM();
+    }
+
+    function onOfferSliderChange(val) {
+      const discPct = Number(val);
+      state.offerDiscountPct = discPct;
+      stayline.offerDiscountPct = discPct;
+      updateOfferSimulatorDOM();
+    }
+
+    function updateOfferSimulatorDOM() {
+      const e = state.drawerEmp;
+      if (!e) return;
+      const b = getBairro(e.slug);
+      const a = computeDotsAnalysis(e, b);
+      const disc = typeof state.offerDiscountPct === 'number' ? state.offerDiscountPct : Math.round((a.neg.openDisc || 0.08) * 100);
+      const offerVal = Math.round((e.preco * (1 - disc / 100)) / 1000) * 1000;
+      const saveDirect = e.preco - offerVal;
+      const newPm2 = Math.round(offerVal / Math.max(18, e.m2Min || 60));
+      const newDelta = ((newPm2 - (e.regMed || b.pm2)) / Math.max(1, e.regMed || b.pm2)) * 100;
+      const oldParc = calcPriceInstallment(e.preco, state.simEntradaPct, state.simPrazoAnos, state.simJurosAa);
+      const newParc = calcPriceInstallment(offerVal, state.simEntradaPct, state.simPrazoAnos, state.simJurosAa);
+      const totalMonthly = Math.round(newParc + a.cnd.custoFixoMes);
+      const interestSaved = Math.max(0, Math.round((oldParc - newParc) * state.simPrazoAnos * 12));
+      const scoreBoost = Math.max(-0.5, Math.min(1.6, disc * 0.095));
+      const newScore = Math.max(4.5, Math.min(9.8, a.lead.score + scoreBoost));
+      const newVerdict = newScore >= 8.2 ? 'Excelente negócio · Fechar' : newScore >= 7.5 ? 'Bom negócio · Avançar' : 'Ainda caro · Pressionar';
+
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      setTxt('prop-disc-badge', disc === 0 ? 'Preço pedido (0%)' : `${disc > 0 ? '-' : '+'}${Math.abs(disc)}%`);
+      setTxt('prop-offer-val', fmtBRL(offerVal));
+      setTxt('prop-save-direct', saveDirect >= 0 ? `Economia direta de ${fmtBRL(saveDirect)}` : `Acima do pedido (+${fmtBRL(Math.abs(saveDirect))})`);
+      setTxt('prop-new-pm2', fmtBRL(newPm2) + '/m²');
+      setTxt('prop-new-delta', fmtPct(newDelta) + ' vs bairro');
+      setTxt('prop-new-parc', fmtBRL(newParc) + '/mês');
+      setTxt('prop-total-mes', fmtBRL(totalMonthly) + '/mês');
+      setTxt('prop-int-saved', fmtK(interestSaved));
+      setTxt('prop-new-score', newScore.toFixed(1).replace('.', ',') + '/10');
+      setTxt('prop-score-diff', scoreBoost >= 0 ? `+${scoreBoost.toFixed(1).replace('.', ',')} pts` : `${scoreBoost.toFixed(1).replace('.', ',')} pts`);
+      setTxt('prop-new-verdict', newVerdict);
+
+      const msgEl = document.getElementById('prop-wa-preview');
+      if (msgEl) {
+        msgEl.value = `Olá! Analisei o ${e.nome} (${e.bairro}, ${e.m2Min} m²) cruzando os comparáveis da região (média ${fmtBRL(e.regMed)}/m² e ref. ITBI ${fmtBRL(e.itbi || Math.round(e.regMed * 0.88))}/m²). Considerando o custo de adequação (~${fmtK(a.arq.reformaTotal)}) e cartório, tenho interesse em formalizar uma proposta de ${fmtBRL(offerVal)} (${disc > 0 ? '-' + disc + '% sobre o pedido' : 'valor anunciado'}) para fechamento ágil. Podemos apresentar ao proprietário?`;
+      }
+    }
+
+    function copyDynamicProposal() {
+      const txt = document.getElementById('prop-wa-preview')?.value || '';
+      if (!txt) return;
+      navigator.clipboard?.writeText(txt).then(() => showToast('Proposta copiada para enviar ao corretor!')).catch(() => showToast('Proposta pronta!'));
+    }
+
+    function renderStagePropostaTab(body) {
+      const e = state.drawerEmp, b = getBairro(e.slug), a = computeDotsAnalysis(e, b);
+      const openPct = Math.round((a.neg.openDisc || 0.09) * 100);
+      const alvoPct = Math.max(3, Math.round(openPct * 0.6));
+      const tetoPct = Math.max(2, Math.round(openPct * 0.35));
+      if (typeof state.offerDiscountPct !== 'number') state.offerDiscountPct = alvoPct;
+      stayline.offerDiscountPct = state.offerDiscountPct;
+
+      body.innerHTML = `
+        <div class="rounded-2xl bg-[#141517] text-white p-4 space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="text-[10px] font-bold uppercase tracking-wider text-[#FF8552]">Simulador de Oferta ao Vivo</div>
+              <div id="prop-offer-val" class="text-2xl font-bold tabular mt-0.5">${fmtBRL(a.neg.anchorOffer)}</div>
+              <div id="prop-save-direct" class="text-[11px] text-emerald-400 font-medium mt-0.5"></div>
+            </div>
+            <div class="text-right">
+              <div class="text-[10px] text-white/55">Nova Nota Ark</div>
+              <div class="flex items-baseline justify-end gap-1.5 mt-0.5">
+                <span id="prop-new-score" class="text-xl font-bold text-[#FF8552] tabular"></span>
+                <span id="prop-score-diff" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 tabular"></span>
+              </div>
+              <div id="prop-new-verdict" class="text-[10px] text-white/80 mt-0.5"></div>
+            </div>
+          </div>
+
+          <div class="space-y-1.5 pt-1">
+            <div class="flex items-center justify-between text-[11px]">
+              <span class="text-white/65">Desconto da proposta</span>
+              <strong id="prop-disc-badge" class="text-[#FF8552] tabular"></strong>
+            </div>
+            <input id="offer-disc-slider" type="range" min="-2" max="20" step="1" value="${state.offerDiscountPct}"
+              oninput="onOfferSliderChange(this.value)" class="w-full cursor-pointer" />
+            <div class="grid grid-cols-4 gap-1.5 pt-1">
+              <button onclick="setOfferPreset(${openPct})" class="py-1 rounded-lg bg-white/10 hover:bg-[#F2541B] text-[10px] font-semibold cursor-pointer transition">Abertura -${openPct}%</button>
+              <button onclick="setOfferPreset(${alvoPct})" class="py-1 rounded-lg bg-[#F2541B] hover:bg-[#FF662E] text-[10px] font-semibold cursor-pointer transition">Alvo -${alvoPct}%</button>
+              <button onclick="setOfferPreset(${tetoPct})" class="py-1 rounded-lg bg-white/10 hover:bg-[#F2541B] text-[10px] font-semibold cursor-pointer transition">Teto -${tetoPct}%</button>
+              <button onclick="setOfferPreset(0)" class="py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[10px] font-semibold cursor-pointer transition">Pedido 0%</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="rounded-2xl bg-[#F8F9FA] border border-black/[0.06] p-3">
+            <div class="text-[10px] text-[#7B818E]">Novo Preço / m²</div>
+            <div id="prop-new-pm2" class="text-sm font-bold text-[#141517] tabular mt-0.5"></div>
+            <div id="prop-new-delta" class="text-[10px] font-semibold text-[#DF4610] tabular"></div>
+          </div>
+          <div class="rounded-2xl bg-[#F8F9FA] border border-black/[0.06] p-3">
+            <div class="text-[10px] text-[#7B818E]">Custo Mensal Total</div>
+            <div id="prop-total-mes" class="text-sm font-bold text-[#141517] tabular mt-0.5"></div>
+            <div class="text-[10px] text-[#7B818E]">Parc. <span id="prop-new-parc" class="font-semibold text-[#141517]"></span> + fixo</div>
+          </div>
+          <div class="col-span-2 rounded-2xl bg-[#ECFDF5] border border-emerald-500/20 p-3 flex items-center justify-between">
+            <div>
+              <div class="text-[10px] font-semibold text-[#047857]">Economia acumulada no financiamento (${state.simPrazoAnos}a)</div>
+              <div class="text-[11px] text-[#065F46]">Menor valor financiado reduz juros compostos da tabela Price</div>
+            </div>
+            <div id="prop-int-saved" class="text-base font-bold text-[#047857] tabular shrink-0"></div>
+          </div>
+        </div>
+
+        <div class="rounded-2xl bg-white border border-black/[0.07] p-3.5 space-y-2">
+          <div class="text-xs font-bold text-[#141517]">3 Argumentos Objetivos para a Mesa</div>
+          <ul class="space-y-1.5 text-[11px] text-[#4B5563]">
+            ${a.neg.args.slice(0, 3).map((arg, i) => `
+              <li class="flex items-start gap-2">
+                <span class="w-4 h-4 rounded-full bg-[#FFF1EB] text-[#DF4610] text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">${i + 1}</span>
+                <span>${arg}</span>
+              </li>`).join('')}
+          </ul>
+        </div>
+
+        <div class="rounded-2xl bg-[#F8F9FA] border border-black/[0.07] p-3.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-[#141517]">Mensagem pronta p/ WhatsApp do corretor</span>
+            <span class="text-[10px] text-[#7B818E]">Editável</span>
+          </div>
+          <textarea id="prop-wa-preview" rows="4" class="w-full bg-white border border-black/[0.09] focus:border-[#F2541B] rounded-xl p-2.5 text-[11px] text-[#141517] leading-relaxed outline-none"></textarea>
+          <button onclick="copyDynamicProposal()" class="w-full py-2.5 rounded-xl bg-[#F2541B] hover:bg-[#DF4610] text-white text-xs font-semibold cursor-pointer transition">
+            Copiar proposta para WhatsApp
+          </button>
+        </div>
+      `;
+      updateOfferSimulatorDOM();
+    }
+
+    // --- TAB 4: CHECKLIST PERSONALIZADO DE VISITA + EXPORTAÇÃO PDF LIMPO + LINK COMPARTILHÁVEL ---
+    function getDynamicVisitChecklist(e, b, a) {
+      const items = [];
+      if (e.qa && e.qa.hasGas === false) {
+        items.push({ k: 'gas', cat: 'Alerta do anúncio', lbl: 'Validar ausência de gás encanado, capacidade do quadro elétrico (chuveiro/indução) e custo de adaptação.' });
+      }
+      if (e.est !== 'pronto') {
+        items.push({ k: 'memorial', cat: 'Obra / Planta', lbl: `Exigir Memorial Descritivo de ${e.const}: checar entrega no contrapiso, pontos de ar-condicionado e cronograma.` });
+      } else {
+        items.push({ k: 'hidra', cat: 'Vistoria física', lbl: 'Testar pressão de água em chuveiros/torneiras, ralos e sinais de umidade sob pias e rodapés.' });
+      }
+      if (a.cnd.condM2 >= 13 || a.cnd.pesoSobreAlug > 26) {
+        items.push({ k: 'atas', cat: 'Condomínio', lbl: `Condomínio em R$ ${a.cnd.condM2.toFixed(2).replace('.', ',')}/m²: pedir últimas 3 atas de assembleia, balancete e fundo de obras.` });
+      }
+      if (a.arq.reformaTotal > 20000) {
+        items.push({ k: 'medidas', cat: 'Capex / Obra', lbl: `Tirar medidas de cozinha, banheiros e dormitórios para confirmar orçamento de ~${fmtK(a.arq.reformaTotal)}.` });
+      }
+      if ((e.qa?.floodDistM ?? 1200) < 600 || b.flood) {
+        items.push({ k: 'flood', cat: 'Risco Hídrico', lbl: 'Perguntar a porteiros/vizinhos sobre histórico de alagamento na rua e nível da garagem em chuvas fortes.' });
+      }
+      items.push(
+        { k: 'sol', cat: 'Insolação & Ruído', lbl: 'Confirmar face solar real na sala/quartos (sol da manhã vs tarde) e testar ruído da rua com janela aberta/fechada.' },
+        { k: 'vaga', cat: 'Garagem', lbl: 'Validar se a vaga é livre ou presa, coberta e demarcada na escritura/convenção.' },
+        { k: 'mat', cat: 'Documentação', lbl: 'Solicitar matrícula atualizada (< 30 dias), CND de IPTU e declaração de quitação condominial.' }
+      );
+      return items;
+    }
+
+    function loadVisitStorage() {
+      try { return JSON.parse(localStorage.getItem('ark_visit_checks_v1') || '{}'); } catch (_) { return {}; }
+    }
+    function toggleVisitCheck(key) {
+      const store = loadVisitStorage();
+      store[key] = !store[key];
+      try { localStorage.setItem('ark_visit_checks_v1', JSON.stringify(store)); } catch (_) {}
+      renderStageActiveTab();
+    }
+    function saveVisitNote(propKey, val) {
+      const store = loadVisitStorage();
+      store['note:' + propKey] = val;
+      try { localStorage.setItem('ark_visit_checks_v1', JSON.stringify(store)); } catch (_) {}
+    }
+
+    function exportCleanDossierPDF() {
+      const e = state.drawerEmp;
+      if (!e) return;
+      const b = getBairro(e.slug), a = computeDotsAnalysis(e, b);
+      const sheet = document.getElementById('print-dossier-sheet');
+      if (!sheet) { window.print(); return; }
+      const checks = getDynamicVisitChecklist(e, b, a);
+      const store = loadVisitStorage();
+      const propKey = (e.qa && e.qa.id) || e.nome;
+      const note = store['note:' + propKey] || '';
+      const va = e.qa?.visualAudit;
+
+      sheet.innerHTML = `
+        <div style="font-family: -apple-system, Inter, sans-serif; max-width: 780px; margin: 0 auto;">
+          <div style="display:flex; justify-content:space-between; align-items:flex-end; border-bottom:2px solid #141517; padding-bottom:12px; margin-bottom:16px;">
+            <div>
+              <div style="font-size:11px; font-weight:700; color:#DF4610; letter-spacing:0.08em; text-transform:uppercase;">ARK · DOSSIÊ IMOBILIÁRIO 9 DOTS</div>
+              <h1 style="font-size:22px; font-weight:800; margin:4px 0 2px;">${e.nome}</h1>
+              <div style="font-size:12px; color:#525866;">${e.bairro} · ${e.cidade || 'Santo André'} · ${e.end}</div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:26px; font-weight:800; color:#DF4610;">${a.lead.score.toFixed(1)}/10</div>
+              <div style="font-size:11px; font-weight:600; color:#141517;">${a.lead.verdict}</div>
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:16px;">
+            <div style="border:1px solid #E5E7EB; border-radius:10px; padding:10px;"><div style="font-size:10px;color:#6B7280;">Preço Pedido</div><div style="font-size:15px;font-weight:700;">${fmtBRL(e.preco)}</div></div>
+            <div style="border:1px solid #E5E7EB; border-radius:10px; padding:10px;"><div style="font-size:10px;color:#6B7280;">Valor / m²</div><div style="font-size:15px;font-weight:700;">${fmtBRL(e.pm2)} (${fmtPct(e.delta)})</div></div>
+            <div style="border:1px solid #E5E7EB; border-radius:10px; padding:10px;"><div style="font-size:10px;color:#6B7280;">All-In (c/ Obra)</div><div style="font-size:15px;font-weight:700;">${fmtBRL(a.arq.allInPreco)}</div></div>
+            <div style="border:1px solid #E5E7EB; border-radius:10px; padding:10px;"><div style="font-size:10px;color:#6B7280;">Alvo Negociação</div><div style="font-size:15px;font-weight:700;color:#047857;">${fmtBRL(a.neg.anchorOffer)}</div></div>
+          </div>
+
+          <h2 style="font-size:13px; font-weight:700; margin:14px 0 8px; text-transform:uppercase; color:#141517;">Scorecard dos 8 Especialistas</h2>
+          <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:14px; font-size:11px;">
+            <div><strong>Financeiro:</strong> ${a.fin.score.toFixed(1)}/10</div>
+            <div><strong>Arquiteto:</strong> ${a.arq.score.toFixed(1)}/10</div>
+            <div><strong>Entorno GIS:</strong> ${a.geo.score.toFixed(1)}/10</div>
+            <div><strong>Condomínio:</strong> ${a.cnd.score.toFixed(1)}/10</div>
+            <div><strong>Liquidez:</strong> ${a.liq.score.toFixed(1)}/10</div>
+            <div><strong>Short-Stay:</strong> ${a.abnb.score.toFixed(1)}/10</div>
+            <div><strong>Negociador:</strong> ${a.neg.score.toFixed(1)}/10</div>
+            <div><strong>Jurídico:</strong> ${a.jur.score.toFixed(1)}/10</div>
+          </div>
+
+          ${va ? `<div style="border:1px solid #E5E7EB; border-radius:10px; padding:10px; margin-bottom:14px; font-size:11px;"><strong>Auditoria Visual das Fotos:</strong> Iluminação ${va.iluminacaoScore}/100 (${va.iluminacaoLabel}) · ${va.acabamentoLabel} · Conservação: ${va.conservacao}.</div>` : ''}
+
+          <h2 style="font-size:13px; font-weight:700; margin:14px 0 6px; text-transform:uppercase;">Estratégia de Negociação</h2>
+          <p style="font-size:11px; margin:0 0 6px;">1ª Abertura: <strong>${fmtBRL(a.neg.openOffer)}</strong> · 2ª Âncora: <strong>${fmtBRL(a.neg.anchorOffer)}</strong> · 3ª Teto: <strong>${fmtBRL(a.neg.maxOffer)}</strong></p>
+          <ul style="font-size:11px; color:#374151; padding-left:18px; margin:0 0 14px;">
+            ${a.neg.args.map(arg => `<li style="margin-bottom:4px;">${arg}</li>`).join('')}
+          </ul>
+
+          <h2 style="font-size:13px; font-weight:700; margin:14px 0 8px; text-transform:uppercase;">Checklist Personalizado de Visita Presencial</h2>
+          <div style="font-size:11px; color:#141517;">
+            ${checks.map(it => `<div style="margin-bottom:5px;">${store[propKey + ':' + it.k] ? '☑' : '☐'} <strong>[${it.cat}]</strong> ${it.lbl}</div>`).join('')}
+          </div>
+          ${note ? `<div style="margin-top:12px; border-top:1px solid #E5E7EB; padding-top:8px; font-size:11px;"><strong>Anotações da visita:</strong> ${note.replace(/</g, '&lt;')}</div>` : ''}
+          <div style="margin-top:18px; font-size:10px; color:#9CA3AF; border-top:1px solid #E5E7EB; padding-top:8px;">Gerado pela Ark · Inteligência Imobiliária 3D GIS · ${new Date().toLocaleDateString('pt-BR')}</div>
+        </div>
+      `;
+      setTimeout(() => window.print(), 60);
+    }
+
+    function shareDossierLink() {
+      const e = state.drawerEmp;
+      if (!e) return;
+      const b = getBairro(e.slug), a = computeDotsAnalysis(e, b);
+      const compact = { u: e.url || '', n: e.nome, s: e.slug, p: e.preco, m: e.m2Min, c: e.cidade || 'Santo André', est: e.est };
+      let shareUrl = '';
+      try {
+        const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(compact))));
+        shareUrl = `${location.origin}${location.pathname}#ark=${b64}`;
+        if (history.replaceState) history.replaceState(null, '', '#ark=' + b64);
+      } catch (_) { shareUrl = e.url || location.href; }
+      const summary = `Ark · Dossiê ${e.nome} (${e.bairro})\nNota: ${a.lead.score.toFixed(1)}/10 (${a.lead.verdict})\nPedido: ${fmtBRL(e.preco)} (${fmtBRL(e.pm2)}/m² · ${fmtPct(e.delta)} vs bairro)\nAlvo de proposta: ${fmtBRL(a.neg.anchorOffer)}\nLink do dossiê: ${shareUrl}`;
+      navigator.clipboard?.writeText(summary).then(() => showToast('Link compartilhável + resumo copiados!')).catch(() => showToast('Link gerado na barra de endereço!'));
+    }
+
+    function renderStageVisitaTab(body) {
+      const e = state.drawerEmp, b = getBairro(e.slug), a = computeDotsAnalysis(e, b);
+      const propKey = (e.qa && e.qa.id) || e.nome;
+      const checks = getDynamicVisitChecklist(e, b, a);
+      const store = loadVisitStorage();
+      const doneCnt = checks.filter(it => store[propKey + ':' + it.k]).length;
+      const pct = Math.round((doneCnt / Math.max(1, checks.length)) * 100);
+      const savedNote = store['note:' + propKey] || '';
+
+      body.innerHTML = `
+        <!-- Exportação & Compartilhamento -->
+        <div class="rounded-2xl bg-[#141517] text-white p-4 space-y-3">
+          <div>
+            <div class="text-[10px] font-bold uppercase tracking-wider text-[#FF8552]">Dossiê Pronto para Decisão</div>
+            <div class="text-sm font-bold mt-0.5">Exportar relatório ou compartilhar</div>
+            <p class="text-[11px] text-white/65 mt-0.5">Ideal para enviar para cônjuge, sócio ou corretor antes da visita.</p>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button onclick="exportCleanDossierPDF()" class="py-2 px-2 rounded-xl bg-[#F2541B] hover:bg-[#FF662E] text-white text-[11px] font-semibold cursor-pointer transition">📄 PDF Limpo</button>
+            <button onclick="shareDossierLink()" class="py-2 px-2 rounded-xl bg-white/12 hover:bg-white/20 text-white text-[11px] font-semibold cursor-pointer transition">🔗 Copiar Link</button>
+            <button onclick="copyWhatsAppSummary()" class="py-2 px-2 rounded-xl bg-white/12 hover:bg-white/20 text-white text-[11px] font-semibold cursor-pointer transition">💬 WhatsApp</button>
+          </div>
+        </div>
+
+        <!-- Checklist Personalizado de Visita -->
+        <div class="rounded-2xl bg-white border border-black/[0.07] p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-bold text-[#141517]">Checklist Personalizado de Visita</div>
+              <div class="text-[10px] text-[#7B818E]">Gerado automaticamente dos alertas de ${e.nome}</div>
+            </div>
+            <span class="text-[11px] font-bold tabular px-2 py-0.5 rounded-full ${pct === 100 ? 'bg-[#ECFDF5] text-[#047857]' : 'pill-orange'}">${doneCnt}/${checks.length}</span>
+          </div>
+          <div class="w-full h-1.5 bg-[#F3F4F6] rounded-full overflow-hidden">
+            <div class="h-full bg-[#F2541B] rounded-full transition-all duration-300" style="width:${pct}%"></div>
+          </div>
+          <div class="space-y-1.5">
+            ${checks.map(it => {
+              const k = propKey + ':' + it.k;
+              const checked = !!store[k];
+              return `
+                <button onclick="toggleVisitCheck('${k.replace(/'/g, "\\'")}')" class="w-full text-left flex items-start gap-2.5 p-2.5 rounded-xl border transition cursor-pointer ${checked ? 'bg-[#F0FDF4] border-emerald-500/25' : 'bg-[#FAFAFB] hover:bg-white border-black/[0.06]'}">
+                  <span class="w-4 h-4 rounded-md border flex items-center justify-center text-[10px] shrink-0 mt-0.5 ${checked ? 'bg-emerald-600 border-emerald-600 text-white' : 'bg-white border-black/25'}">${checked ? '✓' : ''}</span>
+                  <div class="min-w-0">
+                    <div class="text-[9px] font-bold uppercase tracking-wider ${checked ? 'text-emerald-700' : 'text-[#DF4610]'}">${it.cat}</div>
+                    <div class="text-[11px] leading-snug mt-0.5 ${checked ? 'line-through text-[#9CA3AF]' : 'text-[#141517]'}">${it.lbl}</div>
+                  </div>
+                </button>`;
+            }).join('')}
+          </div>
+        </div>
+
+        <!-- Anotações da Visita (salvo automaticamente no navegador) -->
+        <div class="rounded-2xl bg-[#F8F9FA] border border-black/[0.06] p-3.5 space-y-1.5">
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="font-semibold text-[#141517]">Anotações da visita presencial</span>
+            <span class="text-[10px] text-[#7B818E]">Salvo no PDF</span>
+          </div>
+          <textarea rows="3" oninput="saveVisitNote('${propKey.replace(/'/g, "\\'")}', this.value)"
+            placeholder="Ex.: Andar alto silencioso, sol da manhã na suíte, proprietário aceita permuta..."
+            class="w-full bg-white border border-black/[0.09] focus:border-[#F2541B] rounded-xl p-2.5 text-xs text-[#141517] outline-none">${savedNote.replace(/</g, '&lt;')}</textarea>
+        </div>
+      `;
+    }
+
     function openStaylineStage(empObj) {
       document.documentElement.classList.remove('home-dark-mode');
       document.documentElement.classList.add('stage-dark-mode');
@@ -2229,63 +3151,77 @@
         idx = 0;
       }
       const keyId = empObj.qa ? empObj.qa.id : empObj.nome;
-      sessionAnalyzedIds = [keyId, ...sessionAnalyzedIds.filter(k => k !== keyId)].slice(0, 4);
+      sessionAnalyzedIds = [keyId, ...sessionAnalyzedIds.filter(k => k !== keyId)].slice(0, 6);
+      saveLocalHistory(empObj);
 
       state.activeView = 'stage';
+      state.stageTab = 'dots';
       state.drawerMode = 'property';
       state.drawerEmp = empObj;
+      state.stageCompareEmps = [empObj, ...(state.stageCompareEmps || []).filter(x => x && x !== empObj)].slice(0, 3);
       state.dotsPreset = intakeGoal;
       state.buyerGoal = intakeGoal === 'investidor' ? 'investimento' : 'moradia';
       state.dotChatLog = [];
       state.uploadedPhotoUrl = null;
+      state.uploadedPhotoAudit = null;
       state.activeDot = 'fin';
+      state.offerDiscountPct = undefined;
 
-      // Show Stayline Split-Screen View
+      // Show Dark Split-Screen View
       document.getElementById('url-home-view')?.classList.add('hidden');
       document.getElementById('dashboard-shell')?.classList.add('hidden');
       document.getElementById('dots-orchestrator')?.classList.add('hidden');
       document.getElementById('analysis-stage-view')?.classList.remove('hidden');
       document.getElementById('drawer-body').innerHTML = '';
 
-      // Populate Left Property Header
+      // Populate White Analysis Card Header
       const b = getBairro(empObj.slug);
       const a = computeDotsAnalysis(empObj, b);
+      const cityChip = document.getElementById('stage-city-chip');
+      if (cityChip) cityChip.textContent = empObj.cidade || 'Santo André';
       document.getElementById('stage-prop-meta').textContent = `${empObj.bairro} · ${empObj.m2Min} m² · ${estLabel(empObj.est)} ${empObj.ent ? '· ' + empObj.ent : ''}`;
       document.getElementById('stage-prop-title').textContent = empObj.nome;
       document.getElementById('stage-prop-address').textContent = `${fmtBRL(empObj.preco)} (${fmtBRL(empObj.pm2)}/m²) · ${empObj.end}`;
       const ext = document.getElementById('stage-ext-link');
       if (empObj.url) { ext.href = empObj.url; ext.classList.remove('hidden'); } else ext.classList.add('hidden');
       updateDrawerCompareBtn();
+      updateStageTabButtons();
 
-      // Build & start Stayline 3D District + Target Silhouette Scan
+      // Build & start Stayline 3D Orange Draft Stage
       stayline.emp = empObj;
       stayline.scanning = true;
       stayline.hoveredTower = null;
+      stayline.hoverLayer = null;
+      stayline.offerDiscountPct = Math.round((a.neg.openDisc || 0.08) * 100);
+      setStaylineLayer('fin', true);
       stayline.startTime = performance.now();
       buildStaylineScene(empObj, b, a);
       bindStaylineCanvasEvents();
       renderStaylineBottomCards(empObj, b, a);
       stayline.raf = requestAnimationFrame(renderStaylineFrame);
 
-      // Left Live Scan Feed synced with 3D building scan!
+      // Left Live Scan Feed inside the contrasting White Card
       const feed = document.getElementById('stage-scan-feed');
       const leftBody = document.getElementById('stage-left-body');
       const scanPill = document.getElementById('stage-scan-pill');
       const slStatus = document.getElementById('sl-scan-status');
       feed.classList.remove('hidden');
       leftBody.classList.add('hidden');
-      scanPill.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-[#F2541B] animate-pulse"></span> Escaneando silhueta...`;
-      slStatus.textContent = 'Silhueta 3D · Escaneando 9 Dots...';
+      if (scanPill) {
+        scanPill.className = 'hidden sm:inline-flex items-center gap-1.5 text-[10px] font-semibold px-2.5 py-1 rounded-full bg-[#F2541B]/15 text-[#FF8552] border border-[#F2541B]/30 truncate';
+        scanPill.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-[#F2541B] animate-pulse"></span> Escaneando silhueta...`;
+      }
+      slStatus.textContent = 'Silhueta Draft 3D · Escaneando 9 Dots...';
 
       const scanAgents = [
-        { badge: 'Fn', color: '#F2541B', name: 'Dot Financeiro', desc: `${fmtBRL(empObj.pm2)}/m² (${fmtPct(empObj.delta)}) · Yield ${a.yieldEst.toFixed(1).replace('.', ',')}%`, score: a.fin.score },
-        { badge: 'Aq', color: '#2563EB', name: 'Dot Arquiteto', desc: `Capex est. ${fmtK(a.arq.reformaTotal)} · All-in ${fmtK(a.arq.allInPreco)}`, score: a.arq.score },
-        { badge: 'Go', color: '#059669', name: 'Dot Entorno GIS', desc: `${empObj.near?.[0]?.[1]?.split('(')[0]?.trim() || b.st} a ${fmtDist(empObj.near?.[0]?.[0] || b.st_m)} · Risco hídrico ${b.flood ? 'atenção' : 'zero'}`, score: a.geo.score },
-        { badge: 'Cn', color: '#0284C7', name: 'Dot Condomínio', desc: `Fixo ${fmtBRL(a.cnd.custoFixoMes)}/mês (${Math.round(a.cnd.pesoSobreAlug)}% do aluguel)`, score: a.cnd.score },
-        { badge: 'Lq', color: '#D97706', name: 'Dot Liquidez', desc: `${a.liq.speed} · Vacância IBGE ${b.vac}%`, score: a.liq.score },
-        { badge: 'Ab', color: '#E11D48', name: 'Dot Short-Stay', desc: `${fmtBRL(a.abnb.liqMes)}/mês líq. · ${a.abnb.verdictShort}`, score: a.abnb.score },
-        { badge: 'Ng', color: '#0F766E', name: 'Dot Negociador', desc: `Abrir ${fmtK(a.neg.openOffer)} → Alvo ${fmtK(a.neg.anchorOffer)}`, score: a.neg.score },
-        { badge: 'Jr', color: '#7C3AED', name: 'Dot Jurídico', desc: `${(b.luos || 'ZQU').split('·')[0].trim()} · Cartório ~${fmtK(empObj.qa?.cartorioTotal || Math.round(empObj.preco * 0.045))}`, score: a.jur.score }
+        { id: 'fin', badge: 'Fn', color: '#F2541B', name: 'Dot Financeiro', desc: `${fmtBRL(empObj.pm2)}/m² (${fmtPct(empObj.delta)}) · Yield ${a.yieldEst.toFixed(1).replace('.', ',')}%`, score: a.fin.score },
+        { id: 'arq', badge: 'Aq', color: '#2563EB', name: 'Dot Arquiteto', desc: `Capex est. ${fmtK(a.arq.reformaTotal)} · All-in ${fmtK(a.arq.allInPreco)}`, score: a.arq.score },
+        { id: 'geo', badge: 'Go', color: '#059669', name: 'Dot Entorno GIS', desc: `${empObj.near?.[0]?.[1]?.split('(')[0]?.trim() || b.st} a ${fmtDist(empObj.near?.[0]?.[0] || b.st_m)} · Risco hídrico ${b.flood ? 'atenção' : 'baixo'}`, score: a.geo.score },
+        { id: 'cnd', badge: 'Cn', color: '#0284C7', name: 'Dot Condomínio', desc: `Fixo ${fmtBRL(a.cnd.custoFixoMes)}/mês (${Math.round(a.cnd.pesoSobreAlug)}% do aluguel)`, score: a.cnd.score },
+        { id: 'liq', badge: 'Lq', color: '#D97706', name: 'Dot Liquidez', desc: `${a.liq.speed} · Vacância IBGE ${b.vac}%`, score: a.liq.score },
+        { id: 'abnb', badge: 'Ab', color: '#E11D48', name: 'Dot Short-Stay', desc: `${fmtBRL(a.abnb.liqMes)}/mês líq. · ${a.abnb.verdictShort}`, score: a.abnb.score },
+        { id: 'neg', badge: 'Ng', color: '#0F766E', name: 'Dot Negociador', desc: `Abrir ${fmtK(a.neg.openOffer)} → Alvo ${fmtK(a.neg.anchorOffer)}`, score: a.neg.score },
+        { id: 'jur', badge: 'Jr', color: '#7C3AED', name: 'Dot Jurídico', desc: `${(b.luos || 'ZQU').split('·')[0].trim()} · Cartório ~${fmtK(empObj.qa?.cartorioTotal || Math.round(empObj.preco * 0.045))}`, score: a.jur.score }
       ];
 
       let step = 0;
@@ -2302,14 +3238,14 @@
             <div class="w-full h-1.5 bg-white/10 rounded-full overflow-hidden">
               <div class="h-full bg-[#F2541B] rounded-full transition-all duration-200" style="width:${Math.round((step / scanAgents.length) * 100)}%"></div>
             </div>
-            <div class="text-[11px] text-white/65">Cruzando silhueta 3D com ${empObj.comps || 7} comparáveis reais em ${empObj.bairro}...</div>
+            <div class="text-[11px] text-white/65">Cruzando silhueta 3D Draft com ${empObj.comps || 7} comparáveis em ${empObj.bairro}...</div>
           </div>
           <div class="space-y-1.5">
             ${scanAgents.map((ag, i) => {
               const done = i < step;
               const active = i === step - 1;
               return `
-                <div class="flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl border transition-all duration-200 ${done ? 'bg-white border-black/[0.07]' : 'bg-white/40 border-black/[0.04] opacity-45'}">
+                <div class="flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl border transition-all duration-200 ${done ? 'bg-[#FAFAFB] border-black/[0.07]' : 'bg-white border-black/[0.04] opacity-40'}">
                   <div class="flex items-center gap-2.5 min-w-0">
                     <span class="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold text-white shrink-0" style="background:${done ? ag.color : '#9CA3AF'}">${done ? '✓' : ag.badge}</span>
                     <div class="min-w-0">
@@ -2325,17 +3261,19 @@
         `;
 
         if (step < scanAgents.length) {
-          stayline.timers.push(setTimeout(runStep, 260));
+          stayline.timers.push(setTimeout(runStep, 230));
         } else {
           stayline.timers.push(setTimeout(() => {
             stayline.scanning = false;
-            scanPill.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> 9 Dots concluídos`;
-            scanPill.className = 'inline-flex items-center gap-1.5 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#047857] truncate';
-            slStatus.textContent = 'Silhueta 3D · Passe o mouse nas torres';
+            if (scanPill) {
+              scanPill.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> 9 Dots concluídos`;
+              scanPill.className = 'hidden sm:inline-flex items-center gap-1.5 text-[10px] font-semibold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 truncate';
+            }
+            slStatus.textContent = 'Camada 3D · Comparáveis & R$/m²';
             feed.classList.add('hidden');
             leftBody.classList.remove('hidden');
-            renderDrawerBody();
-          }, 340));
+            renderStageActiveTab();
+          }, 300));
         }
       };
       runStep();
@@ -2350,11 +3288,25 @@
       openStaylineStage(empObj);
     }
 
+    // ============ EXPANSÃO REGIONAL (ABC PAULISTA + GRANDE SP) NO RESOLVER BROWSER ============
+    const REGIONAL_CLIENT_MARKETS = [
+      { tokens: ['sao-caetano', 'sao caetano', 'santa-paula', 'ceramica', 'barcelona'], cidade: 'São Caetano do Sul', bairro: 'Santa Paula / Centro', slug: 'campestre', pm2: 9650, alug: 49.5, st: 'Estação São Caetano (CPTM)', st_m: 1150 },
+      { tokens: ['sao-bernardo', 'sao bernardo', 'rudge-ramos', 'baeta-neves', 'jardim-do-mar', 'nova-petropolis'], cidade: 'São Bernardo do Campo', bairro: 'Jardim do Mar / Centro', slug: 'vila-assuncao', pm2: 7540, alug: 40.6, st: 'Corredor ABD / Trólebus', st_m: 950 },
+      { tokens: ['diadema', 'serraria', 'canhema'], cidade: 'Diadema', bairro: 'Centro / Conceição', slug: 'vila-palmares', pm2: 6250, alug: 34.0, st: 'Terminal Diadema (ABD)', st_m: 1200 },
+      { tokens: ['maua', 'vila-bocaina', 'guapituba'], cidade: 'Mauá', bairro: 'Vila Bocaina / Centro', slug: 'parque-capuava', pm2: 5650, alug: 30.5, st: 'Estação Mauá (CPTM)', st_m: 1100 },
+      { tokens: ['moema', 'ibirapuera', 'indianopolis'], cidade: 'São Paulo', bairro: 'Moema', slug: 'jardim', pm2: 15800, alug: 82.0, st: 'Metrô Moema (Linha 5)', st_m: 650 },
+      { tokens: ['pinheiros', 'vila-madalena'], cidade: 'São Paulo', bairro: 'Pinheiros', slug: 'jardim', pm2: 16400, alug: 88.0, st: 'Metrô Pinheiros / Fradique', st_m: 580 },
+      { tokens: ['vila-mariana', 'aclimacao', 'ana-rosa'], cidade: 'São Paulo', bairro: 'Vila Mariana', slug: 'jardim', pm2: 13850, alug: 74.0, st: 'Metrô Ana Rosa / Vila Mariana', st_m: 620 },
+      { tokens: ['itaim-bibi', 'vila-olimpia', 'brooklin', 'campo-belo'], cidade: 'São Paulo', bairro: 'Itaim / Brooklin', slug: 'jardim', pm2: 17600, alug: 94.0, st: 'Estação Vila Olímpia / Metrô', st_m: 850 },
+      { tokens: ['perdizes', 'pompeia', 'higienopolis'], cidade: 'São Paulo', bairro: 'Perdizes / Pompeia', slug: 'jardim', pm2: 13400, alug: 70.0, st: 'Futura Estação Perdizes (L6)', st_m: 700 },
+      { tokens: ['tatuape', 'analia-franco', 'mooca', 'ipiranga'], cidade: 'São Paulo', bairro: 'Tatuapé / Ipiranga', slug: 'vila-assuncao', pm2: 10600, alug: 56.0, st: 'Metrô Tatuapé / Sacomã', st_m: 780 },
+      { tokens: ['sao-paulo', 'sao paulo', 'paulista', 'consolacao', 'santana'], cidade: 'São Paulo', bairro: 'São Paulo (Capital)', slug: 'centro', pm2: 12254, alug: 66.2, st: 'Estação de Metrô próxima', st_m: 750 }
+    ];
+
     function resolveUrlInBrowser(rawUrl) {
       const low = rawUrl.toLowerCase();
       const norm = low.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
-      // 1. Match exato por anúncios já extraídos integralmente (QuintoAndar #895096730, Living ABC, etc.)
       if (low.includes('895096730')) {
         const qaObj = DATA.emps.find(x => x.qa && x.qa.id === '895096730');
         if (qaObj) return qaObj;
@@ -2363,12 +3315,40 @@
         const livObj = DATA.emps.find(x => x.qa && x.qa.id === 'living-abc');
         if (livObj) { livObj.url = rawUrl; return livObj; }
       }
-
-      // 2. Match direto por URL exata na base
       const exactUrl = DATA.emps.find(x => x.url && x.url.split('?')[0] === rawUrl.split('?')[0]);
       if (exactUrl) return exactUrl;
 
-      // 3. Cruzamento inteligente da URL contra os 122 empreendimentos reais de Santo André (construtora, nome, rua, bairro)
+      // Expansão geográfica: detecta ABC Paulista e Grande São Paulo antes de assumir Santo André
+      if (!norm.includes('santo-andre') && !norm.includes('santo andre')) {
+        const regHit = REGIONAL_CLIENT_MARKETS.find(rm => rm.tokens.some(t => norm.includes(t)));
+        if (regHit) {
+          const mQ = norm.match(/(\d)-?(?:quartos?|dorms?|suites?)/);
+          const quartos = mQ ? Math.max(1, Math.min(4, Number(mQ[1]))) : 2;
+          const mArea = norm.match(/(\d{2,3})-?m(?:2|²)/);
+          const area = mArea ? Number(mArea[1]) : ({ 1: 44, 2: 64, 3: 94, 4: 138 }[quartos] || 68);
+          const est = /lancamento|planta/.test(norm) ? 'lancamento' : /obra/.test(norm) ? 'em_obras' : 'pronto';
+          const portal = inferHintClient(rawUrl).portal;
+          const custom = buildCustomPropertyFromManual({
+            nome: `Apto ${quartos}q · ${regHit.bairro}`,
+            slug: regHit.slug,
+            preco: Math.round((regHit.pm2 * area) / 1000) * 1000,
+            area,
+            condMes: Math.round(area * (regHit.cidade === 'São Paulo' ? 14.8 : 12.6)),
+            alugMes: Math.round(regHit.alug * area),
+            est,
+            url: rawUrl,
+            pad: `${quartos}q · ${area} m² · ${portal}`
+          });
+          custom.cidade = regHit.cidade;
+          custom.bairro = regHit.bairro;
+          custom.regMed = regHit.pm2;
+          custom.delta = Number((((custom.pm2 - regHit.pm2) / regHit.pm2) * 100).toFixed(1));
+          custom.end = `${regHit.bairro.toUpperCase()} · ${regHit.cidade.toUpperCase()}`;
+          custom.near = [[regHit.st_m, regHit.st, 'Mobilidade · Metrô / CPTM']];
+          return custom;
+        }
+      }
+
       const brandTokens = ['living', 'cyrela', 'patriani', 'mbigucci', 'exkalla', 'tarjab', 'vivaz', 'vincit', 'mrv', 'direcional', 'tenda', 'plano', 'motiro'];
       const urlBrands = brandTokens.filter(t => norm.includes(t));
       const matchedBairro = [...DATA.bairros]
@@ -2397,15 +3377,14 @@
         return { ...bestEmp, url: rawUrl };
       }
 
-      // 4. Extrai pistas estruturais diretamente do link (bairro, quartos, m², preço, estágio, domínio) e sintetiza com a base GIS
       const b = matchedBairro || getBairro('jardim');
       const mQ = norm.match(/(\d)-?(?:quartos?|dorms?|suites?)/);
       const quartos = mQ ? Math.max(1, Math.min(4, Number(mQ[1]))) : 2;
       const mArea = norm.match(/(\d{2,3})-?m(?:2|²)/);
       const area = mArea ? Number(mArea[1]) : ({ 1: 42, 2: 58, 3: 88, 4: 132 }[quartos] || 64);
       const est = /lancamento|planta/.test(norm) ? 'lancamento' : /obra/.test(norm) ? 'em_obras' : 'pronto';
-      let hostLabel = 'Anúncio Web';
-      try { hostLabel = new URL(rawUrl).hostname.replace(/^www\./, ''); } catch (_) {}
+      let hostLabel = inferHintClient(rawUrl).portal;
+      if (hostLabel === 'Portal imobiliário') { try { hostLabel = new URL(rawUrl).hostname.replace(/^www\./, ''); } catch (_) {} }
       const slugParts = (rawUrl.split('?')[0].split('/').filter(Boolean).pop() || '').replace(/[-_]+/g, ' ').trim();
       const prettyName = slugParts && slugParts.length >= 4 && !/^\d+$/.test(slugParts)
         ? slugParts.slice(0, 36).replace(/\b\w/g, c => c.toUpperCase())
@@ -2440,14 +3419,13 @@
 
       const normalizedUrl = /^https?:\/\//i.test(rawUrl) ? rawUrl : 'https://' + rawUrl;
 
-      // 1. Quando rodando com o servidor Python (server.py), faz extração real ao vivo de QUALQUER URL!
       if (location.protocol.startsWith('http')) {
         const orch = document.getElementById('dots-orchestrator');
         if (orch) {
           orch.classList.remove('hidden');
-          document.getElementById('orch-title').textContent = 'Lendo informações da página e cruzando com o GIS...';
-          document.getElementById('orch-bar').style.width = '38%';
-          document.getElementById('orch-pct').textContent = '38%';
+          document.getElementById('orch-title').textContent = 'Extraindo anúncio, auditando fotos e cruzando com GIS...';
+          document.getElementById('orch-bar').style.width = '45%';
+          document.getElementById('orch-pct').textContent = '45%';
         }
         try {
           const resp = await fetch('/api/analyze-url', {
@@ -2458,6 +3436,7 @@
           const data = await resp.json();
           if (orch) orch.classList.add('hidden');
           if (data && data.ok && data.property) {
+            if (data.cached) showToast('Análise recuperada instantaneamente do cache!');
             runOrchestrationAndOpen(data.property);
             return;
           }
@@ -2466,26 +3445,22 @@
         }
       }
 
-      // 2. Resolução instantânea sem nunca pedir dados manuais ao usuário
       const resolved = resolveUrlInBrowser(normalizedUrl);
       runOrchestrationAndOpen(resolved);
     }
 
     function submitManualAnalysis() {
-      const slug = document.getElementById('man-bairro').value || 'vila-assuncao';
-      const preco = Number(document.getElementById('man-preco').value);
-      const area = Number(document.getElementById('man-area').value);
-      if (!preco || !area) {
-        showToast('Informe pelo menos Preço de venda e Área (m²)');
-        return;
-      }
+      const slug = document.getElementById('man-bairro')?.value || 'vila-assuncao';
+      const preco = Number(document.getElementById('man-preco')?.value);
+      const area = Number(document.getElementById('man-area')?.value);
+      if (!preco || !area) return;
       const prop = buildCustomPropertyFromManual({
-        nome: document.getElementById('man-nome').value.trim(),
+        nome: document.getElementById('man-nome')?.value.trim(),
         slug, preco, area,
-        condMes: Number(document.getElementById('man-cond').value),
-        alugMes: Number(document.getElementById('man-alug').value),
-        est: document.getElementById('man-est').value,
-        url: document.getElementById('man-url').value
+        condMes: Number(document.getElementById('man-cond')?.value),
+        alugMes: Number(document.getElementById('man-alug')?.value),
+        est: document.getElementById('man-est')?.value,
+        url: document.getElementById('man-url')?.value
       });
       runOrchestrationAndOpen(prop);
     }
@@ -2493,43 +3468,46 @@
     function runDemoExample(key) {
       document.getElementById('url-intake-msg')?.classList.add('hidden');
       if (key === 'qa895096730') {
-        setIntakeMode('url');
-        document.getElementById('url-intake-input').value = 'https://www.quintoandar.com.br/imovel/895096730/comprar/apartamento-2-quartos-parque-das-nacoes-santo-andre';
         const qaObj = DATA.emps.find(x => x.qa && x.qa.id === '895096730');
         if (qaObj) runOrchestrationAndOpen(qaObj);
         return;
       }
-      if (key === 'vila_assuncao') {
-        setIntakeGoal('moradia');
-        const p = buildCustomPropertyFromManual({
-          nome: 'Apto 3q Vila Assunção (Exemplo)', slug: 'vila-assuncao',
-          preco: 790000, area: 92, condMes: 920, alugMes: 4100, est: 'pronto',
-          pad: '3q (1 suíte) · 2 vagas · Pronto'
-        });
-        runOrchestrationAndOpen(p);
-        return;
-      }
-      if (key === 'jardim_inv') {
-        setIntakeGoal('investidor');
-        const p = buildCustomPropertyFromManual({
-          nome: 'Compacto Bairro Jardim (Exemplo)', slug: 'jardim',
-          preco: 610000, area: 58, condMes: 690, alugMes: 3650, est: 'pronto',
-          pad: '2q (1 suíte) · 1 vaga · Perto Pq. Celso Daniel'
-        });
-        runOrchestrationAndOpen(p);
-      }
     }
 
     function compareLastTwoAnalyzed() {
-      const idxs = sessionAnalyzedIds
-        .map(k => DATA.emps.findIndex(x => (x.qa && x.qa.id === k) || x.nome === k))
-        .filter(i => i >= 0)
-        .slice(0, 2);
-      if (idxs.length < 2) return;
-      state.compareIds = idxs;
-      updateCompareUI();
-      enterDashboard();
-      setTimeout(() => openCompareDrawer(), 120);
+      const emps = sessionAnalyzedIds
+        .map(k => DATA.emps.find(x => (x.qa && x.qa.id === k) || x.nome === k))
+        .filter(Boolean)
+        .slice(0, 3);
+      if (emps.length < 2) return;
+      state.stageCompareEmps = emps;
+      openStaylineStage(emps[0]);
+      stayline.timers.push(setTimeout(() => setStageTab('compare'), 2100));
+    }
+
+    // ============ HISTÓRICO PERSISTENTE (localStorage + /api/history) ============
+    function saveLocalHistory(empObj) {
+      if (!empObj || !empObj.nome) return;
+      try {
+        const cur = JSON.parse(localStorage.getItem('ark_history_v1') || '[]');
+        const light = { ...empObj, qa: empObj.qa ? { ...empObj.qa, photos: (empObj.qa.photos || []).slice(0, 2) } : undefined };
+        const id = (empObj.qa && empObj.qa.id) || empObj.nome;
+        const next = [{ id, emp: light, ts: Date.now() }, ...cur.filter(x => x.id !== id)].slice(0, 6);
+        localStorage.setItem('ark_history_v1', JSON.stringify(next));
+      } catch (_) {}
+    }
+
+    function loadLocalHistory() {
+      try {
+        const cur = JSON.parse(localStorage.getItem('ark_history_v1') || '[]');
+        cur.forEach(item => {
+          if (!item || !item.emp) return;
+          const exists = DATA.emps.find(x => (x.qa && x.qa.id === item.id) || x.nome === item.emp.nome);
+          if (!exists) DATA.emps.unshift(item.emp);
+          if (!sessionAnalyzedIds.includes(item.id)) sessionAnalyzedIds.push(item.id);
+        });
+        sessionAnalyzedIds = sessionAnalyzedIds.slice(0, 6);
+      } catch (_) {}
     }
 
     function renderRecentAnalyzed() {
@@ -2542,14 +3520,14 @@
       box.classList.remove('hidden');
       box.innerHTML = `
         <div class="flex items-center justify-between gap-2">
-          <span class="text-[11px] font-medium text-white/45">Recentes (${items.length})</span>
-          ${items.length >= 2 ? `<button onclick="compareLastTwoAnalyzed()" class="text-[11px] font-semibold text-[#FF8552] hover:underline cursor-pointer">Comparar 1×1 →</button>` : ''}
+          <span class="text-[11px] font-medium text-white/45">Histórico recente (${items.length})</span>
+          ${items.length >= 2 ? `<button onclick="compareLastTwoAnalyzed()" class="text-[11px] font-semibold text-[#FF8552] hover:underline cursor-pointer">Comparar lado a lado →</button>` : ''}
         </div>
         <div class="flex flex-wrap gap-1.5">
-          ${items.map(it => `
+          ${items.slice(0, 4).map(it => `
             <button onclick="openStaylineStage(DATA.emps[${it.idx}])" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.09] text-[11px] font-medium text-white/85 cursor-pointer transition">
               <span class="w-1.5 h-1.5 rounded-full bg-[#F2541B]"></span>
-              <span class="truncate max-w-[190px]">${it.emp.nome}</span>
+              <span class="truncate max-w-[180px]">${it.emp.nome}</span>
               <span class="text-white/45 tabular">${fmtK(it.emp.preco)}</span>
             </button>
           `).join('')}
@@ -2557,8 +3535,24 @@
       `;
     }
 
+    function hydrateFromShareHash() {
+      if (!location.hash || !location.hash.startsWith('#ark=')) return false;
+      try {
+        const raw = decodeURIComponent(escape(atob(location.hash.slice(5))));
+        const obj = JSON.parse(raw);
+        if (!obj || !obj.n) return false;
+        const prop = obj.u ? resolveUrlInBrowser(obj.u) : buildCustomPropertyFromManual({
+          nome: obj.n, slug: obj.s || 'jardim', preco: obj.p || 600000, area: obj.m || 65, est: obj.est || 'pronto'
+        });
+        if (obj.c) prop.cidade = obj.c;
+        openStaylineStage(prop);
+        return true;
+      } catch (_) { return false; }
+    }
+
     function init() {
       if (!DATA || !DATA.bairros) return;
+      loadLocalHistory();
       enrichDerived();
       populateManualBairros();
       renderSidebarMacros();
@@ -2566,18 +3560,36 @@
       renderMobileBairros();
       populateHeaderSelect();
       renderRecentAnalyzed();
-      startHomeCityBg();
+
+      if (!hydrateFromShareHash()) {
+        startHomeCityBg();
+      }
 
       if (location.protocol.startsWith('http')) {
         fetch('/api/insights-data').then(r => r.ok ? r.json() : null).then(live => {
           if (live && live.bairros && live.emps) {
             DATA = live;
+            loadLocalHistory();
             enrichDerived();
             populateManualBairros();
             const badge = document.getElementById('api-badge');
             if (badge) { badge.textContent = 'LIVE'; badge.className = 'text-[10px] font-semibold px-1.5 py-0.5 rounded pill-orange'; }
             renderSidebarMacros(); renderSidebarBairros(); renderMobileBairros(); populateHeaderSelect();
             if (!document.getElementById('dashboard-shell')?.classList.contains('hidden')) renderAll();
+          }
+        }).catch(() => {});
+
+        fetch('/api/history?limit=6').then(r => r.ok ? r.json() : null).then(h => {
+          if (h && h.ok && Array.isArray(h.items) && h.items.length) {
+            h.items.forEach(item => {
+              if (!item.property) return;
+              const exists = DATA.emps.find(x => (x.qa && x.qa.id === item.id) || x.nome === item.property.nome);
+              if (!exists) DATA.emps.unshift(item.property);
+              if (!sessionAnalyzedIds.includes(item.id)) sessionAnalyzedIds.push(item.id);
+            });
+            sessionAnalyzedIds = sessionAnalyzedIds.slice(0, 6);
+            enrichDerived();
+            renderRecentAnalyzed();
           }
         }).catch(() => {});
       }
@@ -3205,12 +4217,10 @@
     function updateDrawerCompareBtn() {
       if (!state.drawerEmp) return;
       const inCmp = state.compareIds.includes(DATA.emps.indexOf(state.drawerEmp));
-      ['dr-btn-cmp', 'stage-cmp-btn'].forEach(id => {
-        const btn = document.getElementById(id);
-        if (!btn) return;
-        btn.textContent = inCmp ? '✓ No comparador' : '+ Comparar';
-        btn.classList.toggle('active', inCmp);
-      });
+      const btn = document.getElementById('dr-btn-cmp');
+      if (!btn) return;
+      btn.textContent = inCmp ? '✓ No comparador' : '+ Comparar';
+      btn.classList.toggle('active', inCmp);
     }
 
     // ============ DRAWER ============
@@ -3445,7 +4455,15 @@
     }
 
     function setBuyerGoal(goal) { state.buyerGoal = goal; renderDrawerBody(); }
-    function setActiveDot(dot) { state.activeDot = dot; renderDrawerBody(); }
+    function setActiveDot(dot) {
+      state.activeDot = dot;
+      if (state.activeView === 'stage') {
+        state.stageTab = 'dots';
+        updateStageTabButtons();
+        setStaylineLayer(dot === 'all' ? 'fin' : dot);
+      }
+      renderDrawerBody();
+    }
     function setReformaLevel(lvl) { state.reformaLevel = lvl; renderDrawerBody(); }
     function toggleJurCheck(key) { state.jurChecklist[key] = !state.jurChecklist[key]; renderDrawerBody(); }
 
@@ -3454,10 +4472,38 @@
       if (!file) return;
       const reader = new FileReader();
       reader.onload = (ev) => {
-        state.uploadedPhotoUrl = ev.target.result;
+        const dataUrl = ev.target.result;
+        state.uploadedPhotoUrl = dataUrl;
         state.uploadedPhotoName = file.name;
-        renderDrawerBody();
-        showToast('Dot Arq analisou a foto enviada!');
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const c = document.createElement('canvas');
+            c.width = 64; c.height = 48;
+            const ctx = c.getContext('2d');
+            ctx.drawImage(img, 0, 0, 64, 48);
+            const d = ctx.getImageData(0, 0, 64, 48).data;
+            let rSum = 0, gSum = 0, bSum = 0, lumSum = 0;
+            const n = d.length / 4;
+            for (let i = 0; i < d.length; i += 4) {
+              rSum += d[i]; gSum += d[i + 1]; bSum += d[i + 2];
+              lumSum += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+            }
+            const lum = lumSum / n;
+            const lightScore = Math.round(Math.max(28, Math.min(98, 42 + (lum - 65) * 0.42)));
+            const warmth = (rSum - bSum) / n;
+            state.uploadedPhotoAudit = {
+              iluminacaoScore: lightScore,
+              iluminacaoLabel: lightScore >= 76 ? 'Alta luminosidade natural' : lightScore >= 60 ? 'Iluminação moderada' : 'Ambiente escuro — avaliar iluminação/face solar',
+              acabamentoLabel: warmth > 10 ? 'Tons quentes / madeira' : 'Tons neutros / frios',
+              conservacao: lightScore >= 68 ? 'Boa aparência geral' : 'Avaliar pintura e luminárias'
+            };
+          } catch (_) { state.uploadedPhotoAudit = null; }
+          renderDrawerBody();
+          showToast('Dot Arq concluiu a auditoria visual da foto!');
+        };
+        img.onerror = () => { renderDrawerBody(); showToast('Dot Arq analisou a foto enviada!'); };
+        img.src = dataUrl;
       };
       reader.readAsDataURL(file);
     }
@@ -3755,10 +4801,10 @@
             </div>
           </div>
 
-          <!-- SCORECARD ORGANIZADO DOS DOTS (CLIQUE EM 1 PARA FOCAR) -->
+          <!-- SCORECARD ORGANIZADO DOS DOTS (CLIQUE OU PASSE O MOUSE P/ REAGIR NO 3D) -->
           <div class="space-y-2">
             <div class="flex items-center justify-between">
-              <span class="text-[11px] font-semibold text-[#141517]">Parecer por Especialista (clique para abrir)</span>
+              <span class="text-[11px] font-semibold text-[#141517]">Especialistas · Sincronizado com 3D</span>
               <button onclick="setActiveDot('${state.activeDot === 'all' ? dotCatalog[0].id : 'all'}')"
                 class="text-[11px] font-semibold text-[#DF4610] hover:underline cursor-pointer">
                 ${state.activeDot === 'all' ? 'Focar 1 por vez' : 'Expandir todos'}
@@ -3767,8 +4813,8 @@
             <div class="grid grid-cols-2 gap-2">
               ${dotCatalog.map(d => {
                 const act = state.activeDot === d.id;
-                return `<button onclick="setActiveDot('${d.id}')"
-                  class="text-left p-2.5 rounded-xl border transition cursor-pointer ${act ? 'bg-white border-[#141517] ring-1 ring-[#141517]/15 shadow-xs' : 'bg-[#FAFAFB] border-black/[0.06] hover:bg-white hover:border-black/20'}">
+                return `<button onclick="setActiveDot('${d.id}')" onmouseenter="previewStaylineLayer('${d.id}')" onmouseleave="previewStaylineLayer(null)"
+                  class="text-left p-2.5 rounded-xl border transition cursor-pointer ${act ? 'bg-white border-[#F2541B] ring-1 ring-[#F2541B]/25 shadow-xs' : 'bg-[#FAFAFB] border-black/[0.06] hover:bg-white hover:border-[#F2541B]/40'}">
                   <div class="flex items-center justify-between gap-1.5">
                     <div class="flex items-center gap-1.5 min-w-0">
                       <span class="w-4 h-4 rounded-full flex items-center justify-center text-[8px] font-bold text-white shrink-0" style="background:${d.color}">${d.badge}</span>
@@ -3888,6 +4934,24 @@
               </div>
             ` : ''}
 
+            ${(state.uploadedPhotoAudit || a.qa?.visualAudit) ? (() => {
+              const va = state.uploadedPhotoAudit || a.qa.visualAudit;
+              return `
+                <div class="rounded-xl bg-[#F8FAFC] border border-[#2563EB]/15 p-3 space-y-1.5">
+                  <div class="flex items-center justify-between text-[10px]">
+                    <span class="font-bold text-[#1D4ED8] uppercase tracking-wider">Auditoria Visual das Fotos</span>
+                    <span class="font-bold tabular text-[#141517]">Luz ${va.iluminacaoScore}/100</span>
+                  </div>
+                  <div class="w-full h-1.5 bg-black/[0.06] rounded-full overflow-hidden">
+                    <div class="h-full rounded-full bg-gradient-to-r from-[#F2541B] to-[#F59E0B]" style="width:${va.iluminacaoScore}%"></div>
+                  </div>
+                  <div class="flex flex-wrap items-center justify-between gap-1 text-[10px] text-[#4B5563]">
+                    <span>${va.iluminacaoLabel}</span>
+                    <span class="font-semibold text-[#141517]">${va.acabamentoLabel}</span>
+                  </div>
+                </div>`;
+            })() : ''}
+
             <p class="text-[11px] text-[#525866] leading-relaxed">
               ${a.qa
                 ? a.qa.photoSummary
@@ -3900,21 +4964,24 @@
                       : `Sem previsão de obra: pronto para entrada imediata após vistoria técnica.`}
             </p>
 
-            <!-- Photo Inspection Upload -->
+            <!-- Photo Inspection Upload + Solar 3D Shortcut -->
             <div class="flex items-center justify-between gap-2 pt-2 border-t border-black/[0.045]">
               ${state.uploadedPhotoUrl
                 ? `<div class="flex items-center gap-2.5 min-w-0">
                     <img src="${state.uploadedPhotoUrl}" class="w-10 h-10 rounded-lg object-cover border border-black/10 shrink-0" />
                     <div class="min-w-0">
                       <div class="text-[11px] font-semibold text-[#141517] truncate">${state.uploadedPhotoName}</div>
-                      <div class="text-[10px] text-[#1D4ED8]">Inspeção visual aplicada ao orçamento</div>
+                      <div class="text-[10px] text-[#1D4ED8]">${state.uploadedPhotoAudit ? `Luz ${state.uploadedPhotoAudit.iluminacaoScore}/100 · ${state.uploadedPhotoAudit.acabamentoLabel}` : 'Inspeção visual aplicada'}</div>
                     </div>
                   </div>`
-                : `<span class="text-[11px] text-[#7B818E]">Suba uma foto da visita para refinar o orçamento</span>`}
-              <label class="filter-pill !text-[11px] cursor-pointer shrink-0 hover:!bg-[#EFF6FF] hover:!text-[#1D4ED8]">
-                + Foto
-                <input type="file" accept="image/*" class="hidden" onchange="onUploadPropertyPhoto(this)" />
-              </label>
+                : `<span class="text-[11px] text-[#7B818E]">Suba uma foto da visita para auditoria visual</span>`}
+              <div class="flex items-center gap-1.5 shrink-0">
+                ${isStage ? `<button onclick="setStaylineLayer('arq')" class="filter-pill !text-[10px] !py-1">☀ Solar 3D</button>` : ''}
+                <label class="filter-pill !text-[11px] cursor-pointer shrink-0 hover:!bg-[#EFF6FF] hover:!text-[#1D4ED8]">
+                  + Foto
+                  <input type="file" accept="image/*" class="hidden" onchange="onUploadPropertyPhoto(this)" />
+                </label>
+              </div>
             </div>
           </div>` : ''}
 
@@ -3935,13 +5002,16 @@
             <div class="grid grid-cols-3 gap-2 text-center">
               <div class="bg-[#FAFAFB] rounded-xl p-2"><div class="text-[10px] text-[#9096A2]">Segurança</div><div class="text-xs font-bold text-[#141517] tabular">${b.seg}/100</div></div>
               <div class="bg-[#FAFAFB] rounded-xl p-2"><div class="text-[10px] text-[#9096A2]">Comércios 600m</div><div class="text-xs font-bold text-[#141517] tabular">${e.c600 || b.pois}</div></div>
-              <div class="bg-[#FAFAFB] rounded-xl p-2"><div class="text-[10px] text-[#9096A2]">Risco Hídrico</div><div class="text-xs font-bold text-[#141517]">${b.flood ? 'Atenção' : 'Baixo'}</div></div>
+              <button onclick="setStaylineLayer('flood')" class="bg-[#FAFAFB] hover:bg-[#ECFDF5] rounded-xl p-2 cursor-pointer transition" title="Ver contorno hídrico no 3D">
+                <div class="text-[10px] text-[#9096A2]">Risco Hídrico 3D</div>
+                <div class="text-xs font-bold ${b.flood ? 'text-[#DF4610]' : 'text-[#047857]'}">${b.flood ? 'Atenção ↗' : 'Baixo ↗'}</div>
+              </button>
             </div>
 
             <div class="bg-[#FAFAFB] rounded-xl px-3 py-2 border border-black/[0.04]">
               ${nearHTML || '<div class="text-xs text-[#9096A2]">Proximidade indisponível</div>'}
               <div class="flex items-center justify-between pt-2 mt-1 border-t border-black/[0.05] text-[11px]">
-                <span class="text-[#7B818E]">CPTM: <strong class="text-[#141517]">${b.st}</strong></span>
+                <span class="text-[#7B818E]">CPTM / Metrô: <strong class="text-[#141517]">${b.st}</strong></span>
                 <span class="font-semibold text-[#141517] tabular">${b.st_min ? b.st_min + ' min' : fmtDist(b.st_m)}</span>
               </div>
             </div>
@@ -4110,9 +5180,12 @@
             <ul class="space-y-1 text-[11px] text-[#525866]">
               ${a.neg.args.map(arg => `<li class="flex items-start gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-[#0F766E] mt-1.5 shrink-0"></span><span>${arg}</span></li>`).join('')}
             </ul>
-            <button onclick="copyNegotiationOffer()" class="w-full py-2 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white text-xs font-semibold cursor-pointer transition no-print">
-              Copiar texto de proposta para o corretor
-            </button>
+            <div class="grid ${isStage ? 'grid-cols-2' : 'grid-cols-1'} gap-2 no-print">
+              ${isStage ? `<button onclick="setStageTab('proposta')" class="py-2 rounded-xl bg-[#F2541B] hover:bg-[#DF4610] text-white text-xs font-semibold cursor-pointer transition">Simular oferta →</button>` : ''}
+              <button onclick="copyNegotiationOffer()" class="py-2 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white text-xs font-semibold cursor-pointer transition">
+                Copiar proposta
+              </button>
+            </div>
           </div>` : ''}
 
           <!-- MINI-CHAT COM OS DOTS -->
