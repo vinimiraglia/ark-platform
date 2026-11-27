@@ -689,6 +689,15 @@ def serve_root() -> FileResponse:
     return FileResponse(BASE_DIR / "vila_assuncao_3d.html")
 
 
+@app.get("/assets/{asset_path:path}")
+def serve_assets(asset_path: str) -> FileResponse:
+    assets_root = (BASE_DIR / "assets").resolve()
+    target = (assets_root / asset_path).resolve()
+    if not str(target).startswith(str(assets_root)) or not target.is_file():
+        raise HTTPException(status_code=404, detail="Asset not found")
+    return FileResponse(target)
+
+
 @app.get("/santo-andre-3d")
 def serve_santo_andre_3d() -> FileResponse:
     return FileResponse(BASE_DIR / "vila_assuncao_3d.html")
