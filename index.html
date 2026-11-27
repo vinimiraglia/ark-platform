@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Ark · Inteligência Imobiliária 3D</title>
-  <!-- Ark Build v7.2: vercel-bfcm-2026-parabolic-fiber-map · v6.6-pill-url-bar · home-property-cards · zoom-to-city-3d-building-silhouette -->
+  <!-- Ark Build v7.3: vercel-bfcm-exact-world-dot-matrix-below-cards · v6.6-pill-url-bar · home-property-cards · zoom-to-city-3d-building-silhouette -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -2698,11 +2698,10 @@
         pointer-events: none;
         background: linear-gradient(
           180deg,
-          #000000 0%,
-          rgba(0, 0, 0, 0.96) 36%,
-          rgba(0, 0, 0, 0.42) 52%,
-          rgba(0, 0, 0, 0) 68%,
-          rgba(0, 0, 0, 0.35) 100%
+          rgba(0, 0, 0, 0.72) 0%,
+          rgba(0, 0, 0, 0.25) 36%,
+          rgba(0, 0, 0, 0) 45%,
+          rgba(0, 0, 0, 0) 100%
         );
         transition: opacity 520ms cubic-bezier(0.16, 1, 0.3, 1);
       }
@@ -2843,7 +2842,7 @@
         width: 100%;
         max-width: 1180px;
         margin: 0 auto;
-        padding: clamp(20px, 4.5vh, 48px) 20px 0;
+        padding: clamp(14px, 2.6vh, 26px) 20px 0;
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -5699,7 +5698,9 @@
       else if (ev.key === 'ArrowLeft') { ev.preventDefault(); scrollHomeRail('rail-destaques-track', -1); }
     });
 
-    // ============ VERCEL BFCM 2026 PARABOLIC FIBER-OPTIC WORLD MAP + ZOOM TO CITY & 3D BUILDING SILHOUETTE ============
+    // ============ VERCEL BFCM EXACT WORLD DOT-MATRIX MAP + ZOOM TO CITY & 3D BUILDING SILHOUETTE ============
+    const ARK_NE_WORLD_DOTS_B64 = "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xOoBxioBx2oByKoByeoByyoBzGoBzZoBztoB0BoB0VoBMbomNDomNWomNqomN+omOSomOmomdQomdkomd3omeLomefomezomfHomfbomfvomgDomgXomgromg/omhTomhnomh7omiPomijomi3omjLomjeomjyomkGomkaomkuomlComlWomlqoml+ommSomm6omnOomniomn2omoKomoeomoxompFomptomqBomsNomshoms1omtJomtdomtxomuFomuYomusomvAomvUomvoomv8omwQomwkomw4omxMomxgomx0omyIomycomywomzEomzYomzsomz/om0Tom0nom07om1jomMmpMM6pMNOpMNipMN2pMOKpMOepMRmpMdepMdypMeGpMeapMeupMfCpMfWpMfqpMf+pMgSpMgmpMg6pMhOpMhipMh2pMiKpMiepMiypMjGpMjapMjupMkCpMkWpMkqpMk+pMlSpMlmpMl6pMmipMm2pMnKpMnepMnypMoGpMoapMoupMp+pMqSpMqmpMq6pMrOpMripMr2pMsKpMsepMsypMtGpMtapMtupMuCpMuWpMuqpMu+pMvSpMvmpMv6pMwOpMwipMw2pMxKpMxepMxypMyGpMyapMyupMzCpMzWpMzqpMz+pM0SpM0mpM06pM1OpML2pxMepxMypxNHpxNbpxNvpxODpxOXpxOrpxRfpxdupxeCpxeWpxeqpxe+pxfSpxfmpxf6pxgOpxgipxg2pxhKpxhepxhypxiGpxiapxivpxjDpxjXpxjrpxj/pxkTpxknpxk7pxlPpxljpxl3pxmfpxmzpxnHpxnbpxnvpxoEpxoYpxospxpopxp8pxqQpxqkpxq4pxrMpxrgpxr0pxsIpxscpxswpxtEpxtYpxttpxuBpxuVpxuppxu9pxvRpxvlpxv5pxwNpxwhpxw1pxxJpxxdpxxxpxyFpxyZpxytpxzCpxzWpxzqpxz+px0Spx0mpx06px1OpxLuqXMWqXMrqXM/qXNTqXNnqXN7qXOPqXOjqXO3qXRYqXeRqXelqXe6qXfOqXfiqXf2qXgKqXgeqXgyqXhGqXhbqXhvqXiDqXiXqXirqXi/qXjTqXjnqXj8qXkQqXkkqXk4qXlMqXlgqXl0qXmIqXmdqXmxqXnFqXnZqXntqXoBqXoVqXpSqXpmqXp6qXqOqXqiqXq2qXrKqXreqXrzqXsHqXsbqXsvqXtDqXtXqXtrqXt/qXuUqXuoqXu8qXvQqXvkqXv4qXwMqXwgqXw1qXxJqXxdqXxxqXyFqXyZqXytqXzBqXzWqXzqqXz+qX0SqX0mqX06qX1OqX1iqXL6q8MPq8Mjq8M3q8NLq8Nfq8N0q8OIq8Ocq8Owq8PEq8PYq8Ptq8QBq8QVq8Qpq8Q9q8RSq8eiq8e2q8fKq8feq8fyq8gGq8gbq8gvq8hDq8hXq8hrq8iAq8iUq8ioq8i8q8jlq8j5q8kNq8khq8k1q8lKq8leq8lyq8mGq8maq8muq8nDq8nXq8nrq8n/q8oTq8ooq8o8q8pQq8pkq8p4q8qNq8qhq8q1q8rJq8rdq8ryq8sGq8saq8suq8tCq8tWq8trq8t/q8uTq8unq8u7q8vQq8vkq8v4q8wMq8wgq8w1q8xJq8xdq8xxq8yFq8yZq8yuq8zCq8zWq8zqq8z+q80Tq80nq807q81Pq81jq8LeriLyriMHriMbriMvriNEriNYriNsriOAriOVriOpriO9riPRriPmriP6riQOriQiriQ3riRLriRfrieerieyrifGrifbrifvrigDrigYrigsrihArihUrihprih9riiRriilrij2rimYrimtrinBrinVrinqrin+rioSriomrio7ripPripjrip3riqMriqgriq0rirIrirdrirxrisFrisZrisuritCritWritrrit/riuTriunriu8rivQrivkriv4riwNriwhriw1rixJrixerixyriyGriyariyvrizDrizXrizrri0Ari0Uri0ori09ri1Rri3KriLCsHLWsHLrsHL/sHMTsHMosHM8sHNQsHNlsHN5sHONsHOisHO2sHPKsHPfsHPzsHQHsHQcsHQwsHREsHRZsHRtsHSBsHfDsHfYsHfssHgAsHgVsHgpsHg9sHhSsHhmsHmXsHmrsHnAsHnUsHnosHn9sHoRsHomsHo6sHpOsHpjsHp3sHqLsHqgsHq0sHrIsHrdsHrxsHsFsHsasHsusHtCsHtXsHtrsHt/sHuUsHuosHu8sHvRsHvlsHv5sHwOsHwisHw2sHxLsHxfsHxzsHyIsHycsHywsHzFsHzZsHztsH0CsH0WsH0qsH0/sH1TsH3hsH32sH4KsHKmstK6stLOstLjstL3stMMstMgstM1stNJstNdstNystOGstObstOvstPEstPYstPsstQBstQVstQqstQ+stRSstRnstR7stSQstfBstf+stgSstgnstg7sthQsthksth4stmrstm/stnUstnostn8stoRstolsto6stpOstpistp3stqLstqgstq0strJstrdstrxstsGstsastsvsttDsttYsttsstuAstuVstupstu+stvSstvmstv7stwPstwkstw4stxNstxhstx1styKstyestyzstzHstzbstzwst0Est0Zst0tst1Cst2ost28st4Ost4ist43stKetSKytSLHtSLbtSLwtSMEtSMZtSMttSNCtSNWtSNrtSN/tSOUtSOotSO9tSPRtSPmtSP6tSQPtSQjtSQ4tSRMtSRhtSR1tSSKtSeqtSe+tSfTtSfntSigtSkGtSlEtSlYtSlttSmBtSmWtSmqtSm/tSnTtSnotSn8tSoRtSoltSp3tSqMtSqgtSq1tSrJtSretSrytSsHtSsbtSswtStEtStZtStutSuCtSuXtSurtSvAtSvUtSvptSv9tSwStSwmtSw7tSxPtSxktSx4tSyNtSyhtSy2tSzKtSzftSzztS0ItS0ctS0xtS1FtS1atS1utS2stS4ntS47tSKBt4KWt4Kqt4K/t4LUt4Lot4L9t4MRt4Mmt4M7t4NPt4Nkt4N4t4ONt4Oit4O2t4PLt4Pft4P0t4QJt4Qdt4Qyt4RGt4Rbt4Rwt4SEt4SZt4eot4e8t4fRt4flt4f6t4jxt4kGt4lEt4lYt4ltt4mBt4mWt4mrt4m/t4nUt4not4n9t4oSt4omt4pkt4p5t4qNt4qit4q2t4rLt4rgt4r0t4sJt4sdt4syt4tGt4tbt4twt4uEt4uZt4utt4vCt4vXt4vrt4wAt4wUt4wpt4w+t4xSt4xnt4x7t4yQt4ylt4y5t4zOt4zit4z3t40Mt40gt401t42ct45Bt4KOudKjudK3udLMudLhudL1udMKudMfudMzudNIudNdudNyudOGudObudOwudPEudPZudPuudQCudQXudQsudRBudRVudRqudR/udSTudSoudS9udemude6udfPudfkudf5udhgudizudjIudjcudjxudkGudkvudlYudltudmCudmWudmrudnAudnVudnpudn+udoTudonudp6udqPudqkudq4udrNudriudr2udsLudsguds0udtJudteudtzuduHuducuduxudvFudvaudvvudwDudwYudwtudxBudxWudxrudyAudyUudypudy+udzSudznudz8ud0Qud0lud06ud1Pud14ud2Nud2hud22ud5HudKGvDKbvDKwvDLEvDLZvDLuvDMDvDMYvDMsvDNBvDNWvDNrvDOAvDOUvDOpvDO+vDPTvDPovDP8vDQRvDQmvDQ7vDRQvDRkvDR5vDSOvDSjvDS4vDTMvDekvDe5vDfOvDfjvDf4vDgMvDghvDiJvDievDjcvDjxvDkGvDkbvDkwvDnrvDoAvDoUvDpovDp8vDqRvDqmvDq7vDrQvDrkvDr5vDsOvDsjvDs4vDtMvDthvDt2vDuLvDugvDu0vDvJvDvevDvzvDwIvDwcvDwxvDxGvDxbvDxwvDyEvDyZvDyuvDzDvDzYvDzsvD0BvD0WvD0rvD1AvD1UvD1pvD1+vD2TvD2ovD28vD45vDJ+voKTvoKovoK9voLSvoLnvoL8voMRvoMmvoM6voNPvoNkvoN5voOOvoOjvoO4voPNvoPivoP3voQMvoQgvoQ1voRKvoRfvoR0voSJvoSevoSzvoTIvoTdvoUbvof3vogMvoghvog2vohLvoh1voiJvoizvojIvojdvojyvokHvokcvokxvonDvonYvontvooCvooXvopVvopqvop/voqUvoqpvoq+vorTvorovor9vosSvosmvos7votQvotlvot6vouPvoukvou5vovOvovjvov4vowMvowhvow2voxLvoxgvox1voyKvoyfvoy0vozJvozevozyvo0Hvo0cvo0xvo1Gvo1bvo1wvo2Fvo2avo2vvo3Dvo3Yvo3tvo4Cvo5Wvo5rvoKMwOKhwOK2wOLLwOLgwOL1wOMKwOMfwOM0wONJwONewONzwOOIwOOdwOOywOPHwOPcwOPxwOQGwOQbwOQwwORFwORawORvwOSEwOSZwOSuwOTDwOTYwOTtwOUCwOUXwOUswOVBwOf3wOgMwOghwOg2wOhLwOhgwOh1wOiKwOifwOi0wOjJwOjewOjzwOkIwOkdwOkywOlHwOmGwOmwwOnFwOnawOnvwOoEwOoawOpuwOqDwOqYwOqtwOrCwOrXwOrswOsBwOsWwOsrwOtAwOtVwOtqwOt/wOuUwOupwOu+wOvTwOvowOv9wOwSwOwnwOw8wOxRwOxmwOx7wOyQwOylwOy6wOzPwOzkwOz5wO0OwO0jwO04wO1NwO1iwO13wO2MwO2hwO22wO3LwO3hwO32wO4LwOKEw0KZw0Kuw0LDw0LYw0Luw0MDw0MYw0Mtw0NCw0NXw0Nsw0OCw0OXw0Osw0PBw0PWw0Prw0QAw0QWw0Qrw0RAw0RVw0Rqw0R/w0SUw0Sqw0S/w0TUw0Tpw0T+w0UTw0Wnw0f3w0gMw0giw0g3w0hMw0hhw0h2w0iLw0igw0i2w0jLw0jgw0j1w0kKw0kfw0k0w0lKw0lfw0l0w0mJw0mew0mzw0nIw0new0nzw0oIw0odw0oyw0pHw0pcw0pyw0qHw0qcw0qxw0rGw0rbw0rww0sGw0sbw0sww0tFw0taw0tvw0uEw0uaw0uvw0vEw0vZw0vuw0wDw0wYw0wuw0xDw0xYw0xtw0yCw0yXw0ysw0zCw0zXw0zsw00Bw00Ww00rw01Aw01Ww01rw02Aw02Vw02qw02/w03Uw03qw03/w04Uw04pw05Tw0J8xZKSxZKnxZK8xZLRxZLnxZL8xZMRxZMmxZM8xZNRxZNmxZN8xZORxZOmxZO7xZPRxZPmxZP7xZQQxZQmxZQ7xZRQxZRmxZR7xZSQxZSlxZS7xZTQxZTlxZUQxZVlxZV6xZWPxZf4xZgNxZgjxZg4xZhNxZhixZh4xZiNxZiixZi4xZjNxZjixZj3xZkNxZkixZk3xZlMxZlixZl3xZmMxZmhxZm3xZnMxZnhxZn3xZoMxZohxZo2xZpMxZphxZp2xZqLxZqhxZq2xZrLxZrhxZr2xZsLxZsgxZs2xZtLxZtgxZt1xZuLxZugxZu1xZvKxZvgxZv1xZwKxZwgxZw1xZxKxZxfxZx1xZyKxZyfxZy0xZzKxZzfxZz0xZ0KxZ0fxZ00xZ1JxZ1fxZ10xZ2JxZ2exZ20xZ3JxZ3exZ3zxZ4JxZ4exZ4zxZJ1x/KKx/Kgx/K1x/LKx/Lgx/L1x/MLx/Mgx/M1x/NLx/Ngx/N2x/OLx/Ogx/O2x/PLx/Phx/P2x/QLx/Qhx/Q2x/RMx/Rhx/R2x/SMx/Shx/S3x/TMx/Thx/T3x/UMx/Uix/U3x/VMx/V3x/fPx/fkx/gkx/g6x/hPx/hkx/h6x/iPx/ilx/i6x/jPx/jlx/j6x/kQx/klx/k6x/lQx/llx/l7x/mQx/mlx/m7x/nQx/nmx/n7x/oQx/omx/o7x/pRx/pmx/p7x/qRx/qmx/q8x/rRx/rmx/r8x/sRx/snx/s8x/tRx/tnx/t8x/uSx/unx/u8x/vSx/vnx/v9x/wSx/wox/w9x/xSx/xox/x9x/yTx/yox/y9x/zTx/zox/z+x/0Tx/0ox/0+x/1Tx/1px/1+x/2Tx/2px/2+x/3Ux/3px/3+x/4Ux/4px/5Ux/JYykJtykKDykKYykKuykLDykLZykLuykMEykMaykMvykNFykNaykNwykOFykObykOwykPGykPbykPxykQHykQcykQyykRHykRdykSIykSdykSzykTIykTeykT0ykUJykUfykU0ykVKykVfykV1ykelykfQykfmykf7ykgRykg8ykhRykhnykh8ykiSykinyki9ykjTykjoykj+ykkTykkpykk+yklUyklpykl/ykmUykmqyknAyknVyknrykoAykoWykorykpBykpWykpsykqBykqXykqtykrCykrYykrtyksDyksYyksuyktDyktZyktuykuEykuaykuvykvFykvaykvwykwFykwbykwwykxGykxbykxxykyGykycykyyykzHykzdykzyyk0Iyk0dyk0zyk1Iyk1eyk1zyk2Jyk2fyk20yk3Kyk3fyk31yk4Kyk4gyk41yk5Lyk73ykI6zKJQzKJmzKJ7zKKRzKKnzKK8zKLSzKLozKL+zKMTzKMpzKM/zKNUzKNqzKOAzKOVzKOrzKPBzKPWzKPszKQCzKQYzKQtzKRDzKSEzKSazKSvzKTFzKTbzKTwzKUGzKUczKUyzKVHzKVdzKVzzKenzKfozKf9zKhqzKiAzKiVzKirzKjBzKjWzKjszKkCzKkXzKktzKlDzKlYzKluzKmEzKmazKmvzKnFzKnbzKnwzKoGzKoczKoxzKpHzKpdzKpyzKqIzKqezKq0zKrJzKrfzKr1zKsKzKsgzKs2zKtLzKthzKt3zKuMzKuizKu4zKvOzKvjzKv5zKwPzKwkzKw6zKxQzKxlzKx7zKyRzKymzKy8zKzSzKzozKz9zK0TzK0pzK0+zK1UzK1qzK1/zK2VzK2rzK3AzK3WzK3szK4CzK4XzK4tzK7wzK8GzK8czKDVzvIzzvJIzvJezvJ0zvKKzvKgzvK2zvLLzvLhzvL3zvMNzvMjzvM5zvNPzvNkzvN6zvOQzvOmzvO8zvPSzvPozvP9zvQTzvQpzvSWzvSszvTCzvTYzvTuzvUEzvUZzvUvzvVFzvfVzvfqzvhtzviDzviZzvjxzvkGzvkczvkyzvlIzvlezvl0zvmKzvmfzvm1zvnLzvnhzvn3zvoNzvoizvo4zvpOzvpkzvp6zvqQzvqmzvq7zvrRzvrnzvr9zvsTzvspzvs+zvtUzvtqzvuAzvuWzvuszvvCzvvXzvvtzvwDzvwZzvwvzvxFzvxbzvxwzvyGzvyczvyyzvzIzvzezvzzzv0Jzv0fzv01zv1Lzv1hzv13zv2Mzv2izv24zv3Ozv3kzv36zv4Pzv7qzv8Azv8Wzv8szvD30VEj0VIV0VIr0VJB0VJX0VJt0VKD0VKZ0VKv0VLF0VLb0VLx0VMH0VMd0VMz0VNJ0VNf0VN10VOL0VOh0VO30VPN0VPj0VP50VSp0VS/0VTV0VTr0VUB0VUX0VUt0VfC0VfY0Vhy0ViI0Vie0Vi00Vj20Vki0Vk40VlO0Vlk0Vl60VmQ0Vmm0Vm80VnS0Vno0Vn+0VoU0Voq0VpA0VpW0Vps0VqC0VqY0Vqu0VrE0Vra0Vrw0VsG0Vsc0Vsy0VtI0Vte0Vt00VuK0Vug0Vu20VvM0Vvi0Vv40VwO0Vwk0Vw60VxQ0Vxm0Vx80VyS0Vyo0Vy+0VzU0Vzq0V0A0V0W0V0s0V1C0V1Y0V1u0V2E0V2a0V2w0V3G0V3d0V3z0V4J0V4f0V770V8R0V8n0V890VDW06Ds06EZ06Ev06Hg06H306IN06Ij06I506JP06Jm06J806KS06Ko06K+06LU06Lr06MB06MX06Mt06ND06Na06Nw06OG06Oc06Oy06PI06SQ06Sm06S906TT06Tp06UV06Ur06hK06hg06iN06ij06i506kS06ko06k+06lU06lr06mB06mX06mt06nD06na06nw06oG06oc06oy06pI06pf06p106qL06qh06q306rO06rk06r606sQ06sm06s906tT06tp06t/06uV06ur06vC06vY06vu06wE06wa06wx06xH06xd06xz06yJ06yf06y206zM06zi06z4060O060l0607061R061n0619062U062q063A063W063s064C064Z064v065F068j068506C11gDM1gDi1gD41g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";
+
     const bfcmMap = {
       raf: 0,
       built: false,
@@ -5708,18 +5709,18 @@
       H: 0,
       dpr: 1,
       lastTs: 0,
-      // World map data (exact Vercel BFCM parabolic surface: y = -(kx*x^2 + kz*z^2))
+      // 4,906 uniform Natural Earth continent dots + dense incandescent city lights + prismatic blooms + diagonal streaks
       landCount: 0,
       landLng: null,
       landLat: null,
-      landBr: null,
+      landFade: null,
       cityLights: [],
-      fibers: [],
+      chromBlooms: [],
+      streaks: [],
       beacons: [],
-      // Home pan / interaction
-      centerLng: -22,
+      // Subtle horizontal pan on Home (elastic ±16 deg)
+      panLng: 0,
       velLng: 0,
-      camPitch: 0.36,
       // City + 3D Building Silhouette scene (built per property on zoom)
       cityScene: null,
       cityYaw: 0.62,
@@ -5737,8 +5738,7 @@
       // Zoom state ('idle' | 'in' | 'locked' | 'out')
       zoomMode: 'idle',
       zoomStartTs: 0,
-      zoomDurMs: 1240,
-      startCenterLng: -22,
+      zoomDurMs: 1220,
       targetLatDeg: -23.6639,
       targetLngDeg: -46.5383,
       zoomEmp: null,
@@ -5769,25 +5769,14 @@
       return d;
     }
 
-    // Exact Vercel BFCM 2026 parabolic world surface: x = dLng/90, z = -(lat - 12)/88, y = -(kx*x^2 + kz*z^2)
-    function bfcmWorldPos(lngDeg, latDeg, centerLng, kx, kz) {
-      const dLng = bfcmWrapLngDiff(lngDeg, centerLng);
-      const x = dLng / 90.0;
-      const z = -(latDeg - 12.0) / 88.0;
-      const y = -(kx * x * x + kz * z * z);
-      return { x, y, z, dLng };
-    }
-
-    // Clean 3D look-at camera builder
+    // Clean 3D look-at camera builder (used for 3D city & building silhouette)
     function bfcmMakeCam(ex, ey, ez, tx, ty, tz, fovScale, cx, cy) {
       let fx = tx - ex, fy = ty - ey, fz = tz - ez;
       const fl = Math.hypot(fx, fy, fz) || 1;
       fx /= fl; fy /= fl; fz /= fl;
-      // right = cross(forward, up(0,1,0)) = (-fz, 0, fx)
       let rx = -fz, ry = 0, rz = fx;
       const rl = Math.hypot(rx, ry, rz) || 1;
       rx /= rl; rz /= rl;
-      // camUp = cross(right, forward)
       const ux = ry * fz - rz * fy;
       const uy = rz * fx - rx * fz;
       const uz = rx * fy - ry * fx;
@@ -5804,133 +5793,165 @@
       return { x: cam.cx + cxp * inv, y: cam.cy - cyp * inv, z: cz, s: inv };
     }
 
+    // Exact Vercel BFCM flat-facing Robinson + gentle cushion bow projection (matches reference screenshot 1:1)
+    function bfcmDotWorldNorm(lngDeg, latDeg, panLng) {
+      const dLng = bfcmWrapLngDiff(lngDeg, 10 + (panLng || 0));
+      const u = dLng / 180.0;
+      const latN = latDeg / 90.0;
+      const xScale = Math.sqrt(Math.max(0.42, 1.0 - 0.50 * latN * latN));
+      const nx = u * xScale;
+      const ny = -((latDeg - 13.0) / 72.0) + 0.064 * nx * nx;
+      return { nx, ny, dLng };
+    }
+
     function buildBfcmMapData() {
-      // 1. Load 1,425 real Earth continent dots from GLOBE_LAND_RAW
-      if (typeof GLOBE_LAND_RAW !== 'undefined' && GLOBE_LAND_RAW.length) {
-        const nLand = Math.floor(GLOBE_LAND_RAW.length / 3);
-        bfcmMap.landCount = nLand;
-        bfcmMap.landLng = new Float32Array(nLand);
-        bfcmMap.landLat = new Float32Array(nLand);
-        bfcmMap.landBr = new Uint8Array(nLand);
-        for (let i = 0; i < nLand; i++) {
-          bfcmMap.landLat[i] = GLOBE_LAND_RAW[i * 3] * 0.1;
-          bfcmMap.landLng[i] = GLOBE_LAND_RAW[i * 3 + 1] * 0.1;
-          bfcmMap.landBr[i] = GLOBE_LAND_RAW[i * 3 + 2] === 1 ? 1 : 0;
-        }
+      // 1. Decode 4,906 uniform Natural Earth 110m continent dots
+      const binStr = atob(ARK_NE_WORLD_DOTS_B64);
+      const nLand = Math.floor(binStr.length / 3);
+      bfcmMap.landCount = nLand;
+      bfcmMap.landLng = new Float32Array(nLand);
+      bfcmMap.landLat = new Float32Array(nLand);
+      bfcmMap.landFade = new Float32Array(nLand);
+      for (let i = 0; i < nLand; i++) {
+        const b0 = binStr.charCodeAt(i * 3);
+        const b1 = binStr.charCodeAt(i * 3 + 1);
+        const b2 = binStr.charCodeAt(i * 3 + 2);
+        const qlng = (b0 << 4) | (b1 >> 4);
+        const qlat = ((b1 & 0xF) << 8) | b2;
+        const lng = (qlng / 4095) * 360 - 180;
+        const lat = (qlat / 4095) * 180 - 90;
+        bfcmMap.landLng[i] = lng;
+        bfcmMap.landLat[i] = lat;
+        // Subtle organic fade on extreme Arctic/Siberia edges exactly like the reference screenshot
+        const edgeLat = lat > 58 ? Math.max(0.48, 1 - (lat - 58) / 36) : 1.0;
+        const edgeEast = lng > 105 && lat > 48 ? 0.65 : 1.0;
+        bfcmMap.landFade[i] = edgeLat * edgeEast;
       }
 
-      // 2. Dense Vercel BFCM natural-earth-v1 city-light constellations (~1,900 additive glowing lights across 44 metros)
-      const metros = [
-        // Brazil & South America (high richness)
-        [-23.66, -46.54, 1.00, 72, 2.2], // São Paulo / Santo André / ABC
-        [-22.91, -43.17, 0.94, 42, 1.6], // Rio de Janeiro
-        [-25.43, -49.27, 0.85, 28, 1.5], // Curitiba
-        [-19.92, -43.94, 0.85, 28, 1.6], // Belo Horizonte
-        [-30.03, -51.20, 0.82, 26, 1.6], // Porto Alegre
-        [-15.79, -47.88, 0.80, 22, 1.6], // Brasília
-        [-12.97, -38.50, 0.78, 22, 1.5], // Salvador
-        [-8.05,  -34.88, 0.78, 22, 1.5], // Recife
-        [-3.73,  -38.52, 0.74, 18, 1.5], // Fortaleza
-        [-22.90, -47.06, 0.80, 22, 1.2], // Campinas
-        [-27.59, -48.55, 0.74, 16, 1.1], // Florianópolis
-        [-34.60, -58.38, 0.92, 46, 2.0], // Buenos Aires
-        [-33.45, -70.66, 0.80, 26, 1.5], // Santiago
-        [4.71,   -74.07, 0.78, 26, 1.8], // Bogotá
-        [-12.04, -77.04, 0.75, 22, 1.5], // Lima
-        // North America
-        [40.71,  -74.01, 1.00, 88, 3.2], // NYC / Boston / DC corridor
-        [41.88,  -87.63, 0.90, 52, 2.8], // Chicago / Midwest
-        [25.76,  -80.19, 0.86, 36, 2.2], // Miami / Florida
-        [32.78,  -96.80, 0.86, 44, 2.8], // Dallas / Houston
-        [34.05, -118.24, 0.94, 58, 2.8], // LA / SoCal
-        [37.77, -122.42, 0.92, 44, 2.1], // SF / Bay Area
-        [43.65,  -79.38, 0.84, 34, 2.2], // Toronto / Montreal
-        [19.43,  -99.13, 0.88, 42, 2.2], // Mexico City
-        // Europe & Africa
-        [51.51,   -0.13, 0.98, 76, 2.8], // London / UK
-        [48.85,    2.35, 0.94, 64, 2.8], // Paris / France
-        [50.94,    6.96, 0.94, 68, 2.8], // Benelux / Ruhr / Germany
-        [40.42,   -3.70, 0.86, 42, 2.6], // Madrid / Iberia
-        [38.72,   -9.14, 0.80, 24, 1.6], // Lisboa
-        [45.46,    9.19, 0.92, 54, 2.4], // Milan / Italy
-        [52.52,   13.40, 0.86, 44, 2.5], // Berlin / Poland
-        [41.01,   28.97, 0.88, 42, 2.2], // Istanbul
-        [55.75,   37.62, 0.88, 48, 2.8], // Moscow
-        [30.04,   31.23, 0.86, 40, 1.8], // Cairo / Nile
-        [6.52,     3.38, 0.78, 26, 2.0], // Lagos
-        [-26.20,  28.04, 0.82, 28, 1.9], // Johannesburg
-        // Middle East / Asia / Oceania
-        [25.20,   55.27, 0.88, 36, 2.0], // Dubai / Gulf
-        [19.07,   72.88, 0.92, 56, 3.0], // Mumbai / West India
-        [28.61,   77.21, 0.94, 62, 3.2], // Delhi / North India
-        [12.97,   77.59, 0.84, 38, 2.5], // Bengaluru / South India
-        [1.35,   103.82, 0.88, 34, 2.0], // Singapore / Malaysia
-        [22.32,  114.17, 0.94, 52, 2.5], // Hong Kong / Shenzhen
-        [31.23,  121.47, 0.96, 66, 3.0], // Shanghai / East China
-        [39.90,  116.40, 0.92, 54, 2.8], // Beijing
-        [37.56,  126.98, 0.92, 42, 1.9], // Seoul
-        [35.68,  139.69, 0.98, 68, 2.4], // Tokyo / Osaka
-        [-33.86, 151.21, 0.84, 28, 1.8]  // Sydney / Melbourne
+      // 2. Organic NASA/Vercel-style Starfield City-Light Luminance distributed directly across the 4,906 Natural Earth dots!
+      // Populated broad corridors [lat, lng, latSpread, lngSpread, heatWeight, streakDir]
+      const corridors = [
+        // United States & Canada (broad luminous blanket across East, Midwest, South & West Coast!)
+        [39.5,  -77.0,  7.0, 10.5, 1.15, -1], // US Northeast / Mid-Atlantic
+        [34.5,  -85.0,  6.5, 10.0, 0.98, -1], // US Southeast
+        [41.0,  -89.0,  6.5, 11.5, 0.95, -1], // US Midwest / Great Lakes
+        [32.5,  -97.5,  6.0,  8.5, 0.90, -1], // Texas / Plains
+        [36.5, -118.5,  7.5,  6.0, 0.96, -1], // California / West Coast
+        [46.0, -121.0,  4.5,  6.0, 0.72, -1], // Pacific NW
+        [44.5,  -76.0,  3.5,  8.0, 0.78, -1], // Toronto / Montreal
+        [20.5, -100.5,  5.5,  6.5, 0.80, -1], // Mexico
+        // South America (broad luminous Southeast Brazil + Rio de la Plata + Andes coast!)
+        [-22.5, -46.5,  5.8,  5.8, 1.08,  1], // SP / Santo André / Rio / BH
+        [-28.0, -51.0,  5.5,  5.2, 0.90,  1], // Sul do Brasil
+        [-34.5, -58.5,  4.5,  5.5, 0.88,  1], // Buenos Aires / Uruguai
+        [-10.5, -37.5,  6.5,  4.2, 0.74,  1], // Nordeste litoral
+        [4.5,   -74.5,  6.0,  5.0, 0.76, -1], // Colômbia / Venezuela / Equador
+        [-13.0, -76.0,  6.0,  3.8, 0.58, -1], // Peru
+        [-33.5, -71.0,  4.5,  3.2, 0.70, -1], // Chile central
+        // Europe (full luminous tapestry across UK, France, Benelux, Germany, Italy, Spain, Poland, Nordics!)
+        [51.0,    2.5,  6.5,  9.5, 1.12,  1], // UK / France / Benelux / Germany
+        [46.5,   11.5,  6.0,  9.5, 1.02,  1], // Italy / Alps / Central Europe
+        [40.5,   -4.0,  4.5,  6.5, 0.82, -1], // Iberia
+        [52.5,   20.5,  5.5,  8.5, 0.85,  1], // Poland / Eastern Europe
+        [59.5,   16.5,  5.0,  8.5, 0.74,  1], // Scandinavia
+        [41.0,   28.5,  4.8,  7.5, 0.80,  1], // Turkey / Greece / Balkans
+        [55.5,   38.5,  5.5,  8.5, 0.65,  1], // Western Russia
+        // Middle East & Africa
+        [30.5,   32.5,  5.0,  6.5, 0.76,  1], // Egypt / Levant
+        [25.5,   52.0,  5.5,  7.5, 0.72,  1], // Persian Gulf / Iran
+        [34.0,   -3.0,  3.5,  7.0, 0.56, -1], // Maghreb
+        [6.5,     3.5,  4.5,  7.5, 0.62, -1], // West Africa coast
+        [-2.0,   35.5,  5.5,  5.5, 0.54,  1], // East Africa
+        [-27.5,  25.5,  5.5,  6.0, 0.72,  1], // South Africa
+        // Asia & Oceania
+        [22.5,   77.5,  8.5,  9.5, 0.86,  1], // India
+        [15.0,  102.5,  7.0,  7.0, 0.66,  1], // SE Asia
+        [1.5,   104.5,  5.0,  6.5, 0.74,  1], // Singapore / Java
+        [28.5,  116.5,  8.5,  8.5, 0.76,  1], // East China
+        [36.5,  128.0,  4.0,  4.0, 0.78,  1], // Korea
+        [36.0,  138.5,  4.5,  4.5, 0.90,  1], // Japan
+        [-34.0, 148.5,  5.5,  6.5, 0.82,  1], // East Australia (Sydney/Melbourne/Brisbane)
+        [-38.5, 174.5,  4.5,  4.0, 0.74,  1]  // New Zealand
       ];
 
       const cityLights = [];
-      for (let m = 0; m < metros.length; m++) {
-        const [lat0, lng0, strength, count, spreadMax] = metros[m];
-        for (let k = 0; k < count; k++) {
-          const h1 = bfcmHash(`vc-${m}-${k}-a`);
-          const h2 = bfcmHash(`vc-${m}-${k}-b`);
-          const h3 = bfcmHash(`vc-${m}-${k}-c`);
-          // Gaussian-like concentration toward metro core
-          const r = k === 0 ? 0 : Math.pow(h1, 1.75) * spreadMax;
-          const ang = h2 * Math.PI * 2;
-          const lat = Math.max(-68, Math.min(72, lat0 + Math.sin(ang) * r * 0.65));
-          const lng = lng0 + Math.cos(ang) * r * 1.15;
-          cityLights.push({
-            lat, lng,
-            intensity: k === 0 ? strength : strength * (0.28 + (1 - Math.pow(h1, 0.7)) * 0.68),
-            warm: h3 > 0.72 ? 1 : 0,
-            phase: h2 * Math.PI * 2,
-            isCore: k < 2
-          });
+      const streaks = [];
+      // Evaluate organic sparkle heat at EVERY real Natural Earth land dot -> zero artificial cotton-ball blobs!
+      for (let i = 0; i < nLand; i++) {
+        const lat = bfcmMap.landLat[i];
+        const lng = bfcmMap.landLng[i];
+        let heat = 0;
+        let bestDir = 1;
+        let bestC = 0;
+        for (let c = 0; c < corridors.length; c++) {
+          const [cLat, cLng, sLat, sLng, w, dir] = corridors[c];
+          const dLat = (lat - cLat) / sLat;
+          const dLng = (lng - cLng) / sLng;
+          const d2 = dLat * dLat + dLng * dLng;
+          if (d2 < 3.6) {
+            const val = w * Math.exp(-d2 * 1.15);
+            heat += val;
+            if (val > bestC) { bestC = val; bestDir = dir; }
+          }
+        }
+        if (heat > 0.14) {
+          const h1 = bfcmHash(`dl-${i}-a`);
+          const h2 = bfcmHash(`dl-${i}-b`);
+          const h3 = bfcmHash(`dl-${i}-c`);
+          // Organic sparse-to-dense threshold so cities glitter naturally across the landmass
+          const sparkle = Math.min(1.0, heat * (0.42 + h1 * 0.95));
+          if (sparkle > 0.28) {
+            cityLights.push({
+              lat: lat + (h2 - 0.5) * 0.65,
+              lng: lng + (h3 - 0.5) * 0.75,
+              intensity: sparkle,
+              phase: h2 * Math.PI * 2,
+              isCore: sparkle > 0.76 && h1 > 0.58,
+              warm: h3 > 0.86 ? 1 : 0
+            });
+            // Add secondary fine starlight dot in super-dense regions (US East, Europe, SP/Rio)
+            if (heat > 0.65 && h2 > 0.35) {
+              cityLights.push({
+                lat: lat + (h3 - 0.5) * 1.15,
+                lng: lng + (h1 - 0.5) * 1.35,
+                intensity: Math.min(1.0, sparkle * (0.55 + h3 * 0.55)),
+                phase: h1 * Math.PI * 2,
+                isCore: sparkle > 0.84 && h3 > 0.72,
+                warm: 0
+              });
+            }
+            // Delicate diagonal gossamer light streaks off coastal bright stars (exact screenshot sheen!)
+            if (sparkle > 0.80 && h1 > 0.87) {
+              streaks.push({
+                lat, lng,
+                dir: bestDir,
+                len: 22 + h2 * 38,
+                alpha: 0.11 + (sparkle - 0.75) * 0.36,
+                phase: h3 * Math.PI * 2
+              });
+            }
+          }
         }
       }
       bfcmMap.cityLights = cityLights;
+      bfcmMap.streaks = streaks;
 
-      // 3. Iconic Vercel BFCM 2026 Silky Curved 3D Fiber-Optic Strands fanning from central optical stem to global city nodes!
-      const fiberColors = ['#FFFFFF', '#FFFFFF', '#00E599', '#38BDF8', '#FFFFFF', '#FFB86B'];
-      const fibers = [];
-      for (let m = 0; m < metros.length; m++) {
-        const [lat0, lng0, strength] = metros[m];
-        const strands = m < 3 ? 2 : 1;
-        for (let s = 0; s < strands; s++) {
-          const h1 = bfcmHash(`fb-${m}-${s}-a`);
-          const h2 = bfcmHash(`fb-${m}-${s}-b`);
-          const jLat = s === 0 ? 0 : (h1 - 0.5) * 1.1;
-          const jLng = s === 0 ? 0 : (h2 - 0.5) * 1.4;
-          fibers.push({
-            lat: lat0 + jLat,
-            lng: lng0 + jLng,
-            strength,
-            twist: (h1 - 0.5) * 0.36,
-            lift: 0.14 + h2 * 0.22,
-            speed: 0.16 + (m % 5) * 0.04 + s * 0.05,
-            phase: bfcmHash(`fp-${m}-${s}`),
-            color: m === 0 ? '#00E599' : fiberColors[(m + s) % fiberColors.length],
-            hasPulse: (m + s) % 2 === 0 || m < 10
-          });
-        }
-      }
-      bfcmMap.fibers = fibers;
+      // 3. Subtle iridescent blue-violet / rose peak chromatic blooms (exact match to US East Coast glow in screenshot)
+      bfcmMap.chromBlooms = [
+        { lat: 39.2,  lng: -76.8, r: 58, blue: 0.34, rose: 0.22 }, // US East Coast signature prismatic bloom
+        { lat: 49.5,  lng:   5.5, r: 46, blue: 0.14, rose: 0.06 }, // Western Europe peak
+        { lat: -23.5, lng: -46.5, r: 44, blue: 0.22, rose: 0.13 }  // São Paulo / ABC peak
+      ];
 
-      // 4. Interactive featured property beacons
+      // 4. Interactive featured property beacons in Brazil
       const beacons = [];
       const items = (typeof NETFLIX_HOME_RAILS !== 'undefined' && NETFLIX_HOME_RAILS[0]) ? NETFLIX_HOME_RAILS[0].items : [];
       items.forEach((it, idx) => {
         const hit = typeof findCatalogEmp === 'function' ? findCatalogEmp(it.match) : null;
         if (!hit || !hit.emp) return;
         const ll = typeof resolvePropertyLatLng === 'function' ? resolvePropertyLatLng(hit.emp) : { lat: -23.6639, lng: -46.5383 };
-        const jitterLat = (bfcmHash('jlat' + idx) - 0.5) * 1.6;
-        const jitterLng = (bfcmHash('jlng' + idx) - 0.5) * 2.2;
+        const jitterLat = (bfcmHash('jlat' + idx) - 0.5) * 2.2;
+        const jitterLng = (bfcmHash('jlng' + idx) - 0.5) * 2.8;
         beacons.push({
           empIdx: hit.idx,
           emp: hit.emp,
@@ -6431,11 +6452,7 @@
       let u = 0;
       if (bfcmMap.zoomMode === 'in') {
         const raw = Math.min(1, Math.max(0, (ts - bfcmMap.zoomStartTs) / bfcmMap.zoomDurMs));
-        u = 1 - Math.pow(1 - raw, 4); // Smooth Vercel easeOutQuart
-
-        // Smoothly pan world longitude directly onto target city as we dive
-        const dLng = bfcmWrapLngDiff(bfcmMap.targetLngDeg, bfcmMap.startCenterLng);
-        bfcmMap.centerLng = bfcmMap.startCenterLng + dLng * Math.min(1, u * 1.25);
+        u = 1 - Math.pow(1 - raw, 4);
 
         if (raw >= 0.44 && !bfcmMap.stageMounted && bfcmMap.zoomEmp) {
           bfcmMap.stageMounted = true;
@@ -6461,27 +6478,24 @@
       } else if (bfcmMap.zoomMode === 'locked') {
         u = 1;
         if (!bfcmMap.dragging) {
-          // Gentle continuous orbital showcase of the 3D building silhouette & surrounding city
           bfcmMap.cityYaw += (0.085 + bfcmMap.cityVelYaw) * dt;
           bfcmMap.cityVelYaw *= 0.92;
         }
       } else if (bfcmMap.zoomMode === 'out') {
         const raw = Math.min(1, Math.max(0, (ts - bfcmMap.zoomStartTs) / 760));
         u = Math.pow(1 - raw, 3);
-        const targetHomeLng = -22;
-        bfcmMap.centerLng += (targetHomeLng - bfcmMap.centerLng) * 0.08;
+        bfcmMap.panLng *= 0.88;
         if (raw >= 1) {
           bfcmMap.zoomMode = 'idle';
           const layer = document.getElementById('ark-bfcm-map-layer');
           if (layer) layer.classList.remove('is-zooming', 'is-stage-globe');
         }
       } else {
-        // Calm subtle global drift on Home
+        // Gentle elastic spring back toward centered world view
         if (!bfcmMap.dragging) {
-          bfcmMap.centerLng += (bfcmMap.velLng + 0.55) * dt;
-          if (bfcmMap.centerLng > 180) bfcmMap.centerLng -= 360;
-          if (bfcmMap.centerLng < -180) bfcmMap.centerLng += 360;
-          bfcmMap.velLng *= 0.93;
+          bfcmMap.panLng += bfcmMap.velLng * dt;
+          bfcmMap.velLng *= 0.88;
+          bfcmMap.panLng *= 0.96;
         }
       }
 
@@ -6492,199 +6506,176 @@
       ctx.fillStyle = '#000000';
       ctx.fillRect(0, 0, W, H);
 
-      const worldAlpha = 1 - bfcmSmoothstep(0.46, 0.80, u);
+      const worldAlpha = 1 - bfcmSmoothstep(0.46, 0.78, u);
       const cityAlpha = bfcmSmoothstep(0.36, 0.76, u);
 
-      // ============ LAYER A: AUTHENTIC VERCEL BFCM 2026 PARABOLIC FIBER-OPTIC WORLD MAP ============
+      // ============ LAYER A: EXACT VERCEL BFCM WORLD DOT-MATRIX MAP BELOW THE CARDS ============
       if (worldAlpha > 0.005) {
+        // Compute clean placement right below #ark-home-cards-wrap
+        const cardsEl = document.getElementById('ark-home-cards-wrap');
+        let cardsBottom = isDesk ? H * 0.48 : H * 0.50;
+        if (cardsEl && bfcmMap.zoomMode === 'idle') {
+          const r = cardsEl.getBoundingClientRect();
+          if (r && r.bottom > 180 && r.bottom < H - 140) cardsBottom = r.bottom;
+        }
+        const availTop = cardsBottom + (isDesk ? 14 : 24);
+        const availBot = H - (isDesk ? 26 : 36);
+        const availH = Math.max(220, availBot - availTop);
+        const mapW = isDesk ? Math.min(W * 0.92, availH * 2.52, 1240) : W * 0.98;
+        const mapH = isDesk ? Math.min(availH, mapW / 2.28) : Math.min(availH * 0.88, mapW / 1.92);
+        const baseCx = W * 0.50;
+        const baseCy = availTop + availH * 0.50;
+
+        // Smooth optical zoom into the target Brazilian city during zoom-in!
         const diveT = bfcmSmoothstep(0.0, 0.78, u);
-        // Parabolic curvature flattens smoothly as we dive into the city
-        const kx = 0.25 * (1 - diveT * 0.78);
-        const kz = 0.30 * (1 - diveT * 0.78);
+        const zoomScale = 1.0 + Math.pow(diveT, 2.0) * (isDesk ? 13.5 : 10.5);
+        const tgtNorm = bfcmDotWorldNorm(bfcmMap.targetLngDeg, bfcmMap.targetLatDeg, bfcmMap.panLng);
+        const tgtBaseX = baseCx + tgtNorm.nx * (mapW * 0.52);
+        const tgtBaseY = baseCy + tgtNorm.ny * (mapH * 0.52);
+        const destX = isDesk ? W * 0.71 : W * 0.62;
+        const destY = isDesk ? H * 0.58 : 202;
 
-        // Target coordinate on curved world surface
-        const tgtWorld = bfcmWorldPos(bfcmMap.targetLngDeg, bfcmMap.targetLatDeg, bfcmMap.centerLng, kx, kz);
-
-        // Camera starts elevated looking across the entire sweeping curved Earth horizon (fixed in bottom half of Home!)
-        // and dives straight down onto the target city while shifting focal X to the right panel!
-        const homeEyeX = 0, homeEyeY = isDesk ? 1.18 : 1.38, homeEyeZ = isDesk ? 2.52 : 3.05;
-        const homeTgtX = 0, homeTgtY = -0.34, homeTgtZ = -0.04;
-
-        const diveEyeX = tgtWorld.x;
-        const diveEyeY = tgtWorld.y + 0.22;
-        const diveEyeZ = tgtWorld.z + 0.38;
-
-        const eyeX = homeEyeX + (diveEyeX - homeEyeX) * diveT;
-        const eyeY = homeEyeY + (diveEyeY - homeEyeY) * diveT;
-        const eyeZ = homeEyeZ + (diveEyeZ - homeEyeZ) * diveT;
-        const tgtX = homeTgtX + (tgtWorld.x - homeTgtX) * diveT;
-        const tgtY = homeTgtY + (tgtWorld.y - homeTgtY) * diveT;
-        const tgtZ = homeTgtZ + (tgtWorld.z - homeTgtZ) * diveT;
-
-        const anchorX = W * 0.50 + ((isDesk ? W * 0.71 : W * 0.50) - W * 0.50) * diveT;
-        const homeHorizonY = isDesk ? H * 0.73 : H * 0.77;
-        const destHorizonY = isDesk ? H * 0.56 : 186;
-        const anchorY = homeHorizonY + (destHorizonY - homeHorizonY) * diveT;
-        const fovScale = (isDesk ? Math.min(W * 0.92, H * 1.35) : W * 1.18) * (1 + diveT * 0.45);
-
-        const cam = bfcmMakeCam(eyeX, eyeY, eyeZ, tgtX, tgtY, tgtZ, fovScale, anchorX, anchorY);
+        // Project world point -> screen point with continuous optical zoom around target city
+        const toScreen = (lngDeg, latDeg) => {
+          const n = bfcmDotWorldNorm(lngDeg, latDeg, bfcmMap.panLng);
+          const bx = baseCx + n.nx * (mapW * 0.52);
+          const by = baseCy + n.ny * (mapH * 0.52);
+          if (diveT <= 0.0001) return { x: bx, y: by };
+          const sx = (tgtBaseX + (destX - tgtBaseX) * diveT) + (bx - tgtBaseX) * zoomScale;
+          const sy = (tgtBaseY + (destY - tgtBaseY) * diveT) + (by - tgtBaseY) * zoomScale;
+          return { x: sx, y: sy };
+        };
 
         ctx.save();
         ctx.globalAlpha = worldAlpha;
 
-        // Subtle Vercel BFCM horizon atmospheric mist (NO hard circle or outline!)
-        const mistY = isDesk ? H * 0.68 : H * 0.72;
-        const mist = ctx.createRadialGradient(anchorX, mistY, 10, anchorX, mistY, Math.max(W, H) * 0.58);
-        mist.addColorStop(0, 'rgba(165, 190, 230, 0.085)');
-        mist.addColorStop(0.42, 'rgba(105, 125, 165, 0.032)');
-        mist.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        ctx.fillStyle = mist;
-        ctx.fillRect(0, 0, W, H);
-
-        // 1. Silky Vercel BFCM Curved 3D Optical Fiber Strands fanning from central stem to global cities
-        // Optical trunk/stem sits gracefully beneath the curved map (matching Vercel BFCM's signature stemNeck + fibers!)
-        const stemBase = bfcmProject(cam, 0, -1.65, 0.85);
-        const stemNeck = bfcmProject(cam, 0, -0.58, 0.48);
-        if (stemBase && stemNeck) {
-          for (let f = 0; f < bfcmMap.fibers.length; f++) {
-            const fb = bfcmMap.fibers[f];
-            const wp = bfcmWorldPos(fb.lng, fb.lat, bfcmMap.centerLng, kx, kz);
-            if (Math.abs(wp.dLng) > 152) continue;
-            const ep = bfcmProject(cam, wp.x, wp.y, wp.z);
-            if (!ep || ep.x < -120 || ep.x > W + 120 || ep.y < -120 || ep.y > H + 180) continue;
-
-            // Control points produce that unmistakable silky arched Vercel optical-fiber sweep
-            const midX = wp.x * 0.42 + fb.twist;
-            const midZ = wp.z * 0.42 + 0.24;
-            const midY = wp.y - fb.lift * (1 - diveT * 0.5);
-            const cp1 = bfcmProject(cam, wp.x * 0.14 + fb.twist * 0.5, -0.52, 0.42);
-            const cp2 = bfcmProject(cam, midX, midY, midZ);
-            if (!cp1 || !cp2) continue;
-
-            const edgeFade = 1 - bfcmSmoothstep(95, 150, Math.abs(wp.dLng));
-            const alpha = (0.055 + fb.strength * 0.105) * edgeFade * (1 - diveT * 0.35);
-
-            ctx.beginPath();
-            ctx.moveTo(stemBase.x + fb.twist * 26, stemBase.y);
-            ctx.bezierCurveTo(cp1.x, cp1.y, cp2.x, cp2.y, ep.x, ep.y);
-            ctx.strokeStyle = `rgba(215, 226, 244, ${alpha.toFixed(3)})`;
-            ctx.lineWidth = 0.85;
-            ctx.stroke();
-
-            // Racing luminous Vercel signal pulse along the fiber into the city node
-            if (fb.hasPulse) {
-              const pt = (tSec * fb.speed + fb.phase) % 1;
-              const mt = 1 - pt;
-              const sx0 = stemBase.x + fb.twist * 26;
-              const sy0 = stemBase.y;
-              const px = mt*mt*mt*sx0 + 3*mt*mt*pt*cp1.x + 3*mt*pt*pt*cp2.x + pt*pt*pt*ep.x;
-              const py = mt*mt*mt*sy0 + 3*mt*mt*pt*cp1.y + 3*mt*pt*pt*cp2.y + pt*pt*pt*ep.y;
-              if (px >= -10 && px <= W + 10 && py >= -10 && py <= H + 10) {
-                ctx.beginPath();
-                ctx.arc(px, py, 1.7, 0, Math.PI * 2);
-                ctx.fillStyle = fb.color;
-                ctx.fill();
-
-                // Micro arrival bloom when pulse hits the city node
-                if (pt > 0.88) {
-                  const arr = (pt - 0.88) / 0.12;
-                  ctx.beginPath();
-                  ctx.arc(ep.x, ep.y, 2 + arr * 13, 0, Math.PI * 2);
-                  ctx.strokeStyle = fb.color;
-                  ctx.globalAlpha = worldAlpha * (1 - arr) * 0.55;
-                  ctx.lineWidth = 1;
-                  ctx.stroke();
-                  ctx.globalAlpha = worldAlpha;
-                }
-              }
-            }
-          }
+        // 1. 4,906 crisp uniform Natural Earth silver-graphite continent dots
+        const nLand = bfcmMap.landCount;
+        const landSz = isDesk ? Math.min(2.6, 1.35 * (1 + diveT * 0.6)) : 1.05;
+        for (let i = 0; i < nLand; i++) {
+          const p = toScreen(bfcmMap.landLng[i], bfcmMap.landLat[i]);
+          if (p.x < -4 || p.x > W + 4 || p.y < -4 || p.y > H + 4) continue;
+          const a = 0.34 * bfcmMap.landFade[i];
+          ctx.fillStyle = `rgba(176, 186, 204, ${a.toFixed(3)})`;
+          ctx.fillRect(p.x - landSz * 0.5, p.y - landSz * 0.5, landSz, landSz);
         }
 
-        // 2. Additive Luminous World Continents & City Lights (pure pinpoint starlight on #000!)
+        // 2. Additive Incandescent City-Light Constellations + Iridescent Peak Blooms + Gossamer Diagonal Light Streaks
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
         const bloomSprites = getBfcmBloomSprites();
 
-        // 2a. 1,425 crisp continent land dots
-        const nLand = bfcmMap.landCount;
-        for (let i = 0; i < nLand; i++) {
-          const wp = bfcmWorldPos(bfcmMap.landLng[i], bfcmMap.landLat[i], bfcmMap.centerLng, kx, kz);
-          if (Math.abs(wp.dLng) > 158) continue;
-          const p = bfcmProject(cam, wp.x, wp.y, wp.z);
-          if (!p || p.x < -4 || p.x > W + 4 || p.y < -4 || p.y > H + 4) continue;
-          const edgeFade = 1 - bfcmSmoothstep(105, 158, Math.abs(wp.dLng));
-          const depthFade = Math.min(1, Math.max(0.26, 2.3 / p.z));
-          const isBr = bfcmMap.landBr[i] === 1;
-          const alpha = (isBr ? 0.56 : 0.28) * edgeFade * depthFade;
-          const sz = Math.min(2.6, Math.max(1.15, (isBr ? 1.65 : 1.3) * (1 + diveT * 0.4)));
-          ctx.fillStyle = isBr
-            ? `rgba(248, 252, 255, ${alpha.toFixed(3)})`
-            : `rgba(198, 212, 236, ${alpha.toFixed(3)})`;
-          ctx.fillRect(p.x - sz * 0.5, p.y - sz * 0.5, sz, sz);
+        // 2a. Subtle prismatic blue-violet / rose peak chromatic blooms (US East, Europe, SP/ABC)
+        for (let c = 0; c < bfcmMap.chromBlooms.length; c++) {
+          const cb = bfcmMap.chromBlooms[c];
+          const p = toScreen(cb.lng, cb.lat);
+          if (p.x < -120 || p.x > W + 120 || p.y < -120 || p.y > H + 120) continue;
+          const rad = cb.r * (isDesk ? 1 : 0.62) * (1 + diveT * 0.6);
+          const gBlue = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, rad);
+          gBlue.addColorStop(0, `rgba(120, 175, 255, ${(cb.blue * 0.95).toFixed(3)})`);
+          gBlue.addColorStop(0.42, `rgba(95, 145, 255, ${(cb.blue * 0.32).toFixed(3)})`);
+          gBlue.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = gBlue;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, rad, 0, Math.PI * 2);
+          ctx.fill();
+
+          const rx = p.x + rad * 0.22;
+          const ry = p.y - rad * 0.14;
+          const gRose = ctx.createRadialGradient(rx, ry, 0, rx, ry, rad * 0.72);
+          gRose.addColorStop(0, `rgba(255, 145, 195, ${(cb.rose * 0.95).toFixed(3)})`);
+          gRose.addColorStop(0.5, `rgba(220, 120, 190, ${(cb.rose * 0.28).toFixed(3)})`);
+          gRose.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = gRose;
+          ctx.beginPath();
+          ctx.arc(rx, ry, rad * 0.72, 0, Math.PI * 2);
+          ctx.fill();
         }
 
-        // 2b. ~1,900 dense natural-earth-v1 metropolitan city-light clusters with soft WebGPU-style radial bloom!
+        // 2b. Gossamer diagonal light-streaks radiating softly off bright coastal hotspots (reference screenshot sheen)
+        for (let s = 0; s < bfcmMap.streaks.length; s++) {
+          const st = bfcmMap.streaks[s];
+          const p = toScreen(st.lng, st.lat);
+          if (p.x < -60 || p.x > W + 60 || p.y < -60 || p.y > H + 60) continue;
+          const shim = 0.72 + 0.28 * Math.sin(tSec * 1.4 + st.phase);
+          const L = st.len * (isDesk ? 1 : 0.55) * (1 + diveT * 0.45);
+          const dx = st.dir * L * 0.94;
+          const dy = -L * 0.34;
+          const grd = ctx.createLinearGradient(p.x, p.y, p.x + dx, p.y + dy);
+          grd.addColorStop(0, `rgba(235, 244, 255, ${(st.alpha * shim).toFixed(3)})`);
+          grd.addColorStop(1, 'rgba(235, 244, 255, 0)');
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(p.x + dx, p.y + dy);
+          ctx.strokeStyle = grd;
+          ctx.lineWidth = isDesk ? 0.85 : 0.65;
+          ctx.stroke();
+        }
+
+        // 2c. ~2,400 incandescent additive white city-light pinpoints & fused constellation blooms
         for (let i = 0; i < bfcmMap.cityLights.length; i++) {
           const cl = bfcmMap.cityLights[i];
-          const wp = bfcmWorldPos(cl.lng, cl.lat, bfcmMap.centerLng, kx, kz);
-          if (Math.abs(wp.dLng) > 154) continue;
-          const p = bfcmProject(cam, wp.x, wp.y, wp.z);
-          if (!p || p.x < -16 || p.x > W + 16 || p.y < -16 || p.y > H + 16) continue;
-          const edgeFade = 1 - bfcmSmoothstep(100, 154, Math.abs(wp.dLng));
-          const twinkle = 0.82 + 0.18 * Math.sin(tSec * 2.2 + cl.phase);
-          const br = cl.intensity * edgeFade * twinkle;
-          if (br < 0.05) continue;
+          const p = toScreen(cl.lng, cl.lat);
+          if (p.x < -20 || p.x > W + 20 || p.y < -20 || p.y > H + 20) continue;
+          const twinkle = 0.84 + 0.16 * Math.sin(tSec * 2.1 + cl.phase);
+          const br = cl.intensity * twinkle;
+          if (br < 0.06) continue;
 
           if (cl.isCore) {
-            const sprSize = (18 + br * 22) * (1 + diveT * 0.3);
-            ctx.globalAlpha = worldAlpha * Math.min(0.68, br * 0.58);
+            const sprSize = (isDesk ? (11 + br * 14) : (7 + br * 9)) * (1 + diveT * 0.45);
+            ctx.globalAlpha = worldAlpha * Math.min(0.42, br * 0.34);
             ctx.drawImage(cl.warm ? bloomSprites.warm : bloomSprites.white, p.x - sprSize * 0.5, p.y - sprSize * 0.5, sprSize, sprSize);
             ctx.globalAlpha = worldAlpha;
           }
 
-          const dotR = cl.isCore ? (1.5 + br * 0.75) : (1.0 + br * 0.55);
+          const dotR = (cl.isCore ? (1.65 + br * 0.75) : (1.05 + br * 0.62)) * (isDesk ? 1 : 0.76);
           ctx.fillStyle = cl.warm
-            ? `rgba(255, 234, 202, ${Math.min(0.98, br * 0.78).toFixed(3)})`
-            : `rgba(242, 248, 255, ${Math.min(0.98, br * 0.74).toFixed(3)})`;
+            ? `rgba(255, 240, 222, ${Math.min(0.98, br * 0.82).toFixed(3)})`
+            : `rgba(246, 250, 255, ${Math.min(0.98, br * 0.78).toFixed(3)})`;
           ctx.fillRect(p.x - dotR * 0.5, p.y - dotR * 0.5, dotR, dotR);
         }
         ctx.restore();
 
-        // 3. Interactive Brazilian Property Beacons on Home Map
+        // 3. Interactive Brazilian Property Beacons on Home Map (subtle until hovered!)
         for (let i = 0; i < bfcmMap.beacons.length; i++) {
           const b = bfcmMap.beacons[i];
-          const wp = bfcmWorldPos(b.lng, b.lat, bfcmMap.centerLng, kx, kz);
-          const p = Math.abs(wp.dLng) < 145 ? bfcmProject(cam, wp.x, wp.y, wp.z) : null;
-          if (!p || p.x < 0 || p.x > W || p.y < 0 || p.y > H) { b._sx = -999; b._sy = -999; continue; }
+          const p = toScreen(b.lng, b.lat);
+          if (p.x < 0 || p.x > W || p.y < 0 || p.y > H) { b._sx = -999; b._sy = -999; continue; }
           b._sx = p.x;
           b._sy = p.y;
           const isHov = bfcmMap.hoveredBeacon === b || bfcmMap.highlightedEmpIdx === b.empIdx;
-          const pulse = (tSec * 0.9 + b.phase) % 1;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, 3.5 + pulse * (isHov ? 20 : 11), 0, Math.PI * 2);
-          ctx.strokeStyle = isHov
-            ? `rgba(0, 229, 153, ${((1 - pulse) * 0.92).toFixed(3)})`
-            : `rgba(255, 255, 255, ${((1 - pulse) * 0.36).toFixed(3)})`;
-          ctx.lineWidth = isHov ? 1.5 : 0.9;
-          ctx.stroke();
-
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, isHov ? 4.2 : 2.4, 0, Math.PI * 2);
-          ctx.fillStyle = isHov ? '#00E599' : '#FFFFFF';
-          ctx.fill();
-        }
-
-        // Target lock beacon during orbital dive phase
-        if (bfcmMap.zoomMode === 'in' && bfcmMap.zoomEmp) {
-          const tp = bfcmProject(cam, tgtWorld.x, tgtWorld.y, tgtWorld.z);
-          if (tp) {
+          if (isHov) {
+            const pulse = (tSec * 1.1 + b.phase) % 1;
             ctx.beginPath();
-            ctx.arc(tp.x, tp.y, 12 + diveT * 42, 0, Math.PI * 2);
-            ctx.strokeStyle = `rgba(0, 229, 153, ${(0.65 * (1 - diveT * 0.5)).toFixed(3)})`;
-            ctx.lineWidth = 1.4;
+            ctx.arc(p.x, p.y, 4 + pulse * 22, 0, Math.PI * 2);
+            ctx.strokeStyle = `rgba(0, 229, 153, ${((1 - pulse) * 0.92).toFixed(3)})`;
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, 4.2, 0, Math.PI * 2);
+            ctx.fillStyle = '#00E599';
+            ctx.fill();
+          } else if (i === 0) {
+            // Subtle live emerald heartbeat on primary SP/ABC hub
+            const pulse = (tSec * 0.75) % 1;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, 3 + pulse * 14, 0, Math.PI * 2);
+            ctx.strokeStyle = `rgba(0, 229, 153, ${((1 - pulse) * 0.42).toFixed(3)})`;
+            ctx.lineWidth = 1;
             ctx.stroke();
           }
+        }
+
+        // Target lock pulse & telemetry HUD during zoom flight
+        if (bfcmMap.zoomMode === 'in' && bfcmMap.zoomEmp) {
+          const tp = toScreen(bfcmMap.targetLngDeg, bfcmMap.targetLatDeg);
+          ctx.beginPath();
+          ctx.arc(tp.x, tp.y, 10 + diveT * 46, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(0, 229, 153, ${(0.72 * (1 - diveT * 0.5)).toFixed(3)})`;
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+
           const zhStatus = document.getElementById('bfcm-zh-status');
           const zhCoords = document.getElementById('bfcm-zh-coords');
           if (zhStatus) {
@@ -6768,11 +6759,9 @@
             bfcmMap.cityPitch = Math.max(0.18, Math.min(1.05, bfcmMap.cityPitch + dy * 0.0045));
             bfcmMap.cityVelYaw = dx * 0.014;
           } else {
-            // Pan Vercel BFCM global world map
-            bfcmMap.centerLng -= dx * 0.18;
-            if (bfcmMap.centerLng > 180) bfcmMap.centerLng -= 360;
-            if (bfcmMap.centerLng < -180) bfcmMap.centerLng += 360;
-            bfcmMap.velLng = -dx * 0.35;
+            // Gentle parallax pan on Home world map
+            bfcmMap.panLng = Math.max(-24, Math.min(24, bfcmMap.panLng - dx * 0.10));
+            bfcmMap.velLng = -dx * 0.22;
           }
           bfcmMap.dragLastX = e.clientX;
           bfcmMap.dragLastY = e.clientY;
@@ -6881,8 +6870,7 @@
       if (!bfcmMap.built) buildBfcmMapData();
 
       const ll = typeof resolvePropertyLatLng === 'function' ? resolvePropertyLatLng(empObj) : { lat: -23.6639, lng: -46.5383 };
-      bfcmMap.startCenterLng = bfcmMap.centerLng;
-      bfcmMap.targetLatDeg = ll.lat;
+            bfcmMap.targetLatDeg = ll.lat;
       bfcmMap.targetLngDeg = ll.lng;
       bfcmMap.zoomEmp = empObj;
       bfcmMap.cityScene = buildBfcmCityScene(empObj);
@@ -6892,8 +6880,7 @@
 
       const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
       if (reduceMotion) {
-        bfcmMap.centerLng = ll.lng;
-        bfcmMap.zoomMode = 'locked';
+                bfcmMap.zoomMode = 'locked';
         openStaylineStage(empObj, { layout: 'details', keepGlobeLive: true });
         revealStageEntrance();
         document.getElementById('url-home-view')?.classList.add('hidden');
@@ -11163,8 +11150,7 @@
     function openShareStageWithGlobe(empObj) {
       if (!bfcmMap.built) buildBfcmMapData();
       const ll = typeof resolvePropertyLatLng === 'function' ? resolvePropertyLatLng(empObj) : { lat: -23.6639, lng: -46.5383 };
-      bfcmMap.centerLng = ll.lng;
-      bfcmMap.targetLatDeg = ll.lat;
+            bfcmMap.targetLatDeg = ll.lat;
       bfcmMap.targetLngDeg = ll.lng;
       bfcmMap.zoomEmp = empObj;
       bfcmMap.cityScene = buildBfcmCityScene(empObj);
