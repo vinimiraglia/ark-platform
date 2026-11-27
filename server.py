@@ -797,6 +797,7 @@ def _load_gis_packed() -> Dict[str, Any]:
 
 
 def _extract_quintoandar_house(url: str) -> Optional[Dict[str, Any]]:
+    import html as _html
     import re as _re
     req = urllib.request.Request(
         url,
@@ -807,27 +808,79 @@ def _extract_quintoandar_house(url: str) -> Optional[Dict[str, Any]]:
     )
     html = urllib.request.urlopen(req, timeout=12).read().decode("utf-8", errors="ignore")
     m = _re.search(r'<script id="__NEXT_DATA__" type="application/json">(.*?)</script>', html, _re.S)
-    if not m:
-        return None
-    data = json.loads(m.group(1))
-    pp = data.get("props", {}).get("pageProps", {})
+    if m:
+        try:
+            data = json.loads(m.group(1))
+            pp = data.get("props", {}).get("pageProps", {})
 
-    def _find_house(obj: Any) -> Optional[Dict[str, Any]]:
-        if isinstance(obj, dict):
-            if ("salePrice" in obj or "rentPrice" in obj) and ("area" in obj and "bedrooms" in obj):
-                return obj
-            for v in obj.values():
-                r = _find_house(v)
-                if r:
-                    return r
-        elif isinstance(obj, list):
-            for v in obj[:6]:
-                r = _find_house(v)
-                if r:
-                    return r
-        return None
+            def _find_house(obj: Any) -> Optional[Dict[str, Any]]:
+                if isinstance(obj, dict):
+                    has_price = any(k in obj for k in ("salePrice", "rentPrice", "forSalePrice", "price"))
+                    has_area = any(k in obj for k in ("area", "usableArea", "totalArea"))
+                    has_beds = any(k in obj for k in ("bedrooms", "rooms"))
+                    if has_price and has_area and has_beds:
+                        norm = dict(obj)
+                        if not norm.get("salePrice") and norm.get("forSalePrice"):
+                            norm["salePrice"] = norm["forSalePrice"]
+                        if not norm.get("area"):
+                            norm["area"] = norm.get("usableArea") or norm.get("totalArea")
+                        if not norm.get("condoPrice") and norm.get("condoFee"):
+                            norm["condoPrice"] = norm["condoFee"]
+                        if not norm.get("iptu") and norm.get("iptuPrice"):
+                            norm["iptu"] = norm["iptuPrice"]
+                        return norm
+                    for v in obj.values():
+                        r = _find_house(v)
+                        if r:
+                            return r
+                elif isinstance(obj, list):
+                    for v in obj[:8]:
+                        r = _find_house(v)
+                        if r:
+                            return r
+                return None
 
-    return _find_house(pp)
+            found = _find_house(pp)
+            if found and (found.get("salePrice") or found.get("rentPrice")):
+                return found
+        except Exception:
+            pass
+
+    # Fallback resiliente: limpa HTML e extrai blocos estruturados do QuintoAndar
+    body = _re.sub(r"<script[\s\S]*?</script>|<style[\s\S]*?</style>", " ", html, flags=_re.I)
+    body_lines = _re.sub(r"</(?:h[1-6]|div|p|li|tr|section|article|header|footer|br)\b[^>]*>", "\n", body, flags=_re.I)
+    clean_lines = _html.unescape(_re.sub(r"<[^>]+>", " ", body_lines))
+    clean = _re.sub(r"\s+", " ", clean_lines).strip()
+    out: Dict[str, Any] = {}
+    mp = (
+        _re.search(r"Valor do im[óo]vel\s*R\$\s*([\d.]+)", clean, _re.I)
+        or _re.search(r"por\s+R\$\s*([\d.]{5,11})(?:,\d{2})?", clean, _re.I)
+    )
+    if mp:
+        out["salePrice"] = int(mp.group(1).replace(".", ""))
+    ma = _re.search(r"(\d{2,3})\s*m[²2](?![a-zA-Z0-9])", clean, _re.I)
+    if ma:
+        out["area"] = int(ma.group(1))
+    mc = _re.search(r"Condom[ií]nio\s*R\$\s*([\d.]+)", clean, _re.I)
+    if mc:
+        out["condoPrice"] = int(mc.group(1).replace(".", ""))
+    mi12 = _re.search(r"IPTU\s*12x\s*R\$\s*([\d.]+)", clean, _re.I)
+    mi1 = _re.search(r"IPTU\s*R\$\s*([\d.]+)", clean, _re.I)
+    if mi12:
+        out["iptu"] = int(mi12.group(1).replace(".", ""))
+    elif mi1:
+        iv = int(mi1.group(1).replace(".", ""))
+        out["iptu"] = round(iv / 12) if iv > 1200 else iv
+    mb = _re.search(r"(\d)\s*quartos?", clean, _re.I)
+    if mb:
+        out["bedrooms"] = int(mb.group(1))
+    mv = _re.search(r"(\d)\s*vagas?", clean, _re.I)
+    if mv:
+        out["parkingSpaces"] = int(mv.group(1))
+    m_condo = _re.search(r"Conhe[çc]a o condom[ií]nio\s+([A-ZÁÉÍÓÚÂÊÔÃÕÇ][^\n\r|·,]{2,48}?)(?:\s+Constru[ií]do|\s+\d|\s+Veja|$)", clean_lines, _re.M)
+    if m_condo:
+        out["condominium"] = {"name": _re.sub(r"\s+", " ", m_condo.group(1)).strip()}
+    return out if out.get("salePrice") else None
 
 
 REGIONAL_MARKETS: List[Dict[str, Any]] = [
@@ -1810,18 +1863,39 @@ def _extract_generic_realestate_page(
     prices: List[int] = []
     if structured.get("price"):
         prices.append(int(structured["price"]))
-    for m in _re.finditer(r"R\$\s*([\d.]{5,11})(?:,\d{2})?", clean_text, _re.I):
-        try:
-            v = int(m.group(1).replace(".", ""))
+    # Prioriza preço explícito do anúncio (título, Valor do imóvel, Venda R$, por R$) antes de varrer a página inteira
+    explicit_price = 0
+    if not prices:
+        for pat in (
+            r"(?:Valor do im[óo]vel|Pre[çc]o de venda|Venda)\s*:?\s*R\$\s*([\d.]{5,11})(?:,\d{2})?",
+            r"\bpor\s+R\$\s*([\d.]{5,11})(?:,\d{2})?",
+        ):
+            m_ep = _re.search(pat, f"{title} {og_title} {clean_text[:6000]}", _re.I)
+            if m_ep:
+                try:
+                    ev = int(m_ep.group(1).replace(".", ""))
+                    if 140_000 <= ev <= 20_000_000:
+                        explicit_price = ev
+                        break
+                except Exception:
+                    pass
+    if explicit_price:
+        prices.append(explicit_price)
+    if not prices:
+        # Varre apenas o topo da página (evita links de rodapé "Apartamento até R$ 250 mil")
+        head_text = _re.sub(r"at[ée]\s+R\$\s*[\d.]+\s*mil", " ", clean_text[:6500], flags=_re.I)
+        for m in _re.finditer(r"R\$\s*([\d.]{5,11})(?:,\d{2})?", head_text, _re.I):
+            try:
+                v = int(m.group(1).replace(".", ""))
+                if 140_000 <= v <= 20_000_000:
+                    prices.append(v)
+            except Exception:
+                pass
+        for m in _re.finditer(r"R\$\s*(\d{3,4})\s*mil\b", head_text, _re.I):
+            v = int(m.group(1)) * 1000
             if 140_000 <= v <= 20_000_000:
                 prices.append(v)
-        except Exception:
-            pass
-    for m in _re.finditer(r"R\$\s*(\d{3,4})\s*mil\b", clean_text, _re.I):
-        v = int(m.group(1)) * 1000
-        if 140_000 <= v <= 20_000_000:
-            prices.append(v)
-    page_price = min(prices) if prices else 0
+    page_price = prices[0] if prices else 0
 
     cond_extracted = int(structured.get("condo") or 0)
     if not cond_extracted:
@@ -1834,6 +1908,21 @@ def _extract_generic_realestate_page(
             except Exception:
                 pass
     iptu_extracted = int(structured.get("iptu") or 0)
+    if not iptu_extracted:
+        mi12 = _re.search(r"IPTU\s*:?\s*12x\s*R\$\s*([\d.]+)", clean_text, _re.I)
+        mi_ano = _re.search(r"IPTU\s*:?\s*R\$\s*([\d.]+)\s*(?:/\s*ano|anual)", clean_text, _re.I)
+        mi_plain = _re.search(r"IPTU\s*:?\s*R\$\s*([\d.]+)", clean_text, _re.I)
+        try:
+            if mi12:
+                iptu_extracted = int(mi12.group(1).replace(".", ""))
+            elif mi_ano:
+                iptu_extracted = max(1, round(int(mi_ano.group(1).replace(".", "")) / 12))
+            elif mi_plain:
+                iv = int(mi_plain.group(1).replace(".", ""))
+                if 10 <= iv <= 15_000:
+                    iptu_extracted = round(iv / 12) if iv > 1200 else iv
+        except Exception:
+            pass
 
     # 5. Extrai estágio da obra e endereço
     est = "em_obras" if _re.search(r"obras?\s+avan[çc]adas?|em\s+obras|constru[çc][ãa]o", clean_text, _re.I) else (
@@ -1844,12 +1933,19 @@ def _extract_generic_realestate_page(
         m_addr = _re.search(r"(?:R\.|Rua|Av\.|Avenida|Al\.|Alameda)\s+[A-ZÁÉÍÓÚÂÊÔÃÕÇ][A-Za-zÀ-ÿ0-9.\s]{3,42},\s*\d{1,5}", clean_text)
         extracted_addr = m_addr.group(0).strip() if m_addr else ""
 
-    # 6. Cruzamento inteligente com os 121 empreendimentos reais de Santo André (quando for Santo André)
+    # 6. Cruzamento seguro com os 121 empreendimentos reais de Santo André (sem sequestro em portais genéricos)
     matched_catalog = None
-    if not regional_hit:
+    _stop_geo = {
+        "jardim", "santo", "andre", "residencial", "living", "parque", "nacoes", "vila",
+        "centro", "campestre", "assuncao", "oratorio", "terezinha", "santa", "brasil",
+        "avenida", "alameda", "edificio", "condominio", "apartamento", "comprar", "venda",
+    }
+    if not regional_hit and (not detected_portal or (fetch_ok and extracted_addr)):
         best_emp = None
         best_score = 0
         for e in emps:
+            if b_match and e.get("slug") != b_match["slug"]:
+                continue
             sc = 0
             e_const = _slugify_simple(e.get("const", "")).replace("-", " ")
             e_nome = _slugify_simple(e.get("nome", "")).replace("-", " ")
@@ -1859,21 +1955,21 @@ def _extract_generic_realestate_page(
                 if b_tok in e_const or b_tok in e_nome:
                     sc += 6
             if b_match and e.get("slug") == b_match["slug"]:
-                sc += 4
+                sc += 3
             if extracted_addr:
-                addr_words = [w for w in _slugify_simple(extracted_addr).split("-") if len(w) >= 4]
+                addr_words = [w for w in _slugify_simple(extracted_addr).split("-") if len(w) >= 4 and w not in _stop_geo]
                 if any(w in e_end for w in addr_words):
                     sc += 7
             if m2_min and m2_max and e.get("m2Min") and e.get("m2Max"):
                 if abs(e["m2Min"] - m2_min) <= 15 or abs(e["m2Max"] - m2_max) <= 15:
-                    sc += 4
+                    sc += 3
             for w in e_nome.split():
-                if len(w) >= 5 and w not in ("jardim", "santo", "andre", "residencial", "living") and w in low_norm:
+                if len(w) >= 5 and w not in _stop_geo and w in low_norm:
                     sc += 5
             if sc > best_score:
                 best_score = sc
                 best_emp = e
-        matched_catalog = best_emp if best_score >= 9 else None
+        matched_catalog = best_emp if best_score >= 11 else None
 
     if matched_catalog and not b_match:
         b_match = next((b for b in bairros if b["slug"] == matched_catalog["slug"]), bairros[0])
@@ -2193,7 +2289,7 @@ def api_analyze_url(req_body: AnalyzeUrlRequest) -> JSONResponse:
 
     # Normaliza query params de tracking (utm_*) para melhorar acerto de cache
     clean_cache_url = f"{parsed.scheme}://{parsed.netloc}{parsed.path}".rstrip("/")
-    cache_key = f"analyze_url:v3:{clean_cache_url}"
+    cache_key = f"analyze_url:v4:{clean_cache_url}"
     cached = cache_get(cache_key)
     if cached:
         save_url_history(cached)
