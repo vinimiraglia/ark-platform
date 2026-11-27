@@ -2649,7 +2649,7 @@
       <div class="ark-nf-nav-inner">
         <div class="ark-nf-nav-left">
           <div class="ark-nf-brand" onclick="setHomeCatalogFilter('all'); window.scrollTo({ top: 0, behavior: 'smooth' });" title="Ark · Início">
-            <img id="ark-nav-orb-img" src="assets/ark-orb.webp" data-orig-src="assets/ark-orb.webp" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://vinimiraglia.github.io/ark-preview/assets/ark-orb.webp';}" alt="Ark" class="w-8 h-8 sm:w-9 sm:h-9 block rounded-full shrink-0" style="filter: saturate(1.18) brightness(1.06) drop-shadow(0 0 18px rgba(249,115,22,0.62));" />
+            <img id="ark-nav-orb-img" src="assets/ark-orb.webp" data-orig-src="assets/ark-orb.webp" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://vinimiraglia.github.io/ark-platform/assets/ark-orb.webp';}" alt="Ark" class="w-8 h-8 sm:w-9 sm:h-9 block rounded-full shrink-0" style="filter: saturate(1.18) brightness(1.06) drop-shadow(0 0 18px rgba(249,115,22,0.62));" />
             <span class="text-[20px] sm:text-[22px] font-bold tracking-[-0.03em] leading-none text-white">Ark</span>
           </div>
         </div>
@@ -2720,7 +2720,7 @@
     <div id="stage-top-bar" class="sticky top-0 z-30 px-3 sm:px-6 py-2 sm:py-2.5 bg-[#07080A]/95 backdrop-blur-md border-b border-white/[0.07] flex items-center justify-between gap-2 sm:gap-3 shrink-0 no-print">
       <div class="flex items-center gap-3 min-w-0">
         <button onclick="showUrlHome()" class="inline-flex items-center gap-2 cursor-pointer group shrink-0" title="Voltar ao catálogo">
-          <img src="assets/ark-orb.webp" data-orig-src="assets/ark-orb.webp" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://vinimiraglia.github.io/ark-preview/assets/ark-orb.webp';}" alt="Ark" class="w-7 h-7 block rounded-full shrink-0" style="filter: saturate(1.18) brightness(1.06) drop-shadow(0 0 14px rgba(249,115,22,0.58));" />
+          <img src="assets/ark-orb.webp" data-orig-src="assets/ark-orb.webp" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://vinimiraglia.github.io/ark-platform/assets/ark-orb.webp';}" alt="Ark" class="w-7 h-7 block rounded-full shrink-0" style="filter: saturate(1.18) brightness(1.06) drop-shadow(0 0 14px rgba(249,115,22,0.58));" />
           <span class="text-[16px] font-bold tracking-[-0.03em] text-white group-hover:text-[#FDBA74] transition">Ark</span>
         </button>
         <span class="w-px h-4 bg-white/15 shrink-0"></span>
@@ -4626,7 +4626,7 @@
     function startHomeCityBg() { stopHomeGlobeBg(); }
 
     // ============ BULLETPROOF ASSET RESOLVER & CURATED PHOTO GALLERY ============
-    const ARK_PUBLIC_ASSET_BASE = 'https://vinimiraglia.github.io/ark-preview/';
+    const ARK_PUBLIC_ASSET_BASE = 'https://vinimiraglia.github.io/ark-platform/';
     function arkAssetSrc(src) {
       if (!src || typeof src !== 'string') return '';
       if (/^(?:data:|https?:|blob:)/i.test(src)) return src;
