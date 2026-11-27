@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Ark · Inteligência Imobiliária 3D</title>
-  <!-- Ark Build v7.4: airbnb-floating-white-insights-card · vercel-bfcm-world-dot-matrix · zoom-to-city-3d-building-silhouette -->
+  <!-- Ark Build v7.5: minimalist-airbnb-card · 3-grouped-pillars · clean-top-bar · progressive-disclosure -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -3214,6 +3214,58 @@
         overflow: hidden;
         background: #FFFFFF;
       }
+      /* Minimalist Progressive Disclosure Accordion & Overflow Menu */
+      .ark-ab-details {
+        border: 1px solid #EBEBEB;
+        border-radius: 12px;
+        background: #FAFAFA;
+        overflow: hidden;
+      }
+      .ark-ab-details summary {
+        list-style: none;
+        padding: 11px 14px;
+        font-size: 12.5px;
+        font-weight: 500;
+        color: #222222;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        user-select: none;
+        transition: background 140ms ease;
+      }
+      .ark-ab-details summary::-webkit-details-marker { display: none; }
+      .ark-ab-details summary:hover { background: #F2F2F2; }
+      .ark-ab-details[open] summary { border-bottom: 1px solid #EBEBEB; background: #F7F7F7; }
+      .ark-ab-details summary .ark-chev { transition: transform 180ms ease; color: #717171; font-size: 11px; }
+      .ark-ab-details[open] summary .ark-chev { transform: rotate(180deg); }
+      #stage-more-menu {
+        position: absolute;
+        top: calc(100% + 8px);
+        right: 0;
+        min-width: 210px;
+        background: #111113;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 14px;
+        padding: 5px;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
+        z-index: 60;
+      }
+      .stage-more-item {
+        width: 100%;
+        text-align: left;
+        padding: 9px 12px;
+        border-radius: 9px;
+        font-size: 12.5px;
+        font-weight: 500;
+        color: #EDEDED;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        cursor: pointer;
+        transition: background 120ms ease;
+      }
+      .stage-more-item:hover { background: rgba(255, 255, 255, 0.09); color: #FFFFFF; }
       .ark-ab-banner {
         background: #F7F7F7;
         border-radius: 10px;
@@ -3489,105 +3541,110 @@
 
   <!-- ============ TELA 2: RESULTADO VERCEL BFCM (INSIGHTS À ESQUERDA + GLOBO ZOOMED À DIREITA) ============ -->
   <section id="analysis-stage-view" class="hidden w-full text-white flex flex-col">
-    <!-- Top Vercel Minimal Stage Bar -->
-    <div id="stage-top-bar" class="sticky top-0 z-30 px-3 sm:px-5 backdrop-blur-md flex items-center justify-between gap-2 sm:gap-3 shrink-0 no-print">
-      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
-        <button onclick="showUrlHome()" class="inline-flex items-center gap-2 cursor-pointer group shrink-0" title="Voltar ao globo">
+    <!-- Top Ultra-Minimal Stage Bar (Only Back + Share + Overflow Menu) -->
+    <div id="stage-top-bar" class="sticky top-0 z-30 px-4 sm:px-6 backdrop-blur-md flex items-center justify-between gap-3 shrink-0 no-print">
+      <div class="flex items-center gap-3 min-w-0">
+        <button onclick="showUrlHome()" class="inline-flex items-center gap-2 cursor-pointer group shrink-0" title="Voltar ao mapa">
           <svg class="w-3.5 h-3.5 text-white shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2L22 20H2L12 2Z"/></svg>
           <span class="text-[15px] font-semibold tracking-[-0.03em] text-white">Ark</span>
         </button>
-        <span class="text-white/20">/</span>
-        <button onclick="showUrlHome()" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.06] hover:bg-white/[0.14] border border-white/[0.12] text-[#EDEDED] text-[12px] font-medium cursor-pointer transition shrink-0">
+        <button onclick="showUrlHome()" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.07] hover:bg-white/[0.15] border border-white/[0.12] text-[#EDEDED] text-[12px] font-medium cursor-pointer transition shrink-0">
           ← Voltar
         </button>
-        <span id="stage-breadcrumb" class="hidden md:inline-block font-mono text-[11px] text-[#888888] truncate"></span>
+        <!-- Hidden compatibility mounts -->
+        <span id="stage-breadcrumb" class="hidden" aria-hidden="true"></span>
         <button id="stage-layout-back-btn" onclick="setStageLayout('cinema')" class="hidden" aria-hidden="true"></button>
         <span id="stage-scan-pill" class="hidden" aria-hidden="true"></span>
       </div>
 
-      <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
+      <div class="flex items-center gap-2 shrink-0 relative">
         <button id="stage-layout-details-btn" onclick="setStageLayout('details')" class="hidden" aria-hidden="true"></button>
-        <button id="stage-photos-btn" onclick="openArkPhotoGallery(0)" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-transparent hover:bg-white/[0.07] border border-white/[0.12] text-[#A1A1A1] hover:text-white text-[12px] font-medium cursor-pointer transition">
-          Fotos
-        </button>
-        <button id="stage-cmp-btn" onclick="openCinemaCompareModal()" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-transparent hover:bg-white/[0.07] border border-white/[0.12] text-[#A1A1A1] hover:text-white text-[12px] font-medium cursor-pointer transition">
-          Comparar
-        </button>
-        <button onclick="shareDossierLink()" title="Compartilhar imóvel" aria-label="Compartilhar" class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-transparent hover:bg-white/[0.07] border border-white/[0.12] text-[#A1A1A1] hover:text-white text-[12px] font-medium cursor-pointer transition">
+        <button id="stage-photos-btn" onclick="openArkPhotoGallery(0)" class="hidden" aria-hidden="true"></button>
+        <button id="stage-cmp-btn" onclick="openCinemaCompareModal()" class="hidden" aria-hidden="true"></button>
+
+        <button onclick="shareDossierLink()" title="Compartilhar imóvel" aria-label="Compartilhar" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.14] border border-white/[0.12] text-[#EDEDED] text-[12px] font-medium cursor-pointer transition">
           Compartilhar
         </button>
-        <button onclick="exportCleanDossierPDF()" title="Exportar PDF" aria-label="Exportar PDF" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-transparent hover:bg-white/[0.07] border border-white/[0.12] text-[#A1A1A1] hover:text-white text-[12px] font-medium cursor-pointer transition">
-          PDF
+
+        <button id="stage-more-menu-btn" type="button" onclick="toggleStageMoreMenu(event)" aria-label="Mais ações" title="Mais ações" class="w-8 h-8 rounded-full bg-white/[0.06] hover:bg-white/[0.14] border border-white/[0.12] text-[#EDEDED] flex items-center justify-center cursor-pointer transition text-[14px] leading-none">
+          ···
         </button>
-        <button onclick="openStagePropertyInDashboard()" class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white hover:bg-neutral-200 text-black text-[12px] font-semibold cursor-pointer transition">
-          Mapa GIS
-        </button>
+        <div id="stage-more-menu" class="hidden">
+          <button type="button" class="stage-more-item" onclick="closeStageMoreMenu(); exportCleanDossierPDF();">
+            <span>Exportar dossiê PDF</span><span class="text-white/40 text-[11px]">PDF</span>
+          </button>
+          <button type="button" class="stage-more-item" onclick="closeStageMoreMenu(); setStageTab('visita');">
+            <span>Checklist de visita</span><span class="text-white/40 text-[11px]">→</span>
+          </button>
+          <button type="button" class="stage-more-item" onclick="closeStageMoreMenu(); openArkPhotoGallery(0);">
+            <span>Galeria de fotos</span><span class="text-white/40 text-[11px]">↗</span>
+          </button>
+          <button type="button" class="stage-more-item" onclick="closeStageMoreMenu(); openStagePropertyInDashboard();">
+            <span>Abrir no Mapa GIS</span><span class="text-white/40 text-[11px]">GIS</span>
+          </button>
+        </div>
       </div>
     </div>
 
     <!-- Legacy Cinema View (kept for compatibility if invoked) -->
     <div id="stage-cinema-view" class="hidden flex-1"></div>
 
-    <!-- PRIMARY RESULT STAGE: VERCEL BFCM INSIGHTS À ESQUERDA + GLOBO ZOOMED À DIREITA -->
+    <!-- PRIMARY RESULT STAGE: MINIMALIST AIRBNB WHITE CARD À ESQUERDA + SILHUETA 3D À DIREITA -->
     <div id="stage-details-view" class="grid grid-cols-1 lg:grid-cols-12 flex-1 min-h-0">
-      <!-- LEFT COLUMN: VERCEL BFCM EDITORIAL INSIGHTS -->
+      <!-- LEFT COLUMN: AIRBNB FLOATING WHITE CARD -->
       <div id="stage-left-col" class="lg:col-span-5 flex flex-col lg:h-[calc(100vh-52px)] lg:min-h-[600px] order-2 lg:order-1">
         <div id="stage-left-panel" class="flex-1 flex flex-col overflow-visible lg:overflow-hidden">
           <!-- Property Identity Header + Photo Strip -->
-          <div class="px-5 sm:px-6 pt-5 pb-4 shrink-0">
+          <div class="px-5 sm:px-6 pt-5 pb-3.5 shrink-0">
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
-                <div class="flex items-center gap-2">
-                  <span id="stage-city-chip" class="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#059669] shrink-0">Santo André</span>
+                <div class="flex items-center gap-1.5 text-[11.5px] text-[#717171]">
+                  <span id="stage-city-chip" class="font-semibold text-[#059669] shrink-0">Santo André</span>
                   <span class="text-[#CCCCCC]">·</span>
-                  <div id="stage-prop-meta" class="font-mono text-[11px] text-[#717171] truncate">Parque das Nações · 49 m² · Pronto</div>
+                  <div id="stage-prop-meta" class="truncate">Parque das Nações · 49 m² · Pronto</div>
                 </div>
-                <h2 id="stage-prop-title" class="text-[21px] sm:text-[24px] font-semibold text-[#222222] tracking-[-0.03em] leading-tight truncate mt-1">Residencial América</h2>
-                <div id="stage-prop-address" class="font-mono text-[11px] text-[#717171] truncate mt-0.5">Av. Estados Unidos, 439</div>
+                <h2 id="stage-prop-title" class="text-[20px] sm:text-[23px] font-semibold text-[#222222] tracking-[-0.03em] leading-tight truncate mt-1">Residencial América</h2>
+                <div id="stage-prop-address" class="text-[11.5px] text-[#717171] truncate mt-0.5">Av. Estados Unidos, 439</div>
               </div>
-              <a id="stage-ext-link" href="#" target="_blank" rel="noopener" class="font-mono text-[11px] font-medium text-[#222222] underline underline-offset-2 hover:text-black shrink-0 pt-1 transition">Anúncio ↗</a>
+              <a id="stage-ext-link" href="#" target="_blank" rel="noopener" class="text-[11.5px] font-medium text-[#717171] hover:text-[#222222] underline underline-offset-2 shrink-0 pt-0.5 transition">Anúncio ↗</a>
             </div>
             <!-- Compact clickable property photo thumbnails -->
             <div id="stage-photo-strip" class="no-scrollbar"></div>
           </div>
 
-          <!-- Clean Vercel Underline 4-Tab Bar -->
-          <div class="px-5 sm:px-6 grid grid-cols-4 gap-1 shrink-0 no-print">
-            <button id="st-tab-dots" onclick="setStageTab('dots')" class="stage-tab-btn active">Insights</button>
+          <!-- Clean 3-Tab Bar (Resumo · Proposta · Comparar) -->
+          <div class="px-5 sm:px-6 grid grid-cols-3 gap-1 shrink-0 no-print">
+            <button id="st-tab-dots" onclick="setStageTab('dots')" class="stage-tab-btn active">Resumo</button>
             <button id="st-tab-proposta" onclick="setStageTab('proposta')" class="stage-tab-btn">Proposta</button>
             <button id="st-tab-compare" onclick="setStageTab('compare')" class="stage-tab-btn">Comparar</button>
-            <button id="st-tab-visita" onclick="setStageTab('visita')" class="stage-tab-btn">Visita</button>
+            <button id="st-tab-visita" onclick="setStageTab('visita')" class="hidden" aria-hidden="true">Visita</button>
           </div>
 
           <!-- Left Live Scan Feed -->
           <div id="stage-scan-feed" class="hidden px-5 sm:px-6 py-4 space-y-2.5 overflow-visible lg:overflow-y-auto flex-1"></div>
 
-          <!-- Left Full Vercel BFCM Insights Body -->
-          <div id="stage-left-body" class="px-5 sm:px-6 py-5 space-y-6 overflow-visible lg:overflow-y-auto flex-1"></div>
+          <!-- Left Minimalist Airbnb Card Body -->
+          <div id="stage-left-body" class="px-5 sm:px-6 py-4 space-y-4 overflow-visible lg:overflow-y-auto flex-1"></div>
 
-          <!-- Sticky Bottom Decision Bar (Airbnb Card Footer) -->
-          <div id="stage-sticky-footer" class="px-5 sm:px-6 py-3.5 flex items-center justify-between gap-3 shrink-0 no-print">
-            <div class="min-w-0">
-              <div class="flex items-baseline gap-2 flex-wrap">
-                <span id="sf-price" class="font-mono text-[15px] font-semibold text-[#222222] tabular">R$ 475.000</span>
-                <span id="sf-target" class="font-mono text-[11px] font-semibold text-[#059669] tabular">Alvo R$ 447k</span>
-              </div>
-              <div id="sf-sub" class="font-mono text-[10.5px] text-[#717171] truncate mt-0.5">Caixa hoje R$ 149k · Yield 4,4% a.a.</div>
-            </div>
-            <button onclick="setStageTab('proposta')" class="px-5 py-2.5 rounded-full bg-[#111111] hover:bg-[#262626] active:scale-95 text-white text-[13px] font-semibold cursor-pointer transition shrink-0">
+          <!-- Clean Full-Width Airbnb Card Footer (Zero Duplicate Prices!) -->
+          <div id="stage-sticky-footer" class="px-5 sm:px-6 py-3.5 shrink-0 no-print">
+            <span id="sf-price" class="hidden" aria-hidden="true"></span>
+            <span id="sf-target" class="hidden" aria-hidden="true"></span>
+            <button id="stage-footer-cta" onclick="handleStagePrimaryCta()" class="w-full py-3 rounded-full bg-[#111111] hover:bg-[#262626] active:scale-[0.99] text-white text-[14px] font-semibold cursor-pointer transition">
               Simular proposta
             </button>
+            <div id="sf-sub" class="text-[11px] text-[#717171] text-center mt-2 truncate">Cálculo baseado em escritura ITBI e comparáveis reais</div>
           </div>
         </div>
       </div>
 
-      <!-- RIGHT PANEL: ZOOMED VERCEL BFCM GLOBE BY DEFAULT + OPTIONAL QUADRA 3D / TORRE 3D -->
+      <!-- RIGHT PANEL: ZOOMED CITY + 3D BUILDING SILHOUETTE BY DEFAULT + ENTORNO (QUADRA 3D) -->
       <div id="stage-right-panel" class="lg:col-span-7 relative text-white flex flex-col overflow-visible lg:overflow-hidden lg:h-[calc(100vh-52px)] lg:min-h-[600px] order-1 lg:order-2 select-none">
-        <!-- Floating View Mode Pill (Mapa Zoomed Globe / Quadra 3D / Torre 3D) -->
+        <!-- Minimal 2-Option View Switcher (Silhueta / Entorno) -->
         <div id="bfcm-right-mode-bar" class="no-print">
-          <button type="button" id="bfcm-rm-mapa" onclick="setBfcmRightViewMode('globe')" class="bfcm-rmode-btn active">Cidade 3D</button>
-          <button type="button" id="bfcm-rm-quadra" onclick="setBfcmRightViewMode('quadra')" class="bfcm-rmode-btn">Quadra 3D</button>
-          <button type="button" id="bfcm-rm-torre" onclick="setBfcmRightViewMode('torre')" class="bfcm-rmode-btn">Torre 3D</button>
+          <button type="button" id="bfcm-rm-mapa" onclick="setBfcmRightViewMode('globe')" class="bfcm-rmode-btn active">Silhueta</button>
+          <button type="button" id="bfcm-rm-quadra" onclick="setBfcmRightViewMode('quadra')" class="bfcm-rmode-btn">Entorno</button>
+          <button type="button" id="bfcm-rm-torre" onclick="setBfcmRightViewMode('torre')" class="hidden" aria-hidden="true">Torre 3D</button>
         </div>
         <!-- Top Stayline HUD (Stacked cleanly above canvas on mobile · Floating overlay on tablet/desktop) -->
         <div id="stage-3d-hud" class="relative lg:absolute lg:top-0 lg:inset-x-0 z-30 px-3 sm:px-5 pt-2.5 sm:pt-3.5 pb-2 lg:pb-0 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-start justify-between gap-2 sm:gap-2.5 pointer-events-none">
@@ -6943,7 +7000,40 @@
       bfcmMap.highlightedEmpIdx = empIdx;
     }
 
-    // ============ AIRBNB ELEVATED WHITE CARD LEFT INSIGHTS RENDERER ============
+    // ============ MINIMALIST AIRBNB WHITE CARD INSIGHTS RENDERER (3 GROUPED PILLARS + ACCORDION) ============
+    function toggleStageMoreMenu(ev) {
+      if (ev) ev.stopPropagation();
+      document.getElementById('stage-more-menu')?.classList.toggle('hidden');
+    }
+    function closeStageMoreMenu() {
+      document.getElementById('stage-more-menu')?.classList.add('hidden');
+    }
+    document.addEventListener('click', (ev) => {
+      const m = document.getElementById('stage-more-menu');
+      if (m && !m.classList.contains('hidden') && !ev.target.closest('#stage-more-menu') && !ev.target.closest('#stage-more-menu-btn')) {
+        m.classList.add('hidden');
+      }
+    });
+
+    function handleStagePrimaryCta() {
+      if (state.stageTab === 'proposta') {
+        if (typeof copyOfferWhatsApp === 'function') copyOfferWhatsApp();
+        else showToast('Proposta copiada!');
+      } else {
+        setStageTab('proposta');
+      }
+    }
+
+    function syncStageFooterCta() {
+      const btn = document.getElementById('stage-footer-cta');
+      if (!btn) return;
+      if (state.stageTab === 'proposta') {
+        btn.textContent = 'Copiar proposta para WhatsApp';
+      } else {
+        btn.textContent = 'Simular proposta';
+      }
+    }
+
     function renderVercelBfcmInsights(container, empObj) {
       if (!container || !empObj) return;
       const b = getBairro(empObj.slug);
@@ -6955,37 +7045,66 @@
       const scoreTxt = (a.lead?.score || 7.5).toFixed(1).replace('.', ',');
       const targetSavePct = empObj.preco > 0 ? Math.round(((empObj.preco - a.neg.anchorOffer) / empObj.preco) * 100) : 6;
 
-      const dotRows = [
-        { k: 'Preço & Valor Justo', s: a.fin.score, note: `Faixa justa ${fmtK(a.fairValue.fairMin)}–${fmtK(a.fairValue.fairMax)} · ${fmtBRL(empObj.pm2)}/m²` },
-        { k: 'Localização & Walk Score', s: a.geo.score, note: `Walk Score ${a.walk.score}/100 · ${empObj.bairro} · ${a.geo.nearDist < 900 ? a.geo.nearDist + 'm âncora' : 'entorno consolidado'}` },
-        { k: 'Arquitetura & Obra', s: a.arq.score, note: a.arq.reformaTotal > 0 ? `Capex estimado ${fmtK(a.arq.reformaTotal)} · All-in ${fmtBRL(a.arq.allInPm2)}/m²` : `Padrão pronto · sem capex imediato` },
-        { k: 'Condomínio & Custo Fixo', s: a.cnd.score, note: `${fmtBRL(a.cnd.condMes)}/mês + IPTU ${fmtBRL(a.cnd.iptuMes)} (${Math.round(a.cnd.pesoSobreAlug)}% do aluguel)` },
-        { k: 'Liquidez & Mercado', s: a.liq.score, note: `${a.liq.speed} · ${a.liq.compsBairro} comparáveis no bairro` },
-        { k: 'Poder de Negociação', s: a.neg.score, note: `Abertura ${fmtBRL(a.neg.openOffer)} · Alvo ${fmtBRL(a.neg.anchorOffer)}` },
+      // Group 8 granular technical criteria into 3 crystal-clear buyer pillars
+      const pPrice = (a.fin.score + a.neg.score) / 2;
+      const pLoc = (a.geo.score + a.liq.score) / 2;
+      const pProp = (a.arq.score + a.cnd.score + a.jur.score) / 3;
+
+      const pillars = [
+        {
+          k: 'Preço & Negociação',
+          s: pPrice,
+          note: `Faixa justa ${fmtK(a.fairValue.fairMin)}–${fmtK(a.fairValue.fairMax)} · abertura ${fmtK(a.neg.openOffer)}`
+        },
+        {
+          k: 'Localização & Liquidez',
+          s: pLoc,
+          note: `Walk Score ${a.walk.score}/100 · ${a.liq.speed} (${a.liq.compsBairro} vizinhos)`
+        },
+        {
+          k: 'Imóvel & Custos',
+          s: pProp,
+          note: `Cond. + IPTU ${fmtBRL(a.cnd.condMes + a.cnd.iptuMes)}/mês${a.arq.reformaTotal > 0 ? ' · obra est. ' + fmtK(a.arq.reformaTotal) : ' · pronto p/ morar'}`
+        }
+      ];
+
+      // Full 8 criteria preserved inside clean collapsible accordion for power users
+      const allDots = [
+        { k: 'Preço & Valor Justo', s: a.fin.score, note: `${fmtBRL(empObj.pm2)}/m² · faixa ${fmtK(a.fairValue.fairMin)}–${fmtK(a.fairValue.fairMax)}` },
+        { k: 'Localização & Walk Score', s: a.geo.score, note: `Walk Score ${a.walk.score}/100 · ${empObj.bairro}` },
+        { k: 'Arquitetura & Obra', s: a.arq.score, note: a.arq.reformaTotal > 0 ? `Capex est. ${fmtK(a.arq.reformaTotal)}` : 'Sem capex imediato' },
+        { k: 'Condomínio & IPTU', s: a.cnd.score, note: `${fmtBRL(a.cnd.condMes)}/mês + IPTU ${fmtBRL(a.cnd.iptuMes)}` },
+        { k: 'Liquidez de Mercado', s: a.liq.score, note: `${a.liq.speed} · ${a.liq.compsBairro} comparáveis` },
+        { k: 'Poder de Negociação', s: a.neg.score, note: `Abertura ${fmtBRL(a.neg.openOffer)}` },
         { k: 'Segurança Jurídica', s: a.jur.score, note: `${empObj.const || 'Incorporadora'} · ${estLabel(empObj.est)}` },
-        { k: 'Potencial Short-Stay', s: a.abnb.score, note: `Diária est. ${fmtBRL(a.abnb.diariaEst)} · ${a.abnb.verdictShort}` }
+        { k: 'Potencial Short-Stay', s: a.abnb.score, note: `Diária est. ${fmtBRL(a.abnb.diariaEst)}` }
       ];
 
       const alerts = (a.signals?.alerts || []).slice(0, 3);
       const positives = (a.signals?.positives || []).slice(0, 2);
 
+      // Keep footer caption clean and non-redundant
+      const sfSub = document.getElementById('sf-sub');
+      if (sfSub) sfSub.textContent = `Baseado em ${a.confidence.pct}% de dados reais e escritura ITBI da região`;
+      syncStageFooterCta();
+
       container.innerHTML = `
-        <!-- 1. Airbnb Price Block (Struck-through asking vs bold underlined Alvo Ark) -->
+        <!-- 1. Airbnb Price Block -->
         <div>
           <div class="flex items-baseline gap-2.5 flex-wrap">
-            <span class="text-[21px] font-medium text-[#717171] line-through tabular tracking-[-0.02em]">${fmtBRL(empObj.preco)}</span>
+            <span class="text-[20px] font-medium text-[#717171] line-through tabular tracking-[-0.02em]">${fmtBRL(empObj.preco)}</span>
             <span class="bfcm-insight-num underline decoration-[#222222] decoration-2 underline-offset-4">${fmtBRL(a.neg.anchorOffer)}</span>
             <span class="font-mono text-[11px] font-semibold text-[#059669] bg-[#ECFDF5] px-2 py-0.5 rounded-full">-${targetSavePct}% alvo</span>
           </div>
-          <div class="text-[13px] text-[#717171] mt-2">
+          <div class="text-[12.5px] text-[#717171] mt-1.5">
             ${fmtBRL(empObj.pm2)}/m² · <span class="font-medium" style="color:${dColor}">${dSign}${dPct.toFixed(1).replace('.', ',')}% vs média da região</span>
           </div>
 
-          <!-- 2. Airbnb Segmented Rounded Summary Box (CHECK-IN | CHECKOUT / GUESTS pattern) -->
+          <!-- 2. Airbnb Segmented Rounded Box -->
           <div class="ark-ab-box mt-4">
             <div class="grid grid-cols-2 divide-x divide-[#DDDDDD]">
               <div class="px-3.5 py-2.5">
-                <div class="text-[9.5px] font-bold uppercase tracking-wider text-[#222222]">Score Ark</div>
+                <div class="text-[9.5px] font-bold uppercase tracking-wider text-[#222222]">Nota Ark</div>
                 <div class="text-[15px] font-medium text-[#222222] mt-0.5 tabular">${scoreTxt}<span class="text-[12px] text-[#717171]"> / 10</span></div>
               </div>
               <div class="px-3.5 py-2.5">
@@ -6995,83 +7114,87 @@
             </div>
             <div class="border-t border-[#DDDDDD] px-3.5 py-2.5 flex items-center justify-between gap-2">
               <div>
-                <div class="text-[9.5px] font-bold uppercase tracking-wider text-[#222222]">Caixa Hoje (Entrada + ITBI + Obra)</div>
-                <div class="text-[15px] font-medium text-[#222222] mt-0.5 tabular">${fmtK(a.cash.totalCaixaHoje)}</div>
+                <div class="text-[9.5px] font-bold uppercase tracking-wider text-[#222222]">Caixa Necessário</div>
+                <div class="text-[15px] font-medium text-[#222222] mt-0.5 tabular">${fmtK(a.cash.totalCaixaHoje)} <span class="text-[11.5px] font-normal text-[#717171]">entrada + ITBI + obra</span></div>
               </div>
-              <span class="font-mono text-[10.5px] font-semibold text-[#059669] shrink-0">${a.confidence.pct}% dados reais</span>
             </div>
           </div>
 
-          <!-- 3. Airbnb Soft Pill Callout Banner ("Free cancellation..." pattern) -->
+          <!-- 3. Airbnb Soft Pill Verdict Banner -->
           <div class="ark-ab-banner mt-3">
             <div class="text-[13px] font-semibold text-[#222222]">${a.lead.verdict}</div>
             <div class="text-[11.5px] text-[#717171] mt-0.5">${a.neg.args[0] || ''}</div>
           </div>
         </div>
 
-        <!-- 4. Auditoria 9 Dots IA Breakdown (Crisp Light Surface) -->
-        <div class="pt-4 border-t border-[#EBEBEB]">
-          <div class="flex items-center justify-between mb-2">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-[#717171]">Auditoria 9 Dots IA</span>
-            <button type="button" onclick="setBfcmRightViewMode('quadra')" class="font-mono text-[11px] font-medium text-[#222222] underline underline-offset-2 hover:text-black transition cursor-pointer">Ver Quadra 3D →</button>
-          </div>
-          <div>
-            ${dotRows.map(r => {
-              const pct = Math.max(12, Math.min(100, Math.round(r.s * 10)));
-              const barColor = r.s >= 8.0 ? '#222222' : (r.s >= 6.8 ? '#52525B' : '#D97706');
-              return `
-                <div class="bfcm-dot-row">
-                  <div class="flex items-baseline justify-between gap-2">
-                    <span class="text-[13px] font-medium text-[#222222]">${r.k}</span>
-                    <span class="font-mono text-[12.5px] font-semibold tabular" style="color:${barColor}">${r.s.toFixed(1).replace('.', ',')}</span>
-                  </div>
-                  <div class="text-[11.5px] text-[#717171] mt-0.5 truncate">${r.note}</div>
-                  <div class="bfcm-dot-bar-track">
-                    <div class="bfcm-dot-bar-fill" style="width:${pct}%; background:${barColor};"></div>
-                  </div>
+        <!-- 4. 3 Grouped Buyer Pillars (Replaces 8 noisy technical rows) -->
+        <div class="pt-3 border-t border-[#EBEBEB]">
+          ${pillars.map(p => {
+            const pct = Math.max(15, Math.min(100, Math.round(p.s * 10)));
+            const barColor = p.s >= 8.0 ? '#222222' : (p.s >= 6.8 ? '#52525B' : '#D97706');
+            return `
+              <div class="bfcm-dot-row">
+                <div class="flex items-baseline justify-between gap-2">
+                  <span class="text-[13px] font-medium text-[#222222]">${p.k}</span>
+                  <span class="font-mono text-[12.5px] font-semibold tabular" style="color:${barColor}">${p.s.toFixed(1).replace('.', ',')}</span>
                 </div>
-              `;
-            }).join('')}
-          </div>
+                <div class="text-[11.5px] text-[#717171] mt-0.5 truncate">${p.note}</div>
+                <div class="bfcm-dot-bar-track">
+                  <div class="bfcm-dot-bar-fill" style="width:${pct}%; background:${barColor};"></div>
+                </div>
+              </div>
+            `;
+          }).join('')}
         </div>
 
-        <!-- 5. Sinais & Pontos de Atenção -->
-        ${(alerts.length || positives.length) ? `
-          <div class="pt-4 border-t border-[#EBEBEB]">
-            <div class="text-[11px] font-bold uppercase tracking-wider text-[#717171] mb-3">Sinais da Auditoria</div>
-            <div class="space-y-2.5">
-              ${alerts.map(al => `
-                <div class="flex items-start gap-2.5 text-[12.5px]">
-                  <span class="w-1.5 h-1.5 rounded-full bg-[#D97706] mt-1.5 shrink-0"></span>
+        <!-- 5. Progressive Disclosure Accordion (Full 8 criteria, signals & cash breakdown on demand) -->
+        <details class="ark-ab-details">
+          <summary>
+            <span>Análise completa (8 critérios, riscos e custos)</span>
+            <span class="ark-chev">▾</span>
+          </summary>
+          <div class="p-3.5 space-y-4 bg-white">
+            <div class="divide-y divide-[#F2F2F2]">
+              ${allDots.map(r => `
+                <div class="py-2 flex items-center justify-between gap-3">
                   <div class="min-w-0">
-                    <span class="text-[#222222] font-semibold">${al.title}:</span>
-                    <span class="text-[#717171]"> ${al.detail}</span>
+                    <div class="text-[12px] font-medium text-[#222222]">${r.k}</div>
+                    <div class="text-[11px] text-[#717171] truncate">${r.note}</div>
                   </div>
-                </div>
-              `).join('')}
-              ${positives.map(po => `
-                <div class="flex items-start gap-2.5 text-[12.5px]">
-                  <span class="w-1.5 h-1.5 rounded-full bg-[#059669] mt-1.5 shrink-0"></span>
-                  <div class="min-w-0">
-                    <span class="text-[#222222] font-semibold">${po.title}:</span>
-                    <span class="text-[#717171]"> ${po.detail}</span>
-                  </div>
+                  <span class="font-mono text-[12px] font-semibold text-[#222222] shrink-0 tabular">${r.s.toFixed(1).replace('.', ',')}</span>
                 </div>
               `).join('')}
             </div>
-          </div>
-        ` : ''}
 
-        <!-- 6. Resumo de Caixa na Mão -->
-        <div class="pt-4 border-t border-[#EBEBEB]">
-          <div class="text-[11px] font-bold uppercase tracking-wider text-[#717171] mb-2">Desembolso Estimado</div>
-          <div class="divide-y divide-[#F0F0F0] font-mono text-[12px]">
-            <div class="py-2 flex justify-between"><span class="text-[#717171]">Entrada líquida</span><span class="text-[#222222] font-medium">${fmtBRL(a.cash.entradaLiquida)}</span></div>
-            <div class="py-2 flex justify-between"><span class="text-[#717171]">ITBI + cartório e registro</span><span class="text-[#222222] font-medium">${fmtBRL(a.cash.cartorioTotal)}</span></div>
-            <div class="py-2 flex justify-between"><span class="text-[#717171]">Reforma cosmética est.</span><span class="text-[#222222] font-medium">${fmtBRL(a.arq.reformaTotal)}</span></div>
-            <div class="py-2.5 flex justify-between text-[13px] font-semibold"><span class="text-[#222222]">Total caixa hoje</span><span class="text-[#222222]">${fmtBRL(a.cash.totalCaixaHoje)}</span></div>
+            ${(alerts.length || positives.length) ? `
+              <div class="pt-3 border-t border-[#EBEBEB] space-y-2">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-[#717171]">Pontos de Atenção</div>
+                ${alerts.map(al => `
+                  <div class="flex items-start gap-2 text-[12px]">
+                    <span class="w-1.5 h-1.5 rounded-full bg-[#D97706] mt-1.5 shrink-0"></span>
+                    <div><span class="text-[#222222] font-medium">${al.title}:</span> <span class="text-[#717171]">${al.detail}</span></div>
+                  </div>
+                `).join('')}
+                ${positives.map(po => `
+                  <div class="flex items-start gap-2 text-[12px]">
+                    <span class="w-1.5 h-1.5 rounded-full bg-[#059669] mt-1.5 shrink-0"></span>
+                    <div><span class="text-[#222222] font-medium">${po.title}:</span> <span class="text-[#717171]">${po.detail}</span></div>
+                  </div>
+                `).join('')}
+              </div>
+            ` : ''}
+
+            <div class="pt-3 border-t border-[#EBEBEB]">
+              <div class="text-[10px] font-bold uppercase tracking-wider text-[#717171] mb-1.5">Detalhamento do Caixa</div>
+              <div class="divide-y divide-[#F2F2F2] font-mono text-[11.5px]">
+                <div class="py-1.5 flex justify-between"><span class="text-[#717171]">Entrada líquida</span><span class="text-[#222222]">${fmtBRL(a.cash.entradaLiquida)}</span></div>
+                <div class="py-1.5 flex justify-between"><span class="text-[#717171]">ITBI + cartório</span><span class="text-[#222222]">${fmtBRL(a.cash.cartorioTotal)}</span></div>
+                <div class="py-1.5 flex justify-between"><span class="text-[#717171]">Reforma estimada</span><span class="text-[#222222]">${fmtBRL(a.arq.reformaTotal)}</span></div>
+                <div class="py-2 flex justify-between font-semibold"><span class="text-[#222222]">Total hoje</span><span class="text-[#222222]">${fmtBRL(a.cash.totalCaixaHoje)}</span></div>
+              </div>
+            </div>
           </div>
-        </div>
+        </details>
       `;
     }
 
@@ -9536,6 +9659,7 @@
       else if (tab === 'visita') setStaylineLayer('jur');
       else setStaylineLayer(state.activeDot || 'fin');
       renderStageActiveTab();
+      if (typeof syncStageFooterCta === 'function') syncStageFooterCta();
       const scBody = document.getElementById('stage-left-body');
       if (scBody) scBody.scrollTop = 0;
     }
@@ -10698,7 +10822,7 @@
       const sfSub = document.getElementById('sf-sub');
       if (sfPrice) sfPrice.textContent = fmtBRL(empObj.preco);
       if (sfTarget) sfTarget.textContent = `Alvo ${fmtK(a.neg.anchorOffer)}`;
-      if (sfSub) sfSub.textContent = `Caixa hoje ${fmtK(a.cash.totalCaixaHoje)} · Yield ${(a.yieldEst || 4.8).toFixed(1).replace('.', ',')}% a.a.`;
+      if (sfSub) sfSub.textContent = `Baseado em ${a.confidence.pct}% de dados reais e escritura ITBI da região`;
 
       // Populate compact inline photo thumbnails strip inside Left Insights Panel
       const photoStrip = document.getElementById('stage-photo-strip');
@@ -10717,10 +10841,7 @@
           photoStrip.classList.add('hidden');
         }
       }
-      if (photosBtn) {
-        photosBtn.textContent = empPhotos.length ? `Fotos (${empPhotos.length})` : 'Fotos';
-        photosBtn.classList.toggle('hidden', !empPhotos.length);
-      }
+      if (photosBtn) photosBtn.classList.add('hidden');
 
       updateDrawerCompareBtn();
       updateStageTabButtons();
