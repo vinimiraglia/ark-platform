@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Ark · Inteligência Imobiliária 3D</title>
-  <!-- Ark Build v7.5: minimalist-airbnb-card · 3-grouped-pillars · clean-top-bar · progressive-disclosure -->
+  <!-- Ark Build v7.6: instant-url-analysis-no-modal · smart-url-signal-parser · minimalist-airbnb-card -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -3570,6 +3570,9 @@
           ···
         </button>
         <div id="stage-more-menu" class="hidden">
+          <button type="button" class="stage-more-item" onclick="closeStageMoreMenu(); if(state.drawerEmp && typeof openConfirmListingModal==='function') openConfirmListingModal(state.drawerEmp, { editing: true });">
+            <span>Ajustar valor ou m²</span><span class="text-white/40 text-[11px]">✎</span>
+          </button>
           <button type="button" class="stage-more-item" onclick="closeStageMoreMenu(); exportCleanDossierPDF();">
             <span>Exportar dossiê PDF</span><span class="text-white/40 text-[11px]">PDF</span>
           </button>
@@ -7096,8 +7099,9 @@
             <span class="bfcm-insight-num underline decoration-[#222222] decoration-2 underline-offset-4">${fmtBRL(a.neg.anchorOffer)}</span>
             <span class="font-mono text-[11px] font-semibold text-[#059669] bg-[#ECFDF5] px-2 py-0.5 rounded-full">-${targetSavePct}% alvo</span>
           </div>
-          <div class="text-[12.5px] text-[#717171] mt-1.5">
-            ${fmtBRL(empObj.pm2)}/m² · <span class="font-medium" style="color:${dColor}">${dSign}${dPct.toFixed(1).replace('.', ',')}% vs média da região</span>
+          <div class="flex items-center justify-between gap-2 text-[12.5px] text-[#717171] mt-1.5 flex-wrap">
+            <span>${fmtBRL(empObj.pm2)}/m² · <span class="font-medium" style="color:${dColor}">${dSign}${dPct.toFixed(1).replace('.', ',')}% vs média da região</span></span>
+            ${empObj._dataOrigin === 'url_estimated' ? `<button type="button" onclick="if(typeof openConfirmListingModal==='function') openConfirmListingModal(state.drawerEmp, { editing: true });" class="text-[11px] font-medium text-[#222222] underline underline-offset-2 hover:text-black cursor-pointer shrink-0">Ajustar valor/m²</button>` : ''}
           </div>
 
           <!-- 2. Airbnb Segmented Rounded Box -->
@@ -10810,7 +10814,7 @@
       if (cityChip) cityChip.textContent = empObj.cidade || 'Santo André';
       const bc = document.getElementById('stage-breadcrumb');
       if (bc) bc.textContent = `${(empObj.cidade || 'Santo André').toUpperCase()} / ${(empObj.bairro || '').toUpperCase()}`;
-      document.getElementById('stage-prop-meta').textContent = `${empObj.bairro} · ${empObj.m2Min} m² · ${estLabel(empObj.est)} ${empObj.ent ? '· ' + empObj.ent : ''}`;
+      const estTxt = estLabel(empObj.est); const entTxt = (empObj.ent && empObj.ent.toLowerCase() !== estTxt.toLowerCase()) ? ' · ' + empObj.ent : ''; document.getElementById('stage-prop-meta').textContent = `${empObj.bairro} · ${empObj.m2Min} m² · ${estTxt}${entTxt}`;
       document.getElementById('stage-prop-title').textContent = (empObj.nome || '').replace(/\s*\(QA\s*#\d+\)/i, '').trim();
       document.getElementById('stage-prop-address').textContent = empObj.end || `${empObj.bairro}, ${empObj.cidade || 'Santo André'}`;
       const ext = document.getElementById('stage-ext-link');
@@ -11022,7 +11026,7 @@
             custom.qa.itbiRate = regHit.itbi;
             custom.qa.extractedFields = { preco: 'estimado', area: mArea ? 'real' : 'estimado', condominio: 'estimado', iptu: 'estimado', vagas: 'estimado' };
           }
-          custom._needsConfirmation = true;
+          custom._needsConfirmation = false;
           custom._dataOrigin = 'url_estimated';
           custom._detectedPortal = hostLabel;
           custom._detectedListingId = listingId;
@@ -11069,39 +11073,58 @@
         }
       }
 
-      // 4. Fallback transparente: extrai metadados seguros da URL e solicita confirmação real ao usuário
+      // 4. Análise imediata e inteligente direto pela URL (extrai tipo, quartos, m², bairro, tags de preço e ID sem travar em modal!)
       const b = matchedBairro || getBairro('jardim');
+      const tipoLabel = /cobertura/.test(norm) ? 'Cobertura'
+        : /sobrado/.test(norm) ? 'Sobrado'
+        : /casa/.test(norm) ? 'Casa'
+        : /studio|kitnet|flat|loft/.test(norm) ? 'Studio'
+        : /terreno|lote/.test(norm) ? 'Terreno'
+        : 'Apartamento';
       const mQ = norm.match(/(\d)-?(?:quartos?|dorms?|suites?)/);
-      const quartos = mQ ? Math.max(1, Math.min(4, Number(mQ[1]))) : 2;
+      const quartos = mQ ? Math.max(1, Math.min(5, Number(mQ[1]))) : (tipoLabel === 'Studio' ? 1 : 2);
       const mArea = norm.match(/(\d{2,3})-?m(?:2|²)/);
-      const area = mArea ? Number(mArea[1]) : ({ 1: 42, 2: 58, 3: 88, 4: 132 }[quartos] || 64);
-      const est = /lancamento|planta/.test(norm) ? 'lancamento' : /obra/.test(norm) ? 'em_obras' : 'pronto';
-      const titleSuffix = listingId ? ` (${hostLabel} #${listingId})` : ` (${hostLabel})`;
-      const prettyName = `Apartamento ${quartos}q · ${b.name}${titleSuffix}`;
+      const defaultAreas = tipoLabel === 'Casa' || tipoLabel === 'Sobrado'
+        ? { 1: 68, 2: 96, 3: 142, 4: 210 }
+        : { 1: 42, 2: 60, 3: 90, 4: 134 };
+      const area = mArea ? Number(mArea[1]) : (defaultAreas[quartos] || 64);
+      const est = /lancamento|planta|isnew/.test(norm) ? 'lancamento' : /obra/.test(norm) ? 'em_obras' : 'pronto';
+
+      // Sinais reais presentes em parâmetros da URL (ex.: house_tags=isSaleGoodPrice do QuintoAndar)
+      const isGoodPriceTag = /issalegoodprice|good_price|bom-preco|oportunidade/i.test(rawUrl);
+      const mExplicitPrice = norm.match(/(?:rs|valor|preco)-?(\d{5,8})/);
+      const priceFactor = isGoodPriceTag ? 0.935 : 1.0;
+      const estimatedPrice = mExplicitPrice
+        ? Number(mExplicitPrice[1])
+        : Math.round((b.pm2 * area * priceFactor) / 1000) * 1000;
+
+      const prettyName = `${tipoLabel} ${quartos}q · ${b.name}`;
 
       const prop = buildCustomPropertyFromManual({
         nome: prettyName,
         slug: b.slug,
-        preco: Math.round((b.pm2 * area) / 1000) * 1000,
+        preco: estimatedPrice,
         area,
         condMes: Math.round(area * (b.macro === 'Centro & Eixo Nobre' ? 13.2 : 11.2)),
         alugMes: Math.round((b.alug || 40) * area),
         est,
         url: rawUrl,
-        constName: `${hostLabel} · ${b.name}`,
+        constName: `${hostLabel}${listingId ? ' #' + listingId : ''}`,
         pad: `${quartos}q · ${area} m² · ${hostLabel}`
       });
       if (prop.qa) {
         if (listingId) prop.qa.id = listingId;
         prop.qa.source = hostLabel;
-        prop.qa.extractedFields = { preco: 'estimado', area: mArea ? 'real' : 'estimado', condominio: 'estimado', iptu: 'estimado', vagas: 'estimado' };
+        prop.qa.goodPriceTag = isGoodPriceTag;
+        prop.qa.extractedFields = { preco: mExplicitPrice ? 'real' : 'url_modelo', area: mArea ? 'real' : 'url_modelo', condominio: 'estimado', iptu: 'estimado', vagas: 'estimado' };
       }
-      prop._needsConfirmation = true;
+      prop._needsConfirmation = false;
       prop._dataOrigin = 'url_estimated';
       prop._detectedPortal = hostLabel;
       prop._detectedListingId = listingId;
       prop._detectedQuartos = quartos;
       prop._hasExplicitArea = !!mArea;
+      prop._isGoodPriceTag = isGoodPriceTag;
       return prop;
     }
 
@@ -11166,9 +11189,11 @@
       }
 
       const resolved = resolveUrlInBrowser(normalizedUrl);
-      if (resolved && resolved._needsConfirmation && typeof openConfirmListingModal === 'function') {
-        openConfirmListingModal(resolved, { editing: false });
-        return;
+      if (!resolved) return;
+      // Add to catalog/history so comparison & revisiting work seamlessly
+      if (!DATA.emps.includes(resolved)) {
+        DATA.emps.unshift(resolved);
+        enrichDerived();
       }
       runOrchestrationAndOpen(resolved);
     }
