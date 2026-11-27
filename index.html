@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Ark · Inteligência Imobiliária 3D</title>
-  <!-- Ark Build v7.1: vercel-bfcm-3d-globe · v6.6-pill-url-bar · home-property-cards · live-zoomed-globe-left-insights -->
+  <!-- Ark Build v7.2: vercel-bfcm-2026-parabolic-fiber-map · v6.6-pill-url-bar · home-property-cards · zoom-to-city-3d-building-silhouette -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -3390,7 +3390,7 @@
         <span class="truncate">AO VIVO · 53 BAIRROS · 121 IMÓVEIS AUDITADOS</span>
       </div>
       <div class="hidden sm:flex items-center gap-4 shrink-0">
-        <span>ARRASTE PARA GIRAR O GLOBO</span>
+        <span>ARRASTE PARA EXPLORAR O MAPA</span>
         <span>·</span>
         <span>CLIQUE EM UM IMÓVEL PARA ZOOM</span>
       </div>
@@ -3598,7 +3598,7 @@
       <div id="stage-right-panel" class="lg:col-span-7 relative text-white flex flex-col overflow-visible lg:overflow-hidden lg:h-[calc(100vh-52px)] lg:min-h-[600px] order-1 lg:order-2 select-none">
         <!-- Floating View Mode Pill (Mapa Zoomed Globe / Quadra 3D / Torre 3D) -->
         <div id="bfcm-right-mode-bar" class="no-print">
-          <button type="button" id="bfcm-rm-mapa" onclick="setBfcmRightViewMode('globe')" class="bfcm-rmode-btn active">Mapa</button>
+          <button type="button" id="bfcm-rm-mapa" onclick="setBfcmRightViewMode('globe')" class="bfcm-rmode-btn active">Cidade 3D</button>
           <button type="button" id="bfcm-rm-quadra" onclick="setBfcmRightViewMode('quadra')" class="bfcm-rmode-btn">Quadra 3D</button>
           <button type="button" id="bfcm-rm-torre" onclick="setBfcmRightViewMode('torre')" class="bfcm-rmode-btn">Torre 3D</button>
         </div>
@@ -5699,7 +5699,7 @@
       else if (ev.key === 'ArrowLeft') { ev.preventDefault(); scrollHomeRail('rail-destaques-track', -1); }
     });
 
-    // ============ VERCEL BFCM 3D EARTH GLOBE ENGINE (HALF-GLOBE HOME · LIVE ZOOMED RIGHT STAGE) ============
+    // ============ VERCEL BFCM 2026 PARABOLIC FIBER-OPTIC WORLD MAP + ZOOM TO CITY & 3D BUILDING SILHOUETTE ============
     const bfcmMap = {
       raf: 0,
       built: false,
@@ -5708,26 +5708,24 @@
       H: 0,
       dpr: 1,
       lastTs: 0,
-      // 3D Earth continent dots & glowing city-light clusters (flat Float32Arrays for 60fps zero-GC)
+      // World map data (exact Vercel BFCM parabolic surface: y = -(kx*x^2 + kz*z^2))
       landCount: 0,
-      landX: null,
-      landY: null,
-      landZ: null,
+      landLng: null,
+      landLat: null,
       landBr: null,
       cityLights: [],
-      gratPolys: [],
-      arcs: [],
-      hubs: [],
+      fibers: [],
       beacons: [],
-      sphereCache: null,
-      sphereCacheR: 0,
-      sphereCacheDpr: 0,
-      sphereCachePad: 1.48,
-      // Rotation & interaction
-      rotLng: 0.78,
-      rotLat: -0.22,
-      velLng: 0.036,
-      velLat: 0,
+      // Home pan / interaction
+      centerLng: -22,
+      velLng: 0,
+      camPitch: 0.36,
+      // City + 3D Building Silhouette scene (built per property on zoom)
+      cityScene: null,
+      cityYaw: 0.62,
+      cityPitch: 0.44,
+      cityVelYaw: 0,
+      // Pointer state
       dragging: false,
       dragMoved: false,
       dragStartX: 0,
@@ -5739,14 +5737,10 @@
       // Zoom state ('idle' | 'in' | 'locked' | 'out')
       zoomMode: 'idle',
       zoomStartTs: 0,
-      zoomDurMs: 920,
-      startLng: 0.78,
-      startLat: -0.22,
-      targetLng: 0.812,
-      targetLat: -0.413,
+      zoomDurMs: 1240,
+      startCenterLng: -22,
       targetLatDeg: -23.6639,
       targetLngDeg: -46.5383,
-      targetVec: null,
       zoomEmp: null,
       stageMounted: false,
       rightViewMode: 'globe',
@@ -5763,75 +5757,51 @@
       return (h >>> 0) / 4294967295;
     }
 
-    function bfcmLatLngToVec(latDeg, lngDeg) {
-      const lat = (latDeg * Math.PI) / 180;
-      const lng = (lngDeg * Math.PI) / 180;
-      const cLat = Math.cos(lat);
-      return { x: cLat * Math.sin(lng), y: Math.sin(lat), z: cLat * Math.cos(lng) };
+    function bfcmSmoothstep(a, b, x) {
+      const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+      return t * t * (3 - 2 * t);
     }
 
-    function ensureBfcmSphereCache(R, dpr) {
-      const qR = Math.max(40, Math.round(R / 4) * 4);
-      if (bfcmMap.sphereCache && Math.abs(bfcmMap.sphereCacheR - qR) <= 4 && bfcmMap.sphereCacheDpr === dpr) {
-        return bfcmMap.sphereCache;
-      }
-      const pad = 1.44;
-      const half = Math.ceil(qR * pad);
-      const size = half * 2;
-      const off = bfcmMap.sphereCache || document.createElement('canvas');
-      off.width = Math.round(size * dpr);
-      off.height = Math.round(size * dpr);
-      const g = off.getContext('2d');
-      g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      g.clearRect(0, 0, size, size);
+    function bfcmWrapLngDiff(lngDeg, centerLng) {
+      let d = lngDeg - centerLng;
+      while (d > 180) d -= 360;
+      while (d < -180) d += 360;
+      return d;
+    }
 
-      // 1. Crisp Vercel BFCM Silver-White Atmospheric Outer Aura
-      const aura = g.createRadialGradient(half, half, qR * 0.86, half, half, qR * 1.40);
-      aura.addColorStop(0, 'rgba(220, 232, 255, 0.22)');
-      aura.addColorStop(0.28, 'rgba(180, 200, 235, 0.08)');
-      aura.addColorStop(0.62, 'rgba(120, 145, 190, 0.025)');
-      aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      g.fillStyle = aura;
-      g.beginPath();
-      g.arc(half, half, qR * 1.40, 0, Math.PI * 2);
-      g.fill();
+    // Exact Vercel BFCM 2026 parabolic world surface: x = dLng/90, z = -(lat - 12)/88, y = -(kx*x^2 + kz*z^2)
+    function bfcmWorldPos(lngDeg, latDeg, centerLng, kx, kz) {
+      const dLng = bfcmWrapLngDiff(lngDeg, centerLng);
+      const x = dLng / 90.0;
+      const z = -(latDeg - 12.0) / 88.0;
+      const y = -(kx * x * x + kz * z * z);
+      return { x, y, z, dLng };
+    }
 
-      // 2. Pure Obsidian Sphere Body (Vercel monochrome black/graphite)
-      g.save();
-      g.beginPath();
-      g.arc(half, half, qR, 0, Math.PI * 2);
-      g.clip();
+    // Clean 3D look-at camera builder
+    function bfcmMakeCam(ex, ey, ez, tx, ty, tz, fovScale, cx, cy) {
+      let fx = tx - ex, fy = ty - ey, fz = tz - ez;
+      const fl = Math.hypot(fx, fy, fz) || 1;
+      fx /= fl; fy /= fl; fz /= fl;
+      // right = cross(forward, up(0,1,0)) = (-fz, 0, fx)
+      let rx = -fz, ry = 0, rz = fx;
+      const rl = Math.hypot(rx, ry, rz) || 1;
+      rx /= rl; rz /= rl;
+      // camUp = cross(right, forward)
+      const ux = ry * fz - rz * fy;
+      const uy = rz * fx - rx * fz;
+      const uz = rx * fy - ry * fx;
+      return { ex, ey, ez, fx, fy, fz, rx, ry, rz, ux, uy, uz, fovScale, cx, cy };
+    }
 
-      const bodyGrad = g.createRadialGradient(half - qR * 0.24, half - qR * 0.34, qR * 0.05, half, half, qR * 1.05);
-      bodyGrad.addColorStop(0, '#161A22');
-      bodyGrad.addColorStop(0.38, '#0A0C10');
-      bodyGrad.addColorStop(0.75, '#040507');
-      bodyGrad.addColorStop(1, '#000000');
-      g.fillStyle = bodyGrad;
-      g.fillRect(half - qR, half - qR, qR * 2, qR * 2);
-
-      // 3. Sharp Luminous Silver Fresnel Horizon Rim (Vercel BFCM signature look)
-      const rim = g.createRadialGradient(half, half, qR * 0.78, half, half, qR);
-      rim.addColorStop(0, 'rgba(255, 255, 255, 0)');
-      rim.addColorStop(0.76, 'rgba(210, 224, 248, 0.07)');
-      rim.addColorStop(0.93, 'rgba(235, 242, 255, 0.28)');
-      rim.addColorStop(1, 'rgba(255, 255, 255, 0.62)');
-      g.fillStyle = rim;
-      g.fillRect(half - qR, half - qR, qR * 2, qR * 2);
-      g.restore();
-
-      // 4. Razor-sharp outer horizon stroke
-      g.strokeStyle = 'rgba(255, 255, 255, 0.32)';
-      g.lineWidth = 1.1;
-      g.beginPath();
-      g.arc(half, half, qR, 0, Math.PI * 2);
-      g.stroke();
-
-      bfcmMap.sphereCache = off;
-      bfcmMap.sphereCacheR = qR;
-      bfcmMap.sphereCacheDpr = dpr;
-      bfcmMap.sphereCachePad = pad;
-      return off;
+    function bfcmProject(cam, wx, wy, wz) {
+      const dx = wx - cam.ex, dy = wy - cam.ey, dz = wz - cam.ez;
+      const cz = dx * cam.fx + dy * cam.fy + dz * cam.fz;
+      if (cz <= 0.04) return null;
+      const cxp = dx * cam.rx + dy * cam.ry + dz * cam.rz;
+      const cyp = dx * cam.ux + dy * cam.uy + dz * cam.uz;
+      const inv = cam.fovScale / cz;
+      return { x: cam.cx + cxp * inv, y: cam.cy - cyp * inv, z: cz, s: inv };
     }
 
     function buildBfcmMapData() {
@@ -5839,137 +5809,135 @@
       if (typeof GLOBE_LAND_RAW !== 'undefined' && GLOBE_LAND_RAW.length) {
         const nLand = Math.floor(GLOBE_LAND_RAW.length / 3);
         bfcmMap.landCount = nLand;
-        bfcmMap.landX = new Float32Array(nLand);
-        bfcmMap.landY = new Float32Array(nLand);
-        bfcmMap.landZ = new Float32Array(nLand);
+        bfcmMap.landLng = new Float32Array(nLand);
+        bfcmMap.landLat = new Float32Array(nLand);
         bfcmMap.landBr = new Uint8Array(nLand);
         for (let i = 0; i < nLand; i++) {
-          const lat = (GLOBE_LAND_RAW[i * 3] * 0.1 * Math.PI) / 180;
-          const lng = (GLOBE_LAND_RAW[i * 3 + 1] * 0.1 * Math.PI) / 180;
-          const cLat = Math.cos(lat);
-          bfcmMap.landX[i] = cLat * Math.sin(lng);
-          bfcmMap.landY[i] = Math.sin(lat);
-          bfcmMap.landZ[i] = cLat * Math.cos(lng);
+          bfcmMap.landLat[i] = GLOBE_LAND_RAW[i * 3] * 0.1;
+          bfcmMap.landLng[i] = GLOBE_LAND_RAW[i * 3 + 1] * 0.1;
           bfcmMap.landBr[i] = GLOBE_LAND_RAW[i * 3 + 2] === 1 ? 1 : 0;
         }
       }
 
-      // 2. Dense Vercel BFCM City-Lights clusters (natural-earth night lights feel)
-      const lightCenters = [
-        [-23.66, -46.54, 1.0, 26], // Santo André / SP Metro
-        [-22.91, -43.17, 0.9, 14], // Rio
-        [-25.43, -49.27, 0.8, 10], // Curitiba
-        [-19.92, -43.94, 0.8, 10], // BH
-        [-15.79, -47.88, 0.75, 8], // Brasília
-        [-30.03, -51.20, 0.75, 9], // Porto Alegre
-        [-8.05, -34.88, 0.7, 8],   // Recife
-        [-34.60, -58.38, 0.85, 14],// Buenos Aires
-        [-33.45, -70.66, 0.7, 9],  // Santiago
-        [40.71, -74.01, 0.95, 18], // New York
-        [37.77, -122.42, 0.85, 12],// SF
-        [25.76, -80.19, 0.8, 10],  // Miami
-        [51.51, -0.13, 0.9, 14],   // London
-        [38.72, -9.14, 0.75, 9],   // Lisboa
-        [48.85, 2.35, 0.85, 12],   // Paris
-        [35.68, 139.69, 0.9, 14]   // Tokyo
+      // 2. Dense Vercel BFCM natural-earth-v1 city-light constellations (~1,900 additive glowing lights across 44 metros)
+      const metros = [
+        // Brazil & South America (high richness)
+        [-23.66, -46.54, 1.00, 72, 2.2], // São Paulo / Santo André / ABC
+        [-22.91, -43.17, 0.94, 42, 1.6], // Rio de Janeiro
+        [-25.43, -49.27, 0.85, 28, 1.5], // Curitiba
+        [-19.92, -43.94, 0.85, 28, 1.6], // Belo Horizonte
+        [-30.03, -51.20, 0.82, 26, 1.6], // Porto Alegre
+        [-15.79, -47.88, 0.80, 22, 1.6], // Brasília
+        [-12.97, -38.50, 0.78, 22, 1.5], // Salvador
+        [-8.05,  -34.88, 0.78, 22, 1.5], // Recife
+        [-3.73,  -38.52, 0.74, 18, 1.5], // Fortaleza
+        [-22.90, -47.06, 0.80, 22, 1.2], // Campinas
+        [-27.59, -48.55, 0.74, 16, 1.1], // Florianópolis
+        [-34.60, -58.38, 0.92, 46, 2.0], // Buenos Aires
+        [-33.45, -70.66, 0.80, 26, 1.5], // Santiago
+        [4.71,   -74.07, 0.78, 26, 1.8], // Bogotá
+        [-12.04, -77.04, 0.75, 22, 1.5], // Lima
+        // North America
+        [40.71,  -74.01, 1.00, 88, 3.2], // NYC / Boston / DC corridor
+        [41.88,  -87.63, 0.90, 52, 2.8], // Chicago / Midwest
+        [25.76,  -80.19, 0.86, 36, 2.2], // Miami / Florida
+        [32.78,  -96.80, 0.86, 44, 2.8], // Dallas / Houston
+        [34.05, -118.24, 0.94, 58, 2.8], // LA / SoCal
+        [37.77, -122.42, 0.92, 44, 2.1], // SF / Bay Area
+        [43.65,  -79.38, 0.84, 34, 2.2], // Toronto / Montreal
+        [19.43,  -99.13, 0.88, 42, 2.2], // Mexico City
+        // Europe & Africa
+        [51.51,   -0.13, 0.98, 76, 2.8], // London / UK
+        [48.85,    2.35, 0.94, 64, 2.8], // Paris / France
+        [50.94,    6.96, 0.94, 68, 2.8], // Benelux / Ruhr / Germany
+        [40.42,   -3.70, 0.86, 42, 2.6], // Madrid / Iberia
+        [38.72,   -9.14, 0.80, 24, 1.6], // Lisboa
+        [45.46,    9.19, 0.92, 54, 2.4], // Milan / Italy
+        [52.52,   13.40, 0.86, 44, 2.5], // Berlin / Poland
+        [41.01,   28.97, 0.88, 42, 2.2], // Istanbul
+        [55.75,   37.62, 0.88, 48, 2.8], // Moscow
+        [30.04,   31.23, 0.86, 40, 1.8], // Cairo / Nile
+        [6.52,     3.38, 0.78, 26, 2.0], // Lagos
+        [-26.20,  28.04, 0.82, 28, 1.9], // Johannesburg
+        // Middle East / Asia / Oceania
+        [25.20,   55.27, 0.88, 36, 2.0], // Dubai / Gulf
+        [19.07,   72.88, 0.92, 56, 3.0], // Mumbai / West India
+        [28.61,   77.21, 0.94, 62, 3.2], // Delhi / North India
+        [12.97,   77.59, 0.84, 38, 2.5], // Bengaluru / South India
+        [1.35,   103.82, 0.88, 34, 2.0], // Singapore / Malaysia
+        [22.32,  114.17, 0.94, 52, 2.5], // Hong Kong / Shenzhen
+        [31.23,  121.47, 0.96, 66, 3.0], // Shanghai / East China
+        [39.90,  116.40, 0.92, 54, 2.8], // Beijing
+        [37.56,  126.98, 0.92, 42, 1.9], // Seoul
+        [35.68,  139.69, 0.98, 68, 2.4], // Tokyo / Osaka
+        [-33.86, 151.21, 0.84, 28, 1.8]  // Sydney / Melbourne
       ];
+
       const cityLights = [];
-      for (let cIdx = 0; cIdx < lightCenters.length; cIdx++) {
-        const [lat0, lng0, strength, count] = lightCenters[cIdx];
+      for (let m = 0; m < metros.length; m++) {
+        const [lat0, lng0, strength, count, spreadMax] = metros[m];
         for (let k = 0; k < count; k++) {
-          const h1 = bfcmHash(`cl-${cIdx}-${k}-a`);
-          const h2 = bfcmHash(`cl-${cIdx}-${k}-b`);
-          const spread = k === 0 ? 0 : (0.18 + h1 * 1.45);
+          const h1 = bfcmHash(`vc-${m}-${k}-a`);
+          const h2 = bfcmHash(`vc-${m}-${k}-b`);
+          const h3 = bfcmHash(`vc-${m}-${k}-c`);
+          // Gaussian-like concentration toward metro core
+          const r = k === 0 ? 0 : Math.pow(h1, 1.75) * spreadMax;
           const ang = h2 * Math.PI * 2;
-          const v = bfcmLatLngToVec(lat0 + Math.sin(ang) * spread * 0.75, lng0 + Math.cos(ang) * spread);
+          const lat = Math.max(-68, Math.min(72, lat0 + Math.sin(ang) * r * 0.65));
+          const lng = lng0 + Math.cos(ang) * r * 1.15;
           cityLights.push({
-            vx: v.x, vy: v.y, vz: v.z,
-            intensity: k === 0 ? strength : strength * (0.38 + (1 - h1) * 0.55),
-            phase: h2 * Math.PI * 2
+            lat, lng,
+            intensity: k === 0 ? strength : strength * (0.28 + (1 - Math.pow(h1, 0.7)) * 0.68),
+            warm: h3 > 0.72 ? 1 : 0,
+            phase: h2 * Math.PI * 2,
+            isCore: k < 2
           });
         }
       }
       bfcmMap.cityLights = cityLights;
 
-      // 3. Subtle latitude/longitude graticule
-      const gratPolys = [];
-      for (let latG = -60; latG <= 60; latG += 30) {
-        const coords = [];
-        for (let lngG = -180; lngG <= 180; lngG += 10) {
-          const v = bfcmLatLngToVec(latG, lngG);
-          coords.push(v.x, v.y, v.z);
+      // 3. Iconic Vercel BFCM 2026 Silky Curved 3D Fiber-Optic Strands fanning from central optical stem to global city nodes!
+      const fiberColors = ['#FFFFFF', '#FFFFFF', '#00E599', '#38BDF8', '#FFFFFF', '#FFB86B'];
+      const fibers = [];
+      for (let m = 0; m < metros.length; m++) {
+        const [lat0, lng0, strength] = metros[m];
+        const strands = m < 3 ? 2 : 1;
+        for (let s = 0; s < strands; s++) {
+          const h1 = bfcmHash(`fb-${m}-${s}-a`);
+          const h2 = bfcmHash(`fb-${m}-${s}-b`);
+          const jLat = s === 0 ? 0 : (h1 - 0.5) * 1.1;
+          const jLng = s === 0 ? 0 : (h2 - 0.5) * 1.4;
+          fibers.push({
+            lat: lat0 + jLat,
+            lng: lng0 + jLng,
+            strength,
+            twist: (h1 - 0.5) * 0.36,
+            lift: 0.14 + h2 * 0.22,
+            speed: 0.16 + (m % 5) * 0.04 + s * 0.05,
+            phase: bfcmHash(`fp-${m}-${s}`),
+            color: m === 0 ? '#00E599' : fiberColors[(m + s) % fiberColors.length],
+            hasPulse: (m + s) % 2 === 0 || m < 10
+          });
         }
-        gratPolys.push(new Float32Array(coords));
       }
-      for (let lngG = -180; lngG < 180; lngG += 30) {
-        const coords = [];
-        for (let latG = -78; latG <= 78; latG += 10) {
-          const v = bfcmLatLngToVec(latG, lngG);
-          coords.push(v.x, v.y, v.z);
-        }
-        gratPolys.push(new Float32Array(coords));
-      }
-      bfcmMap.gratPolys = gratPolys;
+      bfcmMap.fibers = fibers;
 
-      // 4. Curved 3D Vercel BFCM fiber signal arcs
-      const hubPts = [
-        bfcmLatLngToVec(-23.66, -46.54),
-        bfcmLatLngToVec(-22.91, -43.17),
-        bfcmLatLngToVec(-25.43, -49.27),
-        bfcmLatLngToVec(-15.79, -47.88),
-        bfcmLatLngToVec(40.71, -74.01),
-        bfcmLatLngToVec(25.76, -80.19),
-        bfcmLatLngToVec(38.72, -9.14),
-        bfcmLatLngToVec(51.51, -0.13),
-        bfcmLatLngToVec(-34.60, -58.38),
-        bfcmLatLngToVec(-8.05, -34.88)
-      ];
-      const arcPairs = [
-        [0, 4, 0.30, '#FFFFFF'],
-        [0, 6, 0.34, '#3291FF'],
-        [0, 5, 0.24, '#FFFFFF'],
-        [0, 1, 0.10, '#00E599'],
-        [0, 2, 0.10, '#FFFFFF'],
-        [0, 3, 0.14, '#3291FF'],
-        [0, 8, 0.14, '#FFFFFF'],
-        [1, 9, 0.16, '#FFFFFF'],
-        [4, 7, 0.22, '#3291FF'],
-        [6, 7, 0.14, '#FFFFFF']
-      ];
-      bfcmMap.arcs = arcPairs.map(([aIdx, bIdx, alt, color], i) => {
-        const ha = hubPts[aIdx], hb = hubPts[bIdx];
-        const steps = 28;
-        const arr = new Float32Array((steps + 1) * 3);
-        for (let s = 0; s <= steps; s++) {
-          const t = s / steps;
-          const x = ha.x * (1 - t) + hb.x * t;
-          const y = ha.y * (1 - t) + hb.y * t;
-          const z = ha.z * (1 - t) + hb.z * t;
-          const inv = (1 + Math.sin(t * Math.PI) * alt) / (Math.hypot(x, y, z) || 1);
-          arr[s * 3] = x * inv;
-          arr[s * 3 + 1] = y * inv;
-          arr[s * 3 + 2] = z * inv;
-        }
-        return { arr, steps, color, speed: 0.20 + (i % 4) * 0.045, offset: i / arcPairs.length };
-      });
-
-      // 5. Clickable featured property beacons on the globe
+      // 4. Interactive featured property beacons
       const beacons = [];
       const items = (typeof NETFLIX_HOME_RAILS !== 'undefined' && NETFLIX_HOME_RAILS[0]) ? NETFLIX_HOME_RAILS[0].items : [];
       items.forEach((it, idx) => {
         const hit = typeof findCatalogEmp === 'function' ? findCatalogEmp(it.match) : null;
         if (!hit || !hit.emp) return;
         const ll = typeof resolvePropertyLatLng === 'function' ? resolvePropertyLatLng(hit.emp) : { lat: -23.6639, lng: -46.5383 };
-        // Slight radial spread so nearby ABC/SP cities remain distinguishable on hover
-        const jitterLat = (bfcmHash('jlat' + idx) - 0.5) * 0.95;
-        const jitterLng = (bfcmHash('jlng' + idx) - 0.5) * 0.95;
-        const v = bfcmLatLngToVec(ll.lat + jitterLat, ll.lng + jitterLng);
+        const jitterLat = (bfcmHash('jlat' + idx) - 0.5) * 1.6;
+        const jitterLng = (bfcmHash('jlng' + idx) - 0.5) * 2.2;
         beacons.push({
           empIdx: hit.idx,
           emp: hit.emp,
-          lat: ll.lat,
-          lng: ll.lng,
-          vx: v.x, vy: v.y, vz: v.z,
+          lat: ll.lat + jitterLat,
+          lng: ll.lng + jitterLng,
+          rawLat: ll.lat,
+          rawLng: ll.lng,
           phase: idx * 0.55
         });
       });
@@ -5977,12 +5945,465 @@
       bfcmMap.built = true;
     }
 
-    function bfcmRotPoint(x, y, z, sinY, cosY, sinX, cosX) {
-      const rx = x * cosY + z * sinY;
-      const rz1 = -x * sinY + z * cosY;
-      const ry = y * cosX - rz1 * sinX;
-      const rz = y * sinX + rz1 * cosX;
-      return { rx, ry, rz };
+    // ============ BUILD PROCEDURAL 3D CITY + TARGET BUILDING SILHOUETTE SCENE ============
+    function buildBfcmCityScene(empObj) {
+      if (!empObj) return null;
+      const seed = (empObj.nome || 'Ark') + '|' + (empObj.bairro || '') + '|' + (empObj.m2Min || 65);
+      const h0 = bfcmHash(seed + '-fl');
+      const m2 = empObj.m2Min || 65;
+      const isHouse = /casa|sobrado|terreno|galp/i.test(empObj.nome || '');
+      const isHighRise = /tower|grand|wish|park|view|magno|cyrela|patriani|residencial|edificio|edifício|vertical/i.test(empObj.nome || '') || m2 >= 62;
+      const floors = isHouse ? 2 : Math.max(5, Math.min(26, isHighRise ? Math.round(10 + h0 * 14) : Math.round(6 + h0 * 7)));
+      const heightM = Math.round(floors * 3.15);
+      // Normalized 3D unit height
+      const heroH = isHouse ? 0.58 : (1.15 + (floors / 26) * 2.05);
+      const heroW = isHouse ? 1.15 : (0.72 + (bfcmHash(seed + '-w') * 0.28));
+      const heroD = isHouse ? 0.95 : (0.64 + (bfcmHash(seed + '-d') * 0.26));
+      const hasPodium = floors >= 9;
+      const hasCrown = floors >= 11;
+
+      // Nearby real comparable properties from DATA.emps in the same bairro/cidade
+      const comps = (DATA?.emps || [])
+        .filter(x => x !== empObj && (x.slug === empObj.slug || x.cidade === empObj.cidade))
+        .slice(0, 4);
+
+      // Generate 28 surrounding urban architectural silhouettes around the city blocks
+      const blocks = [];
+      for (let i = 0; i < 28; i++) {
+        const a1 = bfcmHash(`${seed}-b${i}-a`);
+        const a2 = bfcmHash(`${seed}-b${i}-b`);
+        const a3 = bfcmHash(`${seed}-b${i}-c`);
+        const ring = i < 10 ? 1 : (i < 20 ? 2 : 3);
+        const angle = (i / (ring === 1 ? 10 : ring === 2 ? 10 : 8)) * Math.PI * 2 + (a1 - 0.5) * 0.42 + ring * 0.5;
+        const dist = ring === 1 ? (1.85 + a2 * 0.95) : (ring === 2 ? (3.2 + a2 * 1.4) : (4.8 + a2 * 1.6));
+        const bx = Math.cos(angle) * dist;
+        const bz = Math.sin(angle) * dist;
+        const bw = 0.44 + a1 * 0.58;
+        const bd = 0.42 + a3 * 0.54;
+        const bh = Math.max(0.28, (0.35 + Math.pow(a2, 1.3) * 1.35) * (ring === 3 ? 0.65 : 0.92));
+        const isComp = ring === 1 && i < comps.length;
+        blocks.push({
+          x: bx, z: bz, w: bw, d: bd, h: bh,
+          floors: Math.max(2, Math.round(bh * 7)),
+          isComp,
+          compEmp: isComp ? comps[i] : null,
+          litSeed: a3
+        });
+      }
+
+      return {
+        emp: empObj,
+        floors,
+        heightM,
+        heroW, heroD, heroH,
+        hasPodium, hasCrown,
+        blocks
+      };
+    }
+
+    // Helper: draw one 3D architectural box with depth-sorted faces + crisp Vercel silhouette edges + optional floor ribs
+    function drawBfcm3DPrism(ctx, projFn, cx, baseY, cz, w, d, h, opts) {
+      const hw = w * 0.5, hd = d * 0.5;
+      const topY = baseY + h;
+      const corners = [
+        [cx - hw, baseY, cz - hd], // 0
+        [cx + hw, baseY, cz - hd], // 1
+        [cx + hw, baseY, cz + hd], // 2
+        [cx - hw, baseY, cz + hd], // 3
+        [cx - hw, topY,  cz - hd], // 4
+        [cx + hw, topY,  cz - hd], // 5
+        [cx + hw, topY,  cz + hd], // 6
+        [cx - hw, topY,  cz + hd]  // 7
+      ];
+      const pts = corners.map(c => projFn(c[0], c[1], c[2]));
+      if (pts.some(p => !p)) return null;
+
+      // 4 side faces + roof, sorted back-to-front by avg camera depth
+      const faces = [
+        { idx: [0, 1, 5, 4], shade: opts.sideA },
+        { idx: [1, 2, 6, 5], shade: opts.sideB },
+        { idx: [2, 3, 7, 6], shade: opts.sideA },
+        { idx: [3, 0, 4, 7], shade: opts.sideB },
+        { idx: [4, 5, 6, 7], shade: opts.roof, isRoof: true }
+      ];
+      faces.forEach(f => {
+        f.depth = (pts[f.idx[0]].z + pts[f.idx[1]].z + pts[f.idx[2]].z + pts[f.idx[3]].z) * 0.25;
+      });
+      faces.sort((a, b) => b.depth - a.depth);
+
+      // Draw translucent obsidian faces
+      for (const f of faces) {
+        const [i0, i1, i2, i3] = f.idx;
+        ctx.beginPath();
+        ctx.moveTo(pts[i0].x, pts[i0].y);
+        ctx.lineTo(pts[i1].x, pts[i1].y);
+        ctx.lineTo(pts[i2].x, pts[i2].y);
+        ctx.lineTo(pts[i3].x, pts[i3].y);
+        ctx.closePath();
+        ctx.fillStyle = f.shade;
+        ctx.fill();
+      }
+
+      // Draw architectural floor-plate silhouette lines on hero building
+      if (opts.floorLines && opts.floorLines > 1) {
+        ctx.strokeStyle = opts.floorStroke;
+        ctx.lineWidth = opts.floorLw || 0.75;
+        const step = Math.max(1, Math.floor(opts.floorLines / 14));
+        for (let fl = step; fl < opts.floorLines; fl += step) {
+          const fy = baseY + (h * fl) / opts.floorLines;
+          const p0 = projFn(cx - hw, fy, cz - hd);
+          const p1 = projFn(cx + hw, fy, cz - hd);
+          const p2 = projFn(cx + hw, fy, cz + hd);
+          const p3 = projFn(cx - hw, fy, cz + hd);
+          if (!p0 || !p1 || !p2 || !p3) continue;
+          ctx.beginPath();
+          ctx.moveTo(p0.x, p0.y);
+          ctx.lineTo(p1.x, p1.y);
+          ctx.lineTo(p2.x, p2.y);
+          ctx.lineTo(p3.x, p3.y);
+          ctx.closePath();
+          ctx.stroke();
+        }
+      }
+
+      // Crisp silhouette wireframe edges
+      const edges = [
+        [0,1],[1,2],[2,3],[3,0],
+        [4,5],[5,6],[6,7],[7,4],
+        [0,4],[1,5],[2,6],[3,7]
+      ];
+      ctx.beginPath();
+      for (const [a, b] of edges) {
+        ctx.moveTo(pts[a].x, pts[a].y);
+        ctx.lineTo(pts[b].x, pts[b].y);
+      }
+      ctx.strokeStyle = opts.edgeStroke;
+      ctx.lineWidth = opts.edgeLw || 1;
+      ctx.stroke();
+
+      // Return projected rooftop center for crown / callout attachment
+      return projFn(cx, topY, cz);
+    }
+
+    // Cached soft radial bloom sprite for photorealistic WebGPU-style additive city-light glow (zero flat circles!)
+    let _bfcmBloomWhite = null;
+    let _bfcmBloomWarm = null;
+    function getBfcmBloomSprites() {
+      if (_bfcmBloomWhite && _bfcmBloomWarm) return { white: _bfcmBloomWhite, warm: _bfcmBloomWarm };
+      const make = (r0, g0, b0) => {
+        const c = document.createElement('canvas');
+        c.width = 32; c.height = 32;
+        const g = c.getContext('2d');
+        const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+        gr.addColorStop(0, `rgba(${r0},${g0},${b0},1)`);
+        gr.addColorStop(0.18, `rgba(${r0},${g0},${b0},0.55)`);
+        gr.addColorStop(0.45, `rgba(${r0},${g0},${b0},0.16)`);
+        gr.addColorStop(1, `rgba(${r0},${g0},${b0},0)`);
+        g.fillStyle = gr;
+        g.fillRect(0, 0, 32, 32);
+        return c;
+      };
+      _bfcmBloomWhite = make(235, 244, 255);
+      _bfcmBloomWarm = make(255, 224, 180);
+      return { white: _bfcmBloomWhite, warm: _bfcmBloomWarm };
+    }
+
+    function renderBfcmCitySilhouette(ctx, W, H, tSec, cityAlpha, riseT, isDesk) {
+      const sc = bfcmMap.cityScene;
+      if (!sc || cityAlpha <= 0.005) return;
+
+      const anchorX = isDesk ? W * 0.71 : W * 0.62;
+      const anchorY = isDesk ? H * 0.58 : 202;
+      // Smooth continuous zoom-in scale as city fades in from macro world
+      const zoomScale = 0.58 + 0.42 * bfcmSmoothstep(0.0, 1.0, cityAlpha);
+      const dist = (isDesk ? 7.6 : 10.2) / zoomScale;
+      const yaw = bfcmMap.cityYaw;
+      const pitch = bfcmMap.cityPitch;
+      const ex = Math.cos(yaw) * Math.cos(pitch) * dist;
+      const ey = Math.sin(pitch) * dist + 0.85;
+      const ez = Math.sin(yaw) * Math.cos(pitch) * dist;
+      const fovScale = Math.min(W, H) * (isDesk ? 1.08 : 1.12);
+      const cam = bfcmMakeCam(ex, ey, ez, 0, sc.heroH * 0.34, 0, fovScale, anchorX, anchorY);
+      const proj = (wx, wy, wz) => bfcmProject(cam, wx, wy, wz);
+
+      ctx.save();
+      ctx.globalAlpha = cityAlpha;
+
+      // 1. Subtle radial ambient pool on the dark city floor (Vercel flowShield lamp)
+      const floorCenter = proj(0, 0, 0);
+      if (floorCenter) {
+        const poolR = isDesk ? 340 : 210;
+        const pool = ctx.createRadialGradient(floorCenter.x, floorCenter.y, 0, floorCenter.x, floorCenter.y, poolR);
+        pool.addColorStop(0, 'rgba(0, 229, 153, 0.14)');
+        pool.addColorStop(0.35, 'rgba(180, 205, 240, 0.055)');
+        pool.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = pool;
+        ctx.beginPath();
+        ctx.arc(floorCenter.x, floorCenter.y, poolR, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 2. Crisp Vercel flowShield 3D City Street Grid fading smoothly into #000
+      const gridN = 8;
+      const gridStep = 0.82;
+      for (let i = -gridN; i <= gridN; i++) {
+        const fade = Math.max(0.08, 1 - Math.abs(i) / (gridN + 0.6));
+        const isAve = (i === -1 || i === 1 || i === 0);
+        const alpha = (isAve ? 0.14 : 0.055) * fade;
+        const pA = proj(i * gridStep, 0, -gridN * gridStep);
+        const pB = proj(i * gridStep, 0,  gridN * gridStep);
+        if (pA && pB) {
+          ctx.beginPath();
+          ctx.moveTo(pA.x, pA.y);
+          ctx.lineTo(pB.x, pB.y);
+          ctx.strokeStyle = `rgba(210, 224, 245, ${alpha.toFixed(3)})`;
+          ctx.lineWidth = isAve ? 1.05 : 0.7;
+          ctx.stroke();
+        }
+        const pC = proj(-gridN * gridStep, 0, i * gridStep);
+        const pD = proj( gridN * gridStep, 0, i * gridStep);
+        if (pC && pD) {
+          ctx.beginPath();
+          ctx.moveTo(pC.x, pC.y);
+          ctx.lineTo(pD.x, pD.y);
+          ctx.strokeStyle = `rgba(210, 224, 245, ${alpha.toFixed(3)})`;
+          ctx.lineWidth = isAve ? 1.05 : 0.7;
+          ctx.stroke();
+        }
+      }
+
+      // 3. Expanding emerald/white flowShield concentric radar ripples on the city street around the target lot
+      if (floorCenter) {
+        const pulse = (tSec * 0.55) % 1;
+        for (let r = 0; r < 2; r++) {
+          const rp = (pulse + r * 0.5) % 1;
+          const rad = 0.8 + rp * 3.8;
+          ctx.beginPath();
+          for (let s = 0; s <= 36; s++) {
+            const ang = (s / 36) * Math.PI * 2;
+            const p = proj(Math.cos(ang) * rad, 0.01, Math.sin(ang) * rad);
+            if (!p) continue;
+            if (s === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+          }
+          ctx.strokeStyle = r === 0
+            ? `rgba(0, 229, 153, ${((1 - rp) * 0.42).toFixed(3)})`
+            : `rgba(255, 255, 255, ${((1 - rp) * 0.20).toFixed(3)})`;
+          ctx.lineWidth = 1.0;
+          ctx.stroke();
+        }
+      }
+
+      // 4. Depth-sort surrounding city blocks + hero building so occlusion is 100% physically accurate
+      const drawList = sc.blocks.map(b => {
+        const cp = proj(b.x, b.h * 0.5, b.z);
+        return { kind: 'block', b, depth: cp ? cp.z : 999 };
+      });
+      const heroCenter = proj(0, sc.heroH * 0.5, 0);
+      drawList.push({ kind: 'hero', depth: heroCenter ? heroCenter.z : 10 });
+      drawList.sort((a, b) => b.depth - a.depth);
+
+      let heroCrownPt = null;
+      const heroEase = 1 - Math.pow(1 - Math.max(0, Math.min(1, riseT)), 3);
+
+      for (const item of drawList) {
+        if (item.kind === 'block') {
+          const b = item.b;
+          const distFromHero = Math.hypot(b.x, b.z);
+          const nearFade = Math.max(0.18, 1 - distFromHero / 7.2);
+          const bRise = Math.min(1, Math.max(0.08, heroEase * 1.15 - distFromHero * 0.05));
+          const curH = b.h * bRise;
+          const topPt = drawBfcm3DPrism(ctx, proj, b.x, 0, b.z, b.w, b.d, curH, {
+            sideA: `rgba(10, 12, 16, ${(0.78 * nearFade).toFixed(3)})`,
+            sideB: `rgba(6, 7, 10, ${(0.84 * nearFade).toFixed(3)})`,
+            roof: `rgba(16, 19, 25, ${(0.80 * nearFade).toFixed(3)})`,
+            edgeStroke: b.isComp
+              ? `rgba(220, 232, 248, ${(0.36 * nearFade).toFixed(3)})`
+              : `rgba(180, 194, 215, ${(0.17 * nearFade).toFixed(3)})`,
+            edgeLw: b.isComp ? 0.95 : 0.72
+          });
+          if (b.isComp && topPt && heroEase > 0.7) {
+            ctx.beginPath();
+            ctx.arc(topPt.x, topPt.y, 2.3, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+            ctx.fill();
+          }
+        } else {
+          // 5. HERO TARGET BUILDING 3D ARCHITECTURAL SILHOUETTE!
+          const curH = Math.max(0.08, sc.heroH * heroEase);
+
+          // Luminous emerald lot footprint outline on street ground
+          const fw = sc.heroW * 0.66, fd = sc.heroD * 0.66;
+          const fp = [
+            proj(-fw, 0.015, -fd), proj(fw, 0.015, -fd),
+            proj(fw, 0.015, fd),   proj(-fw, 0.015, fd)
+          ];
+          if (fp.every(Boolean)) {
+            ctx.beginPath();
+            ctx.moveTo(fp[0].x, fp[0].y);
+            ctx.lineTo(fp[1].x, fp[1].y);
+            ctx.lineTo(fp[2].x, fp[2].y);
+            ctx.lineTo(fp[3].x, fp[3].y);
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(0, 229, 153, 0.12)';
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(0, 229, 153, 0.75)';
+            ctx.lineWidth = 1.3;
+            ctx.stroke();
+          }
+
+          // Optional architectural podium base
+          let shaftBase = 0;
+          if (sc.hasPodium) {
+            const podH = Math.min(curH * 0.18, 0.34);
+            drawBfcm3DPrism(ctx, proj, 0, 0, 0, sc.heroW * 1.24, sc.heroD * 1.24, podH, {
+              sideA: 'rgba(18, 22, 30, 0.90)',
+              sideB: 'rgba(11, 13, 19, 0.92)',
+              roof: 'rgba(28, 34, 46, 0.90)',
+              edgeStroke: 'rgba(255, 255, 255, 0.58)',
+              edgeLw: 1.05
+            });
+            shaftBase = podH * 0.92;
+          }
+
+          // Main sculpted tower shaft with crisp white silhouette edges + glowing floor-plate ribs!
+          const mainH = Math.max(0.05, curH - shaftBase);
+          heroCrownPt = drawBfcm3DPrism(ctx, proj, 0, shaftBase, 0, sc.heroW, sc.heroD, mainH, {
+            sideA: 'rgba(20, 25, 34, 0.88)',
+            sideB: 'rgba(12, 15, 22, 0.92)',
+            roof: 'rgba(34, 42, 56, 0.90)',
+            edgeStroke: 'rgba(255, 255, 255, 0.92)',
+            edgeLw: 1.35,
+            floorLines: sc.floors,
+            floorStroke: 'rgba(255, 255, 255, 0.19)',
+            floorLw: 0.7
+          });
+
+          // Architectural setback penthouse / rooftop crown
+          if (sc.hasCrown && heroEase > 0.55) {
+            const crownH = 0.24 * heroEase;
+            const cTop = drawBfcm3DPrism(ctx, proj, 0, shaftBase + mainH, 0, sc.heroW * 0.64, sc.heroD * 0.64, crownH, {
+              sideA: 'rgba(26, 32, 44, 0.90)',
+              sideB: 'rgba(16, 20, 28, 0.92)',
+              roof: 'rgba(48, 58, 76, 0.92)',
+              edgeStroke: 'rgba(255, 255, 255, 0.95)',
+              edgeLw: 1.2
+            });
+            if (cTop) heroCrownPt = cTop;
+          }
+
+          // Luminous emerald rooftop beacon + vertical hairline elevation laser
+          if (heroCrownPt && heroEase > 0.6) {
+            const spireTop = proj(0, curH + (sc.hasCrown ? 0.52 : 0.34), 0);
+            if (spireTop) {
+              const gLaser = ctx.createLinearGradient(heroCrownPt.x, heroCrownPt.y, spireTop.x, spireTop.y);
+              gLaser.addColorStop(0, 'rgba(0, 229, 153, 0.95)');
+              gLaser.addColorStop(1, 'rgba(255, 255, 255, 0.20)');
+              ctx.beginPath();
+              ctx.moveTo(heroCrownPt.x, heroCrownPt.y);
+              ctx.lineTo(spireTop.x, spireTop.y);
+              ctx.strokeStyle = gLaser;
+              ctx.lineWidth = 1.4;
+              ctx.stroke();
+
+              ctx.beginPath();
+              ctx.arc(heroCrownPt.x, heroCrownPt.y, 4.2, 0, Math.PI * 2);
+              ctx.fillStyle = '#00E599';
+              ctx.fill();
+              ctx.beginPath();
+              ctx.arc(heroCrownPt.x, heroCrownPt.y, 1.8, 0, Math.PI * 2);
+              ctx.fillStyle = '#FFFFFF';
+              ctx.fill();
+              heroCrownPt = spireTop;
+            }
+          }
+        }
+      }
+
+      // 6. Silky Vercel BFCM fiber-optic threads descending gracefully from the upper sky onto the target building!
+      if (heroCrownPt && heroEase > 0.5) {
+        const fiberA = Math.min(1, (heroEase - 0.5) / 0.5);
+        for (let f = 0; f < 3; f++) {
+          const sx = heroCrownPt.x + (f - 1) * (isDesk ? 115 : 62);
+          const sy = -10;
+          const cp1x = sx + (f - 1) * -28;
+          const cp1y = heroCrownPt.y * 0.42;
+          const cp2x = heroCrownPt.x + (f - 1) * 18;
+          const cp2y = heroCrownPt.y - 36;
+          ctx.beginPath();
+          ctx.moveTo(sx, sy);
+          ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, heroCrownPt.x, heroCrownPt.y);
+          ctx.strokeStyle = `rgba(220, 232, 255, ${(0.16 * fiberA).toFixed(3)})`;
+          ctx.lineWidth = 0.9;
+          ctx.stroke();
+
+          const pt = (tSec * (0.34 + f * 0.08) + f * 0.37) % 1;
+          const mt = 1 - pt;
+          const px = mt*mt*mt*sx + 3*mt*mt*pt*cp1x + 3*mt*pt*pt*cp2x + pt*pt*pt*heroCrownPt.x;
+          const py = mt*mt*mt*sy + 3*mt*mt*pt*cp1y + 3*mt*pt*pt*cp2y + pt*pt*pt*heroCrownPt.y;
+          ctx.beginPath();
+          ctx.arc(px, py, 2.0, 0, Math.PI * 2);
+          ctx.fillStyle = f === 1 ? '#00E599' : '#FFFFFF';
+          ctx.fill();
+        }
+
+        // 7. Crisp Vercel Geist Mono Architectural Callout Card dynamically sized so text never clips!
+        const emp = sc.emp;
+        const cityTxt = isDesk
+          ? `${(emp.cidade || 'Santo André').toUpperCase()} · ${(emp.bairro || '').toUpperCase()}`
+          : (emp.bairro || emp.cidade || 'Santo André').toUpperCase();
+        const specTxt = isDesk
+          ? `${sc.floors} PAV · ~${sc.heightM}M · ${Math.abs(bfcmMap.targetLatDeg).toFixed(3)}°S ${Math.abs(bfcmMap.targetLngDeg).toFixed(3)}°W`
+          : `${sc.floors} PAV · ~${sc.heightM}M`;
+        const priceTxt = `${fmtBRL(emp.pm2)}/m² · ${emp.m2Min || 60} m²`;
+
+        ctx.save();
+        ctx.font = '600 10px "Geist Mono", monospace';
+        const w1 = ctx.measureText(cityTxt).width + 36;
+        ctx.font = '400 9.5px "Geist Mono", monospace';
+        const w2 = ctx.measureText(specTxt).width + 28;
+        const boxW = isDesk ? Math.max(244, Math.min(340, Math.ceil(Math.max(w1, w2)))) : Math.max(152, Math.min(186, Math.ceil(Math.max(w1, w2))));
+        const boxH = isDesk ? 58 : 52;
+        let bx = isDesk ? (heroCrownPt.x + 22) : 12;
+        if (isDesk && bx + boxW > W - 14) bx = heroCrownPt.x - boxW - 22;
+        bx = Math.max(12, Math.min(W - boxW - 12, bx));
+        const by = isDesk ? Math.max(74, heroCrownPt.y - boxH * 0.5) : 114;
+
+        ctx.globalAlpha = cityAlpha * fiberA;
+        ctx.beginPath();
+        ctx.moveTo(heroCrownPt.x, heroCrownPt.y);
+        ctx.lineTo(bx > heroCrownPt.x ? bx : bx + boxW, by + boxH * 0.5);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.30)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(4, 5, 8, 0.92)';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(bx, by, boxW, boxH, 10);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(bx + 13, by + 16, 3, 0, Math.PI * 2);
+        ctx.fillStyle = '#00E599';
+        ctx.fill();
+
+        ctx.font = '600 10px "Geist Mono", monospace';
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillText(cityTxt, bx + 22, by + 19);
+
+        ctx.font = '400 9.5px "Geist Mono", monospace';
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.56)';
+        ctx.fillText(specTxt, bx + 13, by + 35);
+
+        ctx.font = '500 10px "Geist Mono", monospace';
+        ctx.fillStyle = '#00E599';
+        ctx.fillText(priceTxt, bx + 13, by + 49);
+        ctx.restore();
+      }
+
+      ctx.restore();
     }
 
     function renderBfcmMapFrame(ts) {
@@ -6005,26 +6426,18 @@
       const dt = rawDt > 0 ? Math.min(0.033, rawDt) : 0.016;
       bfcmMap.lastTs = ts;
       const tSec = ts * 0.001;
-
       const isDesk = W >= 1024;
-      // Giant half-globe anchored cleanly at bottom edge on Home
-      const baseR = isDesk ? Math.min(W * 0.44, H * 0.60) : Math.min(W * 0.70, H * 0.40);
-      const homeCx = W * 0.50;
-      const homeCy = H + baseR * (isDesk ? 0.34 : 0.28);
-
-      // Zoomed state: keep the luminous curved silver horizon visible on the right (desktop) or top-center (mobile)
-      const destCx = isDesk ? W * 0.71 : W * 0.50;
-      const destCy = isDesk ? H * 0.54 : 182;
-      const destR = isDesk ? Math.min(W * 0.36, H * 0.56) : Math.min(W * 0.58, 225);
 
       let u = 0;
       if (bfcmMap.zoomMode === 'in') {
         const raw = Math.min(1, Math.max(0, (ts - bfcmMap.zoomStartTs) / bfcmMap.zoomDurMs));
-        u = 1 - Math.pow(1 - raw, 5); // Vercel easeOutQuint
-        bfcmMap.rotLng = bfcmMap.startLng + (bfcmMap.targetLng - bfcmMap.startLng) * u;
-        bfcmMap.rotLat = bfcmMap.startLat + (bfcmMap.targetLat - bfcmMap.startLat) * u;
+        u = 1 - Math.pow(1 - raw, 4); // Smooth Vercel easeOutQuart
 
-        if (raw >= 0.42 && !bfcmMap.stageMounted && bfcmMap.zoomEmp) {
+        // Smoothly pan world longitude directly onto target city as we dive
+        const dLng = bfcmWrapLngDiff(bfcmMap.targetLngDeg, bfcmMap.startCenterLng);
+        bfcmMap.centerLng = bfcmMap.startCenterLng + dLng * Math.min(1, u * 1.25);
+
+        if (raw >= 0.44 && !bfcmMap.stageMounted && bfcmMap.zoomEmp) {
           bfcmMap.stageMounted = true;
           openStaylineStage(bfcmMap.zoomEmp, { layout: 'details', keepGlobeLive: true });
           const stView = document.getElementById('analysis-stage-view');
@@ -6048,30 +6461,29 @@
       } else if (bfcmMap.zoomMode === 'locked') {
         u = 1;
         if (!bfcmMap.dragging) {
-          // Gentle micro-breathing orbit while locked onto the property
-          bfcmMap.rotLng += (bfcmMap.targetLng + Math.sin(tSec * 0.35) * 0.028 - bfcmMap.rotLng) * 0.04;
-          bfcmMap.rotLat += (bfcmMap.targetLat + Math.cos(tSec * 0.28) * 0.016 - bfcmMap.rotLat) * 0.04;
+          // Gentle continuous orbital showcase of the 3D building silhouette & surrounding city
+          bfcmMap.cityYaw += (0.085 + bfcmMap.cityVelYaw) * dt;
+          bfcmMap.cityVelYaw *= 0.92;
         }
       } else if (bfcmMap.zoomMode === 'out') {
-        const raw = Math.min(1, Math.max(0, (ts - bfcmMap.zoomStartTs) / 660));
-        u = Math.pow(1 - raw, 4);
+        const raw = Math.min(1, Math.max(0, (ts - bfcmMap.zoomStartTs) / 760));
+        u = Math.pow(1 - raw, 3);
+        const targetHomeLng = -22;
+        bfcmMap.centerLng += (targetHomeLng - bfcmMap.centerLng) * 0.08;
         if (raw >= 1) {
           bfcmMap.zoomMode = 'idle';
           const layer = document.getElementById('ark-bfcm-map-layer');
           if (layer) layer.classList.remove('is-zooming', 'is-stage-globe');
         }
       } else {
-        // Calm idle rotation on Home centered on Americas/Brazil
+        // Calm subtle global drift on Home
         if (!bfcmMap.dragging) {
-          bfcmMap.rotLng += bfcmMap.velLng * dt;
-          bfcmMap.velLng += (0.036 - bfcmMap.velLng) * 0.03;
-          bfcmMap.rotLat += (-0.22 - bfcmMap.rotLat) * 0.02;
+          bfcmMap.centerLng += (bfcmMap.velLng + 0.55) * dt;
+          if (bfcmMap.centerLng > 180) bfcmMap.centerLng -= 360;
+          if (bfcmMap.centerLng < -180) bfcmMap.centerLng += 360;
+          bfcmMap.velLng *= 0.93;
         }
       }
-
-      const cx = homeCx + (destCx - homeCx) * u;
-      const cy = homeCy + (destCy - homeCy) * u;
-      const R = baseR + (destR - baseR) * u;
 
       const ctx = canvas.getContext('2d', { alpha: false });
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -6080,267 +6492,219 @@
       ctx.fillStyle = '#000000';
       ctx.fillRect(0, 0, W, H);
 
-      // 2. Draw cached 3D Obsidian Sphere + Luminous Silver Atmospheric Fresnel Rim
-      const sphereBmp = ensureBfcmSphereCache(R, dpr);
-      const drawHalf = R * bfcmMap.sphereCachePad;
-      ctx.drawImage(sphereBmp, cx - drawHalf, cy - drawHalf, drawHalf * 2, drawHalf * 2);
+      const worldAlpha = 1 - bfcmSmoothstep(0.46, 0.80, u);
+      const cityAlpha = bfcmSmoothstep(0.36, 0.76, u);
 
-      const sinY = Math.sin(bfcmMap.rotLng);
-      const cosY = Math.cos(bfcmMap.rotLng);
-      const sinX = Math.sin(bfcmMap.rotLat);
-      const cosX = Math.cos(bfcmMap.rotLat);
+      // ============ LAYER A: AUTHENTIC VERCEL BFCM 2026 PARABOLIC FIBER-OPTIC WORLD MAP ============
+      if (worldAlpha > 0.005) {
+        const diveT = bfcmSmoothstep(0.0, 0.78, u);
+        // Parabolic curvature flattens smoothly as we dive into the city
+        const kx = 0.25 * (1 - diveT * 0.78);
+        const kz = 0.30 * (1 - diveT * 0.78);
 
-      // Clip interior features to sphere disk
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(cx, cy, R - 0.5, 0, Math.PI * 2);
-      ctx.clip();
+        // Target coordinate on curved world surface
+        const tgtWorld = bfcmWorldPos(bfcmMap.targetLngDeg, bfcmMap.targetLatDeg, bfcmMap.centerLng, kx, kz);
 
-      // 3. Ultra-fine latitude/longitude graticule
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.048)';
-      ctx.lineWidth = 0.85;
-      for (let g = 0; g < bfcmMap.gratPolys.length; g++) {
-        const arr = bfcmMap.gratPolys[g];
-        ctx.beginPath();
-        let pen = false;
-        for (let k = 0; k < arr.length; k += 3) {
-          const p = bfcmRotPoint(arr[k], arr[k + 1], arr[k + 2], sinY, cosY, sinX, cosX);
-          if (p.rz > 0.02) {
-            const sx = cx + p.rx * R;
-            const sy = cy - p.ry * R;
-            if (!pen) { ctx.moveTo(sx, sy); pen = true; }
-            else ctx.lineTo(sx, sy);
-          } else {
-            pen = false;
+        // Camera starts elevated looking across the entire sweeping curved Earth horizon (fixed in bottom half of Home!)
+        // and dives straight down onto the target city while shifting focal X to the right panel!
+        const homeEyeX = 0, homeEyeY = isDesk ? 1.18 : 1.38, homeEyeZ = isDesk ? 2.52 : 3.05;
+        const homeTgtX = 0, homeTgtY = -0.34, homeTgtZ = -0.04;
+
+        const diveEyeX = tgtWorld.x;
+        const diveEyeY = tgtWorld.y + 0.22;
+        const diveEyeZ = tgtWorld.z + 0.38;
+
+        const eyeX = homeEyeX + (diveEyeX - homeEyeX) * diveT;
+        const eyeY = homeEyeY + (diveEyeY - homeEyeY) * diveT;
+        const eyeZ = homeEyeZ + (diveEyeZ - homeEyeZ) * diveT;
+        const tgtX = homeTgtX + (tgtWorld.x - homeTgtX) * diveT;
+        const tgtY = homeTgtY + (tgtWorld.y - homeTgtY) * diveT;
+        const tgtZ = homeTgtZ + (tgtWorld.z - homeTgtZ) * diveT;
+
+        const anchorX = W * 0.50 + ((isDesk ? W * 0.71 : W * 0.50) - W * 0.50) * diveT;
+        const homeHorizonY = isDesk ? H * 0.73 : H * 0.77;
+        const destHorizonY = isDesk ? H * 0.56 : 186;
+        const anchorY = homeHorizonY + (destHorizonY - homeHorizonY) * diveT;
+        const fovScale = (isDesk ? Math.min(W * 0.92, H * 1.35) : W * 1.18) * (1 + diveT * 0.45);
+
+        const cam = bfcmMakeCam(eyeX, eyeY, eyeZ, tgtX, tgtY, tgtZ, fovScale, anchorX, anchorY);
+
+        ctx.save();
+        ctx.globalAlpha = worldAlpha;
+
+        // Subtle Vercel BFCM horizon atmospheric mist (NO hard circle or outline!)
+        const mistY = isDesk ? H * 0.68 : H * 0.72;
+        const mist = ctx.createRadialGradient(anchorX, mistY, 10, anchorX, mistY, Math.max(W, H) * 0.58);
+        mist.addColorStop(0, 'rgba(165, 190, 230, 0.085)');
+        mist.addColorStop(0.42, 'rgba(105, 125, 165, 0.032)');
+        mist.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = mist;
+        ctx.fillRect(0, 0, W, H);
+
+        // 1. Silky Vercel BFCM Curved 3D Optical Fiber Strands fanning from central stem to global cities
+        // Optical trunk/stem sits gracefully beneath the curved map (matching Vercel BFCM's signature stemNeck + fibers!)
+        const stemBase = bfcmProject(cam, 0, -1.65, 0.85);
+        const stemNeck = bfcmProject(cam, 0, -0.58, 0.48);
+        if (stemBase && stemNeck) {
+          for (let f = 0; f < bfcmMap.fibers.length; f++) {
+            const fb = bfcmMap.fibers[f];
+            const wp = bfcmWorldPos(fb.lng, fb.lat, bfcmMap.centerLng, kx, kz);
+            if (Math.abs(wp.dLng) > 152) continue;
+            const ep = bfcmProject(cam, wp.x, wp.y, wp.z);
+            if (!ep || ep.x < -120 || ep.x > W + 120 || ep.y < -120 || ep.y > H + 180) continue;
+
+            // Control points produce that unmistakable silky arched Vercel optical-fiber sweep
+            const midX = wp.x * 0.42 + fb.twist;
+            const midZ = wp.z * 0.42 + 0.24;
+            const midY = wp.y - fb.lift * (1 - diveT * 0.5);
+            const cp1 = bfcmProject(cam, wp.x * 0.14 + fb.twist * 0.5, -0.52, 0.42);
+            const cp2 = bfcmProject(cam, midX, midY, midZ);
+            if (!cp1 || !cp2) continue;
+
+            const edgeFade = 1 - bfcmSmoothstep(95, 150, Math.abs(wp.dLng));
+            const alpha = (0.055 + fb.strength * 0.105) * edgeFade * (1 - diveT * 0.35);
+
+            ctx.beginPath();
+            ctx.moveTo(stemBase.x + fb.twist * 26, stemBase.y);
+            ctx.bezierCurveTo(cp1.x, cp1.y, cp2.x, cp2.y, ep.x, ep.y);
+            ctx.strokeStyle = `rgba(215, 226, 244, ${alpha.toFixed(3)})`;
+            ctx.lineWidth = 0.85;
+            ctx.stroke();
+
+            // Racing luminous Vercel signal pulse along the fiber into the city node
+            if (fb.hasPulse) {
+              const pt = (tSec * fb.speed + fb.phase) % 1;
+              const mt = 1 - pt;
+              const sx0 = stemBase.x + fb.twist * 26;
+              const sy0 = stemBase.y;
+              const px = mt*mt*mt*sx0 + 3*mt*mt*pt*cp1.x + 3*mt*pt*pt*cp2.x + pt*pt*pt*ep.x;
+              const py = mt*mt*mt*sy0 + 3*mt*mt*pt*cp1.y + 3*mt*pt*pt*cp2.y + pt*pt*pt*ep.y;
+              if (px >= -10 && px <= W + 10 && py >= -10 && py <= H + 10) {
+                ctx.beginPath();
+                ctx.arc(px, py, 1.7, 0, Math.PI * 2);
+                ctx.fillStyle = fb.color;
+                ctx.fill();
+
+                // Micro arrival bloom when pulse hits the city node
+                if (pt > 0.88) {
+                  const arr = (pt - 0.88) / 0.12;
+                  ctx.beginPath();
+                  ctx.arc(ep.x, ep.y, 2 + arr * 13, 0, Math.PI * 2);
+                  ctx.strokeStyle = fb.color;
+                  ctx.globalAlpha = worldAlpha * (1 - arr) * 0.55;
+                  ctx.lineWidth = 1;
+                  ctx.stroke();
+                  ctx.globalAlpha = worldAlpha;
+                }
+              }
+            }
           }
         }
-        ctx.stroke();
-      }
 
-      // 4. 1,425 Real Earth Continent Dots (crisp silver-white Vercel BFCM surface)
-      const nLand = bfcmMap.landCount;
-      const landDotSize = Math.min(3.0, Math.max(1.45, (R / 300) * 1.65));
-      for (let i = 0; i < nLand; i++) {
-        const p = bfcmRotPoint(bfcmMap.landX[i], bfcmMap.landY[i], bfcmMap.landZ[i], sinY, cosY, sinX, cosX);
-        if (p.rz <= 0.04) continue;
-        const sx = cx + p.rx * R;
-        const sy = cy - p.ry * R;
-        if (sx < -6 || sx > W + 6 || sy < -6 || sy > H + 6) continue;
-        const facing = Math.pow(p.rz, 0.62);
-        const isBr = bfcmMap.landBr[i] === 1;
-        const alpha = (isBr ? 0.50 : 0.20) + facing * (isBr ? 0.48 : 0.42);
-        const sz = isBr ? landDotSize * 1.24 : landDotSize;
-        ctx.fillStyle = isBr
-          ? `rgba(255, 255, 255, ${Math.min(0.98, alpha).toFixed(3)})`
-          : `rgba(218, 226, 242, ${Math.min(0.74, alpha).toFixed(3)})`;
-        ctx.fillRect(sx - sz * 0.5, sy - sz * 0.5, sz, sz);
-      }
+        // 2. Additive Luminous World Continents & City Lights (pure pinpoint starlight on #000!)
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const bloomSprites = getBfcmBloomSprites();
 
-      // 5. Glowing Vercel BFCM City-Lights Clusters (blooming night lights)
-      for (let i = 0; i < bfcmMap.cityLights.length; i++) {
-        const cl = bfcmMap.cityLights[i];
-        const p = bfcmRotPoint(cl.vx, cl.vy, cl.vz, sinY, cosY, sinX, cosX);
-        if (p.rz <= 0.08) continue;
-        const sx = cx + p.rx * R;
-        const sy = cy - p.ry * R;
-        if (sx < -24 || sx > W + 24 || sy < -24 || sy > H + 24) continue;
-        const twinkle = 0.80 + 0.20 * Math.sin(tSec * 2.1 + cl.phase);
-        const br = cl.intensity * Math.pow(p.rz, 0.48) * twinkle;
-        const rHalo = (4.0 + br * 7.5) * (1 + u * 0.35);
-        ctx.beginPath();
-        ctx.arc(sx, sy, rHalo, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(255, 255, 255, ${(br * 0.16).toFixed(3)})`;
-        ctx.fill();
-        ctx.beginPath();
-        ctx.arc(sx, sy, 1.4 + br * 1.5, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(255, 255, 255, ${Math.min(1, 0.52 + br * 0.48).toFixed(3)})`;
-        ctx.fill();
-      }
-      ctx.restore();
+        // 2a. 1,425 crisp continent land dots
+        const nLand = bfcmMap.landCount;
+        for (let i = 0; i < nLand; i++) {
+          const wp = bfcmWorldPos(bfcmMap.landLng[i], bfcmMap.landLat[i], bfcmMap.centerLng, kx, kz);
+          if (Math.abs(wp.dLng) > 158) continue;
+          const p = bfcmProject(cam, wp.x, wp.y, wp.z);
+          if (!p || p.x < -4 || p.x > W + 4 || p.y < -4 || p.y > H + 4) continue;
+          const edgeFade = 1 - bfcmSmoothstep(105, 158, Math.abs(wp.dLng));
+          const depthFade = Math.min(1, Math.max(0.26, 2.3 / p.z));
+          const isBr = bfcmMap.landBr[i] === 1;
+          const alpha = (isBr ? 0.56 : 0.28) * edgeFade * depthFade;
+          const sz = Math.min(2.6, Math.max(1.15, (isBr ? 1.65 : 1.3) * (1 + diveT * 0.4)));
+          ctx.fillStyle = isBr
+            ? `rgba(248, 252, 255, ${alpha.toFixed(3)})`
+            : `rgba(198, 212, 236, ${alpha.toFixed(3)})`;
+          ctx.fillRect(p.x - sz * 0.5, p.y - sz * 0.5, sz, sz);
+        }
 
-      // 6. Luminous 3D Great-Circle Fiber Arcs (streaming over the globe)
-      for (let a = 0; a < bfcmMap.arcs.length; a++) {
-        const arc = bfcmMap.arcs[a];
-        const arr = arc.arr;
-        ctx.beginPath();
-        let started = false;
-        let headX = 0, headY = 0, headVis = false;
-        const headIdx = Math.floor(((tSec * arc.speed + arc.offset) % 1) * arc.steps);
-        for (let s = 0; s <= arc.steps; s++) {
-          const p = bfcmRotPoint(arr[s * 3], arr[s * 3 + 1], arr[s * 3 + 2], sinY, cosY, sinX, cosX);
-          if (p.rz > -0.08) {
-            const sx = cx + p.rx * R;
-            const sy = cy - p.ry * R;
-            if (!started) { ctx.moveTo(sx, sy); started = true; }
-            else ctx.lineTo(sx, sy);
-            if (s === headIdx && p.rz > 0.05) { headX = sx; headY = sy; headVis = true; }
-          } else {
-            started = false;
+        // 2b. ~1,900 dense natural-earth-v1 metropolitan city-light clusters with soft WebGPU-style radial bloom!
+        for (let i = 0; i < bfcmMap.cityLights.length; i++) {
+          const cl = bfcmMap.cityLights[i];
+          const wp = bfcmWorldPos(cl.lng, cl.lat, bfcmMap.centerLng, kx, kz);
+          if (Math.abs(wp.dLng) > 154) continue;
+          const p = bfcmProject(cam, wp.x, wp.y, wp.z);
+          if (!p || p.x < -16 || p.x > W + 16 || p.y < -16 || p.y > H + 16) continue;
+          const edgeFade = 1 - bfcmSmoothstep(100, 154, Math.abs(wp.dLng));
+          const twinkle = 0.82 + 0.18 * Math.sin(tSec * 2.2 + cl.phase);
+          const br = cl.intensity * edgeFade * twinkle;
+          if (br < 0.05) continue;
+
+          if (cl.isCore) {
+            const sprSize = (18 + br * 22) * (1 + diveT * 0.3);
+            ctx.globalAlpha = worldAlpha * Math.min(0.68, br * 0.58);
+            ctx.drawImage(cl.warm ? bloomSprites.warm : bloomSprites.white, p.x - sprSize * 0.5, p.y - sprSize * 0.5, sprSize, sprSize);
+            ctx.globalAlpha = worldAlpha;
           }
-        }
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
-        ctx.lineWidth = 1.05;
-        ctx.stroke();
 
-        if (headVis) {
-          ctx.beginPath();
-          ctx.arc(headX, headY, 2.4, 0, Math.PI * 2);
-          ctx.fillStyle = arc.color;
-          ctx.fill();
-          ctx.beginPath();
-          ctx.arc(headX, headY, 6.8, 0, Math.PI * 2);
-          ctx.fillStyle = arc.color;
-          ctx.globalAlpha = 0.24;
-          ctx.fill();
-          ctx.globalAlpha = 1;
+          const dotR = cl.isCore ? (1.5 + br * 0.75) : (1.0 + br * 0.55);
+          ctx.fillStyle = cl.warm
+            ? `rgba(255, 234, 202, ${Math.min(0.98, br * 0.78).toFixed(3)})`
+            : `rgba(242, 248, 255, ${Math.min(0.98, br * 0.74).toFixed(3)})`;
+          ctx.fillRect(p.x - dotR * 0.5, p.y - dotR * 0.5, dotR, dotR);
         }
-      }
+        ctx.restore();
 
-      // 7. Interactive Property Beacons on Home Globe
-      for (let i = 0; i < bfcmMap.beacons.length; i++) {
-        const b = bfcmMap.beacons[i];
-        const p = bfcmRotPoint(b.vx, b.vy, b.vz, sinY, cosY, sinX, cosX);
-        if (p.rz <= 0.12) { b._sx = -999; b._sy = -999; continue; }
-        const sx = cx + p.rx * R;
-        const sy = cy - p.ry * R;
-        b._sx = sx;
-        b._sy = sy;
-        const isHov = bfcmMap.hoveredBeacon === b || bfcmMap.highlightedEmpIdx === b.empIdx;
-        if (u < 0.65 || isHov) {
+        // 3. Interactive Brazilian Property Beacons on Home Map
+        for (let i = 0; i < bfcmMap.beacons.length; i++) {
+          const b = bfcmMap.beacons[i];
+          const wp = bfcmWorldPos(b.lng, b.lat, bfcmMap.centerLng, kx, kz);
+          const p = Math.abs(wp.dLng) < 145 ? bfcmProject(cam, wp.x, wp.y, wp.z) : null;
+          if (!p || p.x < 0 || p.x > W || p.y < 0 || p.y > H) { b._sx = -999; b._sy = -999; continue; }
+          b._sx = p.x;
+          b._sy = p.y;
+          const isHov = bfcmMap.hoveredBeacon === b || bfcmMap.highlightedEmpIdx === b.empIdx;
           const pulse = (tSec * 0.9 + b.phase) % 1;
           ctx.beginPath();
-          ctx.arc(sx, sy, 4 + pulse * (isHov ? 20 : 12), 0, Math.PI * 2);
+          ctx.arc(p.x, p.y, 3.5 + pulse * (isHov ? 20 : 11), 0, Math.PI * 2);
           ctx.strokeStyle = isHov
-            ? `rgba(0, 229, 153, ${((1 - pulse) * 0.88).toFixed(3)})`
-            : `rgba(255, 255, 255, ${((1 - pulse) * 0.40).toFixed(3)})`;
-          ctx.lineWidth = isHov ? 1.5 : 0.95;
+            ? `rgba(0, 229, 153, ${((1 - pulse) * 0.92).toFixed(3)})`
+            : `rgba(255, 255, 255, ${((1 - pulse) * 0.36).toFixed(3)})`;
+          ctx.lineWidth = isHov ? 1.5 : 0.9;
           ctx.stroke();
 
           ctx.beginPath();
-          ctx.arc(sx, sy, isHov ? 4.4 : 2.8, 0, Math.PI * 2);
+          ctx.arc(p.x, p.y, isHov ? 4.2 : 2.4, 0, Math.PI * 2);
           ctx.fillStyle = isHov ? '#00E599' : '#FFFFFF';
           ctx.fill();
         }
+
+        // Target lock beacon during orbital dive phase
+        if (bfcmMap.zoomMode === 'in' && bfcmMap.zoomEmp) {
+          const tp = bfcmProject(cam, tgtWorld.x, tgtWorld.y, tgtWorld.z);
+          if (tp) {
+            ctx.beginPath();
+            ctx.arc(tp.x, tp.y, 12 + diveT * 42, 0, Math.PI * 2);
+            ctx.strokeStyle = `rgba(0, 229, 153, ${(0.65 * (1 - diveT * 0.5)).toFixed(3)})`;
+            ctx.lineWidth = 1.4;
+            ctx.stroke();
+          }
+          const zhStatus = document.getElementById('bfcm-zh-status');
+          const zhCoords = document.getElementById('bfcm-zh-coords');
+          if (zhStatus) {
+            zhStatus.textContent = u < 0.38
+              ? 'ORBITANDO BRASIL'
+              : (u < 0.72 ? `APROXIMANDO ${(bfcmMap.zoomEmp.cidade || 'CIDADE').toUpperCase()}` : 'SILHUETA 3D DO IMÓVEL');
+          }
+          if (zhCoords) {
+            const flTxt = bfcmMap.cityScene ? ` · ${bfcmMap.cityScene.floors} PAV` : '';
+            zhCoords.textContent = `${Math.abs(bfcmMap.targetLatDeg).toFixed(3)}° S, ${Math.abs(bfcmMap.targetLngDeg).toFixed(3)}° W${flTxt}`;
+          }
+        }
+
+        ctx.restore();
       }
 
-      // 8. Vercel BFCM Zoomed Target Lock Pin + Vertical Stem + Floating Coordinate Callout!
-      if ((bfcmMap.zoomMode === 'in' || bfcmMap.zoomMode === 'locked') && bfcmMap.targetVec && bfcmMap.zoomEmp) {
-        const tv = bfcmMap.targetVec;
-        const p = bfcmRotPoint(tv.x, tv.y, tv.z, sinY, cosY, sinX, cosX);
-        if (p.rz > 0.05) {
-          const tx = cx + p.rx * R;
-          const ty = cy - p.ry * R;
-          const lockA = Math.min(1, Math.max(0, (u - 0.15) / 0.55));
-          const pulse = (tSec * 0.82) % 1;
-
-          // Subtle luminous radial spotlight directly under the target property
-          const spot = ctx.createRadialGradient(tx, ty, 0, tx, ty, 88 * lockA);
-          spot.addColorStop(0, `rgba(0, 229, 153, ${(0.22 * lockA).toFixed(3)})`);
-          spot.addColorStop(0.45, `rgba(255, 255, 255, ${(0.07 * lockA).toFixed(3)})`);
-          spot.addColorStop(1, 'rgba(0, 0, 0, 0)');
-          ctx.fillStyle = spot;
-          ctx.beginPath();
-          ctx.arc(tx, ty, 88 * lockA, 0, Math.PI * 2);
-          ctx.fill();
-
-          // Concentric surface ripples
-          for (let ring = 0; ring < 3; ring++) {
-            const rp = (pulse + ring * 0.33) % 1;
-            ctx.beginPath();
-            ctx.arc(tx, ty, 8 + rp * (isDesk ? 58 : 36), 0, Math.PI * 2);
-            ctx.strokeStyle = ring === 0
-              ? `rgba(0, 229, 153, ${((1 - rp) * 0.65 * lockA).toFixed(3)})`
-              : `rgba(255, 255, 255, ${((1 - rp) * 0.42 * lockA).toFixed(3)})`;
-            ctx.lineWidth = 1.15;
-            ctx.stroke();
-          }
-
-          // Vertical glowing Vercel fiber stem rising from the target coordinate
-          const stemH = (isDesk ? 68 : 42) * lockA;
-          const stemGrad = ctx.createLinearGradient(tx, ty, tx, ty - stemH);
-          stemGrad.addColorStop(0, 'rgba(0, 229, 153, 0.95)');
-          stemGrad.addColorStop(0.45, 'rgba(255, 255, 255, 0.92)');
-          stemGrad.addColorStop(1, 'rgba(255, 255, 255, 0.25)');
-          ctx.beginPath();
-          ctx.moveTo(tx, ty);
-          ctx.lineTo(tx, ty - stemH);
-          ctx.strokeStyle = stemGrad;
-          ctx.lineWidth = 1.6;
-          ctx.stroke();
-
-          // Glowing emerald base anchor + crisp white stem tip
-          ctx.beginPath();
-          ctx.arc(tx, ty, 5.0, 0, Math.PI * 2);
-          ctx.fillStyle = '#00E599';
-          ctx.fill();
-          ctx.beginPath();
-          ctx.arc(tx, ty, 2.1, 0, Math.PI * 2);
-          ctx.fillStyle = '#FFFFFF';
-          ctx.fill();
-
-          ctx.beginPath();
-          ctx.arc(tx, ty - stemH, 3.2, 0, Math.PI * 2);
-          ctx.fillStyle = '#FFFFFF';
-          ctx.fill();
-
-          // Crisp Vercel Mono Coordinate Callout Card on Zoomed Globe
-          if (lockA > 0.62) {
-            const emp = bfcmMap.zoomEmp;
-            const callA = Math.min(1, (lockA - 0.62) / 0.34);
-            const titleTxt = (emp.bairro || emp.cidade || 'Santo André').toUpperCase();
-            const coordStr = `${Math.abs(bfcmMap.targetLatDeg).toFixed(4)}° S, ${Math.abs(bfcmMap.targetLngDeg).toFixed(4)}° W`;
-            const priceStr = `${fmtBRL(emp.pm2)}/m² · ${emp.m2Min || 60} m²`;
-            const boxW = isDesk ? 236 : 182;
-            const boxH = isDesk ? 58 : 50;
-            let bx = tx + 16;
-            if (bx + boxW > W - 12) bx = tx - boxW - 16;
-            bx = Math.max(12, Math.min(W - boxW - 12, bx));
-            const by = Math.max(isDesk ? 66 : 108, ty - stemH - boxH * 0.55);
-
-            ctx.save();
-            ctx.globalAlpha = callA;
-            // Subtle leader line from stem tip to callout card
-            ctx.beginPath();
-            ctx.moveTo(tx, ty - stemH);
-            ctx.lineTo(bx > tx ? bx : bx + boxW, by + boxH * 0.5);
-            ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
-            ctx.lineWidth = 1;
-            ctx.stroke();
-
-            // Pure black bordered Vercel callout card
-            ctx.fillStyle = 'rgba(5, 5, 7, 0.88)';
-            ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.roundRect(bx, by, boxW, boxH, 10);
-            ctx.fill();
-            ctx.stroke();
-
-            // Live green dot + Bairro title
-            ctx.beginPath();
-            ctx.arc(bx + 13, by + 16, 3, 0, Math.PI * 2);
-            ctx.fillStyle = '#00E599';
-            ctx.fill();
-
-            ctx.font = '600 10.5px "Geist Mono", monospace';
-            ctx.fillStyle = '#FFFFFF';
-            ctx.fillText(titleTxt, bx + 22, by + 19);
-
-            ctx.font = '400 10px "Geist Mono", monospace';
-            ctx.fillStyle = 'rgba(255, 255, 255, 0.56)';
-            ctx.fillText(coordStr, bx + 13, by + 35);
-
-            ctx.font = '500 10px "Geist Mono", monospace';
-            ctx.fillStyle = '#00E599';
-            ctx.fillText(priceStr, bx + 13, by + 49);
-            ctx.restore();
-          }
-        }
-
-        const zhCoords = document.getElementById('bfcm-zh-coords');
-        if (zhCoords && bfcmMap.zoomMode === 'in') {
-          zhCoords.textContent = `${Math.abs(bfcmMap.targetLatDeg).toFixed(2)}° S, ${Math.abs(bfcmMap.targetLngDeg).toFixed(2)}° W · ${(1 + u * 2.4).toFixed(1)}×`;
-        }
+      // ============ LAYER B: ZOOMED CITY GRID & 3D ARCHITECTURAL BUILDING SILHOUETTE ============
+      if (cityAlpha > 0.005 && bfcmMap.cityScene) {
+        const riseT = bfcmMap.zoomMode === 'locked' ? 1 : bfcmSmoothstep(0.52, 0.98, u);
+        renderBfcmCitySilhouette(ctx, W, H, tSec, cityAlpha, riseT, isDesk);
       }
 
       bfcmMap.raf = requestAnimationFrame(renderBfcmMapFrame);
@@ -6397,10 +6761,19 @@
           const dx = e.clientX - bfcmMap.dragLastX;
           const dy = e.clientY - bfcmMap.dragLastY;
           if (Math.hypot(e.clientX - bfcmMap.dragStartX, e.clientY - bfcmMap.dragStartY) > 4) bfcmMap.dragMoved = true;
-          const sens = bfcmMap.zoomMode === 'locked' ? 0.0022 : 0.0045;
-          bfcmMap.rotLng += dx * sens;
-          bfcmMap.rotLat = Math.max(-1.05, Math.min(1.05, bfcmMap.rotLat + dy * sens));
-          bfcmMap.velLng = dx * 0.012;
+
+          if (bfcmMap.zoomMode === 'locked') {
+            // Orbit 3D City & Building Silhouette!
+            bfcmMap.cityYaw += dx * 0.007;
+            bfcmMap.cityPitch = Math.max(0.18, Math.min(1.05, bfcmMap.cityPitch + dy * 0.0045));
+            bfcmMap.cityVelYaw = dx * 0.014;
+          } else {
+            // Pan Vercel BFCM global world map
+            bfcmMap.centerLng -= dx * 0.18;
+            if (bfcmMap.centerLng > 180) bfcmMap.centerLng -= 360;
+            if (bfcmMap.centerLng < -180) bfcmMap.centerLng += 360;
+            bfcmMap.velLng = -dx * 0.35;
+          }
           bfcmMap.dragLastX = e.clientX;
           bfcmMap.dragLastY = e.clientY;
         }
@@ -6475,6 +6848,7 @@
           layer.classList.remove('is-hidden-stage', 'is-zooming');
           layer.classList.add('is-stage-globe');
         }
+        if (!bfcmMap.cityScene && state.drawerEmp) bfcmMap.cityScene = buildBfcmCityScene(state.drawerEmp);
         bfcmMap.zoomMode = 'locked';
         startBfcmMapEngine();
       } else {
@@ -6507,28 +6881,18 @@
       if (!bfcmMap.built) buildBfcmMapData();
 
       const ll = typeof resolvePropertyLatLng === 'function' ? resolvePropertyLatLng(empObj) : { lat: -23.6639, lng: -46.5383 };
-      const tgtLngRad = -(ll.lng * Math.PI) / 180;
-      const tgtLatRad = (ll.lat * Math.PI) / 180;
-      // Shortest angular rotation path
-      let curLng = bfcmMap.rotLng % (Math.PI * 2);
-      let diff = tgtLngRad - curLng;
-      while (diff > Math.PI) diff -= Math.PI * 2;
-      while (diff < -Math.PI) diff += Math.PI * 2;
-
-      bfcmMap.startLng = curLng;
-      bfcmMap.startLat = bfcmMap.rotLat;
-      bfcmMap.targetLng = curLng + diff;
-      bfcmMap.targetLat = tgtLatRad;
+      bfcmMap.startCenterLng = bfcmMap.centerLng;
       bfcmMap.targetLatDeg = ll.lat;
       bfcmMap.targetLngDeg = ll.lng;
-      bfcmMap.targetVec = bfcmLatLngToVec(ll.lat, ll.lng);
       bfcmMap.zoomEmp = empObj;
+      bfcmMap.cityScene = buildBfcmCityScene(empObj);
+      bfcmMap.cityYaw = 0.62;
+      bfcmMap.cityPitch = 0.44;
       bfcmMap.rightViewMode = 'globe';
 
       const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
       if (reduceMotion) {
-        bfcmMap.rotLng = bfcmMap.targetLng;
-        bfcmMap.rotLat = bfcmMap.targetLat;
+        bfcmMap.centerLng = ll.lng;
         bfcmMap.zoomMode = 'locked';
         openStaylineStage(empObj, { layout: 'details', keepGlobeLive: true });
         revealStageEntrance();
@@ -6552,7 +6916,7 @@
       }
       const zh = document.getElementById('bfcm-zoom-hud');
       if (zh) {
-        document.getElementById('bfcm-zh-status').textContent = 'FOCANDO COORDENADA';
+        document.getElementById('bfcm-zh-status').textContent = 'ORBITANDO BRASIL';
         document.getElementById('bfcm-zh-title').textContent = empObj.nome;
         zh.classList.remove('hidden');
       }
@@ -10799,14 +11163,13 @@
     function openShareStageWithGlobe(empObj) {
       if (!bfcmMap.built) buildBfcmMapData();
       const ll = typeof resolvePropertyLatLng === 'function' ? resolvePropertyLatLng(empObj) : { lat: -23.6639, lng: -46.5383 };
-      bfcmMap.rotLng = -(ll.lng * Math.PI) / 180;
-      bfcmMap.rotLat = (ll.lat * Math.PI) / 180;
-      bfcmMap.targetLng = bfcmMap.rotLng;
-      bfcmMap.targetLat = bfcmMap.rotLat;
+      bfcmMap.centerLng = ll.lng;
       bfcmMap.targetLatDeg = ll.lat;
       bfcmMap.targetLngDeg = ll.lng;
-      bfcmMap.targetVec = bfcmLatLngToVec(ll.lat, ll.lng);
       bfcmMap.zoomEmp = empObj;
+      bfcmMap.cityScene = buildBfcmCityScene(empObj);
+      bfcmMap.cityYaw = 0.62;
+      bfcmMap.cityPitch = 0.44;
       bfcmMap.rightViewMode = 'globe';
       bfcmMap.zoomMode = 'locked';
       openStaylineStage(empObj, { layout: 'details', keepGlobeLive: true });
