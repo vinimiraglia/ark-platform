@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Ark · Inteligência Imobiliária 3D</title>
-  <!-- Ark Build v7.0: vercel-bfcm-black · geist-font · search-protagonist · bottom-half-map · zoom-to-left-insights -->
+  <!-- Ark Build v7.1: vercel-bfcm-3d-globe · v6.6-pill-url-bar · home-property-cards · live-zoomed-globe-left-insights -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -2658,7 +2658,7 @@
       html ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.16); }
       html ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.34); }
 
-      /* Persistent Fixed Map Canvas Layer (Bottom-Half in Home, Full-Screen Zoom during Transition) */
+      /* Persistent Fixed 3D Globe Canvas Layer (Bottom-Half in Home, Zoomed Right Stage in Result) */
       #ark-bfcm-map-layer {
         position: fixed;
         inset: 0;
@@ -2670,6 +2670,11 @@
       #ark-bfcm-map-layer.is-zooming {
         z-index: 28;
         pointer-events: none;
+      }
+      #ark-bfcm-map-layer.is-stage-globe {
+        z-index: 22;
+        opacity: 1;
+        pointer-events: auto;
       }
       #ark-bfcm-map-layer.is-hidden-stage {
         opacity: 0;
@@ -2686,7 +2691,7 @@
       }
       #ark-bfcm-map:active { cursor: grabbing; }
 
-      /* Horizon fade so the top half behind the search bar stays pure #000000 and map rises cleanly from the base */
+      /* Gentle top fade so hero & cards float over pure #000000 while half-globe rises cleanly from base */
       #ark-bfcm-top-fade {
         position: absolute;
         inset: 0;
@@ -2694,41 +2699,48 @@
         background: linear-gradient(
           180deg,
           #000000 0%,
-          #000000 36%,
-          rgba(0, 0, 0, 0.84) 47%,
-          rgba(0, 0, 0, 0.18) 60%,
-          rgba(0, 0, 0, 0) 74%,
-          rgba(0, 0, 0, 0.55) 100%
+          rgba(0, 0, 0, 0.96) 36%,
+          rgba(0, 0, 0, 0.42) 52%,
+          rgba(0, 0, 0, 0) 68%,
+          rgba(0, 0, 0, 0.35) 100%
         );
         transition: opacity 520ms cubic-bezier(0.16, 1, 0.3, 1);
       }
-      #ark-bfcm-map-layer.is-zooming #ark-bfcm-top-fade {
+      #ark-bfcm-map-layer.is-zooming #ark-bfcm-top-fade,
+      #ark-bfcm-map-layer.is-stage-globe #ark-bfcm-top-fade {
         opacity: 0;
       }
 
-      /* Subtle horizon divider line at ~48vh on home */
-      #ark-bfcm-horizon-rule {
-        position: fixed;
-        left: 0;
-        right: 0;
-        top: 50vh;
-        height: 1px;
-        background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.08) 20%, rgba(255,255,255,0.12) 50%, rgba(255,255,255,0.08) 80%, rgba(255,255,255,0) 100%);
+      /* Left-side fade behind insights column when globe is zoomed on right */
+      #ark-bfcm-stage-vignette {
+        position: absolute;
+        inset: 0;
         pointer-events: none;
-        z-index: 8;
-        transition: opacity 320ms ease;
-      }
-      #ark-bfcm-map-layer.is-zooming #ark-bfcm-horizon-rule {
         opacity: 0;
+        background: linear-gradient(
+          90deg,
+          #000000 0%,
+          rgba(0, 0, 0, 0.96) 39%,
+          rgba(0, 0, 0, 0.55) 48%,
+          rgba(0, 0, 0, 0) 62%
+        );
+        transition: opacity 420ms ease;
+      }
+      #ark-bfcm-map-layer.is-stage-globe #ark-bfcm-stage-vignette {
+        opacity: 1;
+      }
+
+      #ark-bfcm-horizon-rule {
+        display: none;
       }
 
       /* Vercel BFCM Map Hover Tooltip */
       #bfcm-map-tooltip {
         position: fixed;
-        z-index: 40;
+        z-index: 45;
         pointer-events: none;
         background: rgba(5, 5, 5, 0.94);
-        border: 1px solid rgba(255, 255, 255, 0.18);
+        border: 1px solid rgba(255, 255, 255, 0.16);
         backdrop-filter: blur(14px);
         -webkit-backdrop-filter: blur(14px);
         border-radius: 10px;
@@ -2746,8 +2758,8 @@
         bottom: 24px;
         z-index: 35;
         pointer-events: none;
-        background: rgba(5, 5, 5, 0.88);
-        border: 1px solid rgba(255, 255, 255, 0.16);
+        background: rgba(5, 5, 5, 0.86);
+        border: 1px solid rgba(255, 255, 255, 0.14);
         backdrop-filter: blur(12px);
         border-radius: 10px;
         padding: 10px 14px;
@@ -2758,7 +2770,7 @@
         transition: opacity 280ms ease, transform 320ms cubic-bezier(0.16, 1, 0.3, 1);
       }
 
-      /* Bottom Base Live Status Strip on Home Map */
+      /* Bottom Base Live Status Strip on Home Globe */
       #bfcm-map-footer-bar {
         position: fixed;
         left: 0;
@@ -2774,14 +2786,15 @@
         font-family: var(--ark-font-mono);
         font-size: 10.5px;
         letter-spacing: 0.04em;
-        color: rgba(255, 255, 255, 0.48);
+        color: rgba(255, 255, 255, 0.45);
         transition: opacity 280ms ease;
       }
-      #ark-bfcm-map-layer.is-zooming #bfcm-map-footer-bar {
+      #ark-bfcm-map-layer.is-zooming #bfcm-map-footer-bar,
+      #ark-bfcm-map-layer.is-stage-globe #bfcm-map-footer-bar {
         opacity: 0;
       }
 
-      /* Home Shell Layered cleanly over top half of map */
+      /* Home Shell Layered cleanly over top half of 3D Globe */
       #url-home-view {
         position: relative;
         z-index: 20;
@@ -2806,7 +2819,7 @@
       .bfcm-nav {
         pointer-events: auto;
         width: 100%;
-        height: 56px;
+        height: 54px;
         border-bottom: 1px solid rgba(255, 255, 255, 0.08);
         background: rgba(0, 0, 0, 0.72);
         backdrop-filter: blur(14px);
@@ -2824,13 +2837,13 @@
         gap: 16px;
       }
 
-      /* Protagonist Search Hero in Upper Half */
+      /* Protagonist URL Hero + Property Cards Strip in Upper Half */
       .bfcm-hero-stage {
         pointer-events: none;
         width: 100%;
-        max-width: 720px;
+        max-width: 1180px;
         margin: 0 auto;
-        padding: clamp(28px, 6.5vh, 72px) 20px 0;
+        padding: clamp(20px, 4.5vh, 48px) 20px 0;
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -2841,57 +2854,45 @@
       .bfcm-hero-stage > * {
         pointer-events: auto;
       }
-      .bfcm-eyebrow {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        font-family: var(--ark-font-mono);
-        font-size: 11px;
-        letter-spacing: 0.04em;
-        color: #A1A1A1;
-        padding: 4px 11px;
-        border-radius: 999px;
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        background: rgba(10, 10, 10, 0.9);
-        margin-bottom: 16px;
-      }
       .bfcm-title {
         font-family: var(--ark-font-sans);
-        font-size: clamp(26px, 4.1vw, 46px);
+        font-size: clamp(24px, 3.4vw, 42px);
         font-weight: 500;
         letter-spacing: -0.045em;
-        line-height: 1.06;
+        line-height: 1.08;
         color: #FFFFFF;
         margin: 0 0 18px;
-        background: linear-gradient(180deg, #FFFFFF 0%, #A1A1A1 100%);
+        max-width: 680px;
+        background: linear-gradient(180deg, #FFFFFF 0%, #B4B4BC 100%);
         -webkit-background-clip: text;
         -webkit-text-fill-color: transparent;
       }
 
-      /* Protagonist Search / URL Command Box */
+      /* Exact Previous v6.6 Pill URL Input Bar */
       .bfcm-search-wrap {
         position: relative;
         width: 100%;
-        max-width: 650px;
+        max-width: 640px;
       }
-      .bfcm-search-box {
+      .bfcm-pill-bar {
         display: flex;
         align-items: center;
         gap: 10px;
-        background: #0A0A0A;
-        border: 1px solid rgba(255, 255, 255, 0.18);
-        border-radius: 14px;
-        padding: 6px 6px 6px 16px;
-        box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 24px 64px rgba(0, 0, 0, 0.95);
-        transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+        background: rgba(17, 18, 23, 0.95);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.17);
+        border-radius: 9999px;
+        padding: 6px 6px 6px 20px;
+        box-shadow: 0 20px 56px rgba(0, 0, 0, 0.88);
+        transition: border-color 160ms ease, box-shadow 160ms ease;
       }
-      .bfcm-search-box:hover {
-        border-color: rgba(255, 255, 255, 0.28);
+      .bfcm-pill-bar:hover {
+        border-color: rgba(255, 255, 255, 0.30);
       }
-      .bfcm-search-box:focus-within {
-        border-color: rgba(255, 255, 255, 0.52);
-        background: #0E0E0E;
-        box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.08), 0 28px 72px rgba(0, 0, 0, 0.96);
+      .bfcm-pill-bar:focus-within {
+        border-color: rgba(255, 255, 255, 0.48);
+        box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.08), 0 24px 64px rgba(0, 0, 0, 0.92);
       }
       .bfcm-search-input {
         flex: 1;
@@ -2901,49 +2902,46 @@
         outline: none;
         color: #FFFFFF;
         font-family: var(--ark-font-sans);
-        font-size: 14.5px;
-        padding: 9px 0;
+        font-size: 14px;
+        padding: 10px 0;
       }
       .bfcm-search-input::placeholder {
-        color: #666666;
+        color: rgba(255, 255, 255, 0.42);
       }
-      .bfcm-submit-btn {
+      .bfcm-circle-submit {
+        width: 40px;
         height: 40px;
-        padding: 0 16px;
-        border-radius: 10px;
+        border-radius: 9999px;
         background: #FFFFFF;
         color: #000000;
-        font-family: var(--ark-font-sans);
-        font-size: 13px;
-        font-weight: 600;
-        letter-spacing: -0.01em;
         display: inline-flex;
         align-items: center;
-        gap: 6px;
-        cursor: pointer;
+        justify-content: center;
         flex-shrink: 0;
+        cursor: pointer;
+        box-shadow: 0 0 18px rgba(255, 255, 255, 0.22);
         transition: background-color 140ms ease, transform 120ms ease;
       }
-      .bfcm-submit-btn:hover { background: #E4E4E7; }
-      .bfcm-submit-btn:active { transform: scale(0.97); }
+      .bfcm-circle-submit:hover { background: #E4E4E7; }
+      .bfcm-circle-submit:active { transform: scale(0.95); }
 
       /* Autocomplete Command Dropdown */
       #ark-search-dropdown {
         position: absolute;
         left: 0;
         right: 0;
-        top: calc(100% + 8px);
+        top: calc(100% + 10px);
         z-index: 60;
         background: #0A0A0A;
         border: 1px solid rgba(255, 255, 255, 0.16);
-        border-radius: 12px;
+        border-radius: 16px;
         box-shadow: 0 24px 64px rgba(0, 0, 0, 0.96);
         overflow: hidden;
         text-align: left;
       }
       .bfcm-ac-item {
         width: 100%;
-        padding: 10px 14px;
+        padding: 10px 16px;
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -2960,65 +2958,145 @@
         background: rgba(255, 255, 255, 0.07);
       }
 
-      /* Subtle Quick-Pick Property Pills under Search Bar */
-      #ark-quick-picks {
+      /* Real Property Cards Carousel Below the URL Bar */
+      #ark-home-cards-wrap {
+        position: relative;
+        width: 100%;
+        max-width: 1120px;
+        margin-top: 22px;
+      }
+      #ark-home-cards-track {
+        display: flex;
+        align-items: stretch;
+        gap: 12px;
+        overflow-x: auto;
+        scroll-behavior: smooth;
+        padding: 4px 6px 8px;
+        -webkit-overflow-scrolling: touch;
+      }
+      .bfcm-prop-card {
+        position: relative;
+        flex: 0 0 204px;
+        height: 138px;
+        border-radius: 14px;
+        overflow: hidden;
+        background: #0A0A0A;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        cursor: pointer;
+        text-align: left;
+        padding: 0;
+        transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1), border-color 160ms ease, box-shadow 200ms ease;
+      }
+      .bfcm-prop-card:hover {
+        transform: translateY(-3px);
+        border-color: rgba(255, 255, 255, 0.36);
+        box-shadow: 0 18px 42px rgba(0, 0, 0, 0.90);
+      }
+      .bfcm-prop-card img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      .bfcm-prop-card:hover img {
+        transform: scale(1.06);
+      }
+      .bfcm-prop-card-grad {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(180deg, rgba(0,0,0,0.06) 0%, rgba(0,0,0,0.28) 45%, rgba(0,0,0,0.92) 100%);
+      }
+      .bfcm-prop-card-body {
+        position: absolute;
+        left: 11px;
+        right: 11px;
+        bottom: 10px;
+        z-index: 2;
+      }
+      .bfcm-prop-card-name {
+        font-family: var(--ark-font-sans);
+        font-size: 12.5px;
+        font-weight: 600;
+        letter-spacing: -0.015em;
+        color: #FFFFFF;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        display: block;
+      }
+      .bfcm-prop-card-specs {
+        margin-top: 2px;
         display: flex;
         align-items: center;
-        justify-content: center;
-        flex-wrap: wrap;
-        gap: 7px;
-        margin-top: 14px;
-        max-width: 680px;
+        gap: 5px;
+        font-family: var(--ark-font-mono);
+        font-size: 10.5px;
+        color: rgba(255, 255, 255, 0.72);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
-      .bfcm-qchip {
+      .bfcm-cards-arrow {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        z-index: 10;
+        width: 32px;
+        height: 32px;
+        border-radius: 9999px;
+        background: rgba(10, 10, 10, 0.88);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        color: #FFFFFF;
         display: inline-flex;
         align-items: center;
-        gap: 6px;
-        padding: 5px 11px;
-        border-radius: 999px;
-        background: rgba(10, 10, 10, 0.86);
-        border: 1px solid rgba(255, 255, 255, 0.11);
-        color: #A1A1A1;
-        font-size: 11.5px;
-        font-weight: 500;
+        justify-content: center;
         cursor: pointer;
-        transition: color 140ms ease, border-color 140ms ease, background 140ms ease;
+        backdrop-filter: blur(10px);
+        transition: background 150ms ease, border-color 150ms ease;
       }
-      .bfcm-qchip:hover {
-        color: #FFFFFF;
-        border-color: rgba(255, 255, 255, 0.30);
-        background: rgba(24, 24, 27, 0.95);
+      .bfcm-cards-arrow:hover {
+        background: #FFFFFF;
+        color: #000000;
+        border-color: #FFFFFF;
       }
-      .bfcm-qchip-dot {
-        width: 5px;
-        height: 5px;
-        border-radius: 999px;
-        background: #00E599;
-        flex-shrink: 0;
+      .bfcm-cards-arrow.prev { left: -12px; }
+      .bfcm-cards-arrow.next { right: -12px; }
+      @media (max-width: 640px) {
+        .bfcm-cards-arrow { display: none !important; }
       }
 
-      /* ============ INTERNAL STAGE: PURE BLACK VERCEL LEFT INSIGHTS + RIGHT 3D ZOOM ============ */
+      /* ============ INTERNAL RESULT PAGE: VERCEL BFCM LEFT INSIGHTS + LIVE ZOOMED GLOBE ON RIGHT ============ */
       #analysis-stage-view {
         position: relative;
         z-index: 25;
-        background: #000000 !important;
+        background: transparent !important;
         min-height: 100dvh;
+        pointer-events: none;
+      }
+      #analysis-stage-view.is-3d-opaque {
+        background: #000000 !important;
       }
       #stage-top-bar {
-        background: rgba(0, 0, 0, 0.92) !important;
+        pointer-events: auto;
+        background: rgba(0, 0, 0, 0.86) !important;
         border-bottom: 1px solid rgba(255, 255, 255, 0.10) !important;
         height: 52px;
       }
       #stage-details-view {
-        background: #000000 !important;
+        background: transparent !important;
       }
       #stage-left-col {
-        background: #000000 !important;
+        pointer-events: auto;
+        background: rgba(0, 0, 0, 0.90) !important;
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
         padding: 0 !important;
         border-right: 1px solid rgba(255, 255, 255, 0.10);
       }
       #stage-left-panel {
-        background: #050505 !important;
+        background: transparent !important;
         color: #EDEDED !important;
         border: 0 !important;
         border-radius: 0 !important;
@@ -3026,31 +3104,79 @@
         --tw-ring-shadow: 0 0 #0000 !important;
       }
       #stage-left-panel > div:first-child {
-        background: #050505 !important;
+        background: transparent !important;
         border-radius: 0 !important;
         border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
       }
       #stage-left-panel > div:nth-child(2) {
-        background: #050505 !important;
+        background: transparent !important;
         border-bottom: 1px solid rgba(255, 255, 255, 0.10) !important;
       }
       #stage-sticky-footer {
-        background: #000000 !important;
+        background: rgba(0, 0, 0, 0.96) !important;
         border-top: 1px solid rgba(255, 255, 255, 0.10) !important;
         border-radius: 0 !important;
       }
-      #stage-sticky-footer button {
-        background: #FFFFFF !important;
+      #stage-left-panel #stage-sticky-footer button {
+        background-color: #FFFFFF !important;
         color: #000000 !important;
         box-shadow: none !important;
-        border-radius: 8px !important;
+        border-radius: 9999px !important;
       }
-      #stage-sticky-footer button:hover {
-        background: #E4E4E7 !important;
+      #stage-left-panel #stage-sticky-footer button:hover {
+        background-color: #E4E4E7 !important;
       }
-      #stage-right-panel,
+
+      /* Right Panel: Transparent in default Zoomed Globe mode, Pure Black in Quadra/Torre 3D modes */
+      #stage-right-panel {
+        background: transparent !important;
+        pointer-events: none;
+      }
+      #stage-right-panel.is-3d-active {
+        background: #000000 !important;
+        pointer-events: auto;
+      }
+      #stage-right-panel:not(.is-3d-active) #stage-3d-hud,
+      #stage-right-panel:not(.is-3d-active) #stayline-canvas-wrap,
+      #stage-right-panel:not(.is-3d-active) #q3d-solar-dock,
+      #stage-right-panel:not(.is-3d-active) #sl-bottom-cards {
+        display: none !important;
+      }
       #quadra3d-stage {
         background: #000000 !important;
+      }
+
+      /* Floating Right View Mode Switcher (Mapa / Quadra 3D / Torre 3D) */
+      #bfcm-right-mode-bar {
+        position: absolute;
+        top: 16px;
+        right: 18px;
+        z-index: 36;
+        pointer-events: auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        padding: 3px;
+        border-radius: 9999px;
+        background: rgba(8, 8, 10, 0.86);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        backdrop-filter: blur(14px);
+      }
+      .bfcm-rmode-btn {
+        padding: 5px 12px;
+        border-radius: 9999px;
+        font-family: var(--ark-font-mono);
+        font-size: 10.5px;
+        font-weight: 500;
+        color: #888888;
+        cursor: pointer;
+        transition: all 140ms ease;
+      }
+      .bfcm-rmode-btn:hover { color: #FFFFFF; }
+      .bfcm-rmode-btn.active {
+        background: #FFFFFF;
+        color: #000000;
+        font-weight: 600;
       }
 
       /* Inline Compact Photo Strip inside Left Insights Panel */
@@ -3058,13 +3184,13 @@
         display: flex;
         align-items: center;
         gap: 6px;
-        margin-top: 10px;
+        margin-top: 12px;
         overflow-x: auto;
       }
       .bfcm-mini-photo {
-        width: 68px;
-        height: 44px;
-        border-radius: 6px;
+        width: 72px;
+        height: 46px;
+        border-radius: 7px;
         overflow: hidden;
         border: 1px solid rgba(255, 255, 255, 0.12);
         flex-shrink: 0;
@@ -3081,6 +3207,35 @@
         height: 100%;
         object-fit: cover;
         display: block;
+      }
+
+      /* Vercel BFCM Left Insights Editorial Styling */
+      .bfcm-insight-num {
+        font-family: var(--ark-font-sans);
+        font-size: 36px;
+        font-weight: 400;
+        letter-spacing: -0.045em;
+        line-height: 1;
+        color: #FFFFFF;
+        font-variant-numeric: tabular-nums;
+      }
+      .bfcm-dot-row {
+        padding: 11px 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      }
+      .bfcm-dot-row:last-child { border-bottom: 0; }
+      .bfcm-dot-bar-track {
+        width: 100%;
+        height: 2px;
+        background: rgba(255, 255, 255, 0.10);
+        border-radius: 999px;
+        overflow: hidden;
+        margin-top: 7px;
+      }
+      .bfcm-dot-bar-fill {
+        height: 100%;
+        border-radius: 999px;
+        background: #FFFFFF;
       }
 
       /* Vercel Monochrome Tabs & HUD Pills */
@@ -3118,18 +3273,11 @@
       }
       input[type="range"] { accent-color: #FFFFFF; }
 
-      /* Clean Vercel Monochrome Surfaces inside Left Insights Body */
+      /* Clean Vercel Monochrome Surfaces inside Secondary Tabs (Proposta / Comparar / Visita) */
       #stage-left-panel .bg-white:not(.ark-keep-white),
       #stage-left-panel .bg-white\/90,
       #stage-left-panel .bg-white\/95 {
         background-color: #0A0A0A !important;
-      }
-      #stage-left-panel #stage-sticky-footer button {
-        background-color: #FFFFFF !important;
-        color: #000000 !important;
-      }
-      #stage-left-panel #stage-sticky-footer button:hover {
-        background-color: #E4E4E7 !important;
       }
       #stage-left-panel .border-\[\#141517\] {
         border-color: #FFFFFF !important;
@@ -3144,29 +3292,27 @@
         border: 1px solid rgba(255, 255, 255, 0.14);
       }
 
-      @media (max-width: 639px) {
-        #ark-quick-picks {
-          flex-wrap: nowrap;
-          justify-content: flex-start;
-          overflow-x: auto;
-          width: 100%;
-          padding-bottom: 4px;
-          -webkit-overflow-scrolling: touch;
-        }
-        #ark-quick-picks .bfcm-qchip {
-          flex-shrink: 0;
-          white-space: nowrap;
-        }
-      }
-
       @media (max-width: 1023px) {
         #stage-left-col {
           border-right: 0;
           border-top: 1px solid rgba(255, 255, 255, 0.10);
+          background: rgba(0, 0, 0, 0.94) !important;
+        }
+        #stage-right-panel:not(.is-3d-active) {
+          min-height: 270px;
+        }
+        #ark-bfcm-stage-vignette {
+          background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.4) 36%, #000000 54%);
         }
         .bfcm-hero-stage {
-          padding-top: 24px;
+          padding-top: 20px;
         }
+        .bfcm-prop-card {
+          flex: 0 0 172px;
+          height: 118px;
+        }
+        .bfcm-cards-arrow.prev { left: 4px; }
+        .bfcm-cards-arrow.next { right: 4px; }
         #bfcm-map-footer-bar {
           padding: 10px 14px;
           font-size: 9.5px;
@@ -3203,10 +3349,11 @@
     <div id="mob-bairros-list" class="space-y-0.5 flex-1 overflow-y-auto"></div>
   </div>
 
-  <!-- ============ PERSISTENT VERCEL BFCM MAP CANVAS (BOTTOM-HALF HOME · ZOOM TO RIGHT STAGE) ============ -->
-  <div id="ark-bfcm-map-layer" aria-label="Mapa interativo de imóveis">
+  <!-- ============ PERSISTENT VERCEL BFCM 3D EARTH GLOBE (HALF-GLOBE HOME · ZOOMED RIGHT STAGE) ============ -->
+  <div id="ark-bfcm-map-layer" aria-label="Mapa 3D interativo">
     <canvas id="ark-bfcm-map"></canvas>
     <div id="ark-bfcm-top-fade"></div>
+    <div id="ark-bfcm-stage-vignette"></div>
     <div id="ark-bfcm-horizon-rule"></div>
 
     <!-- Vercel Mono Hover Tooltip -->
@@ -3221,7 +3368,7 @@
         <span id="bfcm-tt-pm2" class="text-[#888888]">R$ 9.694/m²</span>
       </div>
       <div class="mt-1.5 font-mono text-[9.5px] text-white/45 flex items-center justify-between">
-        <span>CLIQUE PARA ZOOM 3D</span>
+        <span>CLIQUE PARA ANALISAR</span>
         <span>↗</span>
       </div>
     </div>
@@ -3233,24 +3380,24 @@
         <span id="bfcm-zh-status">FOCANDO COORDENADA</span>
       </div>
       <div id="bfcm-zh-title" class="text-[12.5px] font-sans font-medium text-white">Residencial América</div>
-      <div id="bfcm-zh-coords" class="text-[10px] text-[#888888] mt-0.5 tabular">ZOOM 1.0× · SANTO ANDRÉ, SP</div>
+      <div id="bfcm-zh-coords" class="text-[10px] text-[#888888] mt-0.5 tabular">-23.66° S, -46.54° W</div>
     </div>
 
     <!-- Bottom Horizon Telemetry Bar -->
     <div id="bfcm-map-footer-bar">
       <div class="flex items-center gap-2 truncate">
         <span class="w-1.5 h-1.5 rounded-full bg-[#00E599] shrink-0"></span>
-        <span class="truncate">MAPA AO VIVO · 53 BAIRROS IBGE · 121 IMÓVEIS AUDITADOS</span>
+        <span class="truncate">AO VIVO · 53 BAIRROS · 121 IMÓVEIS AUDITADOS</span>
       </div>
       <div class="hidden sm:flex items-center gap-4 shrink-0">
-        <span>CLIQUE EM UM PONTO PARA ZOOM</span>
+        <span>ARRASTE PARA GIRAR O GLOBO</span>
         <span>·</span>
-        <span>ARRASTE PARA EXPLORAR</span>
+        <span>CLIQUE EM UM IMÓVEL PARA ZOOM</span>
       </div>
     </div>
   </div>
 
-  <!-- ============ TELA INICIAL VERCEL BFCM · BUSCA PROTAGONISTA + MAPA NA BASE ============ -->
+  <!-- ============ TELA INICIAL VERCEL BFCM · BARRA URL + CARDS + GLOBO NA BASE ============ -->
   <section id="url-home-view" class="relative w-full text-white">
     <!-- Minimal Vercel Top Bar -->
     <header class="bfcm-nav">
@@ -3265,67 +3412,67 @@
           <span class="hidden sm:inline-block w-px h-4 bg-white/15"></span>
           <span class="hidden sm:inline-flex items-center gap-1.5 font-mono text-[10.5px] text-[#888888] tracking-wide">
             <span class="w-1.5 h-1.5 rounded-full bg-[#00E599]"></span>
-            SANTO ANDRÉ · GRANDE SP
+            LIVE · ANÁLISE IMOBILIÁRIA 3D
           </span>
         </div>
 
         <div class="flex items-center gap-2 sm:gap-3 shrink-0">
-          <div class="inline-flex items-center p-0.5 rounded-lg bg-[#0A0A0A] border border-white/[0.12] text-[11px] font-medium">
-            <button type="button" id="bfcm-goal-moradia" onclick="setBfcmGoal('moradia')" class="px-2.5 py-1 rounded-md bg-white text-black font-semibold transition cursor-pointer">Moradia</button>
-            <button type="button" id="bfcm-goal-investidor" onclick="setBfcmGoal('investidor')" class="px-2.5 py-1 rounded-md text-[#888888] hover:text-white transition cursor-pointer">Investidor</button>
+          <div class="inline-flex items-center p-0.5 rounded-full bg-[#0A0A0A] border border-white/[0.12] text-[11px] font-medium">
+            <button type="button" id="bfcm-goal-moradia" onclick="setBfcmGoal('moradia')" class="px-3 py-1 rounded-full bg-white text-black font-semibold transition cursor-pointer">Moradia</button>
+            <button type="button" id="bfcm-goal-investidor" onclick="setBfcmGoal('investidor')" class="px-3 py-1 rounded-full text-[#888888] hover:text-white transition cursor-pointer">Investidor</button>
           </div>
-          <button type="button" onclick="enterDashboard()" class="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-transparent hover:bg-white/[0.06] border border-white/[0.12] text-[#EDEDED] text-[12px] font-medium cursor-pointer transition">
+          <button type="button" onclick="enterDashboard()" class="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-transparent hover:bg-white/[0.06] border border-white/[0.12] text-[#EDEDED] text-[12px] font-medium cursor-pointer transition">
             Mapa GIS
           </button>
         </div>
       </div>
     </header>
 
-    <!-- Protagonist Search & URL Command Stage (Upper Half) -->
+    <!-- Protagonist URL Bar + Featured Property Cards (Upper Half) -->
     <div class="bfcm-hero-stage">
-      <div class="bfcm-eyebrow">
-        <span class="w-1.5 h-1.5 rounded-full bg-[#3291FF]"></span>
-        <span>ARK ENGINE · 9 DOTS IA + VOLUMETRIA 3D</span>
-      </div>
-
       <h1 id="home-hero-title" class="bfcm-title">
-        Inteligência imobiliária em tempo real.
+        Escolha um imóvel ou cole o link para analisar
       </h1>
 
-      <!-- Protagonist Search & URL Input -->
+      <!-- Exact Previous v6.6 Pill URL Input Bar -->
       <div id="intake-mode-url" class="bfcm-search-wrap">
-        <div class="bfcm-search-box">
-          <svg class="w-4 h-4 text-[#666666] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <circle cx="11" cy="11" r="7"></circle>
-            <path stroke-linecap="round" d="M20 20l-3.5-3.5"></path>
+        <div class="bfcm-pill-bar">
+          <svg class="w-4 h-4 text-white/40 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/>
           </svg>
           <input id="url-intake-input" type="text" autocomplete="off"
-            placeholder="Busque um imóvel, bairro ou cole o link do anúncio..."
+            placeholder="Cole o link do anúncio (QuintoAndar, Zap, VivaReal...)"
             oninput="onBfcmSearchInput(this.value)"
             onfocus="onBfcmSearchInput(this.value)"
             onkeydown="onBfcmSearchKeydown(event)"
             class="bfcm-search-input" />
-          <kbd class="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded bg-white/[0.05] border border-white/[0.10] font-mono text-[10px] text-[#666666] shrink-0">⌘K</kbd>
-          <button type="button" onclick="handleBfcmOmniSubmit()" title="Analisar imóvel" aria-label="Analisar imóvel" class="bfcm-submit-btn">
-            <span>Analisar</span>
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+          <button type="button" onclick="handleBfcmOmniSubmit()" title="Analisar imóvel" aria-label="Analisar imóvel" class="bfcm-circle-submit">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
             </svg>
           </button>
         </div>
 
-        <!-- Live Autocomplete Dropdown -->
+        <!-- Live Autocomplete Dropdown (when searching by name/bairro) -->
         <div id="ark-search-dropdown" class="hidden" role="listbox"></div>
       </div>
 
-      <!-- Subtle Quick-Pick Featured Properties (hover pings the map below) -->
-      <div id="ark-quick-picks" aria-label="Atalhos de imóveis"></div>
+      <!-- Featured Property Cards Strip Right Below URL Bar -->
+      <div id="ark-home-cards-wrap" aria-label="Imóveis em destaque">
+        <button type="button" class="bfcm-cards-arrow prev" onclick="scrollBfcmHomeCards(-1)" aria-label="Anterior">
+          <svg style="width:15px;height:15px;" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+        </button>
+        <div id="ark-home-cards-track" class="no-scrollbar"></div>
+        <button type="button" class="bfcm-cards-arrow next" onclick="scrollBfcmHomeCards(1)" aria-label="Próximo">
+          <svg style="width:15px;height:15px;" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+        </button>
+      </div>
 
       <!-- Live Extraction Pipeline Terminal (hidden unless analyzing URL) -->
-      <div id="dots-orchestrator" class="hidden w-full max-w-[650px] mt-4 rounded-xl bg-[#0A0A0A]/95 border border-white/[0.12] backdrop-blur-xl text-white px-4 py-3 space-y-2.5 shadow-2xl">
+      <div id="dots-orchestrator" class="hidden w-full max-w-[640px] mt-4 rounded-2xl bg-[#0A0A0A]/95 border border-white/[0.12] backdrop-blur-xl text-white px-4 py-3 space-y-2.5 shadow-2xl">
         <div class="flex items-center justify-between gap-2 text-[11px] font-mono">
           <span class="inline-flex items-center gap-1.5 text-white/85 truncate">
-            <span class="w-1.5 h-1.5 rounded-full bg-[#3291FF] animate-pulse shrink-0"></span>
+            <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse shrink-0"></span>
             <span id="orch-title" class="truncate">Extraindo JSON-LD &amp; Vision AI...</span>
           </span>
           <span class="inline-flex items-center gap-1.5 shrink-0">
@@ -3345,46 +3492,47 @@
       </div>
 
       <!-- Inline validation notice -->
-      <div id="url-intake-msg" class="hidden w-full max-w-[650px] mt-3 rounded-xl bg-white/[0.06] border border-white/[0.16] px-4 py-2.5 text-xs text-[#EDEDED] text-center"></div>
+      <div id="url-intake-msg" class="hidden w-full max-w-[640px] mt-3 rounded-xl bg-white/[0.06] border border-white/[0.16] px-4 py-2.5 text-xs text-[#EDEDED] text-center"></div>
     </div>
 
-    <!-- Kept as hidden compatibility mount for legacy callers -->
+    <!-- Kept as hidden compatibility mounts -->
+    <div id="ark-quick-picks" class="hidden" aria-hidden="true"></div>
     <main id="ark-home-rails" class="hidden" aria-hidden="true"></main>
   </section>
 
-  <!-- ============ TELA 2: ANÁLISE VERCEL BFCM (INSIGHTS À ESQUERDA + ZOOM 3D À DIREITA) ============ -->
-  <section id="analysis-stage-view" class="hidden w-full bg-black text-white flex flex-col">
+  <!-- ============ TELA 2: RESULTADO VERCEL BFCM (INSIGHTS À ESQUERDA + GLOBO ZOOMED À DIREITA) ============ -->
+  <section id="analysis-stage-view" class="hidden w-full text-white flex flex-col">
     <!-- Top Vercel Minimal Stage Bar -->
-    <div id="stage-top-bar" class="sticky top-0 z-30 px-3 sm:px-5 bg-black/92 backdrop-blur-md border-b border-white/[0.10] flex items-center justify-between gap-2 sm:gap-3 shrink-0 no-print">
+    <div id="stage-top-bar" class="sticky top-0 z-30 px-3 sm:px-5 backdrop-blur-md flex items-center justify-between gap-2 sm:gap-3 shrink-0 no-print">
       <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
-        <button onclick="showUrlHome()" class="inline-flex items-center gap-2 cursor-pointer group shrink-0" title="Voltar ao mapa">
+        <button onclick="showUrlHome()" class="inline-flex items-center gap-2 cursor-pointer group shrink-0" title="Voltar ao globo">
           <svg class="w-3.5 h-3.5 text-white shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2L22 20H2L12 2Z"/></svg>
           <span class="text-[15px] font-semibold tracking-[-0.03em] text-white">Ark</span>
         </button>
         <span class="text-white/20">/</span>
-        <button onclick="showUrlHome()" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white/[0.05] hover:bg-white/[0.11] border border-white/[0.10] text-[#EDEDED] text-[12px] font-medium cursor-pointer transition shrink-0">
-          ← Mapa
+        <button onclick="showUrlHome()" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.06] hover:bg-white/[0.14] border border-white/[0.12] text-[#EDEDED] text-[12px] font-medium cursor-pointer transition shrink-0">
+          ← Voltar
         </button>
         <span id="stage-breadcrumb" class="hidden md:inline-block font-mono text-[11px] text-[#888888] truncate"></span>
         <button id="stage-layout-back-btn" onclick="setStageLayout('cinema')" class="hidden" aria-hidden="true"></button>
         <span id="stage-scan-pill" class="hidden" aria-hidden="true"></span>
       </div>
 
-      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+      <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
         <button id="stage-layout-details-btn" onclick="setStageLayout('details')" class="hidden" aria-hidden="true"></button>
-        <button id="stage-photos-btn" onclick="openArkPhotoGallery(0)" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-transparent hover:bg-white/[0.06] border border-white/[0.10] text-[#A1A1A1] hover:text-white text-[12px] font-medium cursor-pointer transition">
+        <button id="stage-photos-btn" onclick="openArkPhotoGallery(0)" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-transparent hover:bg-white/[0.07] border border-white/[0.12] text-[#A1A1A1] hover:text-white text-[12px] font-medium cursor-pointer transition">
           Fotos
         </button>
-        <button id="stage-cmp-btn" onclick="openCinemaCompareModal()" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-transparent hover:bg-white/[0.06] border border-white/[0.10] text-[#A1A1A1] hover:text-white text-[12px] font-medium cursor-pointer transition">
+        <button id="stage-cmp-btn" onclick="openCinemaCompareModal()" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-transparent hover:bg-white/[0.07] border border-white/[0.12] text-[#A1A1A1] hover:text-white text-[12px] font-medium cursor-pointer transition">
           Comparar
         </button>
-        <button onclick="shareDossierLink()" title="Compartilhar imóvel" aria-label="Compartilhar" class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-transparent hover:bg-white/[0.06] border border-white/[0.10] text-[#A1A1A1] hover:text-white text-[12px] font-medium cursor-pointer transition">
+        <button onclick="shareDossierLink()" title="Compartilhar imóvel" aria-label="Compartilhar" class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-transparent hover:bg-white/[0.07] border border-white/[0.12] text-[#A1A1A1] hover:text-white text-[12px] font-medium cursor-pointer transition">
           Compartilhar
         </button>
-        <button onclick="exportCleanDossierPDF()" title="Exportar PDF" aria-label="Exportar PDF" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-transparent hover:bg-white/[0.06] border border-white/[0.10] text-[#A1A1A1] hover:text-white text-[12px] font-medium cursor-pointer transition">
+        <button onclick="exportCleanDossierPDF()" title="Exportar PDF" aria-label="Exportar PDF" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-transparent hover:bg-white/[0.07] border border-white/[0.12] text-[#A1A1A1] hover:text-white text-[12px] font-medium cursor-pointer transition">
           PDF
         </button>
-        <button onclick="openStagePropertyInDashboard()" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-white hover:bg-neutral-200 text-black text-[12px] font-semibold cursor-pointer transition">
+        <button onclick="openStagePropertyInDashboard()" class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white hover:bg-neutral-200 text-black text-[12px] font-semibold cursor-pointer transition">
           Mapa GIS
         </button>
       </div>
@@ -3393,44 +3541,45 @@
     <!-- Legacy Cinema View (kept for compatibility if invoked) -->
     <div id="stage-cinema-view" class="hidden flex-1"></div>
 
-    <!-- PRIMARY INTERNAL STAGE: INSIGHTS À ESQUERDA (VERCEL OBSIDIAN) + MAPA/3D À DIREITA -->
-    <div id="stage-details-view" class="grid grid-cols-1 lg:grid-cols-12 flex-1 min-h-0 bg-black">
-      <!-- LEFT COLUMN: VERCEL INSIGHTS RAIL -->
-      <div id="stage-left-col" class="lg:col-span-5 bg-black flex flex-col lg:h-[calc(100vh-52px)] lg:min-h-[600px] order-2 lg:order-1">
+    <!-- PRIMARY RESULT STAGE: VERCEL BFCM INSIGHTS À ESQUERDA + GLOBO ZOOMED À DIREITA -->
+    <div id="stage-details-view" class="grid grid-cols-1 lg:grid-cols-12 flex-1 min-h-0">
+      <!-- LEFT COLUMN: VERCEL BFCM EDITORIAL INSIGHTS -->
+      <div id="stage-left-col" class="lg:col-span-5 flex flex-col lg:h-[calc(100vh-52px)] lg:min-h-[600px] order-2 lg:order-1">
         <div id="stage-left-panel" class="flex-1 flex flex-col overflow-visible lg:overflow-hidden">
-          <!-- Property Identity Header + Inline Photo Strip -->
-          <div class="px-4 sm:px-5 pt-4 pb-3 shrink-0">
+          <!-- Property Identity Header + Photo Strip -->
+          <div class="px-5 sm:px-6 pt-5 pb-4 shrink-0">
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
                 <div class="flex items-center gap-2">
-                  <span id="stage-city-chip" class="font-mono text-[9.5px] font-medium uppercase tracking-wider px-2 py-0.5 rounded bg-white/[0.08] text-[#EDEDED] border border-white/[0.12] shrink-0">Santo André</span>
+                  <span id="stage-city-chip" class="font-mono text-[10px] font-medium uppercase tracking-wider text-[#00E599] shrink-0">Santo André</span>
+                  <span class="text-white/25">·</span>
                   <div id="stage-prop-meta" class="font-mono text-[11px] text-[#888888] truncate">Parque das Nações · 49 m² · Pronto</div>
                 </div>
-                <h2 id="stage-prop-title" class="text-[17px] sm:text-[18px] font-semibold text-white tracking-[-0.03em] truncate mt-1.5">Residencial América</h2>
-                <div id="stage-prop-address" class="font-mono text-[11px] text-[#888888] truncate mt-0.5">R$ 475.000 · Av. Estados Unidos, 439</div>
+                <h2 id="stage-prop-title" class="text-[22px] sm:text-[26px] font-medium text-white tracking-[-0.04em] leading-tight truncate mt-1.5">Residencial América</h2>
+                <div id="stage-prop-address" class="font-mono text-[11px] text-[#777777] truncate mt-1">Av. Estados Unidos, 439</div>
               </div>
-              <a id="stage-ext-link" href="#" target="_blank" rel="noopener" class="font-mono text-[11px] font-medium text-[#A1A1A1] hover:text-white shrink-0 pt-0.5 transition">Anúncio ↗</a>
+              <a id="stage-ext-link" href="#" target="_blank" rel="noopener" class="font-mono text-[11px] font-medium text-[#A1A1A1] hover:text-white shrink-0 pt-1 transition">Anúncio ↗</a>
             </div>
             <!-- Compact clickable property photo thumbnails -->
             <div id="stage-photo-strip" class="no-scrollbar"></div>
           </div>
 
           <!-- Clean Vercel Underline 4-Tab Bar -->
-          <div class="px-3 sm:px-5 grid grid-cols-4 gap-1 shrink-0 no-print">
-            <button id="st-tab-dots" onclick="setStageTab('dots')" class="stage-tab-btn active">9 Dots</button>
-            <button id="st-tab-compare" onclick="setStageTab('compare')" class="stage-tab-btn">Comparar</button>
+          <div class="px-5 sm:px-6 grid grid-cols-4 gap-1 shrink-0 no-print">
+            <button id="st-tab-dots" onclick="setStageTab('dots')" class="stage-tab-btn active">Insights</button>
             <button id="st-tab-proposta" onclick="setStageTab('proposta')" class="stage-tab-btn">Proposta</button>
-            <button id="st-tab-visita" onclick="setStageTab('visita')" class="stage-tab-btn">Visita<span class="hidden sm:inline"> &amp; PDF</span></button>
+            <button id="st-tab-compare" onclick="setStageTab('compare')" class="stage-tab-btn">Comparar</button>
+            <button id="st-tab-visita" onclick="setStageTab('visita')" class="stage-tab-btn">Visita</button>
           </div>
 
           <!-- Left Live Scan Feed -->
-          <div id="stage-scan-feed" class="hidden px-4 sm:px-5 py-4 space-y-2.5 overflow-visible lg:overflow-y-auto flex-1"></div>
+          <div id="stage-scan-feed" class="hidden px-5 sm:px-6 py-4 space-y-2.5 overflow-visible lg:overflow-y-auto flex-1"></div>
 
-          <!-- Left Full Insights Body -->
-          <div id="stage-left-body" class="p-4 sm:p-5 space-y-5 overflow-visible lg:overflow-y-auto flex-1"></div>
+          <!-- Left Full Vercel BFCM Insights Body -->
+          <div id="stage-left-body" class="px-5 sm:px-6 py-5 space-y-6 overflow-visible lg:overflow-y-auto flex-1"></div>
 
           <!-- Sticky Bottom Decision Bar -->
-          <div id="stage-sticky-footer" class="px-4 sm:px-5 py-3 flex items-center justify-between gap-3 shrink-0 no-print">
+          <div id="stage-sticky-footer" class="px-5 sm:px-6 py-3.5 flex items-center justify-between gap-3 shrink-0 no-print">
             <div class="min-w-0">
               <div class="flex items-baseline gap-2 flex-wrap">
                 <span id="sf-price" class="font-mono text-[15px] font-semibold text-white tabular">R$ 475.000</span>
@@ -3438,15 +3587,21 @@
               </div>
               <div id="sf-sub" class="font-mono text-[10.5px] text-[#888888] truncate mt-0.5">Caixa hoje R$ 149k · Yield 4,4% a.a.</div>
             </div>
-            <button onclick="setStageTab('proposta')" class="px-4 py-2 rounded-lg bg-white hover:bg-neutral-200 active:scale-95 text-black text-xs font-semibold cursor-pointer transition shrink-0">
+            <button onclick="setStageTab('proposta')" class="px-4 py-2 rounded-full bg-white hover:bg-neutral-200 active:scale-95 text-black text-xs font-semibold cursor-pointer transition shrink-0">
               Simular proposta
             </button>
           </div>
         </div>
       </div>
 
-      <!-- RIGHT PANEL: ZOOMED 3D STAGE ON PURE BLACK #000000 -->
-      <div id="stage-right-panel" class="lg:col-span-7 relative bg-black text-white flex flex-col overflow-visible lg:overflow-hidden lg:h-[calc(100vh-52px)] lg:min-h-[600px] order-1 lg:order-2 select-none">
+      <!-- RIGHT PANEL: ZOOMED VERCEL BFCM GLOBE BY DEFAULT + OPTIONAL QUADRA 3D / TORRE 3D -->
+      <div id="stage-right-panel" class="lg:col-span-7 relative text-white flex flex-col overflow-visible lg:overflow-hidden lg:h-[calc(100vh-52px)] lg:min-h-[600px] order-1 lg:order-2 select-none">
+        <!-- Floating View Mode Pill (Mapa Zoomed Globe / Quadra 3D / Torre 3D) -->
+        <div id="bfcm-right-mode-bar" class="no-print">
+          <button type="button" id="bfcm-rm-mapa" onclick="setBfcmRightViewMode('globe')" class="bfcm-rmode-btn active">Mapa</button>
+          <button type="button" id="bfcm-rm-quadra" onclick="setBfcmRightViewMode('quadra')" class="bfcm-rmode-btn">Quadra 3D</button>
+          <button type="button" id="bfcm-rm-torre" onclick="setBfcmRightViewMode('torre')" class="bfcm-rmode-btn">Torre 3D</button>
+        </div>
         <!-- Top Stayline HUD (Stacked cleanly above canvas on mobile · Floating overlay on tablet/desktop) -->
         <div id="stage-3d-hud" class="relative lg:absolute lg:top-0 lg:inset-x-0 z-30 px-3 sm:px-5 pt-2.5 sm:pt-3.5 pb-2 lg:pb-0 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-start justify-between gap-2 sm:gap-2.5 pointer-events-none">
           <div class="min-w-0">
@@ -5544,7 +5699,7 @@
       else if (ev.key === 'ArrowLeft') { ev.preventDefault(); scrollHomeRail('rail-destaques-track', -1); }
     });
 
-    // ============ VERCEL BFCM INTERACTIVE BOTTOM-HALF MAP & ZOOM MOTION ENGINE ============
+    // ============ VERCEL BFCM 3D EARTH GLOBE ENGINE (HALF-GLOBE HOME · LIVE ZOOMED RIGHT STAGE) ============
     const bfcmMap = {
       raf: 0,
       built: false,
@@ -5552,57 +5707,52 @@
       W: 0,
       H: 0,
       dpr: 1,
-      polys: [],
-      dots: [],
-      beacons: [],
+      lastTs: 0,
+      // 3D Earth continent dots & glowing city-light clusters (flat Float32Arrays for 60fps zero-GC)
+      landCount: 0,
+      landX: null,
+      landY: null,
+      landZ: null,
+      landBr: null,
+      cityLights: [],
+      gratPolys: [],
       arcs: [],
-      // Camera state
-      panX: 0,
-      panY: 0,
-      targetPanX: 0,
-      targetPanY: 0,
-      mouseNX: 0,
-      mouseNY: 0,
-      hoveredBeacon: null,
-      hoveredPoly: null,
-      highlightedEmpIdx: -1,
+      hubs: [],
+      beacons: [],
+      sphereCache: null,
+      sphereCacheR: 0,
+      sphereCacheDpr: 0,
+      sphereCachePad: 1.48,
+      // Rotation & interaction
+      rotLng: 0.78,
+      rotLat: -0.22,
+      velLng: 0.036,
+      velLat: 0,
       dragging: false,
       dragMoved: false,
       dragStartX: 0,
       dragStartY: 0,
-      dragBasePanX: 0,
-      dragBasePanY: 0,
-      // Zoom transition state ('idle' | 'in' | 'out')
+      dragLastX: 0,
+      dragLastY: 0,
+      hoveredBeacon: null,
+      highlightedEmpIdx: -1,
+      // Zoom state ('idle' | 'in' | 'locked' | 'out')
       zoomMode: 'idle',
       zoomStartTs: 0,
-      zoomDurMs: 880,
-      zoomTarget: null,
+      zoomDurMs: 920,
+      startLng: 0.78,
+      startLat: -0.22,
+      targetLng: 0.812,
+      targetLat: -0.413,
+      targetLatDeg: -23.6639,
+      targetLngDeg: -46.5383,
+      targetVec: null,
       zoomEmp: null,
       stageMounted: false,
-      handoffFired: false,
-      lastTarget: null,
+      rightViewMode: 'globe',
       acItems: [],
       acIndex: -1
     };
-
-    const BFCM_SATELLITE_HUBS = [
-      { match: 'pinheiros', label: 'Pinheiros · SP', wx: -0.96, wy: -0.58 },
-      { match: 'cerâmica', label: 'Espaço Cerâmica · SCS', wx: -0.68, wy: -0.34 },
-      { match: 'ceramica', label: 'Espaço Cerâmica · SCS', wx: -0.68, wy: -0.34 },
-      { match: 'petrópolis', label: 'Nova Petrópolis · SBC', wx: -0.64, wy: 0.32 },
-      { match: 'petropolis', label: 'Nova Petrópolis · SBC', wx: -0.64, wy: 0.32 }
-    ];
-
-    function bfcmPointInPoly(px, py, pts) {
-      let inside = false;
-      for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
-        const xi = pts[i][0], yi = pts[i][1];
-        const xj = pts[j][0], yj = pts[j][1];
-        const intersect = ((yi > py) !== (yj > py)) && (px < (xj - xi) * (py - yi) / ((yj - yi) || 1e-9) + xi);
-        if (intersect) inside = !inside;
-      }
-      return inside;
-    }
 
     function bfcmHash(str) {
       let h = 2166136261;
@@ -5613,227 +5763,233 @@
       return (h >>> 0) / 4294967295;
     }
 
+    function bfcmLatLngToVec(latDeg, lngDeg) {
+      const lat = (latDeg * Math.PI) / 180;
+      const lng = (lngDeg * Math.PI) / 180;
+      const cLat = Math.cos(lat);
+      return { x: cLat * Math.sin(lng), y: Math.sin(lat), z: cLat * Math.cos(lng) };
+    }
+
+    function ensureBfcmSphereCache(R, dpr) {
+      const qR = Math.max(40, Math.round(R / 4) * 4);
+      if (bfcmMap.sphereCache && Math.abs(bfcmMap.sphereCacheR - qR) <= 4 && bfcmMap.sphereCacheDpr === dpr) {
+        return bfcmMap.sphereCache;
+      }
+      const pad = 1.44;
+      const half = Math.ceil(qR * pad);
+      const size = half * 2;
+      const off = bfcmMap.sphereCache || document.createElement('canvas');
+      off.width = Math.round(size * dpr);
+      off.height = Math.round(size * dpr);
+      const g = off.getContext('2d');
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.clearRect(0, 0, size, size);
+
+      // 1. Crisp Vercel BFCM Silver-White Atmospheric Outer Aura
+      const aura = g.createRadialGradient(half, half, qR * 0.86, half, half, qR * 1.40);
+      aura.addColorStop(0, 'rgba(220, 232, 255, 0.22)');
+      aura.addColorStop(0.28, 'rgba(180, 200, 235, 0.08)');
+      aura.addColorStop(0.62, 'rgba(120, 145, 190, 0.025)');
+      aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      g.fillStyle = aura;
+      g.beginPath();
+      g.arc(half, half, qR * 1.40, 0, Math.PI * 2);
+      g.fill();
+
+      // 2. Pure Obsidian Sphere Body (Vercel monochrome black/graphite)
+      g.save();
+      g.beginPath();
+      g.arc(half, half, qR, 0, Math.PI * 2);
+      g.clip();
+
+      const bodyGrad = g.createRadialGradient(half - qR * 0.24, half - qR * 0.34, qR * 0.05, half, half, qR * 1.05);
+      bodyGrad.addColorStop(0, '#161A22');
+      bodyGrad.addColorStop(0.38, '#0A0C10');
+      bodyGrad.addColorStop(0.75, '#040507');
+      bodyGrad.addColorStop(1, '#000000');
+      g.fillStyle = bodyGrad;
+      g.fillRect(half - qR, half - qR, qR * 2, qR * 2);
+
+      // 3. Sharp Luminous Silver Fresnel Horizon Rim (Vercel BFCM signature look)
+      const rim = g.createRadialGradient(half, half, qR * 0.78, half, half, qR);
+      rim.addColorStop(0, 'rgba(255, 255, 255, 0)');
+      rim.addColorStop(0.76, 'rgba(210, 224, 248, 0.07)');
+      rim.addColorStop(0.93, 'rgba(235, 242, 255, 0.28)');
+      rim.addColorStop(1, 'rgba(255, 255, 255, 0.62)');
+      g.fillStyle = rim;
+      g.fillRect(half - qR, half - qR, qR * 2, qR * 2);
+      g.restore();
+
+      // 4. Razor-sharp outer horizon stroke
+      g.strokeStyle = 'rgba(255, 255, 255, 0.32)';
+      g.lineWidth = 1.1;
+      g.beginPath();
+      g.arc(half, half, qR, 0, Math.PI * 2);
+      g.stroke();
+
+      bfcmMap.sphereCache = off;
+      bfcmMap.sphereCacheR = qR;
+      bfcmMap.sphereCacheDpr = dpr;
+      bfcmMap.sphereCachePad = pad;
+      return off;
+    }
+
     function buildBfcmMapData() {
-      if (!DATA || !Array.isArray(DATA.bairros) || !DATA.bairros.length) return;
-      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-      for (const b of DATA.bairros) {
-        const poly = b.poly || [];
-        for (let i = 0; i < poly.length; i += 2) {
-          if (poly[i] < minX) minX = poly[i];
-          if (poly[i] > maxX) maxX = poly[i];
-          if (poly[i + 1] < minY) minY = poly[i + 1];
-          if (poly[i + 1] > maxY) maxY = poly[i + 1];
+      // 1. Load 1,425 real Earth continent dots from GLOBE_LAND_RAW
+      if (typeof GLOBE_LAND_RAW !== 'undefined' && GLOBE_LAND_RAW.length) {
+        const nLand = Math.floor(GLOBE_LAND_RAW.length / 3);
+        bfcmMap.landCount = nLand;
+        bfcmMap.landX = new Float32Array(nLand);
+        bfcmMap.landY = new Float32Array(nLand);
+        bfcmMap.landZ = new Float32Array(nLand);
+        bfcmMap.landBr = new Uint8Array(nLand);
+        for (let i = 0; i < nLand; i++) {
+          const lat = (GLOBE_LAND_RAW[i * 3] * 0.1 * Math.PI) / 180;
+          const lng = (GLOBE_LAND_RAW[i * 3 + 1] * 0.1 * Math.PI) / 180;
+          const cLat = Math.cos(lat);
+          bfcmMap.landX[i] = cLat * Math.sin(lng);
+          bfcmMap.landY[i] = Math.sin(lat);
+          bfcmMap.landZ[i] = cLat * Math.cos(lng);
+          bfcmMap.landBr[i] = GLOBE_LAND_RAW[i * 3 + 2] === 1 ? 1 : 0;
         }
       }
-      const spanX = Math.max(1, maxX - minX);
-      const spanY = Math.max(1, maxY - minY);
-      const span = Math.max(spanX, spanY);
-      const midX = (minX + maxX) * 0.5;
-      const midY = (minY + maxY) * 0.5;
-      const toWorld = (x, y) => [((x - midX) / span) * 1.92, ((y - midY) / span) * 1.92];
 
-      bfcmMap.polys = [];
-      const polyBySlug = {};
-      let pm2Min = Infinity, pm2Max = -Infinity;
-      for (const b of DATA.bairros) {
-        if (b.pm2 < pm2Min) pm2Min = b.pm2;
-        if (b.pm2 > pm2Max) pm2Max = b.pm2;
-      }
-      const pm2Span = Math.max(1, pm2Max - pm2Min);
-
-      for (const b of DATA.bairros) {
-        const raw = b.poly || [];
-        const pts = [];
-        for (let i = 0; i < raw.length; i += 2) pts.push(toWorld(raw[i], raw[i + 1]));
-        const [cx, cy] = toWorld(b.cx || midX, b.cy || midY);
-        const heat = Math.max(0.15, Math.min(1, ((b.pm2 || pm2Min) - pm2Min) / pm2Span));
-        const item = { slug: b.slug, name: b.name, pm2: b.pm2, score: b.score, pts, cx, cy, heat };
-        bfcmMap.polys.push(item);
-        polyBySlug[b.slug] = item;
-      }
-
-      // Precompute clean Vercel BFCM interior dot-matrix lattice across all 53 polygons
-      const dots = [];
-      const step = 0.025;
-      for (let gx = -1.04; gx <= 1.04; gx += step) {
-        for (let gy = -1.02; gy <= 1.02; gy += step) {
-          let hit = null;
-          for (let k = 0; k < bfcmMap.polys.length; k++) {
-            const p = bfcmMap.polys[k];
-            if (Math.abs(gx - p.cx) > 0.55 || Math.abs(gy - p.cy) > 0.55) continue;
-            if (p.pts.length >= 3 && bfcmPointInPoly(gx, gy, p.pts)) {
-              hit = p;
-              break;
-            }
-          }
-          if (hit) {
-            dots.push({
-              wx: gx,
-              wy: gy,
-              heat: hit.heat,
-              phase: bfcmHash(gx.toFixed(3) + ',' + gy.toFixed(3)) * Math.PI * 2
-            });
-          }
-        }
-      }
-      // Add sparse satellite dot clusters around regional hubs (Pinheiros SP, Cerâmica SCS, Nova Petrópolis SBC)
-      const uniqueHubs = [
-        { wx: -0.96, wy: -0.58, r: 0.14 },
-        { wx: -0.68, wy: -0.34, r: 0.11 },
-        { wx: -0.64, wy: 0.32, r: 0.12 }
+      // 2. Dense Vercel BFCM City-Lights clusters (natural-earth night lights feel)
+      const lightCenters = [
+        [-23.66, -46.54, 1.0, 26], // Santo André / SP Metro
+        [-22.91, -43.17, 0.9, 14], // Rio
+        [-25.43, -49.27, 0.8, 10], // Curitiba
+        [-19.92, -43.94, 0.8, 10], // BH
+        [-15.79, -47.88, 0.75, 8], // Brasília
+        [-30.03, -51.20, 0.75, 9], // Porto Alegre
+        [-8.05, -34.88, 0.7, 8],   // Recife
+        [-34.60, -58.38, 0.85, 14],// Buenos Aires
+        [-33.45, -70.66, 0.7, 9],  // Santiago
+        [40.71, -74.01, 0.95, 18], // New York
+        [37.77, -122.42, 0.85, 12],// SF
+        [25.76, -80.19, 0.8, 10],  // Miami
+        [51.51, -0.13, 0.9, 14],   // London
+        [38.72, -9.14, 0.75, 9],   // Lisboa
+        [48.85, 2.35, 0.85, 12],   // Paris
+        [35.68, 139.69, 0.9, 14]   // Tokyo
       ];
-      for (const h of uniqueHubs) {
-        for (let dx = -h.r; dx <= h.r; dx += 0.024) {
-          for (let dy = -h.r; dy <= h.r; dy += 0.024) {
-            if (dx * dx + dy * dy <= h.r * h.r) {
-              dots.push({
-                wx: h.wx + dx,
-                wy: h.wy + dy,
-                heat: 0.78,
-                phase: bfcmHash((h.wx + dx).toFixed(3) + (h.wy + dy).toFixed(3)) * Math.PI * 2
-              });
-            }
-          }
-        }
-      }
-      bfcmMap.dots = dots;
-
-      // Build clickable property beacons (prioritize featured + spread across catalog)
-      const beacons = [];
-      const featuredNames = (typeof NETFLIX_HOME_RAILS !== 'undefined' && NETFLIX_HOME_RAILS[0])
-        ? NETFLIX_HOME_RAILS[0].items.map(it => it.match.toLowerCase())
-        : [];
-      const usedSet = new Set();
-
-      const addBeaconForEmp = (emp, idx, isFeatured) => {
-        if (!emp || usedSet.has(idx)) return;
-        usedSet.add(idx);
-        const low = ((emp.nome || '') + ' ' + (emp.bairro || '') + ' ' + (emp.cidade || '')).toLowerCase();
-        let wx = 0, wy = 0;
-        const sat = BFCM_SATELLITE_HUBS.find(s => low.includes(s.match));
-        if (sat) {
-          const a = bfcmHash(emp.nome || String(idx)) * Math.PI * 2;
-          const r = 0.025 + bfcmHash('r' + idx) * 0.035;
-          wx = sat.wx + Math.cos(a) * r;
-          wy = sat.wy + Math.sin(a) * r;
-        } else {
-          const poly = polyBySlug[emp.slug] || bfcmMap.polys[0];
-          const a = bfcmHash(emp.nome || String(idx)) * Math.PI * 2;
-          const r = 0.015 + bfcmHash('d' + idx) * 0.065;
-          wx = (poly ? poly.cx : 0) + Math.cos(a) * r;
-          wy = (poly ? poly.cy : 0) + Math.sin(a) * r;
-        }
-        beacons.push({
-          empIdx: idx,
-          emp,
-          wx,
-          wy,
-          featured: !!isFeatured,
-          pulsePhase: bfcmHash('p' + idx) * Math.PI * 2,
-          isDiscount: (emp.delta || 0) <= -3
-        });
-      };
-
-      for (const nm of featuredNames) {
-        const hit = typeof findCatalogEmp === 'function' ? findCatalogEmp(nm) : null;
-        if (hit) addBeaconForEmp(hit.emp, hit.idx, true);
-      }
-      if (Array.isArray(DATA.emps)) {
-        for (let i = 0; i < DATA.emps.length && beacons.length < 36; i++) {
-          if (i % 3 === 0 || (DATA.emps[i].delta || 0) <= -5) {
-            addBeaconForEmp(DATA.emps[i], i, false);
-          }
-        }
-      }
-      bfcmMap.beacons = beacons;
-
-      // Subtle Vercel BFCM telemetry arcs linking central hubs & featured beacons
-      const arcs = [];
-      const featuredBeacons = beacons.filter(b => b.featured);
-      for (let i = 0; i < Math.min(12, featuredBeacons.length); i++) {
-        const a = featuredBeacons[i];
-        const b = featuredBeacons[(i + 3) % featuredBeacons.length];
-        if (a && b && a !== b) {
-          arcs.push({
-            ax: a.wx, ay: a.wy,
-            bx: b.wx, by: b.wy,
-            speed: 0.14 + (i % 4) * 0.035,
-            offset: (i * 0.23) % 1,
-            color: i % 3 === 0 ? '#00E599' : '#3291FF'
+      const cityLights = [];
+      for (let cIdx = 0; cIdx < lightCenters.length; cIdx++) {
+        const [lat0, lng0, strength, count] = lightCenters[cIdx];
+        for (let k = 0; k < count; k++) {
+          const h1 = bfcmHash(`cl-${cIdx}-${k}-a`);
+          const h2 = bfcmHash(`cl-${cIdx}-${k}-b`);
+          const spread = k === 0 ? 0 : (0.18 + h1 * 1.45);
+          const ang = h2 * Math.PI * 2;
+          const v = bfcmLatLngToVec(lat0 + Math.sin(ang) * spread * 0.75, lng0 + Math.cos(ang) * spread);
+          cityLights.push({
+            vx: v.x, vy: v.y, vz: v.z,
+            intensity: k === 0 ? strength : strength * (0.38 + (1 - h1) * 0.55),
+            phase: h2 * Math.PI * 2
           });
         }
       }
-      bfcmMap.arcs = arcs;
+      bfcmMap.cityLights = cityLights;
+
+      // 3. Subtle latitude/longitude graticule
+      const gratPolys = [];
+      for (let latG = -60; latG <= 60; latG += 30) {
+        const coords = [];
+        for (let lngG = -180; lngG <= 180; lngG += 10) {
+          const v = bfcmLatLngToVec(latG, lngG);
+          coords.push(v.x, v.y, v.z);
+        }
+        gratPolys.push(new Float32Array(coords));
+      }
+      for (let lngG = -180; lngG < 180; lngG += 30) {
+        const coords = [];
+        for (let latG = -78; latG <= 78; latG += 10) {
+          const v = bfcmLatLngToVec(latG, lngG);
+          coords.push(v.x, v.y, v.z);
+        }
+        gratPolys.push(new Float32Array(coords));
+      }
+      bfcmMap.gratPolys = gratPolys;
+
+      // 4. Curved 3D Vercel BFCM fiber signal arcs
+      const hubPts = [
+        bfcmLatLngToVec(-23.66, -46.54),
+        bfcmLatLngToVec(-22.91, -43.17),
+        bfcmLatLngToVec(-25.43, -49.27),
+        bfcmLatLngToVec(-15.79, -47.88),
+        bfcmLatLngToVec(40.71, -74.01),
+        bfcmLatLngToVec(25.76, -80.19),
+        bfcmLatLngToVec(38.72, -9.14),
+        bfcmLatLngToVec(51.51, -0.13),
+        bfcmLatLngToVec(-34.60, -58.38),
+        bfcmLatLngToVec(-8.05, -34.88)
+      ];
+      const arcPairs = [
+        [0, 4, 0.30, '#FFFFFF'],
+        [0, 6, 0.34, '#3291FF'],
+        [0, 5, 0.24, '#FFFFFF'],
+        [0, 1, 0.10, '#00E599'],
+        [0, 2, 0.10, '#FFFFFF'],
+        [0, 3, 0.14, '#3291FF'],
+        [0, 8, 0.14, '#FFFFFF'],
+        [1, 9, 0.16, '#FFFFFF'],
+        [4, 7, 0.22, '#3291FF'],
+        [6, 7, 0.14, '#FFFFFF']
+      ];
+      bfcmMap.arcs = arcPairs.map(([aIdx, bIdx, alt, color], i) => {
+        const ha = hubPts[aIdx], hb = hubPts[bIdx];
+        const steps = 28;
+        const arr = new Float32Array((steps + 1) * 3);
+        for (let s = 0; s <= steps; s++) {
+          const t = s / steps;
+          const x = ha.x * (1 - t) + hb.x * t;
+          const y = ha.y * (1 - t) + hb.y * t;
+          const z = ha.z * (1 - t) + hb.z * t;
+          const inv = (1 + Math.sin(t * Math.PI) * alt) / (Math.hypot(x, y, z) || 1);
+          arr[s * 3] = x * inv;
+          arr[s * 3 + 1] = y * inv;
+          arr[s * 3 + 2] = z * inv;
+        }
+        return { arr, steps, color, speed: 0.20 + (i % 4) * 0.045, offset: i / arcPairs.length };
+      });
+
+      // 5. Clickable featured property beacons on the globe
+      const beacons = [];
+      const items = (typeof NETFLIX_HOME_RAILS !== 'undefined' && NETFLIX_HOME_RAILS[0]) ? NETFLIX_HOME_RAILS[0].items : [];
+      items.forEach((it, idx) => {
+        const hit = typeof findCatalogEmp === 'function' ? findCatalogEmp(it.match) : null;
+        if (!hit || !hit.emp) return;
+        const ll = typeof resolvePropertyLatLng === 'function' ? resolvePropertyLatLng(hit.emp) : { lat: -23.6639, lng: -46.5383 };
+        // Slight radial spread so nearby ABC/SP cities remain distinguishable on hover
+        const jitterLat = (bfcmHash('jlat' + idx) - 0.5) * 0.95;
+        const jitterLng = (bfcmHash('jlng' + idx) - 0.5) * 0.95;
+        const v = bfcmLatLngToVec(ll.lat + jitterLat, ll.lng + jitterLng);
+        beacons.push({
+          empIdx: hit.idx,
+          emp: hit.emp,
+          lat: ll.lat,
+          lng: ll.lng,
+          vx: v.x, vy: v.y, vz: v.z,
+          phase: idx * 0.55
+        });
+      });
+      bfcmMap.beacons = beacons;
       bfcmMap.built = true;
     }
 
-    function getBfcmEmpWorldPos(empObj) {
-      if (!bfcmMap.built) buildBfcmMapData();
-      const hitBeacon = bfcmMap.beacons.find(b => b.emp === empObj || (empObj && b.emp && b.emp.nome === empObj.nome));
-      if (hitBeacon) return { wx: hitBeacon.wx, wy: hitBeacon.wy, label: `${empObj.bairro || ''} · ${empObj.cidade || 'Santo André'}` };
-      const low = (((empObj && empObj.nome) || '') + ' ' + ((empObj && empObj.bairro) || '') + ' ' + ((empObj && empObj.cidade) || '')).toLowerCase();
-      const sat = BFCM_SATELLITE_HUBS.find(s => low.includes(s.match));
-      if (sat) return { wx: sat.wx, wy: sat.wy, label: sat.label };
-      const poly = bfcmMap.polys.find(p => empObj && p.slug === empObj.slug) || bfcmMap.polys[0];
-      return {
-        wx: poly ? poly.cx : 0,
-        wy: poly ? poly.cy : 0,
-        label: `${(empObj && empObj.bairro) || (poly && poly.name) || 'Vila Assunção'} · ${(empObj && empObj.cidade) || 'Santo André'}`
-      };
-    }
-
-    function computeBfcmCamera(nowTs) {
-      const W = bfcmMap.W || window.innerWidth;
-      const H = bfcmMap.H || window.innerHeight;
-      const isDesk = W >= 1024;
-      const homeScale = Math.min(W * (isDesk ? 0.52 : 0.72), H * (isDesk ? 0.74 : 0.62));
-      const homeAnchorX = W * 0.50;
-      const homeAnchorY = H * (isDesk ? 0.85 : 0.83); // Bottom-half fixed at base!
-      const homePitch = 0.56;
-
-      let u = 0;
-      if (bfcmMap.zoomMode === 'in') {
-        const raw = Math.min(1, Math.max(0, (nowTs - bfcmMap.zoomStartTs) / bfcmMap.zoomDurMs));
-        u = 1 - Math.pow(1 - raw, 5); // silky Vercel easeOutQuint
-      } else if (bfcmMap.zoomMode === 'out') {
-        const raw = Math.min(1, Math.max(0, (nowTs - bfcmMap.zoomStartTs) / 620));
-        u = Math.pow(1 - raw, 4);
-      }
-
-      const tgt = bfcmMap.zoomTarget || bfcmMap.lastTarget || { wx: 0, wy: 0 };
-      const destAnchorX = isDesk ? W * 0.71 : W * 0.50;
-      const destAnchorY = isDesk ? H * 0.51 : H * 0.30;
-      const destScale = homeScale * (isDesk ? 6.8 : 5.4);
-      const destPitch = 0.78;
-
-      const parallaxX = (1 - u) * (bfcmMap.mouseNX * 16 + bfcmMap.panX);
-      const parallaxY = (1 - u) * (bfcmMap.mouseNY * 8 + bfcmMap.panY);
-
-      return {
-        u,
-        scale: homeScale + (destScale - homeScale) * u,
-        camX: tgt.wx * u,
-        camY: tgt.wy * u,
-        anchorX: homeAnchorX + (destAnchorX - homeAnchorX) * u + parallaxX,
-        anchorY: homeAnchorY + (destAnchorY - homeAnchorY) * u + parallaxY,
-        pitch: homePitch + (destPitch - homePitch) * u
-      };
-    }
-
-    function bfcmProject(wx, wy, cam) {
-      const dx = wx - cam.camX;
-      const dy = wy - cam.camY;
-      // Gentle perspective foreshortening so the map feels spatial like Vercel BFCM
-      const depth = 1 + dy * (0.18 * (1 - cam.u * 0.55));
-      const sx = cam.anchorX + dx * cam.scale * depth;
-      const sy = cam.anchorY + dy * cam.scale * cam.pitch * depth;
-      return { x: sx, y: sy, depth };
+    function bfcmRotPoint(x, y, z, sinY, cosY, sinX, cosX) {
+      const rx = x * cosY + z * sinY;
+      const rz1 = -x * sinY + z * cosY;
+      const ry = y * cosX - rz1 * sinX;
+      const rz = y * sinX + rz1 * cosX;
+      return { rx, ry, rz };
     }
 
     function renderBfcmMapFrame(ts) {
       if (!bfcmMap.running) return;
       const canvas = document.getElementById('ark-bfcm-map');
       if (!canvas) { bfcmMap.running = false; return; }
+
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const W = window.innerWidth;
       const H = window.innerHeight;
@@ -5845,219 +6001,345 @@
       bfcmMap.H = H;
       bfcmMap.dpr = dpr;
 
-      bfcmMap.panX += (bfcmMap.targetPanX - bfcmMap.panX) * 0.12;
-      bfcmMap.panY += (bfcmMap.targetPanY - bfcmMap.panY) * 0.12;
+      const rawDt = (ts - (bfcmMap.lastTs || ts)) * 0.001;
+      const dt = rawDt > 0 ? Math.min(0.033, rawDt) : 0.016;
+      bfcmMap.lastTs = ts;
+      const tSec = ts * 0.001;
 
-      const ctx = canvas.getContext('2d');
+      const isDesk = W >= 1024;
+      // Giant half-globe anchored cleanly at bottom edge on Home
+      const baseR = isDesk ? Math.min(W * 0.44, H * 0.60) : Math.min(W * 0.70, H * 0.40);
+      const homeCx = W * 0.50;
+      const homeCy = H + baseR * (isDesk ? 0.34 : 0.28);
+
+      // Zoomed state: keep the luminous curved silver horizon visible on the right (desktop) or top-center (mobile)
+      const destCx = isDesk ? W * 0.71 : W * 0.50;
+      const destCy = isDesk ? H * 0.54 : 182;
+      const destR = isDesk ? Math.min(W * 0.36, H * 0.56) : Math.min(W * 0.58, 225);
+
+      let u = 0;
+      if (bfcmMap.zoomMode === 'in') {
+        const raw = Math.min(1, Math.max(0, (ts - bfcmMap.zoomStartTs) / bfcmMap.zoomDurMs));
+        u = 1 - Math.pow(1 - raw, 5); // Vercel easeOutQuint
+        bfcmMap.rotLng = bfcmMap.startLng + (bfcmMap.targetLng - bfcmMap.startLng) * u;
+        bfcmMap.rotLat = bfcmMap.startLat + (bfcmMap.targetLat - bfcmMap.startLat) * u;
+
+        if (raw >= 0.42 && !bfcmMap.stageMounted && bfcmMap.zoomEmp) {
+          bfcmMap.stageMounted = true;
+          openStaylineStage(bfcmMap.zoomEmp, { layout: 'details', keepGlobeLive: true });
+          const stView = document.getElementById('analysis-stage-view');
+          if (stView) stView.classList.remove('hidden');
+          revealStageEntrance();
+        }
+        if (raw >= 1) {
+          bfcmMap.zoomMode = 'locked';
+          const layer = document.getElementById('ark-bfcm-map-layer');
+          if (layer) {
+            layer.classList.remove('is-zooming');
+            layer.classList.add('is-stage-globe');
+          }
+          const homeView = document.getElementById('url-home-view');
+          if (homeView) {
+            homeView.classList.add('hidden');
+            homeView.classList.remove('bfcm-exiting');
+          }
+          document.getElementById('bfcm-zoom-hud')?.classList.add('hidden');
+        }
+      } else if (bfcmMap.zoomMode === 'locked') {
+        u = 1;
+        if (!bfcmMap.dragging) {
+          // Gentle micro-breathing orbit while locked onto the property
+          bfcmMap.rotLng += (bfcmMap.targetLng + Math.sin(tSec * 0.35) * 0.028 - bfcmMap.rotLng) * 0.04;
+          bfcmMap.rotLat += (bfcmMap.targetLat + Math.cos(tSec * 0.28) * 0.016 - bfcmMap.rotLat) * 0.04;
+        }
+      } else if (bfcmMap.zoomMode === 'out') {
+        const raw = Math.min(1, Math.max(0, (ts - bfcmMap.zoomStartTs) / 660));
+        u = Math.pow(1 - raw, 4);
+        if (raw >= 1) {
+          bfcmMap.zoomMode = 'idle';
+          const layer = document.getElementById('ark-bfcm-map-layer');
+          if (layer) layer.classList.remove('is-zooming', 'is-stage-globe');
+        }
+      } else {
+        // Calm idle rotation on Home centered on Americas/Brazil
+        if (!bfcmMap.dragging) {
+          bfcmMap.rotLng += bfcmMap.velLng * dt;
+          bfcmMap.velLng += (0.036 - bfcmMap.velLng) * 0.03;
+          bfcmMap.rotLat += (-0.22 - bfcmMap.rotLat) * 0.02;
+        }
+      }
+
+      const cx = homeCx + (destCx - homeCx) * u;
+      const cy = homeCy + (destCy - homeCy) * u;
+      const R = baseR + (destR - baseR) * u;
+
+      const ctx = canvas.getContext('2d', { alpha: false });
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       // 1. Pure Vercel #000000 void
       ctx.fillStyle = '#000000';
       ctx.fillRect(0, 0, W, H);
 
-      const cam = computeBfcmCamera(ts);
-      const tSec = ts * 0.001;
+      // 2. Draw cached 3D Obsidian Sphere + Luminous Silver Atmospheric Fresnel Rim
+      const sphereBmp = ensureBfcmSphereCache(R, dpr);
+      const drawHalf = R * bfcmMap.sphereCachePad;
+      ctx.drawImage(sphereBmp, cx - drawHalf, cy - drawHalf, drawHalf * 2, drawHalf * 2);
 
-      // Subtle deep radial atmosphere centered on map focal point
-      const bgGlow = ctx.createRadialGradient(cam.anchorX, cam.anchorY, 16, cam.anchorX, cam.anchorY, Math.max(W, H) * 0.62);
-      bgGlow.addColorStop(0, cam.u > 0.05 ? 'rgba(50, 145, 255, 0.12)' : 'rgba(255, 255, 255, 0.055)');
-      bgGlow.addColorStop(0.48, 'rgba(18, 22, 30, 0.03)');
-      bgGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      ctx.fillStyle = bgGlow;
-      ctx.fillRect(0, 0, W, H);
+      const sinY = Math.sin(bfcmMap.rotLng);
+      const cosY = Math.cos(bfcmMap.rotLng);
+      const sinX = Math.sin(bfcmMap.rotLat);
+      const cosX = Math.cos(bfcmMap.rotLat);
 
-      // 2. Technical Vercel Latitude / Longitude Hairline Grid
+      // Clip interior features to sphere disk
       ctx.save();
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.042)';
-      ctx.lineWidth = 1;
-      for (let g = -1.6; g <= 1.61; g += 0.2) {
-        const a = bfcmProject(g, -1.5, cam);
-        const b = bfcmProject(g, 1.5, cam);
-        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(cx, cy, R - 0.5, 0, Math.PI * 2);
+      ctx.clip();
 
-        const c = bfcmProject(-1.6, g, cam);
-        const d = bfcmProject(1.6, g, cam);
-        ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.stroke();
-      }
-      ctx.restore();
-
-      // 3. 53 Real IBGE Neighborhood Polygons (Crisp Vercel Wireframes)
-      for (let i = 0; i < bfcmMap.polys.length; i++) {
-        const poly = bfcmMap.polys[i];
-        if (poly.pts.length < 3) continue;
-        const isHov = bfcmMap.hoveredPoly === poly || (bfcmMap.hoveredBeacon && bfcmMap.hoveredBeacon.emp.slug === poly.slug);
+      // 3. Ultra-fine latitude/longitude graticule
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.048)';
+      ctx.lineWidth = 0.85;
+      for (let g = 0; g < bfcmMap.gratPolys.length; g++) {
+        const arr = bfcmMap.gratPolys[g];
         ctx.beginPath();
-        for (let j = 0; j < poly.pts.length; j++) {
-          const p = bfcmProject(poly.pts[j][0], poly.pts[j][1], cam);
-          if (j === 0) ctx.moveTo(p.x, p.y);
-          else ctx.lineTo(p.x, p.y);
-        }
-        ctx.closePath();
-        if (isHov) {
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.09)';
-          ctx.fill();
-          ctx.strokeStyle = 'rgba(255, 255, 255, 0.58)';
-          ctx.lineWidth = 1.25;
-        } else {
-          ctx.fillStyle = `rgba(255, 255, 255, ${(0.012 + poly.heat * 0.022).toFixed(3)})`;
-          ctx.fill();
-          ctx.strokeStyle = `rgba(255, 255, 255, ${(0.11 + poly.heat * 0.14).toFixed(3)})`;
-          ctx.lineWidth = 0.95;
+        let pen = false;
+        for (let k = 0; k < arr.length; k += 3) {
+          const p = bfcmRotPoint(arr[k], arr[k + 1], arr[k + 2], sinY, cosY, sinX, cosX);
+          if (p.rz > 0.02) {
+            const sx = cx + p.rx * R;
+            const sy = cy - p.ry * R;
+            if (!pen) { ctx.moveTo(sx, sy); pen = true; }
+            else ctx.lineTo(sx, sy);
+          } else {
+            pen = false;
+          }
         }
         ctx.stroke();
       }
 
-      // 4. Dot-Matrix Architectural Surface (Vercel BFCM signature texture)
-      const dotR = Math.min(2.6, 1.45 + cam.u * 1.0);
-      for (let i = 0; i < bfcmMap.dots.length; i++) {
-        const d = bfcmMap.dots[i];
-        const p = bfcmProject(d.wx, d.wy, cam);
-        if (p.x < -10 || p.x > W + 10 || p.y < -10 || p.y > H + 10) continue;
-        const twinkle = 0.74 + 0.26 * Math.sin(tSec * 1.5 + d.phase);
-        const alpha = Math.min(0.92, (0.24 + d.heat * 0.52) * twinkle);
-        ctx.fillStyle = `rgba(240, 244, 255, ${alpha.toFixed(3)})`;
-        ctx.fillRect(p.x - dotR * 0.5, p.y - dotR * 0.5, dotR, dotR);
+      // 4. 1,425 Real Earth Continent Dots (crisp silver-white Vercel BFCM surface)
+      const nLand = bfcmMap.landCount;
+      const landDotSize = Math.min(3.0, Math.max(1.45, (R / 300) * 1.65));
+      for (let i = 0; i < nLand; i++) {
+        const p = bfcmRotPoint(bfcmMap.landX[i], bfcmMap.landY[i], bfcmMap.landZ[i], sinY, cosY, sinX, cosX);
+        if (p.rz <= 0.04) continue;
+        const sx = cx + p.rx * R;
+        const sy = cy - p.ry * R;
+        if (sx < -6 || sx > W + 6 || sy < -6 || sy > H + 6) continue;
+        const facing = Math.pow(p.rz, 0.62);
+        const isBr = bfcmMap.landBr[i] === 1;
+        const alpha = (isBr ? 0.50 : 0.20) + facing * (isBr ? 0.48 : 0.42);
+        const sz = isBr ? landDotSize * 1.24 : landDotSize;
+        ctx.fillStyle = isBr
+          ? `rgba(255, 255, 255, ${Math.min(0.98, alpha).toFixed(3)})`
+          : `rgba(218, 226, 242, ${Math.min(0.74, alpha).toFixed(3)})`;
+        ctx.fillRect(sx - sz * 0.5, sy - sz * 0.5, sz, sz);
       }
 
-      // 5. Live Animated Telemetry Arcs (Vercel BFCM real-time pulse)
-      if (cam.u < 0.85) {
-        const arcFade = 1 - cam.u * 1.15;
-        for (let i = 0; i < bfcmMap.arcs.length; i++) {
-          const arc = bfcmMap.arcs[i];
-          const pa = bfcmProject(arc.ax, arc.ay, cam);
-          const pb = bfcmProject(arc.bx, arc.by, cam);
-          const mx = (pa.x + pb.x) * 0.5;
-          const my = (pa.y + pb.y) * 0.5 - Math.hypot(pb.x - pa.x, pb.y - pa.y) * 0.24;
+      // 5. Glowing Vercel BFCM City-Lights Clusters (blooming night lights)
+      for (let i = 0; i < bfcmMap.cityLights.length; i++) {
+        const cl = bfcmMap.cityLights[i];
+        const p = bfcmRotPoint(cl.vx, cl.vy, cl.vz, sinY, cosY, sinX, cosX);
+        if (p.rz <= 0.08) continue;
+        const sx = cx + p.rx * R;
+        const sy = cy - p.ry * R;
+        if (sx < -24 || sx > W + 24 || sy < -24 || sy > H + 24) continue;
+        const twinkle = 0.80 + 0.20 * Math.sin(tSec * 2.1 + cl.phase);
+        const br = cl.intensity * Math.pow(p.rz, 0.48) * twinkle;
+        const rHalo = (4.0 + br * 7.5) * (1 + u * 0.35);
+        ctx.beginPath();
+        ctx.arc(sx, sy, rHalo, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 255, 255, ${(br * 0.16).toFixed(3)})`;
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(sx, sy, 1.4 + br * 1.5, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 255, 255, ${Math.min(1, 0.52 + br * 0.48).toFixed(3)})`;
+        ctx.fill();
+      }
+      ctx.restore();
 
-          ctx.beginPath();
-          ctx.moveTo(pa.x, pa.y);
-          ctx.quadraticCurveTo(mx, my, pb.x, pb.y);
-          ctx.strokeStyle = `rgba(255, 255, 255, ${(0.11 * arcFade).toFixed(3)})`;
-          ctx.lineWidth = 1.05;
-          ctx.stroke();
+      // 6. Luminous 3D Great-Circle Fiber Arcs (streaming over the globe)
+      for (let a = 0; a < bfcmMap.arcs.length; a++) {
+        const arc = bfcmMap.arcs[a];
+        const arr = arc.arr;
+        ctx.beginPath();
+        let started = false;
+        let headX = 0, headY = 0, headVis = false;
+        const headIdx = Math.floor(((tSec * arc.speed + arc.offset) % 1) * arc.steps);
+        for (let s = 0; s <= arc.steps; s++) {
+          const p = bfcmRotPoint(arr[s * 3], arr[s * 3 + 1], arr[s * 3 + 2], sinY, cosY, sinX, cosX);
+          if (p.rz > -0.08) {
+            const sx = cx + p.rx * R;
+            const sy = cy - p.ry * R;
+            if (!started) { ctx.moveTo(sx, sy); started = true; }
+            else ctx.lineTo(sx, sy);
+            if (s === headIdx && p.rz > 0.05) { headX = sx; headY = sy; headVis = true; }
+          } else {
+            started = false;
+          }
+        }
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+        ctx.lineWidth = 1.05;
+        ctx.stroke();
 
-          // Traveling live pulse packet along quadratic curve
-          const prog = (tSec * arc.speed + arc.offset) % 1;
-          const inv = 1 - prog;
-          const px = inv * inv * pa.x + 2 * inv * prog * mx + prog * prog * pb.x;
-          const py = inv * inv * pa.y + 2 * inv * prog * my + prog * prog * pb.y;
+        if (headVis) {
           ctx.beginPath();
-          ctx.arc(px, py, 2.6, 0, Math.PI * 2);
+          ctx.arc(headX, headY, 2.4, 0, Math.PI * 2);
           ctx.fillStyle = arc.color;
-          ctx.globalAlpha = Math.max(0, 0.95 * arcFade);
           ctx.fill();
           ctx.beginPath();
-          ctx.arc(px, py, 6.5, 0, Math.PI * 2);
-          ctx.globalAlpha = Math.max(0, 0.24 * arcFade);
+          ctx.arc(headX, headY, 6.8, 0, Math.PI * 2);
+          ctx.fillStyle = arc.color;
+          ctx.globalAlpha = 0.24;
           ctx.fill();
           ctx.globalAlpha = 1;
         }
       }
 
-      // 6. Clickable Property Beacons
+      // 7. Interactive Property Beacons on Home Globe
       for (let i = 0; i < bfcmMap.beacons.length; i++) {
         const b = bfcmMap.beacons[i];
-        const p = bfcmProject(b.wx, b.wy, cam);
-        b._sx = p.x;
-        b._sy = p.y;
-        if (p.x < -30 || p.x > W + 30 || p.y < -30 || p.y > H + 30) continue;
-
+        const p = bfcmRotPoint(b.vx, b.vy, b.vz, sinY, cosY, sinX, cosX);
+        if (p.rz <= 0.12) { b._sx = -999; b._sy = -999; continue; }
+        const sx = cx + p.rx * R;
+        const sy = cy - p.ry * R;
+        b._sx = sx;
+        b._sy = sy;
         const isHov = bfcmMap.hoveredBeacon === b || bfcmMap.highlightedEmpIdx === b.empIdx;
-        const isTarget = bfcmMap.zoomEmp && b.emp === bfcmMap.zoomEmp;
-        const pulse = (tSec * 0.85 + b.pulsePhase) % 1;
-
-        if (b.featured || isHov || isTarget) {
-          const ringR = (isHov || isTarget ? 6 : 4) + pulse * (isHov || isTarget ? 22 : 14);
+        if (u < 0.65 || isHov) {
+          const pulse = (tSec * 0.9 + b.phase) % 1;
           ctx.beginPath();
-          ctx.arc(p.x, p.y, ringR, 0, Math.PI * 2);
-          ctx.strokeStyle = isTarget
-            ? `rgba(0, 229, 153, ${((1 - pulse) * 0.78).toFixed(3)})`
-            : b.isDiscount
-              ? `rgba(0, 229, 153, ${((1 - pulse) * 0.50).toFixed(3)})`
-              : `rgba(50, 145, 255, ${((1 - pulse) * 0.48).toFixed(3)})`;
-          ctx.lineWidth = isHov || isTarget ? 1.4 : 1;
+          ctx.arc(sx, sy, 4 + pulse * (isHov ? 20 : 12), 0, Math.PI * 2);
+          ctx.strokeStyle = isHov
+            ? `rgba(0, 229, 153, ${((1 - pulse) * 0.88).toFixed(3)})`
+            : `rgba(255, 255, 255, ${((1 - pulse) * 0.40).toFixed(3)})`;
+          ctx.lineWidth = isHov ? 1.5 : 0.95;
           ctx.stroke();
-        }
 
-        const coreR = isTarget ? 5 : isHov ? 4.4 : (b.featured ? 3.1 : 2.1);
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, coreR, 0, Math.PI * 2);
-        ctx.fillStyle = isTarget || isHov ? '#FFFFFF' : (b.isDiscount ? '#00E599' : (b.featured ? '#EDEDED' : 'rgba(255,255,255,0.52)'));
-        ctx.fill();
-
-        // Crisp mono label for featured/hovered nodes when on home
-        if ((isHov || (b.featured && W >= 768 && i < 6)) && cam.u < 0.35) {
-          ctx.font = '500 10px "Geist Mono", monospace';
-          ctx.fillStyle = isHov ? '#FFFFFF' : 'rgba(255,255,255,0.48)';
-          ctx.fillText((b.emp.bairro || '').toUpperCase(), p.x + 8, p.y + 3);
+          ctx.beginPath();
+          ctx.arc(sx, sy, isHov ? 4.4 : 2.8, 0, Math.PI * 2);
+          ctx.fillStyle = isHov ? '#00E599' : '#FFFFFF';
+          ctx.fill();
         }
       }
 
-      // 7. Vercel BFCM Target Reticle + Live Zoom Telemetry during Camera Flight
-      if ((bfcmMap.zoomMode === 'in' || bfcmMap.zoomMode === 'out') && bfcmMap.zoomTarget) {
-        const tp = bfcmProject(bfcmMap.zoomTarget.wx, bfcmMap.zoomTarget.wy, cam);
-        const lockAlpha = Math.sin(Math.min(1, cam.u) * Math.PI * 0.92);
-        ctx.save();
-        ctx.strokeStyle = `rgba(255, 255, 255, ${(0.35 * lockAlpha).toFixed(3)})`;
-        ctx.lineWidth = 1;
-        // Crosshair ticks
-        const r = 28 + (1 - cam.u) * 44;
-        ctx.beginPath();
-        ctx.arc(tp.x, tp.y, r, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(tp.x - r - 12, tp.y); ctx.lineTo(tp.x - r + 6, tp.y);
-        ctx.moveTo(tp.x + r - 6, tp.y); ctx.lineTo(tp.x + r + 12, tp.y);
-        ctx.moveTo(tp.x, tp.y - r - 12); ctx.lineTo(tp.x, tp.y - r + 6);
-        ctx.moveTo(tp.x, tp.y + r - 6); ctx.lineTo(tp.x, tp.y + r + 12);
-        ctx.stroke();
-        ctx.restore();
+      // 8. Vercel BFCM Zoomed Target Lock Pin + Vertical Stem + Floating Coordinate Callout!
+      if ((bfcmMap.zoomMode === 'in' || bfcmMap.zoomMode === 'locked') && bfcmMap.targetVec && bfcmMap.zoomEmp) {
+        const tv = bfcmMap.targetVec;
+        const p = bfcmRotPoint(tv.x, tv.y, tv.z, sinY, cosY, sinX, cosX);
+        if (p.rz > 0.05) {
+          const tx = cx + p.rx * R;
+          const ty = cy - p.ry * R;
+          const lockA = Math.min(1, Math.max(0, (u - 0.15) / 0.55));
+          const pulse = (tSec * 0.82) % 1;
 
-        const zhCoords = document.getElementById('bfcm-zh-coords');
-        if (zhCoords) {
-          const zMult = (1 + cam.u * 6.4).toFixed(1);
-          zhCoords.textContent = `ZOOM ${zMult}× · ${(bfcmMap.zoomTarget.label || 'SANTO ANDRÉ').toUpperCase()}`;
+          // Subtle luminous radial spotlight directly under the target property
+          const spot = ctx.createRadialGradient(tx, ty, 0, tx, ty, 88 * lockA);
+          spot.addColorStop(0, `rgba(0, 229, 153, ${(0.22 * lockA).toFixed(3)})`);
+          spot.addColorStop(0.45, `rgba(255, 255, 255, ${(0.07 * lockA).toFixed(3)})`);
+          spot.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = spot;
+          ctx.beginPath();
+          ctx.arc(tx, ty, 88 * lockA, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Concentric surface ripples
+          for (let ring = 0; ring < 3; ring++) {
+            const rp = (pulse + ring * 0.33) % 1;
+            ctx.beginPath();
+            ctx.arc(tx, ty, 8 + rp * (isDesk ? 58 : 36), 0, Math.PI * 2);
+            ctx.strokeStyle = ring === 0
+              ? `rgba(0, 229, 153, ${((1 - rp) * 0.65 * lockA).toFixed(3)})`
+              : `rgba(255, 255, 255, ${((1 - rp) * 0.42 * lockA).toFixed(3)})`;
+            ctx.lineWidth = 1.15;
+            ctx.stroke();
+          }
+
+          // Vertical glowing Vercel fiber stem rising from the target coordinate
+          const stemH = (isDesk ? 68 : 42) * lockA;
+          const stemGrad = ctx.createLinearGradient(tx, ty, tx, ty - stemH);
+          stemGrad.addColorStop(0, 'rgba(0, 229, 153, 0.95)');
+          stemGrad.addColorStop(0.45, 'rgba(255, 255, 255, 0.92)');
+          stemGrad.addColorStop(1, 'rgba(255, 255, 255, 0.25)');
+          ctx.beginPath();
+          ctx.moveTo(tx, ty);
+          ctx.lineTo(tx, ty - stemH);
+          ctx.strokeStyle = stemGrad;
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+
+          // Glowing emerald base anchor + crisp white stem tip
+          ctx.beginPath();
+          ctx.arc(tx, ty, 5.0, 0, Math.PI * 2);
+          ctx.fillStyle = '#00E599';
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(tx, ty, 2.1, 0, Math.PI * 2);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.arc(tx, ty - stemH, 3.2, 0, Math.PI * 2);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fill();
+
+          // Crisp Vercel Mono Coordinate Callout Card on Zoomed Globe
+          if (lockA > 0.62) {
+            const emp = bfcmMap.zoomEmp;
+            const callA = Math.min(1, (lockA - 0.62) / 0.34);
+            const titleTxt = (emp.bairro || emp.cidade || 'Santo André').toUpperCase();
+            const coordStr = `${Math.abs(bfcmMap.targetLatDeg).toFixed(4)}° S, ${Math.abs(bfcmMap.targetLngDeg).toFixed(4)}° W`;
+            const priceStr = `${fmtBRL(emp.pm2)}/m² · ${emp.m2Min || 60} m²`;
+            const boxW = isDesk ? 236 : 182;
+            const boxH = isDesk ? 58 : 50;
+            let bx = tx + 16;
+            if (bx + boxW > W - 12) bx = tx - boxW - 16;
+            bx = Math.max(12, Math.min(W - boxW - 12, bx));
+            const by = Math.max(isDesk ? 66 : 108, ty - stemH - boxH * 0.55);
+
+            ctx.save();
+            ctx.globalAlpha = callA;
+            // Subtle leader line from stem tip to callout card
+            ctx.beginPath();
+            ctx.moveTo(tx, ty - stemH);
+            ctx.lineTo(bx > tx ? bx : bx + boxW, by + boxH * 0.5);
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            // Pure black bordered Vercel callout card
+            ctx.fillStyle = 'rgba(5, 5, 7, 0.88)';
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.roundRect(bx, by, boxW, boxH, 10);
+            ctx.fill();
+            ctx.stroke();
+
+            // Live green dot + Bairro title
+            ctx.beginPath();
+            ctx.arc(bx + 13, by + 16, 3, 0, Math.PI * 2);
+            ctx.fillStyle = '#00E599';
+            ctx.fill();
+
+            ctx.font = '600 10.5px "Geist Mono", monospace';
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillText(titleTxt, bx + 22, by + 19);
+
+            ctx.font = '400 10px "Geist Mono", monospace';
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.56)';
+            ctx.fillText(coordStr, bx + 13, by + 35);
+
+            ctx.font = '500 10px "Geist Mono", monospace';
+            ctx.fillStyle = '#00E599';
+            ctx.fillText(priceStr, bx + 13, by + 49);
+            ctx.restore();
+          }
         }
 
-        // Orchestrate Stage Mount & Handoff during Zoom-In
-        if (bfcmMap.zoomMode === 'in') {
-          const rawP = Math.min(1, (ts - bfcmMap.zoomStartTs) / bfcmMap.zoomDurMs);
-          if (rawP >= 0.40 && !bfcmMap.stageMounted && bfcmMap.zoomEmp) {
-            bfcmMap.stageMounted = true;
-            openStaylineStage(bfcmMap.zoomEmp, { layout: 'details', prewarmBehindGlobe: true });
-            const stView = document.getElementById('analysis-stage-view');
-            if (stView) stView.classList.remove('hidden');
-            // Slide Left Insights Panel in cleanly while map finishes zooming on the right!
-            revealStageEntrance();
-          }
-          if (rawP >= 0.68 && !bfcmMap.handoffFired) {
-            bfcmMap.handoffFired = true;
-            stayline.awaitingHandoff = false;
-            stayline.startTime = performance.now();
-            const layer = document.getElementById('ark-bfcm-map-layer');
-            if (layer) layer.classList.add('is-hidden-stage');
-            const homeView = document.getElementById('url-home-view');
-            if (homeView) {
-              homeView.classList.add('hidden');
-              homeView.classList.remove('bfcm-exiting');
-            }
-            const zh = document.getElementById('bfcm-zoom-hud');
-            if (zh) zh.classList.add('hidden');
-          }
-          if (rawP >= 1) {
-            bfcmMap.zoomMode = 'idle';
-            stopBfcmMapEngine();
-            return;
-          }
-        } else if (bfcmMap.zoomMode === 'out') {
-          const rawP = Math.min(1, (ts - bfcmMap.zoomStartTs) / 620);
-          if (rawP >= 1) {
-            bfcmMap.zoomMode = 'idle';
-            const layer = document.getElementById('ark-bfcm-map-layer');
-            if (layer) layer.classList.remove('is-zooming');
-            const zh = document.getElementById('bfcm-zoom-hud');
-            if (zh) zh.classList.add('hidden');
-          }
+        const zhCoords = document.getElementById('bfcm-zh-coords');
+        if (zhCoords && bfcmMap.zoomMode === 'in') {
+          zhCoords.textContent = `${Math.abs(bfcmMap.targetLatDeg).toFixed(2)}° S, ${Math.abs(bfcmMap.targetLngDeg).toFixed(2)}° W · ${(1 + u * 2.4).toFixed(1)}×`;
         }
       }
 
@@ -6070,6 +6352,7 @@
       if (layer) layer.classList.remove('is-hidden-stage');
       if (!bfcmMap.running) {
         bfcmMap.running = true;
+        bfcmMap.lastTs = performance.now();
         bfcmMap.raf = requestAnimationFrame(renderBfcmMapFrame);
       }
     }
@@ -6092,7 +6375,7 @@
       const hitTest = (clientX, clientY) => {
         let best = null, bestDist = 24;
         for (const b of bfcmMap.beacons) {
-          if (typeof b._sx !== 'number') continue;
+          if (typeof b._sx !== 'number' || b._sx < 0) continue;
           const d = Math.hypot(clientX - b._sx, clientY - b._sy);
           if (d < bestDist) { bestDist = d; best = b; }
         }
@@ -6100,34 +6383,33 @@
       };
 
       canvas.addEventListener('pointerdown', (e) => {
-        if (state.activeView !== 'home' || bfcmMap.zoomMode !== 'idle') return;
+        if (bfcmMap.zoomMode === 'in' || bfcmMap.zoomMode === 'out') return;
         bfcmMap.dragging = true;
         bfcmMap.dragMoved = false;
         bfcmMap.dragStartX = e.clientX;
         bfcmMap.dragStartY = e.clientY;
-        bfcmMap.dragBasePanX = bfcmMap.targetPanX;
-        bfcmMap.dragBasePanY = bfcmMap.targetPanY;
+        bfcmMap.dragLastX = e.clientX;
+        bfcmMap.dragLastY = e.clientY;
       });
 
       window.addEventListener('pointermove', (e) => {
+        if (bfcmMap.dragging) {
+          const dx = e.clientX - bfcmMap.dragLastX;
+          const dy = e.clientY - bfcmMap.dragLastY;
+          if (Math.hypot(e.clientX - bfcmMap.dragStartX, e.clientY - bfcmMap.dragStartY) > 4) bfcmMap.dragMoved = true;
+          const sens = bfcmMap.zoomMode === 'locked' ? 0.0022 : 0.0045;
+          bfcmMap.rotLng += dx * sens;
+          bfcmMap.rotLat = Math.max(-1.05, Math.min(1.05, bfcmMap.rotLat + dy * sens));
+          bfcmMap.velLng = dx * 0.012;
+          bfcmMap.dragLastX = e.clientX;
+          bfcmMap.dragLastY = e.clientY;
+        }
+
         if (state.activeView !== 'home' || bfcmMap.zoomMode !== 'idle') {
           if (tt) tt.classList.add('hidden');
           return;
         }
-        const W = window.innerWidth || 1;
-        const H = window.innerHeight || 1;
-        bfcmMap.mouseNX = (e.clientX / W - 0.5) * 2;
-        bfcmMap.mouseNY = (e.clientY / H - 0.5) * 2;
 
-        if (bfcmMap.dragging) {
-          const dx = e.clientX - bfcmMap.dragStartX;
-          const dy = e.clientY - bfcmMap.dragStartY;
-          if (Math.hypot(dx, dy) > 5) bfcmMap.dragMoved = true;
-          bfcmMap.targetPanX = Math.max(-220, Math.min(220, bfcmMap.dragBasePanX + dx));
-          bfcmMap.targetPanY = Math.max(-140, Math.min(120, bfcmMap.dragBasePanY + dy));
-        }
-
-        // Only show map hover when pointer is in lower half / not over search controls
         const overHero = e.target && e.target.closest && e.target.closest('.bfcm-hero-stage, .bfcm-nav');
         if (overHero) {
           bfcmMap.hoveredBeacon = null;
@@ -6150,9 +6432,8 @@
           document.getElementById('bfcm-tt-title').textContent = emp.nome;
           document.getElementById('bfcm-tt-price').textContent = fmtBRL(emp.preco);
           document.getElementById('bfcm-tt-pm2').textContent = `${fmtBRL(emp.pm2)}/m²`;
-
-          const tx = Math.min(W - 280, Math.max(16, e.clientX + 16));
-          const ty = Math.min(H - 130, Math.max(70, e.clientY - 96));
+          const tx = Math.min(window.innerWidth - 280, Math.max(16, e.clientX + 16));
+          const ty = Math.min(window.innerHeight - 130, Math.max(70, e.clientY - 96));
           tt.style.left = tx + 'px';
           tt.style.top = ty + 'px';
           tt.classList.remove('hidden');
@@ -6175,27 +6456,90 @@
       });
     }
 
+    function setBfcmRightViewMode(mode) {
+      bfcmMap.rightViewMode = mode || 'globe';
+      const rightPanel = document.getElementById('stage-right-panel');
+      const stageView = document.getElementById('analysis-stage-view');
+      const layer = document.getElementById('ark-bfcm-map-layer');
+
+      ['mapa', 'quadra', 'torre'].forEach(k => {
+        const btn = document.getElementById('bfcm-rm-' + k);
+        if (btn) btn.classList.toggle('active', (k === 'mapa' && bfcmMap.rightViewMode === 'globe') || k === bfcmMap.rightViewMode);
+      });
+
+      if (bfcmMap.rightViewMode === 'globe') {
+        if (rightPanel) rightPanel.classList.remove('is-3d-active');
+        if (stageView) stageView.classList.remove('is-3d-opaque');
+        stopStaylineEngine();
+        if (layer) {
+          layer.classList.remove('is-hidden-stage', 'is-zooming');
+          layer.classList.add('is-stage-globe');
+        }
+        bfcmMap.zoomMode = 'locked';
+        startBfcmMapEngine();
+      } else {
+        if (rightPanel) rightPanel.classList.add('is-3d-active');
+        if (stageView) stageView.classList.add('is-3d-opaque');
+        if (layer) {
+          layer.classList.remove('is-stage-globe');
+          layer.classList.add('is-hidden-stage');
+        }
+        stopBfcmMapEngine();
+        if (bfcmMap.rightViewMode === 'quadra') {
+          setStaylineRenderStyle('quadra');
+        } else {
+          setStaylineRenderStyle('draft');
+          if (stayline.emp && !stayline.raf) {
+            stayline.fromGlobe = false;
+            stayline.awaitingHandoff = false;
+            stayline.startTime = performance.now();
+            stayline.raf = requestAnimationFrame(renderStaylineFrame);
+          }
+        }
+      }
+    }
+
     function zoomBfcmMapToProperty(empObj) {
       if (!empObj) return;
       const tt = document.getElementById('bfcm-map-tooltip');
       if (tt) tt.classList.add('hidden');
       closeBfcmDropdown();
+      if (!bfcmMap.built) buildBfcmMapData();
+
+      const ll = typeof resolvePropertyLatLng === 'function' ? resolvePropertyLatLng(empObj) : { lat: -23.6639, lng: -46.5383 };
+      const tgtLngRad = -(ll.lng * Math.PI) / 180;
+      const tgtLatRad = (ll.lat * Math.PI) / 180;
+      // Shortest angular rotation path
+      let curLng = bfcmMap.rotLng % (Math.PI * 2);
+      let diff = tgtLngRad - curLng;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+
+      bfcmMap.startLng = curLng;
+      bfcmMap.startLat = bfcmMap.rotLat;
+      bfcmMap.targetLng = curLng + diff;
+      bfcmMap.targetLat = tgtLatRad;
+      bfcmMap.targetLatDeg = ll.lat;
+      bfcmMap.targetLngDeg = ll.lng;
+      bfcmMap.targetVec = bfcmLatLngToVec(ll.lat, ll.lng);
+      bfcmMap.zoomEmp = empObj;
+      bfcmMap.rightViewMode = 'globe';
 
       const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
       if (reduceMotion) {
-        stopBfcmMapEngine();
-        document.getElementById('ark-bfcm-map-layer')?.classList.add('is-hidden-stage');
-        openStaylineStage(empObj, { layout: 'details' });
+        bfcmMap.rotLng = bfcmMap.targetLng;
+        bfcmMap.rotLat = bfcmMap.targetLat;
+        bfcmMap.zoomMode = 'locked';
+        openStaylineStage(empObj, { layout: 'details', keepGlobeLive: true });
+        revealStageEntrance();
+        document.getElementById('url-home-view')?.classList.add('hidden');
+        const layer = document.getElementById('ark-bfcm-map-layer');
+        if (layer) { layer.classList.remove('is-hidden-stage', 'is-zooming'); layer.classList.add('is-stage-globe'); }
+        startBfcmMapEngine();
         return;
       }
 
-      if (!bfcmMap.built) buildBfcmMapData();
-      const target = getBfcmEmpWorldPos(empObj);
-      bfcmMap.zoomTarget = target;
-      bfcmMap.lastTarget = target;
-      bfcmMap.zoomEmp = empObj;
       bfcmMap.stageMounted = false;
-      bfcmMap.handoffFired = false;
       bfcmMap.zoomMode = 'in';
       bfcmMap.zoomStartTs = performance.now();
 
@@ -6203,46 +6547,192 @@
       if (homeView) homeView.classList.add('bfcm-exiting');
       const layer = document.getElementById('ark-bfcm-map-layer');
       if (layer) {
-        layer.classList.remove('is-hidden-stage');
+        layer.classList.remove('is-hidden-stage', 'is-stage-globe');
         layer.classList.add('is-zooming');
       }
       const zh = document.getElementById('bfcm-zoom-hud');
       if (zh) {
-        document.getElementById('bfcm-zh-status').textContent = 'ZOOM 3D · CARREGANDO INSIGHTS';
+        document.getElementById('bfcm-zh-status').textContent = 'FOCANDO COORDENADA';
         document.getElementById('bfcm-zh-title').textContent = empObj.nome;
         zh.classList.remove('hidden');
       }
       startBfcmMapEngine();
     }
 
+    // ============ FEATURED PROPERTY CARDS BELOW THE URL BAR ============
     function renderBfcmQuickPicks() {
-      const host = document.getElementById('ark-quick-picks');
-      if (!host || !DATA || !Array.isArray(DATA.emps)) return;
-      const picks = [
-        'Residencial América',
-        'Living Grand Wish Jardim',
-        'Edifício Jardins Pinheiros',
-        'Magno Assunção Patriani',
-        'Park View Espaço Cerâmica'
-      ];
-      const resolved = picks
-        .map(nm => (typeof findCatalogEmp === 'function' ? findCatalogEmp(nm) : null))
-        .filter(Boolean);
+      const track = document.getElementById('ark-home-cards-track');
+      if (!track || !DATA || !Array.isArray(DATA.emps)) return;
+      const baseItems = (typeof NETFLIX_HOME_RAILS !== 'undefined' && NETFLIX_HOME_RAILS[0]) ? NETFLIX_HOME_RAILS[0].items : [];
+      const resolved = baseItems
+        .map(it => (typeof findCatalogEmp === 'function' ? findCatalogEmp(it.match) : null))
+        .filter(Boolean)
+        .slice(0, 10);
 
-      host.innerHTML = resolved.map(({ emp, idx }) => `
-        <button type="button" class="bfcm-qchip"
-          onmouseenter="highlightBfcmBeacon(${idx})"
-          onmouseleave="highlightBfcmBeacon(-1)"
-          onclick="openFeaturedProperty(${idx})">
-          <span class="bfcm-qchip-dot"></span>
-          <span>${emp.nome.replace(/\s*\(.*?\)\s*/g, '').slice(0, 26)}</span>
-          <span class="font-mono text-[10px] text-[#666666]">${emp.bairro.split(' ')[0]}</span>
-        </button>
-      `).join('');
+      track.innerHTML = resolved.map(({ emp, idx }) => {
+        const photos = typeof getPropertyPhotos === 'function' ? getPropertyPhotos(emp) : [];
+        const cover = photos[0] || null;
+        const cleanName = (emp.nome || '').replace(/\s*\(QA\s*#\d+\)/i, '').trim();
+        const areaTxt = emp.m2Min ? `${emp.m2Min} m²` : '';
+        return `
+          <button type="button" class="bfcm-prop-card"
+            onmouseenter="highlightBfcmBeacon(${idx})"
+            onmouseleave="highlightBfcmBeacon(-1)"
+            onclick="openFeaturedProperty(${idx})">
+            ${cover ? `<img src="${cover.src}" data-orig-src="${cover.origSrc || cover.src}" onerror="arkImgFallback(this)" alt="${cleanName}" loading="lazy" />` : ''}
+            <div class="bfcm-prop-card-grad"></div>
+            <div class="bfcm-prop-card-body">
+              <span class="bfcm-prop-card-name">${cleanName}</span>
+              <div class="bfcm-prop-card-specs">
+                <span>${areaTxt}</span>
+                <span>·</span>
+                <span>${fmtBRL(emp.preco)}</span>
+              </div>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function scrollBfcmHomeCards(dir) {
+      const el = document.getElementById('ark-home-cards-track');
+      if (!el) return;
+      el.scrollBy({ left: dir * Math.max(240, Math.round(el.clientWidth * 0.65)), behavior: 'smooth' });
     }
 
     function highlightBfcmBeacon(empIdx) {
       bfcmMap.highlightedEmpIdx = empIdx;
+    }
+
+    // ============ PURE VERCEL BFCM LEFT INSIGHTS RENDERER ============
+    function renderVercelBfcmInsights(container, empObj) {
+      if (!container || !empObj) return;
+      const b = getBairro(empObj.slug);
+      const a = computeDotsAnalysis(empObj, b);
+      const dPct = empObj.delta || 0;
+      const dSign = dPct > 0 ? '+' : '';
+      const dColor = dPct <= 0 ? '#00E599' : '#A1A1A1';
+      const yieldTxt = (a.yieldEst || 4.8).toFixed(1).replace('.', ',');
+      const scoreTxt = (a.lead?.score || 7.5).toFixed(1).replace('.', ',');
+      const targetSavePct = empObj.preco > 0 ? Math.round(((empObj.preco - a.neg.anchorOffer) / empObj.preco) * 100) : 6;
+
+      const dotRows = [
+        { k: 'Preço & Valor Justo', s: a.fin.score, note: `Faixa justa ${fmtK(a.fairValue.fairMin)}–${fmtK(a.fairValue.fairMax)} · ${fmtBRL(empObj.pm2)}/m²` },
+        { k: 'Localização & Walk Score', s: a.geo.score, note: `Walk Score ${a.walk.score}/100 · ${empObj.bairro} · ${a.geo.nearDist < 900 ? a.geo.nearDist + 'm âncora' : 'entorno consolidado'}` },
+        { k: 'Arquitetura & Obra', s: a.arq.score, note: a.arq.reformaTotal > 0 ? `Capex estimado ${fmtK(a.arq.reformaTotal)} · All-in ${fmtBRL(a.arq.allInPm2)}/m²` : `Padrão pronto · sem capex imediato` },
+        { k: 'Condomínio & Custo Fixo', s: a.cnd.score, note: `${fmtBRL(a.cnd.condMes)}/mês + IPTU ${fmtBRL(a.cnd.iptuMes)} (${Math.round(a.cnd.pesoSobreAlug)}% do aluguel)` },
+        { k: 'Liquidez & Mercado', s: a.liq.score, note: `${a.liq.speed} · ${a.liq.compsBairro} comparáveis no bairro` },
+        { k: 'Poder de Negociação', s: a.neg.score, note: `Abertura ${fmtBRL(a.neg.openOffer)} · Alvo ${fmtBRL(a.neg.anchorOffer)}` },
+        { k: 'Segurança Jurídica', s: a.jur.score, note: `${empObj.const || 'Incorporadora'} · ${estLabel(empObj.est)}` },
+        { k: 'Potencial Short-Stay', s: a.abnb.score, note: `Diária est. ${fmtBRL(a.abnb.diariaEst)} · ${a.abnb.verdictShort}` }
+      ];
+
+      const alerts = (a.signals?.alerts || []).slice(0, 3);
+      const positives = (a.signals?.positives || []).slice(0, 2);
+
+      container.innerHTML = `
+        <!-- 1. Hero Metric Block (Exact Vercel BFCM Typographic Hierarchy) -->
+        <div class="pb-5 border-b border-white/[0.08]">
+          <div class="font-mono text-[10.5px] uppercase tracking-wider text-[#777777] mb-2">Preço anunciado · Alvo Ark</div>
+          <div class="flex items-baseline gap-3 flex-wrap">
+            <div class="bfcm-insight-num">${fmtBRL(empObj.preco)}</div>
+            <span class="font-mono text-[12px] font-medium text-[#00E599]">Alvo ${fmtK(a.neg.anchorOffer)} (-${targetSavePct}%)</span>
+          </div>
+          <div class="font-mono text-[11.5px] text-[#888888] mt-2">
+            ${fmtBRL(empObj.pm2)}/m² · <span style="color:${dColor}">${dSign}${dPct.toFixed(1).replace('.', ',')}% vs média da região</span>
+          </div>
+
+          <!-- 3 Inline Mono Telemetry Columns -->
+          <div class="grid grid-cols-3 gap-3 mt-5 pt-4 border-t border-white/[0.08]">
+            <div>
+              <div class="font-mono text-[10px] uppercase tracking-wider text-[#666666]">Score Ark</div>
+              <div class="font-mono text-[18px] font-medium text-white mt-0.5 tabular">${scoreTxt}<span class="text-[12px] text-[#666666]">/10</span></div>
+            </div>
+            <div class="border-l border-white/[0.08] pl-3">
+              <div class="font-mono text-[10px] uppercase tracking-wider text-[#666666]">Yield Bruto</div>
+              <div class="font-mono text-[18px] font-medium text-white mt-0.5 tabular">${yieldTxt}%</div>
+            </div>
+            <div class="border-l border-white/[0.08] pl-3">
+              <div class="font-mono text-[10px] uppercase tracking-wider text-[#666666]">Caixa Hoje</div>
+              <div class="font-mono text-[18px] font-medium text-white mt-0.5 tabular">${fmtK(a.cash.totalCaixaHoje)}</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Veredito Objetivo -->
+        <div class="pb-5 border-b border-white/[0.08]">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <span class="font-mono text-[10.5px] uppercase tracking-wider text-[#777777]">Veredito · ${state.buyerGoal === 'investimento' ? 'Investidor' : 'Moradia'}</span>
+            <span class="font-mono text-[10.5px] text-[#00E599]">${a.confidence.pct}% dados reais</span>
+          </div>
+          <div class="text-[15px] font-medium text-white tracking-[-0.015em]">${a.lead.verdict}</div>
+          <p class="text-[12.5px] text-[#888888] leading-relaxed mt-1">${a.neg.args[0] || ''}</p>
+        </div>
+
+        <!-- 3. 9 Dots Breakdown (Vercel BFCM Traffic Breakdown Style) -->
+        <div class="pb-5 border-b border-white/[0.08]">
+          <div class="flex items-center justify-between mb-2">
+            <span class="font-mono text-[10.5px] uppercase tracking-wider text-[#777777]">Auditoria 9 Dots IA</span>
+            <button type="button" onclick="setBfcmRightViewMode('quadra')" class="font-mono text-[10.5px] text-[#A1A1A1] hover:text-white transition cursor-pointer">Ver Quadra 3D →</button>
+          </div>
+          <div>
+            ${dotRows.map(r => {
+              const pct = Math.max(12, Math.min(100, Math.round(r.s * 10)));
+              const barColor = r.s >= 8.0 ? '#FFFFFF' : (r.s >= 6.8 ? '#A1A1A1' : '#F59E0B');
+              return `
+                <div class="bfcm-dot-row">
+                  <div class="flex items-baseline justify-between gap-2">
+                    <span class="text-[13px] font-medium text-[#EDEDED]">${r.k}</span>
+                    <span class="font-mono text-[12.5px] font-medium tabular" style="color:${barColor}">${r.s.toFixed(1).replace('.', ',')}</span>
+                  </div>
+                  <div class="text-[11.5px] text-[#777777] mt-0.5 truncate">${r.note}</div>
+                  <div class="bfcm-dot-bar-track">
+                    <div class="bfcm-dot-bar-fill" style="width:${pct}%; background:${barColor};"></div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+
+        <!-- 4. Sinais & Pontos de Atenção -->
+        ${(alerts.length || positives.length) ? `
+          <div class="pb-5 border-b border-white/[0.08]">
+            <div class="font-mono text-[10.5px] uppercase tracking-wider text-[#777777] mb-3">Sinais da Auditoria</div>
+            <div class="space-y-2.5">
+              ${alerts.map(al => `
+                <div class="flex items-start gap-2.5 text-[12.5px]">
+                  <span class="w-1.5 h-1.5 rounded-full bg-[#F59E0B] mt-1.5 shrink-0"></span>
+                  <div class="min-w-0">
+                    <span class="text-[#EDEDED] font-medium">${al.title}:</span>
+                    <span class="text-[#888888]"> ${al.detail}</span>
+                  </div>
+                </div>
+              `).join('')}
+              ${positives.map(po => `
+                <div class="flex items-start gap-2.5 text-[12.5px]">
+                  <span class="w-1.5 h-1.5 rounded-full bg-[#00E599] mt-1.5 shrink-0"></span>
+                  <div class="min-w-0">
+                    <span class="text-[#EDEDED] font-medium">${po.title}:</span>
+                    <span class="text-[#888888]"> ${po.detail}</span>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+
+        <!-- 5. Resumo de Caixa na Mão -->
+        <div>
+          <div class="font-mono text-[10.5px] uppercase tracking-wider text-[#777777] mb-2.5">Desembolso Estimado</div>
+          <div class="divide-y divide-white/[0.07] font-mono text-[12px]">
+            <div class="py-2 flex justify-between"><span class="text-[#888888]">Entrada líquida</span><span class="text-[#EDEDED]">${fmtBRL(a.cash.entradaLiquida)}</span></div>
+            <div class="py-2 flex justify-between"><span class="text-[#888888]">ITBI + cartório e registro</span><span class="text-[#EDEDED]">${fmtBRL(a.cash.cartorioTotal)}</span></div>
+            <div class="py-2 flex justify-between"><span class="text-[#888888]">Reforma cosmética est.</span><span class="text-[#EDEDED]">${fmtBRL(a.arq.reformaTotal)}</span></div>
+            <div class="py-2.5 flex justify-between text-[13px] font-semibold"><span class="text-white">Total caixa hoje</span><span class="text-white">${fmtBRL(a.cash.totalCaixaHoje)}</span></div>
+          </div>
+        </div>
+      `;
     }
 
     function setBfcmGoal(goal) {
@@ -6251,18 +6741,17 @@
       const iBtn = document.getElementById('bfcm-goal-investidor');
       if (mBtn && iBtn) {
         if (intakeGoal === 'moradia') {
-          mBtn.className = 'px-2.5 py-1 rounded-md bg-white text-black font-semibold transition cursor-pointer';
-          iBtn.className = 'px-2.5 py-1 rounded-md text-[#888888] hover:text-white transition cursor-pointer';
+          mBtn.className = 'px-3 py-1 rounded-full bg-white text-black font-semibold transition cursor-pointer';
+          iBtn.className = 'px-3 py-1 rounded-full text-[#888888] hover:text-white transition cursor-pointer';
         } else {
-          iBtn.className = 'px-2.5 py-1 rounded-md bg-white text-black font-semibold transition cursor-pointer';
-          mBtn.className = 'px-2.5 py-1 rounded-md text-[#888888] hover:text-white transition cursor-pointer';
+          iBtn.className = 'px-3 py-1 rounded-full bg-white text-black font-semibold transition cursor-pointer';
+          mBtn.className = 'px-3 py-1 rounded-full text-[#888888] hover:text-white transition cursor-pointer';
         }
       }
     }
 
     function resetBfcmHomeView() {
-      bfcmMap.targetPanX = 0;
-      bfcmMap.targetPanY = 0;
+      bfcmMap.velLng = 0.042;
       const inp = document.getElementById('url-intake-input');
       if (inp) inp.value = '';
       closeBfcmDropdown();
@@ -6360,10 +6849,9 @@
       const inp = document.getElementById('url-intake-input');
       const raw = (inp?.value || '').trim();
       if (!raw) {
-        // Focus & gently prompt or open top featured property
         const msg = document.getElementById('url-intake-msg');
         if (msg) {
-          msg.textContent = 'Digite um bairro/imóvel ou cole a URL completa de um anúncio (QuintoAndar, VivaReal, ZAP).';
+          msg.textContent = 'Cole a URL completa do anúncio (ex.: https://...) ou digite o nome de um imóvel.';
           msg.classList.remove('hidden');
         }
         inp?.focus();
@@ -6378,7 +6866,6 @@
         selectBfcmSearchItem(Math.max(0, bfcmMap.acIndex));
         return;
       }
-      // Fallback fuzzy search across DATA.emps
       const norm = raw.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
       const hit = DATA.emps.find(e => `${e.nome} ${e.bairro} ${e.cidade || ''}`.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(norm));
       if (hit) {
@@ -6388,7 +6875,7 @@
       }
     }
 
-    // Global ⌘K / Ctrl+K focus search & Esc to return to map from stage
+    // Global ⌘K / Ctrl+K focus search & Esc to return to globe from stage
     window.addEventListener('keydown', (ev) => {
       if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === 'k') {
         ev.preventDefault();
@@ -6413,18 +6900,18 @@
       closeDrawer();
       document.getElementById('dashboard-shell')?.classList.add('hidden');
       document.getElementById('dots-orchestrator')?.classList.add('hidden');
+      document.getElementById('stage-right-panel')?.classList.remove('is-3d-active');
+      document.getElementById('analysis-stage-view')?.classList.remove('is-3d-opaque');
 
       const stageView = document.getElementById('analysis-stage-view');
       const homeView = document.getElementById('url-home-view');
       const layer = document.getElementById('ark-bfcm-map-layer');
 
-      if (wasInStage && bfcmMap.lastTarget && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-        // Reverse Vercel BFCM Zoom-Out Motion back to fixed bottom-half map!
+      if (wasInStage && bfcmMap.targetVec && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
         if (layer) {
-          layer.classList.remove('is-hidden-stage');
+          layer.classList.remove('is-hidden-stage', 'is-stage-globe');
           layer.classList.add('is-zooming');
         }
-        bfcmMap.zoomTarget = bfcmMap.lastTarget;
         bfcmMap.zoomMode = 'out';
         bfcmMap.zoomStartTs = performance.now();
         startBfcmMapEngine();
@@ -6440,7 +6927,7 @@
       } else {
         if (stageView) stageView.classList.add('hidden');
         if (layer) {
-          layer.classList.remove('is-hidden-stage', 'is-zooming');
+          layer.classList.remove('is-hidden-stage', 'is-zooming', 'is-stage-globe');
         }
         bfcmMap.zoomMode = 'idle';
         startBfcmMapEngine();
@@ -6460,6 +6947,7 @@
       stopBfcmMapEngine();
       stopStaylineEngine();
       document.getElementById('ark-bfcm-map-layer')?.classList.add('is-hidden-stage');
+      document.getElementById('ark-bfcm-map-layer')?.classList.remove('is-stage-globe');
       document.getElementById('url-home-view')?.classList.add('hidden');
       document.getElementById('analysis-stage-view')?.classList.add('hidden');
       document.getElementById('dashboard-shell')?.classList.remove('hidden');
@@ -8713,12 +9201,12 @@
     function renderStageActiveTab() {
       if (state.activeView !== 'stage' || !state.drawerEmp) return;
       const tab = state.stageTab || 'dots';
-      if (tab === 'dots') {
-        renderDrawerBody();
-        return;
-      }
       const body = document.getElementById('stage-left-body');
       if (!body) return;
+      if (tab === 'dots') {
+        renderVercelBfcmInsights(body, state.drawerEmp);
+        return;
+      }
       if (tab === 'compare') renderStageCompareTab(body);
       else if (tab === 'proposta') renderStagePropostaTab(body);
       else if (tab === 'visita') renderStageVisitaTab(body);
@@ -9857,18 +10345,25 @@
       const bc = document.getElementById('stage-breadcrumb');
       if (bc) bc.textContent = `${(empObj.cidade || 'Santo André').toUpperCase()} / ${(empObj.bairro || '').toUpperCase()}`;
       document.getElementById('stage-prop-meta').textContent = `${empObj.bairro} · ${empObj.m2Min} m² · ${estLabel(empObj.est)} ${empObj.ent ? '· ' + empObj.ent : ''}`;
-      document.getElementById('stage-prop-title').textContent = empObj.nome;
-      document.getElementById('stage-prop-address').textContent = `${fmtBRL(empObj.preco)} (${fmtBRL(empObj.pm2)}/m²) · ${empObj.end}`;
+      document.getElementById('stage-prop-title').textContent = (empObj.nome || '').replace(/\s*\(QA\s*#\d+\)/i, '').trim();
+      document.getElementById('stage-prop-address').textContent = empObj.end || `${empObj.bairro}, ${empObj.cidade || 'Santo André'}`;
       const ext = document.getElementById('stage-ext-link');
       if (empObj.url) { ext.href = empObj.url; ext.classList.remove('hidden'); } else ext.classList.add('hidden');
 
-      // Populate compact inline photo thumbnails strip inside Left Insights Panel (only when body doesn't already show a QA collage)
+      // Sync sticky bottom decision bar
+      const sfPrice = document.getElementById('sf-price');
+      const sfTarget = document.getElementById('sf-target');
+      const sfSub = document.getElementById('sf-sub');
+      if (sfPrice) sfPrice.textContent = fmtBRL(empObj.preco);
+      if (sfTarget) sfTarget.textContent = `Alvo ${fmtK(a.neg.anchorOffer)}`;
+      if (sfSub) sfSub.textContent = `Caixa hoje ${fmtK(a.cash.totalCaixaHoje)} · Yield ${(a.yieldEst || 4.8).toFixed(1).replace('.', ',')}% a.a.`;
+
+      // Populate compact inline photo thumbnails strip inside Left Insights Panel
       const photoStrip = document.getElementById('stage-photo-strip');
       const photosBtn = document.getElementById('stage-photos-btn');
       const empPhotos = typeof getPropertyPhotos === 'function' ? getPropertyPhotos(empObj) : [];
-      const hasBodyCollage = !!(empObj && empObj.qa && Array.isArray(empObj.qa.photos) && empObj.qa.photos.length);
       if (photoStrip) {
-        if (empPhotos.length && !hasBodyCollage) {
+        if (empPhotos.length) {
           photoStrip.innerHTML = empPhotos.slice(0, 5).map((ph, pIdx) => `
             <button type="button" class="bfcm-mini-photo" onclick="openArkPhotoGallery(${pIdx})" title="${ph.label || 'Ver foto'}">
               <img src="${ph.src}" data-orig-src="${ph.origSrc || ph.src}" onerror="arkImgFallback(this)" alt="${ph.label || empObj.nome}" />
@@ -9888,10 +10383,11 @@
       updateDrawerCompareBtn();
       updateStageTabButtons();
 
-      // Build Stayline 3D Stage (hold in zero-cost standby until BFCM zoom hands off!)
+      // Prepare Stayline / Quadra 3D data on standby while Right Side defaults to live zoomed Vercel BFCM Globe!
+      const keepGlobeLive = !!(opts && opts.keepGlobeLive);
       stayline.emp = empObj;
-      stayline.fromGlobe = prewarm;
-      stayline.awaitingHandoff = prewarm;
+      stayline.fromGlobe = false;
+      stayline.awaitingHandoff = false;
       stayline.scanning = false;
       stayline.hoveredTower = null;
       stayline.hoverLayer = null;
@@ -9901,18 +10397,29 @@
       buildStaylineScene(empObj, b, a);
       bindStaylineCanvasEvents();
       renderStaylineBottomCards(empObj, b, a);
-      const stCanvas = document.getElementById('stayline-canvas');
-      if (stCanvas) stCanvas.style.opacity = (prewarm && stayline.renderStyle !== 'quadra') ? '0' : '';
       if (typeof prefetchQuadra3DData === 'function') prefetchQuadra3DData(empObj);
-      if (prewarm || state.stageLayout === 'details') {
-        if (stayline.renderStyle === 'quadra') {
-          startQuadra3DEngine(empObj);
-        } else {
-          stayline.raf = requestAnimationFrame(renderStaylineFrame);
-        }
+
+      const rightPanel = document.getElementById('stage-right-panel');
+      const stageViewEl = document.getElementById('analysis-stage-view');
+      if (keepGlobeLive) {
+        bfcmMap.rightViewMode = 'globe';
+        if (rightPanel) rightPanel.classList.remove('is-3d-active');
+        if (stageViewEl) stageViewEl.classList.remove('is-3d-opaque');
+        ['mapa', 'quadra', 'torre'].forEach(k => {
+          document.getElementById('bfcm-rm-' + k)?.classList.toggle('active', k === 'mapa');
+        });
+      } else {
+        bfcmMap.rightViewMode = stayline.renderStyle === 'quadra' ? 'quadra' : 'torre';
+        if (rightPanel) rightPanel.classList.add('is-3d-active');
+        if (stageViewEl) stageViewEl.classList.add('is-3d-opaque');
+        ['mapa', 'quadra', 'torre'].forEach(k => {
+          document.getElementById('bfcm-rm-' + k)?.classList.toggle('active', k === bfcmMap.rightViewMode);
+        });
+        if (stayline.renderStyle === 'quadra') startQuadra3DEngine(empObj);
+        else stayline.raf = requestAnimationFrame(renderStaylineFrame);
       }
 
-      // Render Left Insights immediately
+      // Render Left Vercel BFCM Insights immediately
       const feed = document.getElementById('stage-scan-feed');
       const leftBody = document.getElementById('stage-left-body');
       const scanPill = document.getElementById('stage-scan-pill');
@@ -9925,7 +10432,7 @@
       }
       if (slStatus) slStatus.textContent = '3D · Comparáveis & R$/m²';
       renderStageActiveTab();
-      if (!prewarm) {
+      if (!prewarm && !keepGlobeLive) {
         if (state.stageLayout === 'cinema') {
           setStageLayout('cinema');
           revealStageHud();
@@ -10279,14 +10786,35 @@
         </div>
         <div class="flex flex-wrap gap-1.5">
           ${items.slice(0, 4).map(it => `
-            <button onclick="openStaylineStage(DATA.emps[${it.idx}])" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.09] text-[11px] font-medium text-white/85 cursor-pointer transition">
-              <span class="w-1.5 h-1.5 rounded-full bg-[#FF6B2B]"></span>
+            <button onclick="zoomBfcmMapToProperty(DATA.emps[${it.idx}])" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.09] text-[11px] font-medium text-white/85 cursor-pointer transition">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
               <span class="truncate max-w-[180px]">${it.emp.nome}</span>
               <span class="text-white/45 tabular">${fmtK(it.emp.preco)}</span>
             </button>
           `).join('')}
         </div>
       `;
+    }
+
+    function openShareStageWithGlobe(empObj) {
+      if (!bfcmMap.built) buildBfcmMapData();
+      const ll = typeof resolvePropertyLatLng === 'function' ? resolvePropertyLatLng(empObj) : { lat: -23.6639, lng: -46.5383 };
+      bfcmMap.rotLng = -(ll.lng * Math.PI) / 180;
+      bfcmMap.rotLat = (ll.lat * Math.PI) / 180;
+      bfcmMap.targetLng = bfcmMap.rotLng;
+      bfcmMap.targetLat = bfcmMap.rotLat;
+      bfcmMap.targetLatDeg = ll.lat;
+      bfcmMap.targetLngDeg = ll.lng;
+      bfcmMap.targetVec = bfcmLatLngToVec(ll.lat, ll.lng);
+      bfcmMap.zoomEmp = empObj;
+      bfcmMap.rightViewMode = 'globe';
+      bfcmMap.zoomMode = 'locked';
+      openStaylineStage(empObj, { layout: 'details', keepGlobeLive: true });
+      revealStageEntrance();
+      document.getElementById('url-home-view')?.classList.add('hidden');
+      const layer = document.getElementById('ark-bfcm-map-layer');
+      if (layer) { layer.classList.remove('is-hidden-stage', 'is-zooming'); layer.classList.add('is-stage-globe'); }
+      startBfcmMapEngine();
     }
 
     function hydrateFromShareHash() {
@@ -10317,7 +10845,7 @@
               nome: obj.n, slug: obj.s || 'jardim', preco: obj.p || 600000, area: obj.m || 65, est: obj.est || 'pronto'
             }));
             if (obj.c && !prop.cidade) prop.cidade = obj.c;
-            openStaylineStage(prop, { layout: 'cinema' });
+            openShareStageWithGlobe(prop);
             const discVal = qpOferta !== null && qpOferta !== '' ? Number(qpOferta) : (typeof obj.o === 'number' ? obj.o : null);
             if (discVal !== null && !Number.isNaN(discVal)) {
               state.offerDiscountPct = discVal;
@@ -10336,9 +10864,7 @@
           (x.nome || '').toLowerCase().includes(needle.replace(/-/g, ' '))
         );
         if (found) {
-          stopBfcmMapEngine();
-          document.getElementById('ark-bfcm-map-layer')?.classList.add('is-hidden-stage');
-          openStaylineStage(found, { layout: 'details' });
+          openShareStageWithGlobe(found);
           if (qpOferta !== null && qpOferta !== '' && !Number.isNaN(Number(qpOferta))) {
             state.offerDiscountPct = Number(qpOferta);
             stayline.offerDiscountPct = Number(qpOferta);
