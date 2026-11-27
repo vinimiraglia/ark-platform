@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Ark · Inteligência Imobiliária 3D</title>
-  <!-- Ark Build v7.3: vercel-bfcm-exact-world-dot-matrix-below-cards · v6.6-pill-url-bar · home-property-cards · zoom-to-city-3d-building-silhouette -->
+  <!-- Ark Build v7.4: airbnb-floating-white-insights-card · vercel-bfcm-world-dot-matrix · zoom-to-city-3d-building-silhouette -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -2414,197 +2414,181 @@
         max-height: none !important;
         height: 100vh;
       }
-      #stage-left-panel {
-        background: rgba(17, 19, 26, 0.96) !important;
-        color: #F3F4F6 !important;
-        border: 1px solid rgba(255, 255, 255, 0.10) !important;
-        box-shadow: 0 24px 70px rgba(0, 0, 0, 0.82) !important;
-      }
-      #stage-left-panel > div:first-child,
-      #stage-left-panel > div:nth-child(2),
-      #stage-scan-feed,
-      #stage-left-body,
-      #stage-sticky-footer {
-        background: transparent !important;
-      }
-      #stage-sticky-footer {
-        background: rgba(12, 14, 20, 0.94) !important;
-        border-top: 1px solid rgba(255, 255, 255, 0.09) !important;
-      }
+      /* #stage-left-panel now styled as elevated Airbnb white floating card below */
 
       /* Scoped Dark Surface Remapping for Details Panel, GIS Dashboard, Drawers & Mobile Sheet */
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .bg-white:not(.ark-keep-white),
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .bg-white\/90,
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .bg-white\/95 {
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .bg-white:not(.ark-keep-white),
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .bg-white\/90,
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .bg-white\/95 {
         background-color: rgba(255, 255, 255, 0.045) !important;
       }
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .bg-\[\#F7F7F7\],
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .bg-\[\#F8F9FA\],
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .bg-\[\#F8FAFC\],
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .bg-\[\#FAFAFB\],
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .bg-\[\#F5F6F8\],
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .bg-\[\#F4F5F7\],
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .bg-\[\#F3F4F6\],
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .bg-\[\#F0F1F3\],
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .bg-\[\#E6E8EC\]\/65,
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .bg-\[\#EBEBEB\] {
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .bg-\[\#F7F7F7\],
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .bg-\[\#F8F9FA\],
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .bg-\[\#F8FAFC\],
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .bg-\[\#FAFAFB\],
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .bg-\[\#F5F6F8\],
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .bg-\[\#F4F5F7\],
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .bg-\[\#F3F4F6\],
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .bg-\[\#F0F1F3\],
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .bg-\[\#E6E8EC\]\/65,
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .bg-\[\#EBEBEB\] {
         background-color: rgba(255, 255, 255, 0.055) !important;
       }
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .bg-black\/\[0\.02\],
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .bg-black\/\[0\.04\],
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .bg-black\/\[0\.045\],
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .bg-black\/\[0\.05\],
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .bg-black\/\[0\.055\],
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .bg-black\/\[0\.06\],
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .bg-black\/\[0\.08\] {
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .bg-black\/\[0\.02\],
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .bg-black\/\[0\.04\],
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .bg-black\/\[0\.045\],
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .bg-black\/\[0\.05\],
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .bg-black\/\[0\.055\],
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .bg-black\/\[0\.06\],
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .bg-black\/\[0\.08\] {
         background-color: rgba(255, 255, 255, 0.06) !important;
       }
       /* Semantic tinted dark badges & callouts */
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .bg-\[\#FFF7ED\],
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .bg-\[\#FFF7ED\],
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .bg-\[\#FFF7ED\]\/60,
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .bg-\[\#FFF9F6\] {
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .bg-\[\#FFF7ED\],
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .bg-\[\#FFF7ED\],
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .bg-\[\#FFF7ED\]\/60,
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .bg-\[\#FFF9F6\] {
         background-color: rgba(255, 107, 43, 0.16) !important;
       }
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .bg-\[\#ECFDF5\],
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .bg-\[\#F0FDF4\],
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .bg-\[\#F0FDFA\] {
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .bg-\[\#ECFDF5\],
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .bg-\[\#F0FDF4\],
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .bg-\[\#F0FDFA\] {
         background-color: rgba(16, 185, 129, 0.14) !important;
       }
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .bg-\[\#FEF2F2\],
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .bg-\[\#FFF1F2\] {
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .bg-\[\#FEF2F2\],
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .bg-\[\#FFF1F2\] {
         background-color: rgba(244, 63, 94, 0.15) !important;
       }
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .bg-\[\#EFF6FF\],
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .bg-\[\#F0F9FF\] {
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .bg-\[\#EFF6FF\],
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .bg-\[\#F0F9FF\] {
         background-color: rgba(56, 189, 248, 0.14) !important;
       }
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .bg-\[\#141517\],
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .bg-\[\#222222\] {
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .bg-\[\#141517\],
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .bg-\[\#222222\] {
         background-color: #24140D !important;
         color: #FFFFFF !important;
         box-shadow: inset 0 0 0 1px rgba(251, 146, 60, 0.36);
       }
 
       /* Dark Hover States */
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .hover\:bg-\[\#F7F7F7\]:hover,
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .hover\:bg-\[\#F9FAFB\]:hover,
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .hover\:bg-\[\#FAF8F6\]:hover,
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .hover\:bg-black\/\[0\.08\]:hover,
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .hover\:bg-black\/\[0\.09\]:hover {
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .hover\:bg-\[\#F7F7F7\]:hover,
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .hover\:bg-\[\#F9FAFB\]:hover,
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .hover\:bg-\[\#FAF8F6\]:hover,
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .hover\:bg-black\/\[0\.08\]:hover,
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .hover\:bg-black\/\[0\.09\]:hover {
         background-color: rgba(255, 255, 255, 0.08) !important;
       }
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .hover\:bg-\[\#FFF7ED\]:hover,
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .hover\:bg-\[\#FFF7ED\]\/60:hover,
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .hover\:bg-\[\#FFF7ED\]:hover,
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .hover\:bg-\[\#FFF7ED\]\/60:hover {
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .hover\:bg-\[\#FFF7ED\]:hover,
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .hover\:bg-\[\#FFF7ED\]\/60:hover,
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .hover\:bg-\[\#FFF7ED\]:hover,
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .hover\:bg-\[\#FFF7ED\]\/60:hover {
         background-color: rgba(255, 107, 43, 0.22) !important;
       }
 
       /* Dark Typography Remapping */
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .text-\[\#141517\],
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .text-\[\#222222\] {
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .text-\[\#141517\],
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .text-\[\#222222\] {
         color: #FFFFFF !important;
       }
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .text-\[\#374151\],
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .text-\[\#484848\],
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .text-\[\#4B5563\],
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .text-\[\#525866\] {
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .text-\[\#374151\],
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .text-\[\#484848\],
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .text-\[\#4B5563\],
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .text-\[\#525866\] {
         color: rgba(255, 255, 255, 0.78) !important;
       }
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .text-\[\#6B7280\],
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .text-\[\#717171\],
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .text-\[\#7B818E\],
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .text-\[\#8A8F98\],
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .text-\[\#9096A2\] {
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .text-\[\#6B7280\],
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .text-\[\#717171\],
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .text-\[\#7B818E\],
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .text-\[\#8A8F98\],
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .text-\[\#9096A2\] {
         color: rgba(255, 255, 255, 0.56) !important;
       }
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .text-\[\#EA580C\],
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .text-\[\#C2410C\],
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .text-\[\#9A3412\],
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .text-purple-700 {
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .text-\[\#EA580C\],
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .text-\[\#C2410C\],
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .text-\[\#9A3412\],
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .text-purple-700 {
         color: #FDBA74 !important;
       }
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .text-\[\#065F46\],
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .text-\[\#047857\],
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .text-\[\#059669\],
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .text-emerald-700,
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .text-emerald-600 {
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .text-\[\#065F46\],
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .text-\[\#047857\],
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .text-\[\#059669\],
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .text-emerald-700,
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .text-emerald-600 {
         color: #6EE7B7 !important;
       }
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .text-\[\#BE123C\],
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .text-red-600 {
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .text-\[\#BE123C\],
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .text-red-600 {
         color: #FDA4AF !important;
       }
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .text-\[\#1D4ED8\],
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .text-\[\#2563EB\],
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .text-\[\#0369A1\] {
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .text-\[\#1D4ED8\],
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .text-\[\#2563EB\],
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .text-\[\#0369A1\] {
         color: #7DD3FC !important;
       }
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .text-\[\#0F766E\] {
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .text-\[\#0F766E\] {
         color: #5EEAD4 !important;
       }
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .hover\:text-\[\#141517\]:hover,
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .hover\:text-\[\#222222\]:hover {
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .hover\:text-\[\#141517\]:hover,
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .hover\:text-\[\#222222\]:hover {
         color: #FFFFFF !important;
       }
 
       /* Dark Borders, Dividers & Rings */
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .border-\[\#EBEBEB\],
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .border-\[\#DDDDDD\],
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .border-\[\#D1D5DB\],
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .border-black\/\[0\.04\],
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .border-black\/\[0\.045\],
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .border-black\/\[0\.05\],
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .border-black\/\[0\.055\],
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .border-black\/\[0\.06\],
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .border-black\/\[0\.065\],
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .border-black\/\[0\.07\],
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .border-black\/\[0\.08\],
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .border-black\/\[0\.09\],
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .border-black\/\[0\.1\],
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .border-black\/10,
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .border-black\/15,
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .border-black\/20 {
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .border-\[\#EBEBEB\],
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .border-\[\#DDDDDD\],
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .border-\[\#D1D5DB\],
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .border-black\/\[0\.04\],
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .border-black\/\[0\.045\],
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .border-black\/\[0\.05\],
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .border-black\/\[0\.055\],
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .border-black\/\[0\.06\],
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .border-black\/\[0\.065\],
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .border-black\/\[0\.07\],
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .border-black\/\[0\.08\],
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .border-black\/\[0\.09\],
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .border-black\/\[0\.1\],
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .border-black\/10,
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .border-black\/15,
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .border-black\/20 {
         border-color: rgba(255, 255, 255, 0.09) !important;
       }
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .border-\[\#141517\] {
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .border-\[\#141517\] {
         border-color: #FB923C !important;
       }
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .divide-black\/\[0\.045\] > :not([hidden]) ~ :not([hidden]),
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .divide-\[\#EBEBEB\] > :not([hidden]) ~ :not([hidden]) {
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .divide-black\/\[0\.045\] > :not([hidden]) ~ :not([hidden]),
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .divide-\[\#EBEBEB\] > :not([hidden]) ~ :not([hidden]) {
         border-color: rgba(255, 255, 255, 0.08) !important;
       }
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .ring-white {
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .ring-white {
         --tw-ring-color: #0D0F14 !important;
       }
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .decoration-\[\#222222\]\/30 {
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .decoration-\[\#222222\]\/30 {
         text-decoration-color: rgba(255, 255, 255, 0.35) !important;
       }
 
       /* Form Inputs & Selects in Dark Cinema Mode */
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) input[type="text"],
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) input[type="number"],
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) input[type="url"],
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) textarea,
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) select {
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) input[type="text"],
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) input[type="number"],
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) input[type="url"],
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) textarea,
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) select {
         background-color: rgba(255, 255, 255, 0.06) !important;
         color: #FFFFFF !important;
         border-color: rgba(255, 255, 255, 0.12) !important;
       }
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) input:focus,
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) select:focus,
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) textarea:focus {
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) input:focus,
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) select:focus,
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) textarea:focus {
         border-color: rgba(251, 146, 60, 0.72) !important;
         background-color: rgba(255, 255, 255, 0.09) !important;
       }
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) select option {
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) select option {
         background-color: #11131A;
         color: #FFFFFF;
       }
       /* Preserve crisp contrast on active segmented buttons & white primary buttons */
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .seg-btn.active,
-      :is(#stage-left-panel, #dashboard-shell, #drawer-panel, #mobile-sheet) .filter-pill.active {
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .seg-btn.active,
+      :is(#dashboard-shell, #drawer-panel, #mobile-sheet) .filter-pill.active {
         background-color: #FFFFFF !important;
         color: #07080A !important;
       }
@@ -2718,10 +2702,9 @@
         opacity: 0;
         background: linear-gradient(
           90deg,
-          #000000 0%,
-          rgba(0, 0, 0, 0.96) 39%,
-          rgba(0, 0, 0, 0.55) 48%,
-          rgba(0, 0, 0, 0) 62%
+          rgba(0, 0, 0, 0.72) 0%,
+          rgba(0, 0, 0, 0.35) 38%,
+          rgba(0, 0, 0, 0) 56%
         );
         transition: opacity 420ms ease;
       }
@@ -3086,44 +3069,50 @@
       #stage-details-view {
         background: transparent !important;
       }
+      /* Airbnb-style Elevated Pure White Floating Card over Pure Black 3D Stage */
       #stage-left-col {
         pointer-events: auto;
-        background: rgba(0, 0, 0, 0.90) !important;
-        backdrop-filter: blur(14px);
-        -webkit-backdrop-filter: blur(14px);
-        padding: 0 !important;
-        border-right: 1px solid rgba(255, 255, 255, 0.10);
+        background: transparent !important;
+        padding: 16px 8px 18px 20px !important;
+        border-right: 0 !important;
       }
       #stage-left-panel {
-        background: transparent !important;
-        color: #EDEDED !important;
-        border: 0 !important;
-        border-radius: 0 !important;
-        box-shadow: none !important;
+        background: #FFFFFF !important;
+        color: #222222 !important;
+        border: 1px solid rgba(0, 0, 0, 0.08) !important;
+        border-radius: 20px !important;
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72), 0 6px 20px rgba(0, 0, 0, 0.32) !important;
         --tw-ring-shadow: 0 0 #0000 !important;
       }
       #stage-left-panel > div:first-child {
-        background: transparent !important;
-        border-radius: 0 !important;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+        background: #FFFFFF !important;
+        border-radius: 20px 20px 0 0 !important;
+        border-bottom: 1px solid #EBEBEB !important;
       }
       #stage-left-panel > div:nth-child(2) {
-        background: transparent !important;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.10) !important;
+        background: #FFFFFF !important;
+        border-bottom: 1px solid #EBEBEB !important;
       }
+      #stage-left-body {
+        background: #FFFFFF !important;
+        color: #222222 !important;
+      }
+      #stage-left-body::-webkit-scrollbar { width: 6px; }
+      #stage-left-body::-webkit-scrollbar-thumb { background: rgba(0, 0, 0, 0.16); border-radius: 999px; }
+      #stage-left-body::-webkit-scrollbar-track { background: transparent; }
       #stage-sticky-footer {
-        background: rgba(0, 0, 0, 0.96) !important;
-        border-top: 1px solid rgba(255, 255, 255, 0.10) !important;
-        border-radius: 0 !important;
+        background: #FFFFFF !important;
+        border-top: 1px solid #EBEBEB !important;
+        border-radius: 0 0 20px 20px !important;
       }
       #stage-left-panel #stage-sticky-footer button {
-        background-color: #FFFFFF !important;
-        color: #000000 !important;
-        box-shadow: none !important;
+        background-color: #111111 !important;
+        color: #FFFFFF !important;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16) !important;
         border-radius: 9999px !important;
       }
       #stage-left-panel #stage-sticky-footer button:hover {
-        background-color: #E4E4E7 !important;
+        background-color: #262626 !important;
       }
 
       /* Right Panel: Transparent in default Zoomed Globe mode, Pure Black in Quadra/Torre 3D modes */
@@ -3187,19 +3176,20 @@
         overflow-x: auto;
       }
       .bfcm-mini-photo {
-        width: 72px;
-        height: 46px;
-        border-radius: 7px;
+        width: 74px;
+        height: 48px;
+        border-radius: 10px;
         overflow: hidden;
-        border: 1px solid rgba(255, 255, 255, 0.12);
+        border: 1px solid #EBEBEB;
         flex-shrink: 0;
         cursor: pointer;
-        background: #0A0A0A;
-        transition: border-color 140ms ease, transform 140ms ease;
+        background: #F7F7F7;
+        transition: border-color 140ms ease, transform 140ms ease, box-shadow 140ms ease;
       }
       .bfcm-mini-photo:hover {
-        border-color: rgba(255, 255, 255, 0.45);
+        border-color: #222222;
         transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.10);
       }
       .bfcm-mini-photo img {
         width: 100%;
@@ -3208,25 +3198,38 @@
         display: block;
       }
 
-      /* Vercel BFCM Left Insights Editorial Styling */
+      /* Airbnb White Card Editorial Insights Styling */
       .bfcm-insight-num {
         font-family: var(--ark-font-sans);
-        font-size: 36px;
-        font-weight: 400;
-        letter-spacing: -0.045em;
-        line-height: 1;
-        color: #FFFFFF;
+        font-size: 28px;
+        font-weight: 600;
+        letter-spacing: -0.035em;
+        line-height: 1.05;
+        color: #222222;
         font-variant-numeric: tabular-nums;
+      }
+      .ark-ab-box {
+        border: 1px solid #B0B0B0;
+        border-radius: 12px;
+        overflow: hidden;
+        background: #FFFFFF;
+      }
+      .ark-ab-banner {
+        background: #F7F7F7;
+        border-radius: 10px;
+        padding: 10px 14px;
+        text-align: center;
+        color: #222222;
       }
       .bfcm-dot-row {
         padding: 11px 0;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        border-bottom: 1px solid #F0F0F0;
       }
       .bfcm-dot-row:last-child { border-bottom: 0; }
       .bfcm-dot-bar-track {
         width: 100%;
-        height: 2px;
-        background: rgba(255, 255, 255, 0.10);
+        height: 3px;
+        background: #EBEBEB;
         border-radius: 999px;
         overflow: hidden;
         margin-top: 7px;
@@ -3234,20 +3237,20 @@
       .bfcm-dot-bar-fill {
         height: 100%;
         border-radius: 999px;
-        background: #FFFFFF;
+        background: #222222;
       }
 
-      /* Vercel Monochrome Tabs & HUD Pills */
+      /* Clean Light Card Tabs (Airbnb style) */
       .stage-tab-btn {
         font-family: var(--ark-font-sans);
-        color: #777777;
+        color: #717171;
         font-weight: 500;
-        font-size: 12px;
+        font-size: 12.5px;
       }
-      .stage-tab-btn:hover { color: #EDEDED; }
+      .stage-tab-btn:hover { color: #222222; }
       .stage-tab-btn.active {
-        color: #FFFFFF;
-        border-bottom-color: #FFFFFF;
+        color: #222222;
+        border-bottom-color: #222222;
         font-weight: 600;
       }
       .hud-layer-btn {
@@ -3272,30 +3275,15 @@
       }
       input[type="range"] { accent-color: #FFFFFF; }
 
-      /* Clean Vercel Monochrome Surfaces inside Secondary Tabs (Proposta / Comparar / Visita) */
-      #stage-left-panel .bg-white:not(.ark-keep-white),
-      #stage-left-panel .bg-white\/90,
-      #stage-left-panel .bg-white\/95 {
-        background-color: #0A0A0A !important;
-      }
-      #stage-left-panel .border-\[\#141517\] {
-        border-color: #FFFFFF !important;
-      }
-      #stage-left-panel .text-\[\#EA580C\],
-      #stage-left-panel .text-\[\#FF6B2B\],
-      #stage-left-panel .text-\[\#FDBA74\] {
-        color: #EDEDED !important;
-      }
-      #stage-left-panel .bg-\[\#FFF7ED\] {
-        background-color: rgba(255, 255, 255, 0.08) !important;
-        border: 1px solid rgba(255, 255, 255, 0.14);
-      }
+      /* Native crisp light styling inside #stage-left-panel secondary tabs */
+      #stage-left-panel input[type="range"] { accent-color: #111111; }
 
       @media (max-width: 1023px) {
         #stage-left-col {
           border-right: 0;
-          border-top: 1px solid rgba(255, 255, 255, 0.10);
-          background: rgba(0, 0, 0, 0.94) !important;
+          border-top: 0;
+          background: transparent !important;
+          padding: 8px 12px 24px !important;
         }
         #stage-right-panel:not(.is-3d-active) {
           min-height: 270px;
@@ -3550,14 +3538,14 @@
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
                 <div class="flex items-center gap-2">
-                  <span id="stage-city-chip" class="font-mono text-[10px] font-medium uppercase tracking-wider text-[#00E599] shrink-0">Santo André</span>
-                  <span class="text-white/25">·</span>
-                  <div id="stage-prop-meta" class="font-mono text-[11px] text-[#888888] truncate">Parque das Nações · 49 m² · Pronto</div>
+                  <span id="stage-city-chip" class="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#059669] shrink-0">Santo André</span>
+                  <span class="text-[#CCCCCC]">·</span>
+                  <div id="stage-prop-meta" class="font-mono text-[11px] text-[#717171] truncate">Parque das Nações · 49 m² · Pronto</div>
                 </div>
-                <h2 id="stage-prop-title" class="text-[22px] sm:text-[26px] font-medium text-white tracking-[-0.04em] leading-tight truncate mt-1.5">Residencial América</h2>
-                <div id="stage-prop-address" class="font-mono text-[11px] text-[#777777] truncate mt-1">Av. Estados Unidos, 439</div>
+                <h2 id="stage-prop-title" class="text-[21px] sm:text-[24px] font-semibold text-[#222222] tracking-[-0.03em] leading-tight truncate mt-1">Residencial América</h2>
+                <div id="stage-prop-address" class="font-mono text-[11px] text-[#717171] truncate mt-0.5">Av. Estados Unidos, 439</div>
               </div>
-              <a id="stage-ext-link" href="#" target="_blank" rel="noopener" class="font-mono text-[11px] font-medium text-[#A1A1A1] hover:text-white shrink-0 pt-1 transition">Anúncio ↗</a>
+              <a id="stage-ext-link" href="#" target="_blank" rel="noopener" class="font-mono text-[11px] font-medium text-[#222222] underline underline-offset-2 hover:text-black shrink-0 pt-1 transition">Anúncio ↗</a>
             </div>
             <!-- Compact clickable property photo thumbnails -->
             <div id="stage-photo-strip" class="no-scrollbar"></div>
@@ -3577,16 +3565,16 @@
           <!-- Left Full Vercel BFCM Insights Body -->
           <div id="stage-left-body" class="px-5 sm:px-6 py-5 space-y-6 overflow-visible lg:overflow-y-auto flex-1"></div>
 
-          <!-- Sticky Bottom Decision Bar -->
+          <!-- Sticky Bottom Decision Bar (Airbnb Card Footer) -->
           <div id="stage-sticky-footer" class="px-5 sm:px-6 py-3.5 flex items-center justify-between gap-3 shrink-0 no-print">
             <div class="min-w-0">
               <div class="flex items-baseline gap-2 flex-wrap">
-                <span id="sf-price" class="font-mono text-[15px] font-semibold text-white tabular">R$ 475.000</span>
-                <span id="sf-target" class="font-mono text-[11px] font-medium text-[#00E599] tabular">Alvo R$ 447k</span>
+                <span id="sf-price" class="font-mono text-[15px] font-semibold text-[#222222] tabular">R$ 475.000</span>
+                <span id="sf-target" class="font-mono text-[11px] font-semibold text-[#059669] tabular">Alvo R$ 447k</span>
               </div>
-              <div id="sf-sub" class="font-mono text-[10.5px] text-[#888888] truncate mt-0.5">Caixa hoje R$ 149k · Yield 4,4% a.a.</div>
+              <div id="sf-sub" class="font-mono text-[10.5px] text-[#717171] truncate mt-0.5">Caixa hoje R$ 149k · Yield 4,4% a.a.</div>
             </div>
-            <button onclick="setStageTab('proposta')" class="px-4 py-2 rounded-full bg-white hover:bg-neutral-200 active:scale-95 text-black text-xs font-semibold cursor-pointer transition shrink-0">
+            <button onclick="setStageTab('proposta')" class="px-5 py-2.5 rounded-full bg-[#111111] hover:bg-[#262626] active:scale-95 text-white text-[13px] font-semibold cursor-pointer transition shrink-0">
               Simular proposta
             </button>
           </div>
@@ -6955,14 +6943,14 @@
       bfcmMap.highlightedEmpIdx = empIdx;
     }
 
-    // ============ PURE VERCEL BFCM LEFT INSIGHTS RENDERER ============
+    // ============ AIRBNB ELEVATED WHITE CARD LEFT INSIGHTS RENDERER ============
     function renderVercelBfcmInsights(container, empObj) {
       if (!container || !empObj) return;
       const b = getBairro(empObj.slug);
       const a = computeDotsAnalysis(empObj, b);
       const dPct = empObj.delta || 0;
       const dSign = dPct > 0 ? '+' : '';
-      const dColor = dPct <= 0 ? '#00E599' : '#A1A1A1';
+      const dColor = dPct <= 0 ? '#059669' : '#717171';
       const yieldTxt = (a.yieldEst || 4.8).toFixed(1).replace('.', ',');
       const scoreTxt = (a.lead?.score || 7.5).toFixed(1).replace('.', ',');
       const targetSavePct = empObj.preco > 0 ? Math.round(((empObj.preco - a.neg.anchorOffer) / empObj.preco) * 100) : 6;
@@ -6982,61 +6970,62 @@
       const positives = (a.signals?.positives || []).slice(0, 2);
 
       container.innerHTML = `
-        <!-- 1. Hero Metric Block (Exact Vercel BFCM Typographic Hierarchy) -->
-        <div class="pb-5 border-b border-white/[0.08]">
-          <div class="font-mono text-[10.5px] uppercase tracking-wider text-[#777777] mb-2">Preço anunciado · Alvo Ark</div>
-          <div class="flex items-baseline gap-3 flex-wrap">
-            <div class="bfcm-insight-num">${fmtBRL(empObj.preco)}</div>
-            <span class="font-mono text-[12px] font-medium text-[#00E599]">Alvo ${fmtK(a.neg.anchorOffer)} (-${targetSavePct}%)</span>
+        <!-- 1. Airbnb Price Block (Struck-through asking vs bold underlined Alvo Ark) -->
+        <div>
+          <div class="flex items-baseline gap-2.5 flex-wrap">
+            <span class="text-[21px] font-medium text-[#717171] line-through tabular tracking-[-0.02em]">${fmtBRL(empObj.preco)}</span>
+            <span class="bfcm-insight-num underline decoration-[#222222] decoration-2 underline-offset-4">${fmtBRL(a.neg.anchorOffer)}</span>
+            <span class="font-mono text-[11px] font-semibold text-[#059669] bg-[#ECFDF5] px-2 py-0.5 rounded-full">-${targetSavePct}% alvo</span>
           </div>
-          <div class="font-mono text-[11.5px] text-[#888888] mt-2">
-            ${fmtBRL(empObj.pm2)}/m² · <span style="color:${dColor}">${dSign}${dPct.toFixed(1).replace('.', ',')}% vs média da região</span>
+          <div class="text-[13px] text-[#717171] mt-2">
+            ${fmtBRL(empObj.pm2)}/m² · <span class="font-medium" style="color:${dColor}">${dSign}${dPct.toFixed(1).replace('.', ',')}% vs média da região</span>
           </div>
 
-          <!-- 3 Inline Mono Telemetry Columns -->
-          <div class="grid grid-cols-3 gap-3 mt-5 pt-4 border-t border-white/[0.08]">
-            <div>
-              <div class="font-mono text-[10px] uppercase tracking-wider text-[#666666]">Score Ark</div>
-              <div class="font-mono text-[18px] font-medium text-white mt-0.5 tabular">${scoreTxt}<span class="text-[12px] text-[#666666]">/10</span></div>
+          <!-- 2. Airbnb Segmented Rounded Summary Box (CHECK-IN | CHECKOUT / GUESTS pattern) -->
+          <div class="ark-ab-box mt-4">
+            <div class="grid grid-cols-2 divide-x divide-[#DDDDDD]">
+              <div class="px-3.5 py-2.5">
+                <div class="text-[9.5px] font-bold uppercase tracking-wider text-[#222222]">Score Ark</div>
+                <div class="text-[15px] font-medium text-[#222222] mt-0.5 tabular">${scoreTxt}<span class="text-[12px] text-[#717171]"> / 10</span></div>
+              </div>
+              <div class="px-3.5 py-2.5">
+                <div class="text-[9.5px] font-bold uppercase tracking-wider text-[#222222]">Yield Bruto</div>
+                <div class="text-[15px] font-medium text-[#222222] mt-0.5 tabular">${yieldTxt}% <span class="text-[12px] text-[#717171]">a.a.</span></div>
+              </div>
             </div>
-            <div class="border-l border-white/[0.08] pl-3">
-              <div class="font-mono text-[10px] uppercase tracking-wider text-[#666666]">Yield Bruto</div>
-              <div class="font-mono text-[18px] font-medium text-white mt-0.5 tabular">${yieldTxt}%</div>
+            <div class="border-t border-[#DDDDDD] px-3.5 py-2.5 flex items-center justify-between gap-2">
+              <div>
+                <div class="text-[9.5px] font-bold uppercase tracking-wider text-[#222222]">Caixa Hoje (Entrada + ITBI + Obra)</div>
+                <div class="text-[15px] font-medium text-[#222222] mt-0.5 tabular">${fmtK(a.cash.totalCaixaHoje)}</div>
+              </div>
+              <span class="font-mono text-[10.5px] font-semibold text-[#059669] shrink-0">${a.confidence.pct}% dados reais</span>
             </div>
-            <div class="border-l border-white/[0.08] pl-3">
-              <div class="font-mono text-[10px] uppercase tracking-wider text-[#666666]">Caixa Hoje</div>
-              <div class="font-mono text-[18px] font-medium text-white mt-0.5 tabular">${fmtK(a.cash.totalCaixaHoje)}</div>
-            </div>
+          </div>
+
+          <!-- 3. Airbnb Soft Pill Callout Banner ("Free cancellation..." pattern) -->
+          <div class="ark-ab-banner mt-3">
+            <div class="text-[13px] font-semibold text-[#222222]">${a.lead.verdict}</div>
+            <div class="text-[11.5px] text-[#717171] mt-0.5">${a.neg.args[0] || ''}</div>
           </div>
         </div>
 
-        <!-- 2. Veredito Objetivo -->
-        <div class="pb-5 border-b border-white/[0.08]">
-          <div class="flex items-center justify-between gap-2 mb-1.5">
-            <span class="font-mono text-[10.5px] uppercase tracking-wider text-[#777777]">Veredito · ${state.buyerGoal === 'investimento' ? 'Investidor' : 'Moradia'}</span>
-            <span class="font-mono text-[10.5px] text-[#00E599]">${a.confidence.pct}% dados reais</span>
-          </div>
-          <div class="text-[15px] font-medium text-white tracking-[-0.015em]">${a.lead.verdict}</div>
-          <p class="text-[12.5px] text-[#888888] leading-relaxed mt-1">${a.neg.args[0] || ''}</p>
-        </div>
-
-        <!-- 3. 9 Dots Breakdown (Vercel BFCM Traffic Breakdown Style) -->
-        <div class="pb-5 border-b border-white/[0.08]">
+        <!-- 4. Auditoria 9 Dots IA Breakdown (Crisp Light Surface) -->
+        <div class="pt-4 border-t border-[#EBEBEB]">
           <div class="flex items-center justify-between mb-2">
-            <span class="font-mono text-[10.5px] uppercase tracking-wider text-[#777777]">Auditoria 9 Dots IA</span>
-            <button type="button" onclick="setBfcmRightViewMode('quadra')" class="font-mono text-[10.5px] text-[#A1A1A1] hover:text-white transition cursor-pointer">Ver Quadra 3D →</button>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-[#717171]">Auditoria 9 Dots IA</span>
+            <button type="button" onclick="setBfcmRightViewMode('quadra')" class="font-mono text-[11px] font-medium text-[#222222] underline underline-offset-2 hover:text-black transition cursor-pointer">Ver Quadra 3D →</button>
           </div>
           <div>
             ${dotRows.map(r => {
               const pct = Math.max(12, Math.min(100, Math.round(r.s * 10)));
-              const barColor = r.s >= 8.0 ? '#FFFFFF' : (r.s >= 6.8 ? '#A1A1A1' : '#F59E0B');
+              const barColor = r.s >= 8.0 ? '#222222' : (r.s >= 6.8 ? '#52525B' : '#D97706');
               return `
                 <div class="bfcm-dot-row">
                   <div class="flex items-baseline justify-between gap-2">
-                    <span class="text-[13px] font-medium text-[#EDEDED]">${r.k}</span>
-                    <span class="font-mono text-[12.5px] font-medium tabular" style="color:${barColor}">${r.s.toFixed(1).replace('.', ',')}</span>
+                    <span class="text-[13px] font-medium text-[#222222]">${r.k}</span>
+                    <span class="font-mono text-[12.5px] font-semibold tabular" style="color:${barColor}">${r.s.toFixed(1).replace('.', ',')}</span>
                   </div>
-                  <div class="text-[11.5px] text-[#777777] mt-0.5 truncate">${r.note}</div>
+                  <div class="text-[11.5px] text-[#717171] mt-0.5 truncate">${r.note}</div>
                   <div class="bfcm-dot-bar-track">
                     <div class="bfcm-dot-bar-fill" style="width:${pct}%; background:${barColor};"></div>
                   </div>
@@ -7046,26 +7035,26 @@
           </div>
         </div>
 
-        <!-- 4. Sinais & Pontos de Atenção -->
+        <!-- 5. Sinais & Pontos de Atenção -->
         ${(alerts.length || positives.length) ? `
-          <div class="pb-5 border-b border-white/[0.08]">
-            <div class="font-mono text-[10.5px] uppercase tracking-wider text-[#777777] mb-3">Sinais da Auditoria</div>
+          <div class="pt-4 border-t border-[#EBEBEB]">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-[#717171] mb-3">Sinais da Auditoria</div>
             <div class="space-y-2.5">
               ${alerts.map(al => `
                 <div class="flex items-start gap-2.5 text-[12.5px]">
-                  <span class="w-1.5 h-1.5 rounded-full bg-[#F59E0B] mt-1.5 shrink-0"></span>
+                  <span class="w-1.5 h-1.5 rounded-full bg-[#D97706] mt-1.5 shrink-0"></span>
                   <div class="min-w-0">
-                    <span class="text-[#EDEDED] font-medium">${al.title}:</span>
-                    <span class="text-[#888888]"> ${al.detail}</span>
+                    <span class="text-[#222222] font-semibold">${al.title}:</span>
+                    <span class="text-[#717171]"> ${al.detail}</span>
                   </div>
                 </div>
               `).join('')}
               ${positives.map(po => `
                 <div class="flex items-start gap-2.5 text-[12.5px]">
-                  <span class="w-1.5 h-1.5 rounded-full bg-[#00E599] mt-1.5 shrink-0"></span>
+                  <span class="w-1.5 h-1.5 rounded-full bg-[#059669] mt-1.5 shrink-0"></span>
                   <div class="min-w-0">
-                    <span class="text-[#EDEDED] font-medium">${po.title}:</span>
-                    <span class="text-[#888888]"> ${po.detail}</span>
+                    <span class="text-[#222222] font-semibold">${po.title}:</span>
+                    <span class="text-[#717171]"> ${po.detail}</span>
                   </div>
                 </div>
               `).join('')}
@@ -7073,14 +7062,14 @@
           </div>
         ` : ''}
 
-        <!-- 5. Resumo de Caixa na Mão -->
-        <div>
-          <div class="font-mono text-[10.5px] uppercase tracking-wider text-[#777777] mb-2.5">Desembolso Estimado</div>
-          <div class="divide-y divide-white/[0.07] font-mono text-[12px]">
-            <div class="py-2 flex justify-between"><span class="text-[#888888]">Entrada líquida</span><span class="text-[#EDEDED]">${fmtBRL(a.cash.entradaLiquida)}</span></div>
-            <div class="py-2 flex justify-between"><span class="text-[#888888]">ITBI + cartório e registro</span><span class="text-[#EDEDED]">${fmtBRL(a.cash.cartorioTotal)}</span></div>
-            <div class="py-2 flex justify-between"><span class="text-[#888888]">Reforma cosmética est.</span><span class="text-[#EDEDED]">${fmtBRL(a.arq.reformaTotal)}</span></div>
-            <div class="py-2.5 flex justify-between text-[13px] font-semibold"><span class="text-white">Total caixa hoje</span><span class="text-white">${fmtBRL(a.cash.totalCaixaHoje)}</span></div>
+        <!-- 6. Resumo de Caixa na Mão -->
+        <div class="pt-4 border-t border-[#EBEBEB]">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-[#717171] mb-2">Desembolso Estimado</div>
+          <div class="divide-y divide-[#F0F0F0] font-mono text-[12px]">
+            <div class="py-2 flex justify-between"><span class="text-[#717171]">Entrada líquida</span><span class="text-[#222222] font-medium">${fmtBRL(a.cash.entradaLiquida)}</span></div>
+            <div class="py-2 flex justify-between"><span class="text-[#717171]">ITBI + cartório e registro</span><span class="text-[#222222] font-medium">${fmtBRL(a.cash.cartorioTotal)}</span></div>
+            <div class="py-2 flex justify-between"><span class="text-[#717171]">Reforma cosmética est.</span><span class="text-[#222222] font-medium">${fmtBRL(a.arq.reformaTotal)}</span></div>
+            <div class="py-2.5 flex justify-between text-[13px] font-semibold"><span class="text-[#222222]">Total caixa hoje</span><span class="text-[#222222]">${fmtBRL(a.cash.totalCaixaHoje)}</span></div>
           </div>
         </div>
       `;
@@ -9547,6 +9536,8 @@
       else if (tab === 'visita') setStaylineLayer('jur');
       else setStaylineLayer(state.activeDot || 'fin');
       renderStageActiveTab();
+      const scBody = document.getElementById('stage-left-body');
+      if (scBody) scBody.scrollTop = 0;
     }
 
     function renderStageActiveTab() {
