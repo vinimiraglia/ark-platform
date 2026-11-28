@@ -1,15 +1,9 @@
 services:
   - type: web
-    name: ark-imoveis-3d-gis
-    runtime: python
+    name: ark-platform-api
+    runtime: docker
     plan: free
-    healthCheckPath: /api/health
-    buildCommand: pip install fastapi uvicorn pillow
-    startCommand: uvicorn server:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
     envVars:
-      - key: PYTHON_VERSION
-        value: 3.12.16
-      - key: GOOGLE_MAPS_API_KEY
-        sync: false
-      - key: ORS_API_KEY
-        sync: false
+      - key: PORT
+        value: 8080

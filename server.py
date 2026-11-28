@@ -343,7 +343,7 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
-    allow_methods=["GET", "POST", "DELETE"],
+    allow_methods=["*"],
     allow_headers=["*"],
 )
 
@@ -362,6 +362,7 @@ class OcrUploadRequest(BaseModel):
     save: bool = Field(default=True)
 
 
+@app.get("/health")
 @app.get("/api/health")
 def api_health() -> Dict[str, Any]:
     tess = ocr_engine.tesseract_info()
@@ -732,11 +733,12 @@ def api_history_delete(item_id: str) -> JSONResponse:
 @app.get("/api/insights-data")
 def api_insights_data() -> JSONResponse:
     """Retorna a base consolidada de insights regionais e empreendimentos à venda."""
-    import build_insights_data as bid
     try:
+        import build_insights_data as bid
         return JSONResponse(bid.build_insights_payload(BASE_DIR))
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Erro ao montar base de insights: {exc}")
+        # Fallback para deploys em nuvem sem CSVs brutos: o front mantém o DATA embutido.
+        return JSONResponse({"ok": False, "fallback": True, "detail": f"Base embutida no HTML em uso ({type(exc).__name__})."})
 
 
 # ---------------------------------------------------------------------------
@@ -2843,6 +2845,15 @@ def api_block_3d(
 ) -> JSONResponse:
     """Retorna malha 3D real da quadra (polígonos OSM + gabaritos + vias + POIs) num raio de 300m."""
     return JSONResponse(_fetch_osm_block_3d(lat, lon, radius_m=radius))
+
+
+@app.get("/assets/{asset_path:path}")
+def serve_assets_file(asset_path: str) -> FileResponse:
+    assets_root = (BASE_DIR / "assets").resolve()
+    target = (assets_root / asset_path).resolve()
+    if not str(target).startswith(str(assets_root)) or not target.is_file():
+        raise HTTPException(status_code=404, detail="Asset não encontrado")
+    return FileResponse(target)
 
 
 @app.get("/{filename}")
