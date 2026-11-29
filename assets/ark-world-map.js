@@ -274,6 +274,17 @@ function buildBfcmMapData() {
     });
   });
   bfcmMap.beacons = beacons;
+
+  // 6. One glowing point per analysed property, scattered around its city hub
+  const hubByCity = {};
+  bfcmMap.cityHubs.forEach(h => { hubByCity[h.cidade] = h; });
+  bfcmMap.propDots = (DATA?.emps || []).map((emp, idx) => {
+    const h = hubByCity[(emp.cidade || 'Santo André').trim()];
+    const baseLat = h ? h.lat : -23.66, baseLng = h ? h.lng : -46.54;
+    const ang = bfcmHash('pa' + idx + (emp.nome || '')) * Math.PI * 2;
+    const rad = Math.sqrt(bfcmHash('pr' + idx + (emp.nome || ''))) * 5.5;
+    return { lat: baseLat + Math.sin(ang) * rad, lng: baseLng + Math.cos(ang) * rad, phase: bfcmHash('pp' + idx) * 6.28 };
+  });
   bfcmMap.built = true;
 }
 
@@ -609,7 +620,7 @@ function renderBfcmCitySilhouette(ctx, W, H, tSec, cityAlpha, riseT, isDesk) {
   if (floorCenter) {
     const poolR = isDesk ? 340 : 210;
     const pool = ctx.createRadialGradient(floorCenter.x, floorCenter.y, 0, floorCenter.x, floorCenter.y, poolR);
-    pool.addColorStop(0, 'rgba(0, 229, 153, 0.14)');
+    pool.addColorStop(0, 'rgba(82, 178, 255, 0.14)');
     pool.addColorStop(0.35, 'rgba(180, 205, 240, 0.055)');
     pool.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.fillStyle = pool;
@@ -667,7 +678,7 @@ function renderBfcmCitySilhouette(ctx, W, H, tSec, cityAlpha, riseT, isDesk) {
         if (s === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
       }
       ctx.strokeStyle = r === 0
-        ? `rgba(0, 229, 153, ${((1 - rp) * 0.42).toFixed(3)})`
+        ? `rgba(82, 178, 255, ${((1 - rp) * 0.42).toFixed(3)})`
         : `rgba(255, 255, 255, ${((1 - rp) * 0.20).toFixed(3)})`;
       ctx.lineWidth = 1.0;
       ctx.stroke();
@@ -737,8 +748,8 @@ function renderBfcmCitySilhouette(ctx, W, H, tSec, cityAlpha, riseT, isDesk) {
         ctx.moveTo(fp[0].x, fp[0].y); ctx.lineTo(fp[1].x, fp[1].y);
         ctx.lineTo(fp[2].x, fp[2].y); ctx.lineTo(fp[3].x, fp[3].y);
         ctx.closePath();
-        ctx.fillStyle = 'rgba(0, 229, 153, 0.12)'; ctx.fill();
-        ctx.strokeStyle = 'rgba(0, 229, 153, 0.75)'; ctx.lineWidth = 1.3; ctx.stroke();
+        ctx.fillStyle = 'rgba(82, 178, 255, 0.12)'; ctx.fill();
+        ctx.strokeStyle = 'rgba(82, 178, 255, 0.75)'; ctx.lineWidth = 1.3; ctx.stroke();
       }
 
       let shaftBase = 0;
@@ -782,12 +793,12 @@ function renderBfcmCitySilhouette(ctx, W, H, tSec, cityAlpha, riseT, isDesk) {
         const spireTop = proj(0, curH + (sc.hasCrown ? 0.52 : 0.34), 0);
         if (spireTop) {
           const gLaser = ctx.createLinearGradient(heroCrownPt.x, heroCrownPt.y, spireTop.x, spireTop.y);
-          gLaser.addColorStop(0, 'rgba(0, 229, 153, 0.95)');
+          gLaser.addColorStop(0, 'rgba(82, 178, 255, 0.95)');
           gLaser.addColorStop(1, 'rgba(255, 255, 255, 0.20)');
           ctx.beginPath(); ctx.moveTo(heroCrownPt.x, heroCrownPt.y); ctx.lineTo(spireTop.x, spireTop.y);
           ctx.strokeStyle = gLaser; ctx.lineWidth = 1.4; ctx.stroke();
 
-          ctx.beginPath(); ctx.arc(heroCrownPt.x, heroCrownPt.y, 4.2, 0, Math.PI * 2); ctx.fillStyle = '#00E599'; ctx.fill();
+          ctx.beginPath(); ctx.arc(heroCrownPt.x, heroCrownPt.y, 4.2, 0, Math.PI * 2); ctx.fillStyle = '#52B2FF'; ctx.fill();
           ctx.beginPath(); ctx.arc(heroCrownPt.x, heroCrownPt.y, 1.8, 0, Math.PI * 2); ctx.fillStyle = '#FFFFFF'; ctx.fill();
           heroCrownPt = spireTop;
         }
@@ -812,7 +823,7 @@ function renderBfcmCitySilhouette(ctx, W, H, tSec, cityAlpha, riseT, isDesk) {
       const px = mt*mt*mt*sx + 3*mt*mt*pt*cp1x + 3*mt*pt*pt*cp2x + pt*pt*pt*heroCrownPt.x;
       const py = mt*mt*mt*sy + 3*mt*mt*pt*cp1y + 3*mt*pt*pt*cp2y + pt*pt*pt*heroCrownPt.y;
       ctx.beginPath(); ctx.arc(px, py, 2.0, 0, Math.PI * 2);
-      ctx.fillStyle = f === 1 ? '#00E599' : '#FFFFFF'; ctx.fill();
+      ctx.fillStyle = f === 1 ? '#52B2FF' : '#FFFFFF'; ctx.fill();
     }
 
     const emp = sc.emp;
@@ -848,10 +859,10 @@ function renderBfcmCitySilhouette(ctx, W, H, tSec, cityAlpha, riseT, isDesk) {
     ctx.lineWidth = 1;
     ctx.beginPath(); ctx.roundRect(bx, by, boxW, boxH, 10); ctx.fill(); ctx.stroke();
 
-    ctx.beginPath(); ctx.arc(bx + 13, by + 16, 3, 0, Math.PI * 2); ctx.fillStyle = '#00E599'; ctx.fill();
+    ctx.beginPath(); ctx.arc(bx + 13, by + 16, 3, 0, Math.PI * 2); ctx.fillStyle = '#52B2FF'; ctx.fill();
     ctx.font = '600 10px "Geist Mono", monospace'; ctx.fillStyle = '#FFFFFF'; ctx.fillText(cityTxt, bx + 22, by + 19);
     ctx.font = '400 9.5px "Geist Mono", monospace'; ctx.fillStyle = 'rgba(255, 255, 255, 0.56)'; ctx.fillText(specTxt, bx + 13, by + 35);
-    ctx.font = '500 10px "Geist Mono", monospace'; ctx.fillStyle = '#00E599'; ctx.fillText(priceTxt, bx + 13, by + 49);
+    ctx.font = '500 10px "Geist Mono", monospace'; ctx.fillStyle = '#52B2FF'; ctx.fillText(priceTxt, bx + 13, by + 49);
     ctx.restore();
   }
 
@@ -926,13 +937,23 @@ function renderBfcmMapFrame(ts) {
   const ctx = canvas.getContext('2d', { alpha: false });
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-  ctx.fillStyle = '#000000';
+  ctx.fillStyle = '#0A0B0D';
   ctx.fillRect(0, 0, W, H);
+
+  // Deep-space starfield (static, gob.uixninja-style)
+  if (!bfcmMap.stars) {
+    bfcmMap.stars = [];
+    for (let i = 0; i < 140; i++) bfcmMap.stars.push({ x: bfcmHash('sx' + i), y: bfcmHash('sy' + i), r: 0.4 + bfcmHash('sr' + i) * 1.0, a: 0.15 + bfcmHash('sa' + i) * 0.5 });
+  }
+  for (const s of bfcmMap.stars) {
+    ctx.fillStyle = `rgba(214, 228, 255, ${s.a.toFixed(2)})`;
+    ctx.fillRect(s.x * W, s.y * H, s.r, s.r);
+  }
 
   const worldAlpha = 1 - bfcmSmoothstep(0.46, 0.78, u);
   const cityAlpha = bfcmSmoothstep(0.36, 0.76, u);
 
-  // LAYER A: VERCEL BFCM WORLD DOT-MATRIX MAP BELOW THE CARDS
+  // LAYER A: 3D ORTHOGRAPHIC GLOBE (dark navy body + sapphire rim glow) — dots are the properties Ark analysed
   if (worldAlpha > 0.005) {
     const cardsEl = document.getElementById('ark-home-cards-wrap');
     let cardsBottom = isDesk ? H * 0.48 : H * 0.50;
@@ -940,140 +961,154 @@ function renderBfcmMapFrame(ts) {
       const r = cardsEl.getBoundingClientRect();
       if (r && r.bottom > 180 && r.bottom < H - 140) cardsBottom = r.bottom;
     }
-    const availTop = cardsBottom + (isDesk ? 14 : 24);
-    const availBot = H - (isDesk ? 26 : 36);
+    const availTop = cardsBottom + (isDesk ? 18 : 26);
+    const availBot = H - (isDesk ? 10 : 14);
     const availH = Math.max(220, availBot - availTop);
-    const mapW = isDesk ? Math.min(W * 0.92, availH * 2.52, 1240) : W * 0.98;
-    const mapH = isDesk ? Math.min(availH, mapW / 2.28) : Math.min(availH * 0.88, mapW / 1.92);
-    const baseCx = W * 0.50;
-    const baseCy = availTop + availH * 0.50;
+    const R = isDesk ? Math.min(W * 0.36, availH * 0.68) : Math.min(W * 0.90, availH * 0.80);
+    const baseCx = W * 0.5;
+    const baseCy = availTop + R * 0.90;
+
+    // Slow ambient drift + user pan
+    const cLng = -47 + bfcmMap.panLng * 1.6 + Math.sin(tSec * 0.12) * 5;
+    const phi0 = -20 * Math.PI / 180, sp0 = Math.sin(phi0), cp0 = Math.cos(phi0);
+    const D = Math.PI / 180;
+
+    const proj = (lngDeg, latDeg) => {
+      const lam = (lngDeg - cLng) * D, phi = latDeg * D;
+      const cl = Math.cos(lam), cph = Math.cos(phi), sph = Math.sin(phi);
+      const cosc = sp0 * sph + cp0 * cph * cl;
+      return { x: baseCx + R * cph * Math.sin(lam), y: baseCy - R * (cp0 * sph - sp0 * cph * cl), k: cosc };
+    };
 
     const diveT = bfcmSmoothstep(0.0, 0.78, u);
     const zoomScale = 1.0 + Math.pow(diveT, 2.0) * (isDesk ? 13.5 : 10.5);
-    const tgtNorm = bfcmDotWorldNorm(bfcmMap.targetLngDeg, bfcmMap.targetLatDeg, bfcmMap.panLng);
-    const tgtBaseX = baseCx + tgtNorm.nx * (mapW * 0.52);
-    const tgtBaseY = baseCy + tgtNorm.ny * (mapH * 0.52);
+    const tgt = proj(bfcmMap.targetLngDeg, bfcmMap.targetLatDeg);
     const destX = isDesk ? W * 0.71 : W * 0.62;
     const destY = isDesk ? H * 0.58 : 202;
-
+    const dive = (bx, by) => diveT <= 0.0001 ? { x: bx, y: by } : {
+      x: (tgt.x + (destX - tgt.x) * diveT) + (bx - tgt.x) * zoomScale,
+      y: (tgt.y + (destY - tgt.y) * diveT) + (by - tgt.y) * zoomScale
+    };
     const toScreen = (lngDeg, latDeg) => {
-      const n = bfcmDotWorldNorm(lngDeg, latDeg, bfcmMap.panLng);
-      const bx = baseCx + n.nx * (mapW * 0.52);
-      const by = baseCy + n.ny * (mapH * 0.52);
-      if (diveT <= 0.0001) return { x: bx, y: by };
-      return {
-        x: (tgtBaseX + (destX - tgtBaseX) * diveT) + (bx - tgtBaseX) * zoomScale,
-        y: (tgtBaseY + (destY - tgtBaseY) * diveT) + (by - tgtBaseY) * zoomScale
-      };
+      const q = proj(lngDeg, latDeg);
+      const s = dive(q.x, q.y);
+      s.v = q.k > 0.03; s.k = q.k;
+      return s;
     };
 
     ctx.save();
     ctx.globalAlpha = worldAlpha;
 
-    // 1. 4,906 Natural Earth uniform continent dots
+    // 0. Globe body + atmosphere rim
+    const gc = dive(baseCx, baseCy), gR = R * zoomScale;
+    const halo = ctx.createRadialGradient(gc.x, gc.y, gR * 0.96, gc.x, gc.y, gR * 1.16);
+    halo.addColorStop(0, 'rgba(60, 147, 255, 0.55)');
+    halo.addColorStop(0.18, 'rgba(60, 147, 255, 0.20)');
+    halo.addColorStop(1, 'rgba(60, 147, 255, 0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath(); ctx.arc(gc.x, gc.y, gR * 1.16, 0, Math.PI * 2); ctx.fill();
+
+    const body = ctx.createRadialGradient(gc.x - gR * 0.18, gc.y - gR * 0.30, gR * 0.1, gc.x, gc.y, gR);
+    body.addColorStop(0, '#1b212d');
+    body.addColorStop(0.62, '#141922');
+    body.addColorStop(1, '#0c0f15');
+    ctx.fillStyle = body;
+    ctx.beginPath(); ctx.arc(gc.x, gc.y, gR, 0, Math.PI * 2); ctx.fill();
+
+    // bright limb line (strongest on top, like the reference)
+    const limb = ctx.createLinearGradient(gc.x, gc.y - gR, gc.x, gc.y + gR * 0.2);
+    limb.addColorStop(0, 'rgba(150, 205, 255, 0.95)');
+    limb.addColorStop(0.25, 'rgba(82, 178, 255, 0.35)');
+    limb.addColorStop(1, 'rgba(82, 178, 255, 0.05)');
+    ctx.strokeStyle = limb; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(gc.x, gc.y, gR, 0, Math.PI * 2); ctx.stroke();
+
+    // 1. Natural Earth continent dots (slate-blue, fade toward the limb)
     const nLand = bfcmMap.landCount;
-    const landSz = isDesk ? Math.min(2.6, 1.35 * (1 + diveT * 0.6)) : 1.05;
+    const landSz = Math.min(2.8, (isDesk ? 1.5 : 1.2) * (1 + diveT * 0.6));
     for (let i = 0; i < nLand; i++) {
       const p = toScreen(bfcmMap.landLng[i], bfcmMap.landLat[i]);
-      if (p.x < -4 || p.x > W + 4 || p.y < -4 || p.y > H + 4) continue;
-      const a = 0.34 * bfcmMap.landFade[i];
-      ctx.fillStyle = `rgba(176, 186, 204, ${a.toFixed(3)})`;
+      if (!p.v || p.x < -4 || p.x > W + 4 || p.y < -4 || p.y > H + 4) continue;
+      const a = 0.14 + 0.44 * Math.pow(p.k, 0.6);
+      ctx.fillStyle = `rgba(122, 150, 196, ${a.toFixed(3)})`;
       ctx.fillRect(p.x - landSz * 0.5, p.y - landSz * 0.5, landSz, landSz);
     }
 
-    // 2. Additive Incandescent Starfield City Lights + Chromatic Blooms + Diagonal Streaks
+    // 2. Additive sapphire city lights + blue blooms
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    const bloomSprites = getBfcmBloomSprites();
-
     for (let c = 0; c < bfcmMap.chromBlooms.length; c++) {
       const cb = bfcmMap.chromBlooms[c];
       const p = toScreen(cb.lng, cb.lat);
-      if (p.x < -120 || p.x > W + 120 || p.y < -120 || p.y > H + 120) continue;
-      const rad = cb.r * (isDesk ? 1 : 0.62) * (1 + diveT * 0.6);
-      const gBlue = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, rad);
-      gBlue.addColorStop(0, `rgba(120, 175, 255, ${(cb.blue * 0.95).toFixed(3)})`);
-      gBlue.addColorStop(0.42, `rgba(95, 145, 255, ${(cb.blue * 0.32).toFixed(3)})`);
-      gBlue.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      ctx.fillStyle = gBlue; ctx.beginPath(); ctx.arc(p.x, p.y, rad, 0, Math.PI * 2); ctx.fill();
-
-      const rx = p.x + rad * 0.22, ry = p.y - rad * 0.14;
-      const gRose = ctx.createRadialGradient(rx, ry, 0, rx, ry, rad * 0.72);
-      gRose.addColorStop(0, `rgba(255, 145, 195, ${(cb.rose * 0.95).toFixed(3)})`);
-      gRose.addColorStop(0.5, `rgba(220, 120, 190, ${(cb.rose * 0.28).toFixed(3)})`);
-      gRose.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      ctx.fillStyle = gRose; ctx.beginPath(); ctx.arc(rx, ry, rad * 0.72, 0, Math.PI * 2); ctx.fill();
+      if (!p.v) continue;
+      const rad = cb.r * (isDesk ? 0.9 : 0.55) * (1 + diveT * 0.6);
+      const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, rad);
+      g.addColorStop(0, `rgba(82, 178, 255, ${(cb.blue * 0.55 * p.k).toFixed(3)})`);
+      g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, rad, 0, Math.PI * 2); ctx.fill();
     }
-
-    for (let s = 0; s < bfcmMap.streaks.length; s++) {
-      const st = bfcmMap.streaks[s];
-      const p = toScreen(st.lng, st.lat);
-      if (p.x < -60 || p.x > W + 60 || p.y < -60 || p.y > H + 60) continue;
-      const shim = 0.72 + 0.28 * Math.sin(tSec * 1.4 + st.phase);
-      const L = st.len * (isDesk ? 1 : 0.55) * (1 + diveT * 0.45);
-      const dx = st.dir * L * 0.94, dy = -L * 0.34;
-      const grd = ctx.createLinearGradient(p.x, p.y, p.x + dx, p.y + dy);
-      grd.addColorStop(0, `rgba(235, 244, 255, ${(st.alpha * shim).toFixed(3)})`);
-      grd.addColorStop(1, 'rgba(235, 244, 255, 0)');
-      ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x + dx, p.y + dy);
-      ctx.strokeStyle = grd; ctx.lineWidth = isDesk ? 0.85 : 0.65; ctx.stroke();
-    }
-
     for (let i = 0; i < bfcmMap.cityLights.length; i++) {
       const cl = bfcmMap.cityLights[i];
       const p = toScreen(cl.lng, cl.lat);
-      if (p.x < -20 || p.x > W + 20 || p.y < -20 || p.y > H + 20) continue;
+      if (!p.v || p.x < -20 || p.x > W + 20 || p.y < -20 || p.y > H + 20) continue;
       const twinkle = 0.84 + 0.16 * Math.sin(tSec * 2.1 + cl.phase);
-      const br = cl.intensity * twinkle;
+      const br = cl.intensity * twinkle * Math.pow(p.k, 0.5);
       if (br < 0.06) continue;
-      if (cl.isCore) {
-        const sprSize = (isDesk ? (11 + br * 14) : (7 + br * 9)) * (1 + diveT * 0.45);
-        ctx.globalAlpha = worldAlpha * Math.min(0.42, br * 0.34);
-        ctx.drawImage(cl.warm ? bloomSprites.warm : bloomSprites.white, p.x - sprSize * 0.5, p.y - sprSize * 0.5, sprSize, sprSize);
-        ctx.globalAlpha = worldAlpha;
-      }
-      const dotR = (cl.isCore ? (1.65 + br * 0.75) : (1.05 + br * 0.62)) * (isDesk ? 1 : 0.76);
-      ctx.fillStyle = cl.warm
-        ? `rgba(255, 240, 222, ${Math.min(0.98, br * 0.82).toFixed(3)})`
-        : `rgba(246, 250, 255, ${Math.min(0.98, br * 0.78).toFixed(3)})`;
+      const dotR = (cl.isCore ? (1.5 + br * 0.8) : (0.95 + br * 0.6)) * (isDesk ? 1 : 0.8);
+      ctx.fillStyle = `rgba(116, 206, 255, ${Math.min(0.95, br * 0.80).toFixed(3)})`;
       ctx.fillRect(p.x - dotR * 0.5, p.y - dotR * 0.5, dotR, dotR);
+    }
+
+    // 3. Every property analysed by Ark = one glowing point (clustered by city hub)
+    const pd = bfcmMap.propDots || [];
+    for (let i = 0; i < pd.length; i++) {
+      const d = pd[i];
+      const p = toScreen(d.lng, d.lat);
+      if (!p.v) continue;
+      const tw = 0.7 + 0.3 * Math.sin(tSec * 1.6 + d.phase);
+      const rad = (isDesk ? 3.6 : 3) * (1 + diveT * 0.5) * (0.8 + 0.4 * tw);
+      const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, rad);
+      g.addColorStop(0, `rgba(190, 228, 255, ${(0.95 * tw * p.k).toFixed(3)})`);
+      g.addColorStop(0.35, `rgba(82, 178, 255, ${(0.45 * tw * p.k).toFixed(3)})`);
+      g.addColorStop(1, 'rgba(60, 147, 255, 0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, rad, 0, Math.PI * 2); ctx.fill();
     }
     ctx.restore();
 
-    // 3. Interactive Brazilian City Hubs on Home Map (subtle emerald pulse + hover highlight + click to filter cards!)
+    // 4. Interactive city hubs (hover preview + click to filter Home cards)
     for (let i = 0; i < bfcmMap.cityHubs.length; i++) {
       const hub = bfcmMap.cityHubs[i];
       const p = toScreen(hub.lng, hub.lat);
-      if (p.x < 0 || p.x > W || p.y < 0 || p.y > H) { hub._sx = -999; hub._sy = -999; continue; }
+      if (!p.v || p.x < 0 || p.x > W || p.y < 0 || p.y > H) { hub._sx = -999; hub._sy = -999; continue; }
       hub._sx = p.x; hub._sy = p.y;
       const isHov = bfcmMap.hoveredHub === hub || (typeof arkHomeCityFilter === 'string' && arkHomeCityFilter === hub.cidade);
       const pulse = (tSec * 0.72 + hub.phase) % 1;
       if (isHov || i === 0) {
         ctx.beginPath();
-        ctx.arc(p.x, p.y, 4 + pulse * (isHov ? 20 : 14), 0, Math.PI * 2);
-        ctx.strokeStyle = `rgba(0, 229, 153, ${((1 - pulse) * (isHov ? 0.90 : 0.45)).toFixed(3)})`;
+        ctx.arc(p.x, p.y, 5 + pulse * (isHov ? 22 : 15), 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(116, 206, 255, ${((1 - pulse) * (isHov ? 0.90 : 0.45)).toFixed(3)})`;
         ctx.lineWidth = isHov ? 1.5 : 1;
         ctx.stroke();
       }
       ctx.beginPath();
-      ctx.arc(p.x, p.y, isHov ? 4.2 : 2.5, 0, Math.PI * 2);
-      ctx.fillStyle = isHov ? '#00E599' : 'rgba(0, 229, 153, 0.78)';
+      ctx.arc(p.x, p.y, isHov ? 4.2 : 2.6, 0, Math.PI * 2);
+      ctx.fillStyle = isHov ? '#74CEFF' : 'rgba(116, 206, 255, 0.85)';
       ctx.fill();
     }
 
-    // 4. Featured Property Beacons (light up when hovering cards above!)
+    // 5. Featured property beacons (light up when hovering cards above)
     for (let i = 0; i < bfcmMap.beacons.length; i++) {
       const b = bfcmMap.beacons[i];
       const p = toScreen(b.lng, b.lat);
-      if (p.x < 0 || p.x > W || p.y < 0 || p.y > H) { b._sx = -999; b._sy = -999; continue; }
+      if (!p.v || p.x < 0 || p.x > W || p.y < 0 || p.y > H) { b._sx = -999; b._sy = -999; continue; }
       b._sx = p.x; b._sy = p.y;
       const isHov = bfcmMap.hoveredBeacon === b || bfcmMap.highlightedEmpIdx === b.empIdx;
       if (isHov) {
         const pulse = (tSec * 1.1 + b.phase) % 1;
         ctx.beginPath(); ctx.arc(p.x, p.y, 4 + pulse * 22, 0, Math.PI * 2);
-        ctx.strokeStyle = `rgba(0, 229, 153, ${((1 - pulse) * 0.92).toFixed(3)})`;
+        ctx.strokeStyle = `rgba(116, 206, 255, ${((1 - pulse) * 0.92).toFixed(3)})`;
         ctx.lineWidth = 1.5; ctx.stroke();
-        ctx.beginPath(); ctx.arc(p.x, p.y, 4.2, 0, Math.PI * 2); ctx.fillStyle = '#00E599'; ctx.fill();
+        ctx.beginPath(); ctx.arc(p.x, p.y, 4.2, 0, Math.PI * 2); ctx.fillStyle = '#74CEFF'; ctx.fill();
       }
     }
 
@@ -1081,7 +1116,7 @@ function renderBfcmMapFrame(ts) {
     if (bfcmMap.zoomMode === 'in' && bfcmMap.zoomEmp) {
       const tp = toScreen(bfcmMap.targetLngDeg, bfcmMap.targetLatDeg);
       ctx.beginPath(); ctx.arc(tp.x, tp.y, 10 + diveT * 46, 0, Math.PI * 2);
-      ctx.strokeStyle = `rgba(0, 229, 153, ${(0.72 * (1 - diveT * 0.5)).toFixed(3)})`;
+      ctx.strokeStyle = `rgba(116, 206, 255, ${(0.72 * (1 - diveT * 0.5)).toFixed(3)})`;
       ctx.lineWidth = 1.4; ctx.stroke();
 
       const zhStatus = document.getElementById('bfcm-zh-status');
@@ -1187,7 +1222,7 @@ function bindBfcmMapEvents() {
       document.getElementById('bfcm-tt-bairro').textContent = 'POLO AUDITADO · BRASIL';
       const dEl = document.getElementById('bfcm-tt-delta');
       dEl.textContent = `${hub.count} imóveis`;
-      dEl.style.color = '#00E599';
+      dEl.style.color = '#52B2FF';
       document.getElementById('bfcm-tt-title').textContent = hub.cidade;
       document.getElementById('bfcm-tt-price').textContent = `Média ${fmtBRL(hub.avgPm2)}/m²`;
       document.getElementById('bfcm-tt-pm2').textContent = 'Filtrar cards ↑';
