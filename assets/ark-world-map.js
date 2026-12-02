@@ -937,7 +937,7 @@ function renderBfcmMapFrame(ts) {
   const ctx = canvas.getContext('2d', { alpha: false });
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-  ctx.fillStyle = '#0A0B0D';
+  ctx.fillStyle = '#000000';
   ctx.fillRect(0, 0, W, H);
 
   // Deep-space starfield (static, gob.uixninja-style)
@@ -1295,44 +1295,23 @@ function zoomBfcmMapToProperty(empObj) {
   if (!empObj) return;
   const tt = document.getElementById('bfcm-map-tooltip');
   if (tt) tt.classList.add('hidden');
-  closeBfcmDropdown();
-  if (!bfcmMap.built) buildBfcmMapData();
-
-  const ll = typeof resolvePropertyLatLng === 'function' ? resolvePropertyLatLng(empObj) : { lat: -23.6639, lng: -46.5383 };
-  bfcmMap.targetLatDeg = ll.lat;
-  bfcmMap.targetLngDeg = ll.lng;
-  bfcmMap.zoomEmp = empObj;
-  bfcmMap.cityScene = buildBfcmCityScene(empObj);
-  fetchRealOsmSilhouette(empObj, bfcmMap.cityScene);
-  bfcmMap.cityYaw = 0.62;
-  bfcmMap.cityPitch = 0.44;
-  bfcmMap.rightViewMode = 'globe';
-
-  const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  if (reduceMotion) {
-    bfcmMap.zoomMode = 'locked';
-    openStaylineStage(empObj, { layout: 'details', keepGlobeLive: true });
-    revealStageEntrance();
-    document.getElementById('url-home-view')?.classList.add('hidden');
-    const layer = document.getElementById('ark-bfcm-map-layer');
-    if (layer) { layer.classList.remove('is-hidden-stage', 'is-zooming'); layer.classList.add('is-stage-globe'); }
-    startBfcmMapEngine();
-    return;
-  }
-
-  bfcmMap.stageMounted = false;
-  bfcmMap.zoomMode = 'in';
-  bfcmMap.zoomStartTs = performance.now();
-
-  const homeView = document.getElementById('url-home-view');
-  if (homeView) homeView.classList.add('bfcm-exiting');
-  const layer = document.getElementById('ark-bfcm-map-layer');
-  if (layer) { layer.classList.remove('is-hidden-stage', 'is-stage-globe'); layer.classList.add('is-zooming'); }
   const zh = document.getElementById('bfcm-zoom-hud');
-  if (zh) {
-    document.getElementById('bfcm-zh-status').textContent = 'ORBITANDO BRASIL';
-    document.getElementById('bfcm-zh-title').textContent = empObj.nome;
-    zh.classList.remove('hidden');
+  if (zh) zh.classList.add('hidden');
+  closeBfcmDropdown();
+
+  // Simplified v9.0 flow: no 3D building zoom animation — open data-only result page immediately
+  bfcmMap.zoomEmp = empObj;
+  bfcmMap.zoomMode = 'idle';
+  stopBfcmMapEngine();
+  const layer = document.getElementById('ark-bfcm-map-layer');
+  if (layer) {
+    layer.classList.remove('is-zooming', 'is-stage-globe');
+    layer.classList.add('is-hidden-stage');
   }
-  startBfcmMapEngine();
+  const homeView = document.getElementById('url-home-view');
+  if (homeView) homeView.classList.add('hidden');
+
+  openStaylineStage(empObj, { layout: 'details', dataOnly: true });
+  revealStageEntrance();
 }
+
