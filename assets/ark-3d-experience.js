@@ -38,6 +38,18 @@ const ark3d = {
   tourPlaying: false,
   tourTimer: null,
   flyover: false,
+  solarHour: 9.5,
+  solarOpen: false,
+  showWalkRings: false,
+  walkRingsGroup: null,
+  activeRouteGroup: null,
+  activeRouteCurve: null,
+  activeRouteBeads: [],
+  syntheticCityGroup: null,
+  realOSMGroup: null,
+  osmAbort: null,
+  osmRealCount: 0,
+  sharedCityAssets: null,
   overview: { yaw: 0.64, pitch: 0.56, dist: 52, target: { x: 0, y: 3.2, z: 0 } }
 };
 
@@ -872,53 +884,55 @@ function buildArk3DScene(T, empObj, meta) {
   const parkGrassMat = new T.MeshStandardMaterial({ map: makeParkGrassTexture(T), color: 0xffffff, roughness: 0.92 });
   ark3d.cityMaterials = { baseGroundMat, roadMat, crossMat, sidewalkMat, parkGrassMat };
 
+  const syntheticCityGroup = new T.Group();
   const roadCoords = [-9.5, 9.5, -30.5, 30.5];
   roadCoords.forEach((coord) => {
     const rZ = new T.Mesh(new T.PlaneGeometry(5.6, 240), roadMat);
-    rZ.rotation.x = -Math.PI / 2; rZ.position.set(coord, 0.04, 0); rZ.receiveShadow = true; scene.add(rZ);
+    rZ.rotation.x = -Math.PI / 2; rZ.position.set(coord, 0.04, 0); rZ.receiveShadow = true; syntheticCityGroup.add(rZ);
     const rX = new T.Mesh(new T.PlaneGeometry(240, 5.6), roadMat);
-    rX.rotation.x = -Math.PI / 2; rX.position.set(0, 0.05, coord); rX.receiveShadow = true; scene.add(rX);
+    rX.rotation.x = -Math.PI / 2; rX.position.set(0, 0.05, coord); rX.receiveShadow = true; syntheticCityGroup.add(rX);
   });
 
   const stripeMat = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.82 });
   [[-9.5, -9.5], [9.5, -9.5], [-9.5, 9.5], [9.5, 9.5]].forEach(([ix, iz]) => {
     const patch = new T.Mesh(new T.PlaneGeometry(6.0, 6.0), crossMat);
-    patch.rotation.x = -Math.PI / 2; patch.position.set(ix, 0.06, iz); patch.receiveShadow = true; scene.add(patch);
+    patch.rotation.x = -Math.PI / 2; patch.position.set(ix, 0.06, iz); patch.receiveShadow = true; syntheticCityGroup.add(patch);
     for (let s = -2.0; s <= 2.01; s += 0.8) {
       const nS = new T.Mesh(new T.PlaneGeometry(0.38, 1.35), stripeMat);
-      nS.rotation.x = -Math.PI / 2; nS.position.set(ix + s, 0.075, iz - 3.6); scene.add(nS);
-      const sS = nS.clone(); sS.position.set(ix + s, 0.075, iz + 3.6); scene.add(sS);
+      nS.rotation.x = -Math.PI / 2; nS.position.set(ix + s, 0.075, iz - 3.6); syntheticCityGroup.add(nS);
+      const sS = nS.clone(); sS.position.set(ix + s, 0.075, iz + 3.6); syntheticCityGroup.add(sS);
       const wS = new T.Mesh(new T.PlaneGeometry(1.35, 0.38), stripeMat);
-      wS.rotation.x = -Math.PI / 2; wS.position.set(ix - 3.6, 0.075, iz + s); scene.add(wS);
-      const eS = wS.clone(); eS.position.set(ix + 3.6, 0.075, iz + s); scene.add(eS);
+      wS.rotation.x = -Math.PI / 2; wS.position.set(ix - 3.6, 0.075, iz + s); syntheticCityGroup.add(wS);
+      const eS = wS.clone(); eS.position.set(ix + 3.6, 0.075, iz + s); syntheticCityGroup.add(eS);
     }
   });
 
-  // Real Street Name Labels Engraved on Roads (Apple Maps / Anywhere signature!)
+  // Real Street Name Labels Engraved on Roads
   const mainStreetName = (empObj.end || `Rua ${empObj.bairro || 'Central'}`).split(',')[0].trim();
   const secondStreetName = `Av. ${empObj.bairro || empObj.cidade || 'Brasil'}`;
   const lbl1 = new T.Mesh(
     new T.PlaneGeometry(12.5, 1.55),
     new T.MeshBasicMaterial({ map: makeStreetLabelTexture(T, mainStreetName), transparent: true, depthWrite: false })
   );
-  lbl1.rotation.x = -Math.PI / 2; lbl1.position.set(0, 0.09, 9.5); scene.add(lbl1);
+  lbl1.rotation.x = -Math.PI / 2; lbl1.position.set(0, 0.09, 9.5); syntheticCityGroup.add(lbl1);
 
   const lbl2 = new T.Mesh(
     new T.PlaneGeometry(12.5, 1.55),
     new T.MeshBasicMaterial({ map: makeStreetLabelTexture(T, secondStreetName), transparent: true, depthWrite: false })
   );
-  lbl2.rotation.x = -Math.PI / 2; lbl2.rotation.z = Math.PI / 2; lbl2.position.set(9.5, 0.09, 0); scene.add(lbl2);
+  lbl2.rotation.x = -Math.PI / 2; lbl2.rotation.z = Math.PI / 2; lbl2.position.set(9.5, 0.09, 0); syntheticCityGroup.add(lbl2);
 
-  // Raised Sidewalk Urban City Blocks (3×3 core blocks)
+  // Raised Sidewalk Urban City Blocks (center hero pad stays in scene; surrounding pads live in syntheticCityGroup)
   const blockCenters = [-20, 0, 20];
   blockCenters.forEach(bx => {
     blockCenters.forEach(bz => {
+      const isHeroPad = bx === 0 && bz === 0;
       const bw = bx === 0 ? 13.4 : 15.2;
       const bd = bz === 0 ? 13.4 : 15.2;
       const pad = new T.Mesh(new T.BoxGeometry(bw, 0.22, bd), sidewalkMat);
       pad.position.set(bx, 0.11, bz);
       pad.receiveShadow = true;
-      scene.add(pad);
+      (isHeroPad ? scene : syntheticCityGroup).add(pad);
     });
   });
 
@@ -1218,7 +1232,7 @@ function buildArk3DScene(T, empObj, meta) {
       const bw = 4.6 + r * 1.8;
       const bd = 4.4 + r2 * 1.8;
       const bh = 4.2 + r * 6.8 + (bi === 0 ? 2.2 : 0);
-      addAppleCityBuilding(T, scene, {
+      addAppleCityBuilding(T, syntheticCityGroup, {
         x: bx + ox, z: bz + oz, w: bw, h: bh, d: bd,
         palette: palettes[(bi + si) % palettes.length],
         roofStyle: roofStyles[(bi * 3 + si) % roofStyles.length],
@@ -1238,14 +1252,14 @@ function buildArk3DScene(T, empObj, meta) {
   ];
   outerCoords.forEach(([ox, oz], oi) => {
     const oPad = new T.Mesh(new T.BoxGeometry(15.5, 0.22, 15.5), sidewalkMat);
-    oPad.position.set(ox, 0.11, oz); oPad.receiveShadow = true; scene.add(oPad);
+    oPad.position.set(ox, 0.11, oz); oPad.receiveShadow = true; syntheticCityGroup.add(oPad);
 
     const subs = [[-3.5, -3.2], [3.6, -3.0], [-3.3, 3.4], [3.4, 3.5]];
     subs.forEach(([dx, dz], si) => {
       const sKey = `out-${oi}-${si}-${seed}`;
       const r = ark3dHash(sKey);
       const bh = 3.8 + r * 9.5;
-      addAppleCityBuilding(T, scene, {
+      addAppleCityBuilding(T, syntheticCityGroup, {
         x: ox + dx, z: oz + dz,
         w: 4.8 + r * 1.9, h: bh, d: 4.6 + (1 - r) * 1.8,
         palette: palettes[(oi + si) % palettes.length],
@@ -1261,7 +1275,7 @@ function buildArk3DScene(T, empObj, meta) {
   [
     [6.4, 6.4], [-6.4, 6.4], [12.8, 6.4], [6.4, -6.4], [-6.4, -6.4],
     [12.8, -6.4], [6.4, 12.8], [-6.4, 12.8], [12.8, 12.8], [12.8, -14.5], [-12.8, 6.4]
-  ].forEach(([lx, lz]) => addCityLamp(T, scene, lx, lz, warmPoolTex));
+  ].forEach(([lx, lz]) => addCityLamp(T, syntheticCityGroup, lx, lz, warmPoolTex));
 
   // Boulevard Trees Lining Sidewalks
   const streetTrees = [
@@ -1271,7 +1285,7 @@ function buildArk3DScene(T, empObj, meta) {
     [2.6, 12.6, 0.85], [-2.8, 12.6, 0.88], [2.4, -12.6, 0.86], [-2.6, -12.6, 0.84],
     [12.6, 12.6, 0.85], [-12.6, 12.6, 0.90], [26.8, -6.4, 0.92], [-26.8, 6.4, 0.90]
   ];
-  streetTrees.forEach(([tx, tz, sc]) => addAppleMapsTree(T, scene, tx, tz, sc, circleAOMat, 'apple'));
+  streetTrees.forEach(([tx, tz, sc]) => addAppleMapsTree(T, syntheticCityGroup, tx, tz, sc, circleAOMat, 'apple'));
 
   // Living Traffic with Dynamic Headlight Cones
   const carColors = [0x3b82f6, 0xf8fafc, 0xef4444, 0x64748b, 0xf59e0b];
@@ -1283,9 +1297,17 @@ function buildArk3DScene(T, empObj, meta) {
     { x: 36, z: -8.2, rot: -Math.PI / 2, axis: 'x', dir: -1, speed: 0.078 }
   ];
   carConfigs.forEach((cc, i) => {
-    const mesh = addCityCar(T, scene, cc.x, cc.z, cc.rot, carColors[i % carColors.length], coneTex);
+    const mesh = addCityCar(T, syntheticCityGroup, cc.x, cc.z, cc.rot, carColors[i % carColors.length], coneTex);
     ark3d.movingCars.push({ mesh, axis: cc.axis, dir: cc.dir, min: -48, max: 48, speed: cc.speed });
   });
+
+  scene.add(syntheticCityGroup);
+  ark3d.syntheticCityGroup = syntheticCityGroup;
+  ark3d.sharedCityAssets = { cityPool, circleAOMat, rectAOMat, roadMat, sidewalkMat, parkGrassMat, warmPoolTex };
+
+  // Walkability Rings (5 min / 10 min)
+  ark3d.walkRingsGroup = buildArk3DWalkRings(T);
+  scene.add(ark3d.walkRingsGroup);
 
   // === CINEMATIC 3D RAIN SYSTEM (BIG BEN IN ANYWHERE EFFECT!) ===
   const rainCount = 950;
@@ -1525,6 +1547,520 @@ function toggleArk3DFullscreen() {
   }
 }
 
+/* --- PILAR 2: REAL SOLAR STUDY (SOUTHERN HEMISPHERE BRAZIL ARC + LIVE SHADOWS) --- */
+function formatArk3DHour(h) {
+  const hrs = Math.floor(h);
+  const mins = Math.round((h - hrs) * 60);
+  return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}`;
+}
+
+function syncArk3DSolarUI(h) {
+  const lbl = document.getElementById('ark3d-solar-pill-lbl');
+  const ro = document.getElementById('ark3d-solar-readout');
+  const sl = document.getElementById('ark3d-solar-slider');
+  const ins = document.getElementById('ark3d-solar-insight');
+  const formatted = formatArk3DHour(h);
+  if (lbl) lbl.textContent = `Solar · ${formatted}`;
+  if (ro) ro.textContent = formatted;
+  if (sl) sl.value = String(h);
+
+  const isMorn = h < 11.25;
+  const isNoon = h >= 11.25 && h <= 13.75;
+  const isAft = h > 13.75;
+  document.getElementById('ark3d-sp-morning')?.classList.toggle('is-active', Math.abs(h - 8.5) < 0.8);
+  document.getElementById('ark3d-sp-noon')?.classList.toggle('is-active', Math.abs(h - 12) < 0.8);
+  document.getElementById('ark3d-sp-afternoon')?.classList.toggle('is-active', Math.abs(h - 16.25) < 0.9);
+
+  if (ins) {
+    if (isMorn) {
+      ins.innerHTML = `<strong class="text-white">Sol da manhã (Leste/Norte)</strong> · Iluminação direta suave nas fachadas Leste e Norte; sombras alongadas para Oeste.`;
+    } else if (isNoon) {
+      ins.innerHTML = `<strong class="text-white">Sol a pino (Face Norte)</strong> · Máxima insolação na cobertura/piscina e fachada Norte (face mais valorizada no Brasil).`;
+    } else {
+      ins.innerHTML = `<strong class="text-white">Sol da tarde (Oeste/Norte)</strong> · Calor térmico mais forte nas fachadas Oeste; observe a sombra real projetada pelos vizinhos.`;
+    }
+  }
+}
+
+function toggleArk3DSolarPanel() {
+  ark3d.solarOpen = !ark3d.solarOpen;
+  document.getElementById('ark3d-solar-panel')?.classList.toggle('hidden', !ark3d.solarOpen);
+  document.getElementById('ark3d-solar-toggle')?.classList.toggle('is-active', ark3d.solarOpen);
+  if (ark3d.solarOpen) {
+    if (ark3d.skyMode === 'night' || ark3d.skyMode === 'rain') setArk3DSkyMode('day');
+    setArk3DSolarHour(ark3d.solarHour);
+  }
+}
+
+function setArk3DSolarHour(hour) {
+  const h = Math.max(6.5, Math.min(18.5, Number(hour) || 9.5));
+  ark3d.solarHour = h;
+  syncArk3DSolarUI(h);
+  if (!ark3d.scene || !ark3d.lights.sun) return;
+
+  // Automatically pick daylight or golden-hour mood while preserving exact solar shadow angle
+  const targetMode = (h < 7.3 || h > 16.8) ? 'sunset' : 'day';
+  if (ark3d.skyMode !== targetMode) {
+    setArk3DSkyMode(targetMode);
+  }
+
+  // Real Southern Hemisphere Solar Arc (Brazil ~23.6°S: East +X -> North -Z -> West -X)
+  const frac = (h - 6.0) / 12.0; // 0 = 06h East (+X), 0.5 = 12h North (-Z), 1.0 = 18h West (-X)
+  const azim = frac * Math.PI;
+  const elev = Math.max(0.16, Math.sin(frac * Math.PI) * 1.12);
+  const R = 64;
+  const sx = R * Math.cos(elev) * Math.cos(azim);
+  const sy = R * Math.sin(elev);
+  const sz = -R * Math.cos(elev) * Math.sin(azim);
+
+  ark3d.lights.sun.position.set(sx, sy, sz);
+  // Dynamic warm-to-crisp solar color temperature
+  const warmFactor = Math.max(0, 1 - Math.sin(frac * Math.PI) * 1.35);
+  const T = window.THREE;
+  if (T) {
+    const cNoon = new T.Color(0xfffaf0);
+    const cGold = new T.Color(0xff9c52);
+    ark3d.lights.sun.color.copy(cNoon).lerp(cGold, warmFactor);
+    ark3d.lights.sun.intensity = 1.45 + Math.sin(frac * Math.PI) * 0.45;
+  }
+}
+
+/* --- PILAR 3: WALKABILITY RINGS (5 MIN / 10 MIN) & ANIMATED 3D STREET ROUTE --- */
+function makeWalkRingLabelTexture(T, text, accentHex) {
+  const c = document.createElement('canvas');
+  c.width = 360; c.height = 76;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, 360, 76);
+  ctx.fillStyle = 'rgba(9, 13, 22, 0.88)';
+  ctx.beginPath();
+  ctx.roundRect ? ctx.roundRect(12, 10, 336, 56, 28) : ctx.fillRect(12, 10, 336, 56);
+  ctx.fill();
+  ctx.strokeStyle = accentHex || 'rgba(82, 178, 255, 0.95)';
+  ctx.lineWidth = 4;
+  ctx.stroke();
+  ctx.font = '700 24px Inter, -apple-system, sans-serif';
+  ctx.fillStyle = '#FFFFFF';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, 180, 38);
+  const tex = new T.CanvasTexture(c);
+  if (T.sRGBEncoding) tex.encoding = T.sRGBEncoding;
+  return tex;
+}
+
+function buildArk3DWalkRings(T) {
+  const g = new T.Group();
+  g.visible = !!ark3d.showWalkRings;
+
+  const makeRing = (radius, label, colorHex, accentCss, opacity, angleRad) => {
+    // Glowing 3D torus rim elevated cleanly above streets/sidewalks
+    const torus = new T.Mesh(
+      new T.TorusGeometry(radius, 0.24, 10, 96),
+      new T.MeshBasicMaterial({ color: colorHex, transparent: true, opacity, depthWrite: false })
+    );
+    torus.rotation.x = Math.PI / 2;
+    torus.position.y = 0.56;
+    torus.renderOrder = 10;
+    g.add(torus);
+
+    // Subtle translucent vertical radar halo curtain cutting cleanly between blocks
+    const curtain = new T.Mesh(
+      new T.CylinderGeometry(radius, radius, 2.2, 72, 1, true),
+      new T.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: opacity * 0.16, side: T.DoubleSide, depthWrite: false })
+    );
+    curtain.position.y = 1.65;
+    curtain.renderOrder = 9;
+    g.add(curtain);
+
+    // Soft tinted floor wash
+    const fill = new T.Mesh(
+      new T.CircleGeometry(radius, 64),
+      new T.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: opacity * 0.09, depthWrite: false })
+    );
+    fill.rotation.x = -Math.PI / 2;
+    fill.position.y = 0.36;
+    g.add(fill);
+
+    // Floating billboard sprite pill ALWAYS legible above neighboring rooftops
+    const spr = new T.Sprite(
+      new T.SpriteMaterial({
+        map: makeWalkRingLabelTexture(T, label, accentCss),
+        transparent: true,
+        depthTest: false,
+        depthWrite: false
+      })
+    );
+    spr.scale.set(10.8, 2.28, 1);
+    spr.position.set(Math.sin(angleRad) * radius, 4.4, Math.cos(angleRad) * radius);
+    spr.renderOrder = 25;
+    g.add(spr);
+  };
+
+  makeRing(14.8, '5 min a pé · 380 m', 0x007aff, 'rgba(56, 189, 248, 0.95)', 0.92, -0.58);
+  makeRing(24.5, '10 min a pé · 750 m', 0x38bdf8, 'rgba(125, 211, 252, 0.90)', 0.72, -0.22);
+  return g;
+}
+
+function toggleArk3DWalkRings() {
+  ark3d.showWalkRings = !ark3d.showWalkRings;
+  if (ark3d.walkRingsGroup) ark3d.walkRingsGroup.visible = ark3d.showWalkRings;
+  document.getElementById('ark3d-rings-btn')?.classList.toggle('is-active', ark3d.showWalkRings);
+  // Smoothly widen framing when activating walkability rings so both 5 min & 10 min rings show cleanly
+  if (ark3d.showWalkRings && !ark3d.activePlaceId && ark3d.overview) {
+    flyArk3DCameraTo({
+      yaw: ark3d.yaw,
+      pitch: Math.max(ark3d.pitch, 0.72),
+      dist: Math.max(ark3d.dist, 72),
+      target: { x: 0, y: 1.6, z: 0 }
+    }, 700);
+  } else if (!ark3d.showWalkRings && !ark3d.activePlaceId && ark3d.overview) {
+    flyArk3DCameraTo(ark3d.overview, 650);
+  }
+}
+
+function clearArk3DRoute() {
+  if (ark3d.activeRouteGroup && ark3d.scene) {
+    ark3d.scene.remove(ark3d.activeRouteGroup);
+  }
+  ark3d.activeRouteGroup = null;
+  ark3d.activeRouteCurve = null;
+  ark3d.activeRouteBeads = [];
+}
+
+function showArk3DRouteToPlace(pl) {
+  clearArk3DRoute();
+  const T = window.THREE;
+  if (!T || !ark3d.scene || !pl) return;
+  if (pl.kind === 'hero' || pl.kind === 'amenity') return;
+  if (typeof pl.slotX !== 'number' || typeof pl.slotZ !== 'number') return;
+
+  const sx = pl.slotX, sz = pl.slotZ;
+  const y = 0.58;
+  // Realistic street-following route from Hero entrance along core avenues (±9.5) to destination!
+  const midX = sx >= 0 ? 9.5 : -9.5;
+  const midZ = sz >= 0 ? 9.5 : -9.5;
+  const pts = [
+    new T.Vector3(0, y, 6.2),
+    new T.Vector3(0, y, 9.5),
+    new T.Vector3(midX, y, 9.5),
+    new T.Vector3(midX, y, midZ),
+    new T.Vector3(sx * 0.72 + midX * 0.28, y, sz * 0.72 + midZ * 0.28),
+    new T.Vector3(sx, y, sz)
+  ];
+  // Deduplicate very close consecutive points
+  const cleanPts = [pts[0]];
+  for (let i = 1; i < pts.length; i++) {
+    if (pts[i].distanceTo(cleanPts[cleanPts.length - 1]) > 1.2) cleanPts.push(pts[i]);
+  }
+  const curve = new T.CatmullRomCurve3(cleanPts, false, 'catmullrom', 0.22);
+  const rg = new T.Group();
+
+  // Crisp vibrant Apple Maps Navigation Sapphire route tube + soft luminous outer halo
+  const tube = new T.Mesh(
+    new T.TubeGeometry(curve, 64, 0.28, 10, false),
+    new T.MeshBasicMaterial({ color: 0x007aff })
+  );
+  tube.renderOrder = 12;
+  rg.add(tube);
+
+  const halo = new T.Mesh(
+    new T.TubeGeometry(curve, 64, 0.62, 8, false),
+    new T.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.34, depthWrite: false })
+  );
+  halo.renderOrder = 11;
+  rg.add(halo);
+
+  // Origin & Destination Beacon Rings (crisp double-ring Apple Maps pin base)
+  [cleanPts[0], cleanPts[cleanPts.length - 1]].forEach((pt, idx) => {
+    const outer = new T.Mesh(
+      new T.RingGeometry(0.75, 1.32, 28),
+      new T.MeshBasicMaterial({ color: idx === 0 ? 0xffffff : 0x007aff, transparent: true, opacity: 0.95, side: T.DoubleSide, depthWrite: false })
+    );
+    outer.rotation.x = -Math.PI / 2;
+    outer.position.set(pt.x, y - 0.08, pt.z);
+    outer.renderOrder = 13;
+    rg.add(outer);
+
+    const core = new T.Mesh(
+      new T.CircleGeometry(0.55, 24),
+      new T.MeshBasicMaterial({ color: idx === 0 ? 0x007aff : 0xffffff, transparent: true, opacity: 0.95, side: T.DoubleSide, depthWrite: false })
+    );
+    core.rotation.x = -Math.PI / 2;
+    core.position.set(pt.x, y - 0.06, pt.z);
+    core.renderOrder = 14;
+    rg.add(core);
+  });
+
+  // 6 Animated Flowing Pulse Beads along the route
+  const beadGeo = new T.SphereGeometry(0.36, 12, 12);
+  const beadMat = new T.MeshBasicMaterial({ color: 0xffffff });
+  const beads = [];
+  for (let i = 0; i < 6; i++) {
+    const b = new T.Mesh(beadGeo, beadMat);
+    b.renderOrder = 15;
+    rg.add(b);
+    beads.push(b);
+  }
+
+  ark3d.scene.add(rg);
+  ark3d.activeRouteGroup = rg;
+  ark3d.activeRouteCurve = curve;
+  ark3d.activeRouteBeads = beads;
+}
+
+/* --- PILAR 1: REAL OPENSTREETMAP (OVERPASS) 3D NEIGHBORHOOD EXTRUSION IN APPLE MAPS STYLE --- */
+async function resolveExactLatLngForOSM(empObj, signal) {
+  if (empObj?.volumetria && typeof empObj.volumetria.lat === 'number' && typeof empObj.volumetria.lng === 'number') {
+    return { lat: empObj.volumetria.lat, lng: empObj.volumetria.lng };
+  }
+  const addr = String(empObj?.end || '').trim();
+  const bairro = String(empObj?.bairro || '').trim();
+  const cidade = String(empObj?.cidade || 'Santo André').trim();
+  const qKey = `ark_geo_${addr}_${bairro}_${cidade}`.toLowerCase();
+  try {
+    const cached = sessionStorage.getItem(qKey);
+    if (cached) return JSON.parse(cached);
+  } catch (_) {}
+
+  if (addr && addr.length > 4) {
+    try {
+      const q = encodeURIComponent(`${addr}, ${bairro}, ${cidade}, SP, Brazil`);
+      const tCtrl = new AbortController();
+      const tid = setTimeout(() => tCtrl.abort(), 3200);
+      const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${q}`, {
+        signal: signal || tCtrl.signal,
+        headers: { 'Accept': 'application/json' }
+      });
+      clearTimeout(tid);
+      if (res.ok) {
+        const arr = await res.json();
+        if (Array.isArray(arr) && arr[0] && arr[0].lat && arr[0].lon) {
+          const hit = { lat: parseFloat(arr[0].lat), lng: parseFloat(arr[0].lon) };
+          try { sessionStorage.setItem(qKey, JSON.stringify(hit)); } catch (_) {}
+          return hit;
+        }
+      }
+    } catch (_) {}
+  }
+  if (typeof resolvePropertyLatLng === 'function') return resolvePropertyLatLng(empObj);
+  return { lat: -23.6639, lng: -46.5383 };
+}
+
+async function loadRealOSMNeighborhoodAsync(T, empObj, meta) {
+  if (!ark3d.scene || !ark3d.sharedCityAssets) return;
+  if (ark3d.osmAbort) { try { ark3d.osmAbort.abort(); } catch (_) {} }
+  const ctrl = new AbortController();
+  ark3d.osmAbort = ctrl;
+
+  const badge = document.getElementById('ark3d-osm-badge');
+  const badgeTxt = document.getElementById('ark3d-osm-badge-txt');
+  if (badgeTxt) badgeTxt.textContent = 'Carregando OSM...';
+
+  try {
+    const ll = await resolveExactLatLngForOSM(empObj, ctrl.signal);
+    if (ctrl.signal.aborted || !ark3d.scene) return;
+
+    const lat = Number(ll.lat), lng = Number(ll.lng);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+
+    const cacheKey = `ark_osm3d_${lat.toFixed(4)}_${lng.toFixed(4)}`;
+    let osmData = null;
+    try {
+      const c = sessionStorage.getItem(cacheKey);
+      if (c) osmData = JSON.parse(c);
+    } catch (_) {}
+
+    if (!osmData) {
+      const query = `[out:json][timeout:7];(way["building"](around:165,${lat},${lng});way["highway"~"^(primary|secondary|tertiary|residential|living_street|unclassified)$"](around:185,${lat},${lng});way["leisure"~"^(park|garden)$"](around:185,${lat},${lng}););out body;>;out skel qt;`;
+      const endpoints = [
+        'https://overpass-api.de/api/interpreter',
+        'https://overpass.kumi.systems/api/interpreter'
+      ];
+      for (const ep of endpoints) {
+        if (ctrl.signal.aborted) return;
+        try {
+          const tOut = setTimeout(() => ctrl.abort(), 5800);
+          const resp = await fetch(ep, {
+            method: 'POST',
+            body: 'data=' + encodeURIComponent(query),
+            signal: ctrl.signal
+          });
+          clearTimeout(tOut);
+          if (resp.ok) {
+            const j = await resp.json();
+            if (j && Array.isArray(j.elements) && j.elements.length > 10) {
+              osmData = j;
+              try { sessionStorage.setItem(cacheKey, JSON.stringify(j)); } catch (_) {}
+              break;
+            }
+          }
+        } catch (_) {}
+      }
+    }
+
+    if (ctrl.signal.aborted || !ark3d.scene || !osmData || !Array.isArray(osmData.elements)) {
+      if (badgeTxt) badgeTxt.textContent = 'Cidade 3D';
+      return;
+    }
+
+    const nodes = new Map();
+    const buildings = [];
+    const roads = [];
+    const parks = [];
+
+    osmData.elements.forEach(el => {
+      if (el.type === 'node') nodes.set(el.id, [el.lat, el.lon]);
+    });
+    osmData.elements.forEach(el => {
+      if (el.type !== 'way' || !Array.isArray(el.nodes) || el.nodes.length < 2) return;
+      const tags = el.tags || {};
+      if (tags.building) buildings.push(el);
+      else if (tags.highway) roads.push(el);
+      else if (tags.leisure) parks.push(el);
+    });
+
+    if (buildings.length < 6 && roads.length < 2) {
+      if (badgeTxt) badgeTxt.textContent = 'Cidade 3D';
+      return;
+    }
+
+    // Project real lat/lng to 3D scene meters (1 real meter = 0.34 scene units -> 165m = 56 units!)
+    const SCALE = 0.34;
+    const cosLat = Math.cos(lat * Math.PI / 180);
+    const toXZ = (nLat, nLng) => [
+      (nLng - lng) * 111320 * cosLat * SCALE,
+      -(nLat - lat) * 111320 * SCALE
+    ];
+
+    const realGroup = new T.Group();
+    const { cityPool, circleAOMat, roadMat, parkGrassMat } = ark3d.sharedCityAssets;
+    const palettes = ['warm', 'cool', 'clay', 'terracotta'];
+    const roofKeys = ['slate', 'warm', 'flat', 'hip'];
+
+    // 1. Real OSM Park Polygons
+    parks.slice(0, 12).forEach(way => {
+      const pts = way.nodes.map(id => nodes.get(id)).filter(Boolean).map(([la, lo]) => toXZ(la, lo));
+      if (pts.length < 3) return;
+      const shape = new T.Shape();
+      shape.moveTo(pts[0][0], -pts[0][1]);
+      for (let i = 1; i < pts.length; i++) shape.lineTo(pts[i][0], -pts[i][1]);
+      shape.closePath();
+      const geo = new T.ShapeGeometry(shape);
+      const mesh = new T.Mesh(geo, parkGrassMat);
+      mesh.rotation.x = -Math.PI / 2;
+      mesh.position.y = 0.14;
+      mesh.receiveShadow = true;
+      realGroup.add(mesh);
+
+      const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length;
+      const cz = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+      if (Math.hypot(cx, cz) > 8.5) addAppleMapsTree(T, realGroup, cx, cz, 1.0, circleAOMat, 'apple');
+    });
+
+    // 2. Real OSM Roads + Real Street Name Labels
+    const labeledNames = new Set();
+    roads.slice(0, 80).forEach(way => {
+      const pts = way.nodes.map(id => nodes.get(id)).filter(Boolean).map(([la, lo]) => toXZ(la, lo));
+      if (pts.length < 2) return;
+      const hw = way.tags?.highway || 'residential';
+      const rw = hw === 'primary' ? 5.6 : hw === 'secondary' ? 4.8 : hw === 'tertiary' ? 4.0 : 3.2;
+      let longestSeg = null, longestLen = 0;
+
+      for (let i = 0; i < pts.length - 1; i++) {
+        const [x1, z1] = pts[i], [x2, z2] = pts[i + 1];
+        const len = Math.hypot(x2 - x1, z2 - z1);
+        if (len < 0.6) continue;
+        const seg = new T.Mesh(new T.PlaneGeometry(rw, len + rw * 0.45), roadMat);
+        seg.rotation.x = -Math.PI / 2;
+        seg.rotation.z = Math.atan2(x2 - x1, z2 - z1);
+        seg.position.set((x1 + x2) / 2, 0.08, (z1 + z2) / 2);
+        seg.receiveShadow = true;
+        realGroup.add(seg);
+        if (len > longestLen) {
+          longestLen = len;
+          longestSeg = { mx: (x1 + x2) / 2, mz: (z1 + z2) / 2, ang: Math.atan2(z2 - z1, x2 - x1) };
+        }
+      }
+
+      const rName = way.tags?.name;
+      if (rName && longestSeg && longestLen > 9 && !labeledNames.has(rName) && labeledNames.size < 6) {
+        labeledNames.add(rName);
+        const lbl = new T.Mesh(
+          new T.PlaneGeometry(11.5, 1.4),
+          new T.MeshBasicMaterial({ map: makeStreetLabelTexture(T, rName), transparent: true, depthWrite: false })
+        );
+        lbl.rotation.x = -Math.PI / 2;
+        let rot = -longestSeg.ang;
+        if (rot > Math.PI / 2) rot -= Math.PI;
+        if (rot < -Math.PI / 2) rot += Math.PI;
+        lbl.rotation.z = rot;
+        lbl.position.set(longestSeg.mx, 0.13, longestSeg.mz);
+        realGroup.add(lbl);
+      }
+    });
+
+    // 3. Real OSM 3D Building Footprints Extruded in Apple Maps Ceramic Style!
+    let builtCount = 0;
+    buildings.slice(0, 140).forEach((way, idx) => {
+      const pts = way.nodes.map(id => nodes.get(id)).filter(Boolean).map(([la, lo]) => toXZ(la, lo));
+      if (pts.length < 3) return;
+      const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length;
+      const cz = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+      const distC = Math.hypot(cx, cz);
+      // Keep clear around central Hero Tower so our detailed architectural hero shines cleanly!
+      if (distC < 8.2 || distC > 66) return;
+
+      const shape = new T.Shape();
+      shape.moveTo(pts[0][0], -pts[0][1]);
+      for (let i = 1; i < pts.length; i++) shape.lineTo(pts[i][0], -pts[i][1]);
+      shape.closePath();
+
+      const tags = way.tags || {};
+      const parsedH = parseFloat(tags.height);
+      const parsedLvl = parseFloat(tags['building:levels']);
+      const hHash = ark3dHash(`osmb-${way.id || idx}`);
+      const h = Number.isFinite(parsedH) && parsedH > 2
+        ? Math.min(20, parsedH * SCALE * 1.15)
+        : Number.isFinite(parsedLvl) && parsedLvl > 0
+          ? Math.min(18, parsedLvl * 1.15 + 0.8)
+          : (3.2 + hHash * 7.8);
+
+      try {
+        const geo = new T.ExtrudeGeometry(shape, {
+          depth: h,
+          bevelEnabled: true,
+          bevelThickness: 0.08,
+          bevelSize: 0.06,
+          bevelSegments: 1
+        });
+        const pal = palettes[idx % palettes.length];
+        const rKey = roofKeys[idx % roofKeys.length];
+        const mesh = new T.Mesh(geo, [cityPool.roofs[rKey], cityPool.facades[pal]]);
+        mesh.rotation.x = -Math.PI / 2;
+        mesh.position.y = 0.14;
+        mesh.castShadow = distC < 38;
+        mesh.receiveShadow = true;
+        realGroup.add(mesh);
+        builtCount++;
+      } catch (_) {}
+    });
+
+    if (builtCount >= 6 && ark3d.scene && !ctrl.signal.aborted) {
+      if (ark3d.syntheticCityGroup) ark3d.syntheticCityGroup.visible = false;
+      ark3d.scene.add(realGroup);
+      ark3d.realOSMGroup = realGroup;
+      ark3d.osmRealCount = builtCount;
+      if (badge) badge.classList.add('is-real');
+      if (badgeTxt) badgeTxt.textContent = `OSM Real · ${builtCount} prédios`;
+      setArk3DSkyMode(ark3d.skyMode);
+    } else if (badgeTxt) {
+      badgeTxt.textContent = 'Cidade 3D';
+    }
+  } catch (_) {
+    if (badgeTxt) badgeTxt.textContent = 'Cidade 3D';
+  }
+}
+
 function focusArk3DPlace(placeId, opts = {}) {
   const pl = ark3d.places.find(x => x.id === placeId);
   if (!pl) return;
@@ -1533,6 +2069,13 @@ function focusArk3DPlace(placeId, opts = {}) {
 
   ark3d.activePlaceId = pl.id;
   flyArk3DCameraTo(pl.cam, 880);
+
+  // Draw animated 3D street route from Hero entrance to surrounding POIs!
+  if (pl.kind !== 'hero' && pl.kind !== 'amenity') {
+    showArk3DRouteToPlace(pl);
+  } else {
+    clearArk3DRoute();
+  }
 
   document.getElementById('ark3d-back-btn')?.classList.remove('hidden');
   document.querySelectorAll('.ark3d-marker').forEach(el => {
@@ -1580,6 +2123,7 @@ function focusArk3DPlace(placeId, opts = {}) {
 
 function resetArk3DOverview() {
   stopArk3DTour(false);
+  clearArk3DRoute();
   ark3d.activePlaceId = null;
   flyArk3DCameraTo(ark3d.overview, 850);
   document.getElementById('ark3d-back-btn')?.classList.add('hidden');
@@ -1613,7 +2157,7 @@ function updateArk3DMarkers(W, H) {
     const bottomLimit = hasFocus ? H - 24 : H - 84;
     const minTop = isFocused ? 12 : 58;
     const inView = sx > 14 && sx < W - 14 && sy > minTop && sy < bottomLimit;
-    const inTopLeftHud = hasFocus && !isFocused && sx < 96 && sy < 88;
+    const inTopLeftHud = !isFocused && sx < 245 && sy < 76;
     const inTopRightHud = !isFocused && sx > W - 320 && sy < 88;
     const inRightAside = !isFocused && sx > W - 78 && sy > H * 0.28 && sy < H * 0.72;
     if (!inView || inTopLeftHud || inTopRightHud || inRightAside) {
@@ -1663,6 +2207,7 @@ function updateArk3DMarkers(W, H) {
 }
 
 function stopArk3DExperience() {
+  if (ark3d.osmAbort) { try { ark3d.osmAbort.abort(); } catch (_) {} ark3d.osmAbort = null; }
   if (ark3d.tourTimer) { clearTimeout(ark3d.tourTimer); ark3d.tourTimer = null; }
   ark3d.tourPlaying = false;
   ark3d.flyover = false;
@@ -1682,9 +2227,16 @@ function stopArk3DExperience() {
   ark3d.warmGlowPlanes = [];
   ark3d.headlightCones = [];
   ark3d.rainSystem = null;
+  ark3d.walkRingsGroup = null;
+  ark3d.activeRouteGroup = null;
+  ark3d.activeRouteCurve = null;
+  ark3d.activeRouteBeads = [];
+  ark3d.syntheticCityGroup = null;
+  ark3d.realOSMGroup = null;
+  ark3d.sharedCityAssets = null;
 }
 
-/* --- MOUNT APPLE MAPS 3D CITY DIRECTLY AT TOP OF RESULT PAGE --- */
+/* --- MOUNT APPLE MAPS 3D CITY DIRECTLY AT TOP OF RESULT PAGE (BUILD v14.0) --- */
 function mountArk3DExperienceInto(targetEl, empObj) {
   if (!targetEl || !empObj) return;
   stopArk3DExperience();
@@ -1696,6 +2248,8 @@ function mountArk3DExperienceInto(targetEl, empObj) {
   ark3d.emp = empObj;
   ark3d.places = meta.places;
   ark3d.activePlaceId = null;
+  ark3d.solarOpen = false;
+  ark3d.osmRealCount = 0;
   ark3d.overview = {
     yaw: 0.64,
     pitch: 0.56,
@@ -1730,9 +2284,37 @@ function mountArk3DExperienceInto(targetEl, empObj) {
           }).join('')}
         </div>
 
-        <button type="button" id="ark3d-back-btn" onclick="resetArk3DOverview()" class="ark3d-glass ark3d-back hidden" title="Voltar à visão geral" aria-label="Voltar à visão geral">
-          ←
-        </button>
+        <!-- Top-Left Back + Real Solar Study Popover + Live OSM Badge -->
+        <div class="ark3d-top-left">
+          <div class="ark3d-top-left-row">
+            <button type="button" id="ark3d-back-btn" onclick="resetArk3DOverview()" class="ark3d-glass ark3d-back hidden" title="Voltar à visão geral" aria-label="Voltar à visão geral">
+              ←
+            </button>
+            <button type="button" id="ark3d-solar-toggle" onclick="toggleArk3DSolarPanel()" class="ark3d-glass ark3d-solar-btn" title="Simular Sol da Manhã × Sol da Tarde e sombra dos vizinhos">
+              <span>☀</span>
+              <span id="ark3d-solar-pill-lbl">Solar · ${formatArk3DHour(ark3d.solarHour)}</span>
+            </button>
+            <span id="ark3d-osm-badge" class="ark3d-glass ark3d-osm-badge hidden md:inline-flex" title="Malha urbana 3D do entorno">
+              <span class="ark3d-osm-dot"></span>
+              <span id="ark3d-osm-badge-txt">Cidade 3D</span>
+            </span>
+          </div>
+
+          <div id="ark3d-solar-panel" class="ark3d-glass ark3d-solar-panel hidden" role="dialog" aria-label="Simulador Solar">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-semibold uppercase tracking-[0.10em] text-white/60">Estudo Solar · Brasil</span>
+              <span id="ark3d-solar-readout" class="text-[12.5px] font-semibold text-white tabular">${formatArk3DHour(ark3d.solarHour)}</span>
+            </div>
+            <input id="ark3d-solar-slider" type="range" min="6.5" max="18.5" step="0.25" value="${ark3d.solarHour}"
+              oninput="setArk3DSolarHour(parseFloat(this.value))" class="ark3d-solar-slider" aria-label="Horário do sol" />
+            <div class="ark3d-solar-presets">
+              <button type="button" id="ark3d-sp-morning" onclick="setArk3DSolarHour(8.5)" class="ark3d-solar-preset">Manhã 8h30</button>
+              <button type="button" id="ark3d-sp-noon" onclick="setArk3DSolarHour(12)" class="ark3d-solar-preset">Meio-dia</button>
+              <button type="button" id="ark3d-sp-afternoon" onclick="setArk3DSolarHour(16.25)" class="ark3d-solar-preset">Tarde 16h</button>
+            </div>
+            <div id="ark3d-solar-insight" class="text-[11.5px] text-white/75 leading-snug"></div>
+          </div>
+        </div>
 
         <div class="ark3d-top-tools">
           <div class="ark3d-glass ark3d-time-pill" role="group" aria-label="Clima e horário">
@@ -1790,6 +2372,10 @@ function mountArk3DExperienceInto(targetEl, empObj) {
                 <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M21 3L3 10l8 3 3 8 7-18z"/></svg>
                 <span>Sobrevoar</span>
               </button>
+              <button type="button" id="ark3d-rings-btn" onclick="toggleArk3DWalkRings()" class="ark3d-glass ark3d-fly-pill ${ark3d.showWalkRings ? 'is-active' : ''}" title="Mostrar anéis de 5 min e 10 min a pé">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/></svg>
+                <span class="hidden sm:inline">Raio a pé</span>
+              </button>
             </div>
           </div>
           <nav class="ark3d-glass ark3d-nav-dock hidden lg:flex" aria-label="Destinos 3D">
@@ -1812,7 +2398,7 @@ function mountArk3DExperienceInto(targetEl, empObj) {
             </button>
           `).join('')}
         </div>
-        <span class="text-[12px] text-[#7A7A82] hidden md:inline">Arraste para girar · +/− para zoom · Alterne Dia, Pôr do sol, Noite ou Chuva</span>
+        <span class="text-[12px] text-[#7A7A82] hidden md:inline">Clique em um lugar para traçar a rota 3D · Use Solar para ver sombras reais</span>
       </div>
     </div>
   `;
@@ -1852,6 +2438,10 @@ function mountArk3DExperienceInto(targetEl, empObj) {
     ark3d.camera = camera;
     ark3d.container = host;
     setArk3DSkyMode(ark3d.skyMode);
+    syncArk3DSolarUI(ark3d.solarHour);
+
+    // Progressive Real OpenStreetMap 3D Block Enrichment (instant fallback stays active if offline!)
+    loadRealOSMNeighborhoodAsync(T, empObj, meta);
 
     const dom = renderer.domElement;
     dom.addEventListener('pointerdown', (ev) => {
@@ -1945,6 +2535,18 @@ function mountArk3DExperienceInto(targetEl, empObj) {
         cl.group.position.x += cl.speed;
         if (cl.group.position.x > 90) cl.group.position.x = -90;
       });
+      // Animate glowing pulse beads streaming along the active 3D street route!
+      if (ark3d.activeRouteCurve && ark3d.activeRouteBeads.length) {
+        const baseT = (ts * 0.00024) % 1;
+        const cnt = ark3d.activeRouteBeads.length;
+        for (let i = 0; i < cnt; i++) {
+          const u = (baseT + i / cnt) % 1;
+          const pt = ark3d.activeRouteCurve.getPointAt(u);
+          ark3d.activeRouteBeads[i].position.set(pt.x, pt.y + 0.14, pt.z);
+          const sc = 0.78 + Math.sin(u * Math.PI) * 0.52;
+          ark3d.activeRouteBeads[i].scale.setScalar(sc);
+        }
+      }
       if (ark3d.rainSystem && ark3d.rainSystem.mesh.visible) {
         const pos = ark3d.rainSystem.geo.attributes.position.array;
         for (let i = 0; i < ark3d.rainSystem.count; i++) {

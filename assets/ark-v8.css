@@ -956,14 +956,27 @@ html.stage-dark-mode, html.stage-dark-mode body {
 }
 .ark3d-marker.is-active .ark3d-pin-ico { color: #090D16 !important; }
 
-/* Top-Left Back + Top-Right Time & Fullscreen Tools */
-.ark3d-back {
+/* Top-Left Back + Solar Study Pill + OSM Badge (Build v14.0) */
+.ark3d-top-left {
   position: absolute;
   top: 18px;
   left: 18px;
-  z-index: 26;
-  width: 42px;
-  height: 42px;
+  z-index: 27;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  pointer-events: none;
+}
+.ark3d-top-left-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+}
+.ark3d-back {
+  width: 40px;
+  height: 40px;
   border-radius: 9999px;
   color: #FFFFFF;
   font-size: 17px;
@@ -976,6 +989,103 @@ html.stage-dark-mode, html.stage-dark-mode body {
 .ark3d-back:hover {
   background: rgba(255, 255, 255, 0.18);
   transform: scale(1.04);
+}
+.ark3d-solar-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 13px;
+  border-radius: 9999px;
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+.ark3d-solar-btn:hover { background: rgba(255, 255, 255, 0.16) !important; }
+.ark3d-solar-btn.is-active {
+  background: #FFFFFF !important;
+  border-color: #FFFFFF !important;
+  color: #090D16 !important;
+  font-weight: 600;
+}
+.ark3d-osm-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.84);
+  letter-spacing: 0.01em;
+}
+.ark3d-osm-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: #52B2FF;
+  box-shadow: 0 0 8px #52B2FF;
+}
+.ark3d-osm-badge.is-real .ark3d-osm-dot {
+  background: #34D399;
+  box-shadow: 0 0 8px #34D399;
+}
+.ark3d-solar-panel {
+  width: min(304px, calc(100vw - 44px));
+  border-radius: 18px;
+  padding: 13px 15px;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ark3d-solar-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 5px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #f59e0b 0%, #fde68a 28%, #ffffff 50%, #fbbf24 76%, #ea580c 100%);
+  outline: none;
+  cursor: pointer;
+}
+.ark3d-solar-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #FFFFFF;
+  border: 2px solid #090D16;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+}
+.ark3d-solar-presets {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.ark3d-solar-preset {
+  padding: 6px 6px;
+  border-radius: 10px;
+  font-size: 10.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: rgba(255, 255, 255, 0.86) !important;
+  background: rgba(255, 255, 255, 0.10) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  cursor: pointer;
+  transition: all 130ms ease;
+}
+.ark3d-solar-preset:hover { background: rgba(255, 255, 255, 0.18) !important; color: #FFFFFF !important; }
+.ark3d-solar-preset.is-active {
+  background: #FFFFFF !important;
+  color: #090D16 !important;
+  border-color: #FFFFFF !important;
+  font-weight: 600;
 }
 .ark3d-top-tools {
   position: absolute;
@@ -1265,13 +1375,21 @@ html.stage-dark-mode, html.stage-dark-mode body {
 
 @media (max-width: 640px) {
   .ark3d-stage { height: 520px; border-radius: 18px; }
+  .ark3d-top-left { top: 12px; left: 12px; }
+  .ark3d-top-left-row { gap: 6px; }
+  .ark3d-top-tools { top: 12px; right: 12px; gap: 5px; }
+  .ark3d-back { width: 34px; height: 34px; font-size: 15px; }
+  .ark3d-solar-btn { height: 34px; padding: 0 10px; font-size: 11px; gap: 4px; }
+  .ark3d-time-pill { padding: 3px; gap: 1px; }
+  .ark3d-time-btn { padding: 5px 7px; font-size: 12px; }
   .ark3d-pin-pill { padding: 5px 10px; font-size: 11px; gap: 5px; }
   .ark3d-pin-stem { height: 16px; }
   .ark3d-aside { right: 12px; top: auto; bottom: 74px; transform: none; gap: 7px; }
-  .ark3d-circle-btn { width: 36px; height: 36px; }
-  .ark3d-zoom-pill { width: 36px; }
-  .ark3d-zoom-pill button { width: 36px; height: 34px; }
+  .ark3d-circle-btn { width: 34px; height: 34px; }
+  .ark3d-zoom-pill { width: 34px; }
+  .ark3d-zoom-pill button { width: 34px; height: 32px; }
   .ark3d-footer-hud { left: 12px; right: 12px; bottom: 12px; }
+  .ark3d-tour-primary, .ark3d-fly-pill { height: 34px; padding: 0 11px; font-size: 11.5px; }
   .ark3d-detail, .ark3d-detail.has-photo {
     left: 12px;
     bottom: 12px;
