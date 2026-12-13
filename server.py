@@ -1035,12 +1035,14 @@ def _fetch_osm_pois(lat: float, lon: float, radius_m: int = 1000) -> Dict[str, A
     [out:json][timeout:4];
     (
       node["railway"~"station|subway_entrance"](around:{radius_m},{lat},{lon});
-      node["shop"~"supermarket|bakery"](around:{radius_m},{lat},{lon});
-      node["amenity"~"hospital|clinic|pharmacy|school|university|bank"](around:{radius_m},{lat},{lon});
+      node["shop"~"supermarket|hypermarket|mall|bakery"](around:{radius_m},{lat},{lon});
+      way["shop"~"supermarket|hypermarket|mall"](around:{radius_m},{lat},{lon});
+      node["amenity"~"hospital|clinic|pharmacy|school|college|university|bank"](around:{radius_m},{lat},{lon});
+      way["amenity"~"hospital|school|college|university"](around:{radius_m},{lat},{lon});
       node["leisure"~"park|fitness_centre"](around:{radius_m},{lat},{lon});
-      way["leisure"="park"](around:{radius_m},{lat},{lon});
+      way["leisure"~"park|fitness_centre"](around:{radius_m},{lat},{lon});
     );
-    out center 40;
+    out center 60;
     """
     pois: List[Dict[str, Any]] = []
     source = "regional_fallback"
@@ -1069,16 +1071,20 @@ def _fetch_osm_pois(lat: float, lon: float, radius_m: int = 1000) -> Dict[str, A
             cat = "Serviços"
             if tags.get("railway") in ("station", "subway_entrance"):
                 cat = "Mobilidade"
-            elif tags.get("shop") in ("supermarket", "bakery"):
-                cat = "Mercado"
-            elif tags.get("leisure") == "park":
-                cat = "Parque"
+            elif tags.get("shop") == "mall":
+                cat = "Shopping"
+            elif tags.get("shop") in ("supermarket", "hypermarket", "bakery"):
+                cat = "Supermercado"
             elif tags.get("leisure") == "fitness_centre":
                 cat = "Academia"
-            elif tags.get("amenity") in ("hospital", "clinic", "pharmacy"):
+            elif tags.get("amenity") in ("hospital", "clinic"):
+                cat = "Hospital"
+            elif tags.get("amenity") in ("school", "college", "university"):
+                cat = "Escola"
+            elif tags.get("leisure") == "park":
+                cat = "Parque"
+            elif tags.get("amenity") == "pharmacy":
                 cat = "Saúde"
-            elif tags.get("amenity") in ("school", "university"):
-                cat = "Educação"
             key = f"{cat}:{name.lower()[:18]}"
             if key in seen:
                 continue
@@ -1086,6 +1092,8 @@ def _fetch_osm_pois(lat: float, lon: float, radius_m: int = 1000) -> Dict[str, A
             pois.append({
                 "name": name[:36],
                 "cat": cat,
+                "lat": round(float(elat), 6),
+                "lng": round(float(elon), 6),
                 "distM": dist,
                 "walkMin": max(1, int(round(dist / 78.0))),
             })

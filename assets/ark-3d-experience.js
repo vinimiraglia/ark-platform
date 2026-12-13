@@ -1,4 +1,13 @@
-/* ============ ARK v13.0 — APPLE MAPS / ANYWHERE DETAILED 3D CITY ENGINE (SORA BAY × CATSKILLS HUD) ============ */
+/* ============ ARK v15.0 — REGIONAL 3D CITY ENGINE (WIDER VIEW + ESCOLAS, ACADEMIAS, SUPERMERCADOS, SHOPPINGS & HOSPITAIS) ============ */
+
+const ARK3D_POI_CATS = {
+  school:      { label: 'Escolas',       singular: 'Escola',       color: '#F59E0B', hex: 0xf59e0b },
+  gym:         { label: 'Academias',     singular: 'Academia',     color: '#EC4899', hex: 0xec4899 },
+  supermarket: { label: 'Supermercados', singular: 'Supermercado', color: '#10B981', hex: 0x10b981 },
+  mall:        { label: 'Shoppings',     singular: 'Shopping',     color: '#A855F7', hex: 0xa855f7 },
+  hospital:    { label: 'Hospitais',     singular: 'Hospital',     color: '#EF4444', hex: 0xef4444 }
+};
+const ARK3D_POI_CAT_ORDER = ['school', 'gym', 'supermarket', 'mall', 'hospital'];
 
 const ark3d = {
   loadingThree: null,
@@ -10,12 +19,13 @@ const ark3d = {
   emp: null,
   places: [],
   activePlaceId: null,
+  activeCategory: 'all',
   skyMode: 'day', // 'day' | 'sunset' | 'night' | 'rain' — Apple Maps crisp daylight default!
-  // Camera orbit state (telephoto architectural FOV like Apple Maps 3D!)
+  // Camera orbit state (wider regional Apple Maps 3D framing)
   yaw: 0.64,
-  pitch: 0.56,
-  dist: 52,
-  target: { x: 0, y: 3.2, z: 0 },
+  pitch: 0.62,
+  dist: 78,
+  target: { x: 0, y: 2.6, z: 0 },
   anim: null,
   dragging: false,
   moved: false,
@@ -47,10 +57,14 @@ const ark3d = {
   activeRouteBeads: [],
   syntheticCityGroup: null,
   realOSMGroup: null,
+  regionalPOIGroup: null,
+  regionalBeacons: [],
+  poiCatalogPromise: null,
   osmAbort: null,
+  poiAbort: null,
   osmRealCount: 0,
   sharedCityAssets: null,
-  overview: { yaw: 0.64, pitch: 0.56, dist: 52, target: { x: 0, y: 3.2, z: 0 } }
+  overview: { yaw: 0.64, pitch: 0.62, dist: 78, target: { x: 0, y: 2.6, z: 0 } }
 };
 
 function ensureThreeLoaded() {
@@ -826,18 +840,18 @@ function buildArk3DScene(T, empObj, meta) {
   const coneTex = makeHeadlightConeTexture(T);
 
   ark3d.skyDomeMat = new T.MeshBasicMaterial({ side: T.BackSide, fog: false, depthWrite: false });
-  const skyDome = new T.Mesh(new T.SphereGeometry(200, 40, 24), ark3d.skyDomeMat);
+  const skyDome = new T.Mesh(new T.SphereGeometry(320, 40, 24), ark3d.skyDomeMat);
   scene.add(skyDome);
 
   const cloudMat = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.26, depthWrite: false });
   for (let i = 0; i < 6; i++) {
     const cg = new T.Group();
     const ang = (i / 6) * Math.PI * 2;
-    const rad = 58 + (i % 3) * 18;
-    cg.position.set(Math.cos(ang) * rad, 36 + (i % 2) * 5, Math.sin(ang) * rad);
+    const rad = 82 + (i % 3) * 22;
+    cg.position.set(Math.cos(ang) * rad, 44 + (i % 2) * 6, Math.sin(ang) * rad);
     for (let k = 0; k < 3; k++) {
-      const puff = new T.Mesh(new T.SphereGeometry(4.4 + k * 1.1, 10, 8), cloudMat);
-      puff.position.set((k - 1) * 4.8, (k % 2) * 0.7, 0);
+      const puff = new T.Mesh(new T.SphereGeometry(5.2 + k * 1.2, 10, 8), cloudMat);
+      puff.position.set((k - 1) * 5.4, (k % 2) * 0.8, 0);
       puff.scale.set(1.7, 0.36, 1.0);
       cg.add(puff);
     }
@@ -854,11 +868,11 @@ function buildArk3DScene(T, empObj, meta) {
   sun.shadow.mapSize.width = 1024;
   sun.shadow.mapSize.height = 1024;
   sun.shadow.camera.near = 6;
-  sun.shadow.camera.far = 140;
-  sun.shadow.camera.left = -46;
-  sun.shadow.camera.right = 46;
-  sun.shadow.camera.top = 46;
-  sun.shadow.camera.bottom = -46;
+  sun.shadow.camera.far = 210;
+  sun.shadow.camera.left = -72;
+  sun.shadow.camera.right = 72;
+  sun.shadow.camera.top = 72;
+  sun.shadow.camera.bottom = -72;
   sun.shadow.bias = -0.00045;
   sun.shadow.radius = 2.6;
   scene.add(sun);
@@ -869,9 +883,9 @@ function buildArk3DScene(T, empObj, meta) {
 
   ark3d.lights = { hemi, sun, rim, cloudMat };
 
-  // Continuous urban ground + road & sidewalk materials
+  // Continuous urban ground + road & sidewalk materials (expanded for wider regional zoom-out)
   const baseGroundMat = new T.MeshStandardMaterial({ color: 0xdce1e8, roughness: 0.92, metalness: 0.02 });
-  const baseGround = new T.Mesh(new T.PlaneGeometry(380, 380), baseGroundMat);
+  const baseGround = new T.Mesh(new T.PlaneGeometry(640, 640), baseGroundMat);
   baseGround.rotation.x = -Math.PI / 2;
   baseGround.receiveShadow = true;
   scene.add(baseGround);
@@ -885,11 +899,11 @@ function buildArk3DScene(T, empObj, meta) {
   ark3d.cityMaterials = { baseGroundMat, roadMat, crossMat, sidewalkMat, parkGrassMat };
 
   const syntheticCityGroup = new T.Group();
-  const roadCoords = [-9.5, 9.5, -30.5, 30.5];
+  const roadCoords = [-52.5, -30.5, -9.5, 9.5, 30.5, 52.5];
   roadCoords.forEach((coord) => {
-    const rZ = new T.Mesh(new T.PlaneGeometry(5.6, 240), roadMat);
+    const rZ = new T.Mesh(new T.PlaneGeometry(5.6, 360), roadMat);
     rZ.rotation.x = -Math.PI / 2; rZ.position.set(coord, 0.04, 0); rZ.receiveShadow = true; syntheticCityGroup.add(rZ);
-    const rX = new T.Mesh(new T.PlaneGeometry(240, 5.6), roadMat);
+    const rX = new T.Mesh(new T.PlaneGeometry(360, 5.6), roadMat);
     rX.rotation.x = -Math.PI / 2; rX.position.set(0, 0.05, coord); rX.receiveShadow = true; syntheticCityGroup.add(rX);
   });
 
@@ -1271,6 +1285,31 @@ function buildArk3DScene(T, empObj, meta) {
     });
   });
 
+  // Regional outer ring (±64) so zoomed-out panoramic framing stays dense & urban
+  const farRingCoords = [
+    [-64, -64], [-42, -64], [-20, -64], [0, -64], [20, -64], [42, -64], [64, -64],
+    [-64, -42], [64, -42], [-64, -20], [64, -20], [-64, 0], [64, 0],
+    [-64, 20], [64, 20], [-64, 42], [64, 42],
+    [-64, 64], [-42, 64], [-20, 64], [0, 64], [20, 64], [42, 64], [64, 64]
+  ];
+  farRingCoords.forEach(([fx, fz], fi) => {
+    const fPad = new T.Mesh(new T.BoxGeometry(16.2, 0.18, 16.2), sidewalkMat);
+    fPad.position.set(fx, 0.09, fz); syntheticCityGroup.add(fPad);
+    [[-3.6, -3.2], [3.6, 3.4]].forEach(([dx, dz], si) => {
+      const sKey = `far-${fi}-${si}-${seed}`;
+      const r = ark3dHash(sKey);
+      addAppleCityBuilding(T, syntheticCityGroup, {
+        x: fx + dx, z: fz + dz,
+        w: 6.0 + r * 2.2, h: 3.2 + r * 7.8, d: 5.8 + (1 - r) * 2.0,
+        palette: palettes[(fi + si) % palettes.length],
+        roofStyle: roofStyles[(fi + si) % roofStyles.length],
+        seed: sKey,
+        cornerShop: false,
+        castShadow: false
+      }, null, null, cityPool);
+    });
+  });
+
   // Streetlamps with Warm Light Pools at Key Intersections
   [
     [6.4, 6.4], [-6.4, 6.4], [12.8, 6.4], [6.4, -6.4], [-6.4, -6.4],
@@ -1305,6 +1344,11 @@ function buildArk3DScene(T, empObj, meta) {
   ark3d.syntheticCityGroup = syntheticCityGroup;
   ark3d.sharedCityAssets = { cityPool, circleAOMat, rectAOMat, roadMat, sidewalkMat, parkGrassMat, warmPoolTex };
 
+  // Regional POI 3D Beacons Layer (Escolas, Academias, Supermercados, Shoppings & Hospitais)
+  ark3d.regionalPOIGroup = new T.Group();
+  ark3d.regionalBeacons = [];
+  scene.add(ark3d.regionalPOIGroup);
+
   // Walkability Rings (5 min / 10 min)
   ark3d.walkRingsGroup = buildArk3DWalkRings(T);
   scene.add(ark3d.walkRingsGroup);
@@ -1313,9 +1357,9 @@ function buildArk3DScene(T, empObj, meta) {
   const rainCount = 950;
   const rainPos = new Float32Array(rainCount * 6);
   for (let i = 0; i < rainCount; i++) {
-    const rx = (ark3dHash(`rx-${i}`) - 0.5) * 92;
-    const ry = ark3dHash(`ry-${i}`) * 46;
-    const rz = (ark3dHash(`rz-${i}`) - 0.5) * 92;
+    const rx = (ark3dHash(`rx-${i}`) - 0.5) * 124;
+    const ry = ark3dHash(`ry-${i}`) * 54;
+    const rz = (ark3dHash(`rz-${i}`) - 0.5) * 124;
     const idx = i * 6;
     rainPos[idx] = rx; rainPos[idx + 1] = ry; rainPos[idx + 2] = rz;
     rainPos[idx + 3] = rx - 0.14; rainPos[idx + 4] = ry - 1.35; rainPos[idx + 5] = rz - 0.08;
@@ -1348,7 +1392,7 @@ function setArk3DSkyMode(mode) {
   const T = window.THREE;
   const presets = {
     day: {
-      bg: 0xdce8f4, fog: 0xe3eef8, fogDens: 0.0040,
+      bg: 0xdce8f4, fog: 0xe3eef8, fogDens: 0.0022,
       hemiSky: 0xf2f8ff, hemiGnd: 0x9aa4b2, hemiInt: 1.18,
       sunCol: 0xfff8ea, sunInt: 1.72, sunPos: [36, 50, 26],
       rimCol: 0x98ccff, rimInt: 0.36, cloudOp: 0.28,
@@ -1357,7 +1401,7 @@ function setArk3DSkyMode(mode) {
       exposure: 1.08
     },
     sunset: {
-      bg: 0x523c52, fog: 0x6c4c5c, fogDens: 0.0052,
+      bg: 0x523c52, fog: 0x6c4c5c, fogDens: 0.0030,
       hemiSky: 0xffd0a4, hemiGnd: 0x3b3d52, hemiInt: 0.96,
       sunCol: 0xffa660, sunInt: 1.85, sunPos: [42, 16, 20],
       rimCol: 0x62b8ff, rimInt: 0.56, cloudOp: 0.18,
@@ -1366,7 +1410,7 @@ function setArk3DSkyMode(mode) {
       exposure: 1.06
     },
     night: {
-      bg: 0x131930, fog: 0x1b2342, fogDens: 0.0062,
+      bg: 0x131930, fog: 0x1b2342, fogDens: 0.0036,
       hemiSky: 0x495f9c, hemiGnd: 0x1b223b, hemiInt: 0.82,
       sunCol: 0x86a8ff, sunInt: 0.85, sunPos: [-26, 36, -20],
       rimCol: 0x6b8cff, rimInt: 0.72, cloudOp: 0.05,
@@ -1375,7 +1419,7 @@ function setArk3DSkyMode(mode) {
       exposure: 1.14
     },
     rain: {
-      bg: 0x36455c, fog: 0x4a5b73, fogDens: 0.0074,
+      bg: 0x36455c, fog: 0x4a5b73, fogDens: 0.0046,
       hemiSky: 0x8ea7c4, hemiGnd: 0x2d3748, hemiInt: 0.92,
       sunCol: 0xb6cce6, sunInt: 0.95, sunPos: [22, 38, 18],
       rimCol: 0x76b8f2, rimInt: 0.60, cloudOp: 0.34,
@@ -1439,7 +1483,32 @@ function flyArk3DCameraTo(dest, durationMs = 900) {
   };
 }
 
+function ark3dIsRegionalCat(kind) {
+  return !!ARK3D_POI_CATS[kind];
+}
+
+function ark3dKindColor(kind) {
+  if (ARK3D_POI_CATS[kind]) return ARK3D_POI_CATS[kind].color;
+  if (kind === 'park') return '#34D399';
+  if (kind === 'transit') return '#38BDF8';
+  if (kind === 'comp') return '#C084FC';
+  return '#52B2FF';
+}
+
+function ark3dKindHex(kind) {
+  if (ARK3D_POI_CATS[kind]) return ARK3D_POI_CATS[kind].hex;
+  if (kind === 'park') return 0x34d399;
+  if (kind === 'transit') return 0x38bdf8;
+  if (kind === 'comp') return 0xc084fc;
+  return 0x007aff;
+}
+
 function ark3dKindIcon(kind) {
+  if (kind === 'school') return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M2 10l10-5 10 5-10 5-10-5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M6 12v5c0 1.6 2.7 3 6 3s6-1.4 6-3v-5M22 10v6"/></svg>';
+  if (kind === 'gym') return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>';
+  if (kind === 'supermarket') return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M3 4h2l2.4 10.5a1.5 1.5 0 001.46 1.15h8.74a1.5 1.5 0 001.45-1.13L21 7H6.2"/><circle cx="9.5" cy="19.5" r="1.4"/><circle cx="17.5" cy="19.5" r="1.4"/></svg>';
+  if (kind === 'mall') return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M6 8h12l1 12H5L6 8z"/><path stroke-linecap="round" stroke-linejoin="round" d="M9 8V6a3 3 0 016 0v2"/></svg>';
+  if (kind === 'hospital') return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="3.5"/><path stroke-linecap="round" d="M12 8v8M8 12h8"/></svg>';
   if (kind === 'park') return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3l5 7h-3l4 6H6l4-6H7l5-7zM12 16v5"/></svg>';
   if (kind === 'transit') return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="5" y="4" width="14" height="13" rx="3"/><path stroke-linecap="round" d="M5 12h14M9 17l-2 3m8-3l2 3"/></svg>';
   if (kind === 'amenity') return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M2 8q2.5-2.5 5 0t5 0 5 0 5 0M2 14q2.5-2.5 5 0t5 0 5 0 5 0M2 19q2.5-2.5 5 0t5 0 5 0 5 0"/></svg>';
@@ -1525,8 +1594,8 @@ function toggleArk3DFlyover() {
   ark3d.flyover = true;
   flyArk3DCameraTo({
     yaw: ark3d.yaw + 0.35,
-    pitch: 0.38,
-    dist: Math.max(32, ark3d.overview.dist * 0.78),
+    pitch: 0.44,
+    dist: Math.max(46, ark3d.overview.dist * 0.84),
     target: { x: 0, y: ark3d.overview.target.y * 1.15, z: 0 }
   }, 950);
   syncArk3DControlsUI();
@@ -1534,7 +1603,7 @@ function toggleArk3DFlyover() {
 
 function zoomArk3D(factor) {
   ark3d.anim = null;
-  ark3d.dist = Math.max(13, Math.min(78, ark3d.dist * factor));
+  ark3d.dist = Math.max(13, Math.min(138, ark3d.dist * factor));
 }
 
 function toggleArk3DFullscreen() {
@@ -1696,8 +1765,8 @@ function buildArk3DWalkRings(T) {
     g.add(spr);
   };
 
-  makeRing(14.8, '5 min a pé · 380 m', 0x007aff, 'rgba(56, 189, 248, 0.95)', 0.92, -0.58);
-  makeRing(24.5, '10 min a pé · 750 m', 0x38bdf8, 'rgba(125, 211, 252, 0.90)', 0.72, -0.22);
+  makeRing(21.5, '5 min a pé · 380 m', 0x007aff, 'rgba(56, 189, 248, 0.95)', 0.92, -0.58);
+  makeRing(38.0, '10 min a pé · 750 m', 0x38bdf8, 'rgba(125, 211, 252, 0.90)', 0.72, -0.22);
   return g;
 }
 
@@ -1709,9 +1778,9 @@ function toggleArk3DWalkRings() {
   if (ark3d.showWalkRings && !ark3d.activePlaceId && ark3d.overview) {
     flyArk3DCameraTo({
       yaw: ark3d.yaw,
-      pitch: Math.max(ark3d.pitch, 0.72),
-      dist: Math.max(ark3d.dist, 72),
-      target: { x: 0, y: 1.6, z: 0 }
+      pitch: Math.max(ark3d.pitch, 0.74),
+      dist: Math.max(ark3d.dist, 98),
+      target: { x: 0, y: 1.4, z: 0 }
     }, 700);
   } else if (!ark3d.showWalkRings && !ark3d.activePlaceId && ark3d.overview) {
     flyArk3DCameraTo(ark3d.overview, 650);
@@ -1735,7 +1804,8 @@ function showArk3DRouteToPlace(pl) {
   if (typeof pl.slotX !== 'number' || typeof pl.slotZ !== 'number') return;
 
   const sx = pl.slotX, sz = pl.slotZ;
-  const y = 0.58;
+  const y = 0.62;
+  const routeHex = ark3dKindHex(pl.kind);
   // Realistic street-following route from Hero entrance along core avenues (±9.5) to destination!
   const midX = sx >= 0 ? 9.5 : -9.5;
   const midZ = sz >= 0 ? 9.5 : -9.5;
@@ -1755,17 +1825,17 @@ function showArk3DRouteToPlace(pl) {
   const curve = new T.CatmullRomCurve3(cleanPts, false, 'catmullrom', 0.22);
   const rg = new T.Group();
 
-  // Crisp vibrant Apple Maps Navigation Sapphire route tube + soft luminous outer halo
+  // Crisp vibrant category-accented route tube + soft luminous outer halo
   const tube = new T.Mesh(
-    new T.TubeGeometry(curve, 64, 0.28, 10, false),
-    new T.MeshBasicMaterial({ color: 0x007aff })
+    new T.TubeGeometry(curve, 64, 0.30, 10, false),
+    new T.MeshBasicMaterial({ color: routeHex })
   );
   tube.renderOrder = 12;
   rg.add(tube);
 
   const halo = new T.Mesh(
-    new T.TubeGeometry(curve, 64, 0.62, 8, false),
-    new T.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.34, depthWrite: false })
+    new T.TubeGeometry(curve, 64, 0.68, 8, false),
+    new T.MeshBasicMaterial({ color: routeHex, transparent: true, opacity: 0.32, depthWrite: false })
   );
   halo.renderOrder = 11;
   rg.add(halo);
@@ -1773,8 +1843,8 @@ function showArk3DRouteToPlace(pl) {
   // Origin & Destination Beacon Rings (crisp double-ring Apple Maps pin base)
   [cleanPts[0], cleanPts[cleanPts.length - 1]].forEach((pt, idx) => {
     const outer = new T.Mesh(
-      new T.RingGeometry(0.75, 1.32, 28),
-      new T.MeshBasicMaterial({ color: idx === 0 ? 0xffffff : 0x007aff, transparent: true, opacity: 0.95, side: T.DoubleSide, depthWrite: false })
+      new T.RingGeometry(0.85, 1.45, 28),
+      new T.MeshBasicMaterial({ color: idx === 0 ? 0xffffff : routeHex, transparent: true, opacity: 0.95, side: T.DoubleSide, depthWrite: false })
     );
     outer.rotation.x = -Math.PI / 2;
     outer.position.set(pt.x, y - 0.08, pt.z);
@@ -1782,8 +1852,8 @@ function showArk3DRouteToPlace(pl) {
     rg.add(outer);
 
     const core = new T.Mesh(
-      new T.CircleGeometry(0.55, 24),
-      new T.MeshBasicMaterial({ color: idx === 0 ? 0x007aff : 0xffffff, transparent: true, opacity: 0.95, side: T.DoubleSide, depthWrite: false })
+      new T.CircleGeometry(0.60, 24),
+      new T.MeshBasicMaterial({ color: idx === 0 ? routeHex : 0xffffff, transparent: true, opacity: 0.95, side: T.DoubleSide, depthWrite: false })
     );
     core.rotation.x = -Math.PI / 2;
     core.position.set(pt.x, y - 0.06, pt.z);
@@ -1863,7 +1933,7 @@ async function loadRealOSMNeighborhoodAsync(T, empObj, meta) {
     const lat = Number(ll.lat), lng = Number(ll.lng);
     if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
 
-    const cacheKey = `ark_osm3d_${lat.toFixed(4)}_${lng.toFixed(4)}`;
+    const cacheKey = `ark_osm3d_v2_${lat.toFixed(4)}_${lng.toFixed(4)}`;
     let osmData = null;
     try {
       const c = sessionStorage.getItem(cacheKey);
@@ -1871,7 +1941,7 @@ async function loadRealOSMNeighborhoodAsync(T, empObj, meta) {
     } catch (_) {}
 
     if (!osmData) {
-      const query = `[out:json][timeout:7];(way["building"](around:165,${lat},${lng});way["highway"~"^(primary|secondary|tertiary|residential|living_street|unclassified)$"](around:185,${lat},${lng});way["leisure"~"^(park|garden)$"](around:185,${lat},${lng}););out body;>;out skel qt;`;
+      const query = `[out:json][timeout:8];(way["building"](around:270,${lat},${lng});way["highway"~"^(primary|secondary|tertiary|residential|living_street|unclassified)$"](around:320,${lat},${lng});way["leisure"~"^(park|garden)$"](around:320,${lat},${lng}););out body;>;out skel qt;`;
       const endpoints = [
         'https://overpass-api.de/api/interpreter',
         'https://overpass.kumi.systems/api/interpreter'
@@ -1879,13 +1949,17 @@ async function loadRealOSMNeighborhoodAsync(T, empObj, meta) {
       for (const ep of endpoints) {
         if (ctrl.signal.aborted) return;
         try {
-          const tOut = setTimeout(() => ctrl.abort(), 5800);
+          const epCtrl = new AbortController();
+          const onOuterAbort = () => epCtrl.abort();
+          ctrl.signal.addEventListener('abort', onOuterAbort, { once: true });
+          const tOut = setTimeout(() => epCtrl.abort(), 5800);
           const resp = await fetch(ep, {
             method: 'POST',
             body: 'data=' + encodeURIComponent(query),
-            signal: ctrl.signal
+            signal: epCtrl.signal
           });
           clearTimeout(tOut);
+          ctrl.signal.removeEventListener('abort', onOuterAbort);
           if (resp.ok) {
             const j = await resp.json();
             if (j && Array.isArray(j.elements) && j.elements.length > 10) {
@@ -1924,8 +1998,8 @@ async function loadRealOSMNeighborhoodAsync(T, empObj, meta) {
       return;
     }
 
-    // Project real lat/lng to 3D scene meters (1 real meter = 0.34 scene units -> 165m = 56 units!)
-    const SCALE = 0.34;
+    // Project real lat/lng to 3D scene meters (1 real meter = 0.30 scene units -> 270m = 81 units!)
+    const SCALE = 0.30;
     const cosLat = Math.cos(lat * Math.PI / 180);
     const toXZ = (nLat, nLng) => [
       (nLng - lng) * 111320 * cosLat * SCALE,
@@ -1938,7 +2012,7 @@ async function loadRealOSMNeighborhoodAsync(T, empObj, meta) {
     const roofKeys = ['slate', 'warm', 'flat', 'hip'];
 
     // 1. Real OSM Park Polygons
-    parks.slice(0, 12).forEach(way => {
+    parks.slice(0, 18).forEach(way => {
       const pts = way.nodes.map(id => nodes.get(id)).filter(Boolean).map(([la, lo]) => toXZ(la, lo));
       if (pts.length < 3) return;
       const shape = new T.Shape();
@@ -1959,7 +2033,7 @@ async function loadRealOSMNeighborhoodAsync(T, empObj, meta) {
 
     // 2. Real OSM Roads + Real Street Name Labels
     const labeledNames = new Set();
-    roads.slice(0, 80).forEach(way => {
+    roads.slice(0, 140).forEach(way => {
       const pts = way.nodes.map(id => nodes.get(id)).filter(Boolean).map(([la, lo]) => toXZ(la, lo));
       if (pts.length < 2) return;
       const hw = way.tags?.highway || 'residential';
@@ -1983,7 +2057,7 @@ async function loadRealOSMNeighborhoodAsync(T, empObj, meta) {
       }
 
       const rName = way.tags?.name;
-      if (rName && longestSeg && longestLen > 9 && !labeledNames.has(rName) && labeledNames.size < 6) {
+      if (rName && longestSeg && longestLen > 9 && !labeledNames.has(rName) && labeledNames.size < 10) {
         labeledNames.add(rName);
         const lbl = new T.Mesh(
           new T.PlaneGeometry(11.5, 1.4),
@@ -2001,14 +2075,14 @@ async function loadRealOSMNeighborhoodAsync(T, empObj, meta) {
 
     // 3. Real OSM 3D Building Footprints Extruded in Apple Maps Ceramic Style!
     let builtCount = 0;
-    buildings.slice(0, 140).forEach((way, idx) => {
+    buildings.slice(0, 210).forEach((way, idx) => {
       const pts = way.nodes.map(id => nodes.get(id)).filter(Boolean).map(([la, lo]) => toXZ(la, lo));
       if (pts.length < 3) return;
       const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length;
       const cz = pts.reduce((s, p) => s + p[1], 0) / pts.length;
       const distC = Math.hypot(cx, cz);
       // Keep clear around central Hero Tower so our detailed architectural hero shines cleanly!
-      if (distC < 8.2 || distC > 66) return;
+      if (distC < 8.2 || distC > 98) return;
 
       const shape = new T.Shape();
       shape.moveTo(pts[0][0], -pts[0][1]);
@@ -2038,7 +2112,7 @@ async function loadRealOSMNeighborhoodAsync(T, empObj, meta) {
         const mesh = new T.Mesh(geo, [cityPool.roofs[rKey], cityPool.facades[pal]]);
         mesh.rotation.x = -Math.PI / 2;
         mesh.position.y = 0.14;
-        mesh.castShadow = distC < 38;
+        mesh.castShadow = distC < 44;
         mesh.receiveShadow = true;
         realGroup.add(mesh);
         builtCount++;
@@ -2059,6 +2133,394 @@ async function loadRealOSMNeighborhoodAsync(T, empObj, meta) {
   } catch (_) {
     if (badgeTxt) badgeTxt.textContent = 'Cidade 3D';
   }
+}
+
+/* --- REGIONAL POI HIGHLIGHTING: ESCOLAS, ACADEMIAS, SUPERMERCADOS, SHOPPINGS & HOSPITAIS --- */
+function loadLocalPOICatalog() {
+  if (ark3d.poiCatalogPromise) return ark3d.poiCatalogPromise;
+  const src = typeof arkAssetSrc === 'function' ? arkAssetSrc('assets/ark-pois.json') : 'assets/ark-pois.json';
+  ark3d.poiCatalogPromise = fetch(src + '?v=15.0')
+    .then(r => (r.ok ? r.json() : null))
+    .then(j => (j && Array.isArray(j.pois) ? j.pois : []))
+    .catch(() => []);
+  return ark3d.poiCatalogPromise;
+}
+
+function ark3dHaversineM(lat1, lng1, lat2, lng2) {
+  const R = 6371000;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLng = (lng2 - lng1) * Math.PI / 180;
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(Math.max(0, 1 - a)));
+}
+
+function addRegionalPOIBeacon(T, pl) {
+  if (!ark3d.regionalPOIGroup || !T) return null;
+  const hex = ark3dKindHex(pl.kind);
+  const g = new T.Group();
+  g.position.set(pl.slotX, 0, pl.slotZ);
+
+  // Soft glowing ground radar halo ring
+  const ring = new T.Mesh(
+    new T.TorusGeometry(2.3, 0.22, 10, 32),
+    new T.MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.92, depthWrite: false })
+  );
+  ring.rotation.x = Math.PI / 2;
+  ring.position.y = 0.48;
+  ring.renderOrder = 10;
+  g.add(ring);
+
+  const disc = new T.Mesh(
+    new T.CircleGeometry(2.3, 28),
+    new T.MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.24, depthWrite: false })
+  );
+  disc.rotation.x = -Math.PI / 2;
+  disc.position.y = 0.34;
+  disc.renderOrder = 9;
+  g.add(disc);
+
+  // Sleek translucent vertical pillar rising cleanly above surrounding blocks
+  const beamH = 7.4;
+  const beam = new T.Mesh(
+    new T.CylinderGeometry(0.16, 0.42, beamH, 12, 1, true),
+    new T.MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.42, side: T.DoubleSide, depthWrite: false })
+  );
+  beam.position.y = beamH / 2 + 0.4;
+  beam.renderOrder = 11;
+  g.add(beam);
+
+  // Floating glowing diamond crystal above rooftop height
+  const gem = new T.Mesh(
+    new T.OctahedronGeometry(1.15, 0),
+    new T.MeshStandardMaterial({
+      color: hex,
+      emissive: hex,
+      emissiveIntensity: 0.65,
+      roughness: 0.22,
+      metalness: 0.28
+    })
+  );
+  gem.position.y = beamH + 1.5;
+  gem.castShadow = false;
+  g.add(gem);
+
+  ark3d.regionalPOIGroup.add(g);
+  const entry = { placeId: pl.id, kind: pl.kind, group: g, gem, baseY: beamH + 1.5, phase: ark3dHash(pl.id) * Math.PI * 2 };
+  ark3d.regionalBeacons.push(entry);
+  return entry;
+}
+
+function buildArk3DMarkerHtml(pl) {
+  const dotColor = ark3dKindColor(pl.kind);
+  const isCat = ark3dIsRegionalCat(pl.kind);
+  const shortDist = pl.shortDist || '';
+  const isAct = ark3d.activePlaceId === pl.id;
+  return `
+    <button type="button" class="ark3d-marker ${isCat ? 'is-poi-cat' : ''} ${isAct ? 'is-active' : ''}" data-place-id="${pl.id}" data-kind="${pl.kind}" style="--pin-accent:${dotColor};" onclick="focusArk3DPlace('${pl.id}')">
+      <span class="ark3d-pin-pill">
+        <span class="ark3d-pin-ico" style="color:${dotColor};">${ark3dKindIcon(pl.kind)}</span>
+        <span class="ark3d-marker-name">${pl.name.slice(0, isCat ? 22 : 26)}</span>
+        ${shortDist ? `<span class="ark3d-pin-dist">${shortDist}</span>` : ''}
+      </span>
+      <span class="ark3d-pin-stem" aria-hidden="true"></span>
+      <span class="ark3d-pin-anchor" aria-hidden="true"></span>
+    </button>
+  `;
+}
+
+function rebuildArk3DMarkersAndFilters() {
+  const markersHost = document.getElementById('ark3d-markers');
+  if (markersHost) {
+    markersHost.innerHTML = ark3d.places.map(pl => buildArk3DMarkerHtml(pl)).join('');
+  }
+
+  const filterHost = document.getElementById('ark3d-cat-filters');
+  if (filterHost) {
+    const counts = {};
+    ARK3D_POI_CAT_ORDER.forEach(c => { counts[c] = 0; });
+    ark3d.places.forEach(pl => {
+      if (counts[pl.kind] !== undefined) counts[pl.kind]++;
+    });
+    const totalReg = ARK3D_POI_CAT_ORDER.reduce((s, c) => s + counts[c], 0);
+    const activeCat = ark3d.activeCategory || 'all';
+    const allChip = `
+      <button type="button" class="ark3d-cat-chip ${activeCat === 'all' ? 'is-active' : ''}" style="--cat-accent:#52B2FF;" onclick="setArk3DCategoryFilter('all')">
+        <span class="ark3d-cat-dot"></span>
+        <span>Região completa</span>
+        ${totalReg > 0 ? `<span class="ark3d-cat-cnt">${totalReg}</span>` : ''}
+      </button>
+    `;
+    const catChips = ARK3D_POI_CAT_ORDER.map(cat => {
+      const cfg = ARK3D_POI_CATS[cat];
+      const cnt = counts[cat];
+      return `
+        <button type="button" class="ark3d-cat-chip ${activeCat === cat ? 'is-active' : ''}" style="--cat-accent:${cfg.color};" onclick="setArk3DCategoryFilter('${cat}')">
+          <span class="ark3d-cat-dot"></span>
+          <span>${cfg.label}</span>
+          <span class="ark3d-cat-cnt">${cnt}</span>
+        </button>
+      `;
+    }).join('');
+    filterHost.innerHTML = allChip + catChips;
+  }
+
+  const chipsHost = document.getElementById('ark3d-bottom-chips');
+  if (chipsHost) {
+    const activeCat = ark3d.activeCategory || 'all';
+    const filtered = activeCat === 'all'
+      ? ark3d.places
+      : ark3d.places.filter(pl => pl.kind === 'hero' || pl.kind === activeCat);
+    chipsHost.innerHTML = filtered.map(pl => {
+      const col = ark3dKindColor(pl.kind);
+      const isAct = ark3d.activePlaceId === pl.id;
+      return `
+        <button type="button" data-place-id="${pl.id}" onclick="focusArk3DPlace('${pl.id}')" class="ark3d-dock-chip ark-pill-dark px-3 py-1.5 text-[12px] whitespace-nowrap inline-flex items-center gap-1.5 ${isAct ? 'is-active' : ''}">
+          <span style="width:7px;height:7px;border-radius:9999px;background:${col};flex-shrink:0;"></span>
+          <span>${pl.name.slice(0, 24)}</span>
+          <span class="text-white/45 text-[11px] tabular">${pl.shortDist || pl.distLabel.split('·')[0].trim()}</span>
+        </button>
+      `;
+    }).join('');
+  }
+}
+
+function setArk3DCategoryFilter(cat) {
+  const next = (cat && cat !== 'all' && ark3d.activeCategory === cat) ? 'all' : (cat || 'all');
+  ark3d.activeCategory = next;
+
+  // Toggle 3D beacons visibility/emphasis
+  ark3d.regionalBeacons.forEach(b => {
+    if (b.group) b.group.visible = (next === 'all' || b.kind === next);
+  });
+
+  if (next !== 'all' && ark3d.activePlaceId) {
+    const cur = ark3d.places.find(p => p.id === ark3d.activePlaceId);
+    if (cur && cur.kind !== next && cur.kind !== 'hero') {
+      ark3d.activePlaceId = null;
+      clearArk3DRoute();
+      document.getElementById('ark3d-back-btn')?.classList.add('hidden');
+      document.getElementById('ark3d-detail-card')?.classList.add('hidden');
+    }
+  }
+
+  // Gently widen camera on regional filter so all matching highlights across the neighborhood are framed
+  if (!ark3d.activePlaceId && ark3d.overview) {
+    flyArk3DCameraTo({
+      yaw: ark3d.yaw,
+      pitch: next === 'all' ? ark3d.overview.pitch : Math.max(ark3d.pitch, 0.68),
+      dist: next === 'all' ? ark3d.overview.dist : Math.max(ark3d.dist, 92),
+      target: { x: 0, y: 1.8, z: 0 }
+    }, 620);
+  }
+
+  rebuildArk3DMarkersAndFilters();
+  syncArk3DControlsUI();
+}
+
+async function loadRegionalPOIsAsync(T, empObj, meta) {
+  if (!ark3d.scene || !ark3d.regionalPOIGroup) return;
+  if (ark3d.poiAbort) { try { ark3d.poiAbort.abort(); } catch (_) {} }
+  const ctrl = new AbortController();
+  ark3d.poiAbort = ctrl;
+
+  try {
+    const ll = await resolveExactLatLngForOSM(empObj, ctrl.signal);
+    if (ctrl.signal.aborted || !ark3d.scene) return;
+    const lat = Number(ll.lat), lng = Number(ll.lng);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+
+    const candidates = [];
+    const seenKeys = new Set();
+    const pushCand = (kind, name, addr, la, lo, opts = {}) => {
+      if (!ARK3D_POI_CATS[kind] || !name || !Number.isFinite(la) || !Number.isFinite(lo)) return;
+      const distM = Math.round(ark3dHaversineM(lat, lng, la, lo));
+      const maxR = (kind === 'mall' || kind === 'hospital') ? 3800 : 2400;
+      if (distM > maxR || distM < 15) return;
+      const key = `${kind}:${name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '').slice(0, 14)}`;
+      if (seenKeys.has(key)) return;
+      seenKeys.add(key);
+      candidates.push({
+        kind, name: name.trim(), addr: addr || '', lat: la, lng: lo, distM,
+        priority: opts.priority || 1,
+        rating: opts.rating || null,
+        reviews: opts.reviews || null,
+        desc: opts.desc || ''
+      });
+    };
+
+    // 1. Instant curated local POI catalog (Santo André / ABC — 0ms latency, offline-safe)
+    const localPois = await loadLocalPOICatalog();
+    if (ctrl.signal.aborted || !ark3d.scene) return;
+    localPois.forEach(p => {
+      pushCand(p.kind, p.name, p.addr, Number(p.lat), Number(p.lng), {
+        priority: p.p || 1, rating: p.rating, reviews: p.reviews, desc: p.desc
+      });
+    });
+
+    // 2. Also pull any live OSM POIs already attached by backend server.py
+    if (Array.isArray(empObj?.qa?.osmPois)) {
+      empObj.qa.osmPois.forEach(p => {
+        const catLow = String((p.cat || '') + ' ' + (p.name || '')).toLowerCase();
+        let kind = null;
+        if (/shopping|mall|plaza/i.test(catLow)) kind = 'mall';
+        else if (/hospital|maternidade|pronto/i.test(catLow)) kind = 'hospital';
+        else if (/mercado|supermercado|hipermercado|hortifruti|coop|carrefour/i.test(catLow)) kind = 'supermarket';
+        else if (/academia|fitness|smart\s*fit|bluefit|pilates|crossfit/i.test(catLow)) kind = 'gym';
+        else if (/escola|col[ée]gio|faculdade|universidade|educa/i.test(catLow)) kind = 'school';
+        if (kind && p.lat && p.lng) pushCand(kind, p.name, p.addr || '', Number(p.lat), Number(p.lng), { priority: 2 });
+      });
+    }
+
+    // 3. Live Overpass POI query (for cities outside Santo André OR if any category still has < 2 hits)
+    const needLive = ARK3D_POI_CAT_ORDER.some(c => candidates.filter(x => x.kind === c).length < 2);
+    if (needLive) {
+      const poiCacheKey = `ark_pois_osm_${lat.toFixed(3)}_${lng.toFixed(3)}`;
+      let osmPois = null;
+      try {
+        const cached = sessionStorage.getItem(poiCacheKey);
+        if (cached) osmPois = JSON.parse(cached);
+      } catch (_) {}
+
+      if (!osmPois) {
+        const q = `[out:json][timeout:7];(nwr["amenity"~"^(school|college|university)$"](around:1500,${lat},${lng});nwr["leisure"="fitness_centre"](around:1500,${lat},${lng});nwr["shop"~"^(supermarket|hypermarket|mall)$"](around:2200,${lat},${lng});nwr["amenity"~"^(hospital|clinic)$"](around:2200,${lat},${lng}););out center tags 60;`;
+        for (const ep of ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter']) {
+          if (ctrl.signal.aborted) return;
+          try {
+            const epCtrl = new AbortController();
+            const onOuter = () => epCtrl.abort();
+            ctrl.signal.addEventListener('abort', onOuter, { once: true });
+            const tOut = setTimeout(() => epCtrl.abort(), 5000);
+            const resp = await fetch(ep, { method: 'POST', body: 'data=' + encodeURIComponent(q), signal: epCtrl.signal });
+            clearTimeout(tOut);
+            ctrl.signal.removeEventListener('abort', onOuter);
+            if (resp.ok) {
+              const j = await resp.json();
+              if (j && Array.isArray(j.elements)) {
+                osmPois = j.elements;
+                try { sessionStorage.setItem(poiCacheKey, JSON.stringify(osmPois)); } catch (_) {}
+                break;
+              }
+            }
+          } catch (_) {}
+        }
+      }
+
+      if (Array.isArray(osmPois)) {
+        osmPois.forEach(el => {
+          const tags = el.tags || {};
+          const nm = (tags.name || '').trim();
+          const c = el.center || el;
+          if (!nm || !c.lat || !c.lon) return;
+          let kind = null;
+          if (tags.shop === 'mall') kind = 'mall';
+          else if (tags.amenity === 'hospital' || tags.amenity === 'clinic') kind = 'hospital';
+          else if (tags.shop === 'supermarket' || tags.shop === 'hypermarket') kind = 'supermarket';
+          else if (tags.leisure === 'fitness_centre') kind = 'gym';
+          else if (tags.amenity === 'school' || tags.amenity === 'college' || tags.amenity === 'university') kind = 'school';
+          if (kind) {
+            const street = [tags['addr:street'], tags['addr:housenumber']].filter(Boolean).join(', ');
+            pushCand(kind, nm, street, Number(c.lat), Number(c.lon), { priority: tags.amenity === 'hospital' || tags.shop === 'mall' ? 2 : 1 });
+          }
+        });
+      }
+    }
+
+    if (ctrl.signal.aborted || !ark3d.scene || !candidates.length) return;
+
+    // Pick top 2 per category (balancing real proximity + major regional landmark recognition)
+    const selected = [];
+    ARK3D_POI_CAT_ORDER.forEach(cat => {
+      const list = candidates
+        .filter(c => c.kind === cat)
+        .sort((a, b) => (a.distM - (a.priority > 1 ? 260 : 0)) - (b.distM - (b.priority > 1 ? 260 : 0)))
+        .slice(0, 2);
+      selected.push(...list);
+    });
+    if (!selected.length) return;
+
+    // Project real compass bearings onto 3D map radius (16..62 units) with collision nudging
+    const cosLat = Math.cos(lat * Math.PI / 180);
+    const occupied = [
+      { x: 0, z: 0 },
+      ...ark3d.places.filter(p => typeof p.slotX === 'number').map(p => ({ x: p.slotX, z: p.slotZ }))
+    ];
+
+    // Remove previously injected regional POIs if re-running
+    ark3d.places = ark3d.places.filter(p => !p._isRegionalPoi);
+    while (ark3d.regionalPOIGroup.children.length) {
+      ark3d.regionalPOIGroup.remove(ark3d.regionalPOIGroup.children[0]);
+    }
+    ark3d.regionalBeacons = [];
+
+    selected.forEach((item, idx) => {
+      const dxM = (item.lng - lng) * 111320 * cosLat;
+      const dzM = -(item.lat - lat) * 111320;
+      let ang = Math.atan2(dxM, dzM);
+      // Smooth piecewise radial compression preserving exact N/S/E/W compass direction
+      let rad = item.distM <= 260
+        ? 16.5 + (item.distM / 260) * 15.5
+        : 32.0 + Math.min(31.0, Math.log10(item.distM / 260 + 1) * 28.0);
+
+      // Gentle angular nudge if colliding with an existing landmark slot
+      for (let tries = 0; tries < 10; tries++) {
+        const tx = Math.sin(ang) * rad;
+        const tz = Math.cos(ang) * rad;
+        const tooClose = occupied.some(o => Math.hypot(o.x - tx, o.z - tz) < 10.5);
+        if (!tooClose) break;
+        ang += (tries % 2 === 0 ? 1 : -1) * 0.16 * (Math.floor(tries / 2) + 1);
+        rad = Math.min(64, rad + 1.4);
+      }
+
+      const sx = Math.sin(ang) * rad;
+      const sz = Math.cos(ang) * rad;
+      occupied.push({ x: sx, z: sz });
+
+      const walkMin = Math.max(2, Math.round(item.distM / 78));
+      const driveMin = Math.max(2, Math.round(item.distM / 420));
+      const cfg = ARK3D_POI_CATS[item.kind];
+      const shortDist = item.distM >= 1000 ? `${(item.distM / 1000).toFixed(1).replace('.', ',')} km` : `${item.distM} m`;
+      const timeLabel = item.distM <= 1200 ? `${walkMin} min a pé` : `${driveMin} min carro`;
+      const ratingNote = item.rating ? ` Avaliação ${String(item.rating).replace('.', ',')}★${item.reviews ? ' (' + item.reviews + ' aval.)' : ''}.` : '';
+      const defaultNote = item.desc
+        || `${cfg.singular} real a ${shortDist} (${timeLabel}) do imóvel — reforça conveniência diária e valorização em ${empObj.bairro || 'sua região'}.${ratingNote}`;
+
+      const pl = {
+        id: `reg-${item.kind}-${idx}`,
+        kind: item.kind,
+        _isRegionalPoi: true,
+        badge: cfg.singular,
+        name: item.name,
+        shortDist,
+        distM: item.distM,
+        distLabel: `${timeLabel} · ${shortDist}`,
+        note: defaultNote,
+        secondary: item.addr || `${empObj.bairro || ''}, ${empObj.cidade || 'Santo André'}`,
+        slotX: sx,
+        slotZ: sz,
+        anchor: [sx, 10.6, sz],
+        cam: {
+          yaw: Math.atan2(sx, sz) + 0.52,
+          pitch: 0.44,
+          dist: 24,
+          target: { x: sx, y: 3.4, z: sz }
+        },
+        actionLabel: 'Voltar à região →',
+        actionFn: () => resetArk3DOverview()
+      };
+
+      ark3d.places.push(pl);
+      addRegionalPOIBeacon(T, pl);
+    });
+
+    // Respect current activeCategory filter if user already clicked a category
+    if (ark3d.activeCategory && ark3d.activeCategory !== 'all') {
+      ark3d.regionalBeacons.forEach(b => {
+        if (b.group) b.group.visible = (b.kind === ark3d.activeCategory);
+      });
+    }
+
+    rebuildArk3DMarkersAndFilters();
+  } catch (_) {}
 }
 
 function focusArk3DPlace(placeId, opts = {}) {
@@ -2090,7 +2552,7 @@ function focusArk3DPlace(placeId, opts = {}) {
   if (card) {
     const idx = ark3d.places.indexOf(pl);
     const nextPl = ark3d.places[(idx + 1) % ark3d.places.length];
-    const kindColor = pl.kind === 'park' ? '#34D399' : pl.kind === 'transit' ? '#52B2FF' : pl.kind === 'comp' ? '#C084FC' : '#52B2FF';
+    const kindColor = ark3dKindColor(pl.kind);
     card.innerHTML = `
       <button type="button" onclick="resetArk3DOverview()" class="ark3d-detail-close" aria-label="Fechar detalhes">✕</button>
       ${pl.photo ? `
@@ -2139,10 +2601,25 @@ function updateArk3DMarkers(W, H) {
   const v = new T.Vector3();
   const visible = [];
   const hasFocus = !!ark3d.activePlaceId;
+  const activeCat = ark3d.activeCategory || 'all';
 
   ark3d.places.forEach(pl => {
     const el = document.querySelector(`.ark3d-marker[data-place-id="${pl.id}"]`);
     if (!el) return;
+    const isFocused = ark3d.activePlaceId === pl.id;
+    // Category filter visibility
+    if (activeCat !== 'all' && !isFocused && pl.kind !== 'hero' && pl.kind !== activeCat) {
+      el.style.opacity = '0';
+      el.style.pointerEvents = 'none';
+      return;
+    }
+    // In full regional view, hide secondary rooftop amenity pin so regional POIs breathe cleanly
+    if (activeCat === 'all' && !isFocused && pl.kind === 'amenity' && ark3d.regionalBeacons.length > 0) {
+      el.style.opacity = '0';
+      el.style.pointerEvents = 'none';
+      return;
+    }
+
     v.set(pl.anchor[0], pl.anchor[1], pl.anchor[2]);
     v.project(ark3d.camera);
     if (v.z > 1 || v.z < -1) {
@@ -2152,14 +2629,13 @@ function updateArk3DMarkers(W, H) {
     }
     const sx = (v.x * 0.5 + 0.5) * W;
     const sy = (-v.y * 0.5 + 0.5) * H;
-    const isFocused = ark3d.activePlaceId === pl.id;
-    const padX = Math.min(78, W * 0.17);
-    const bottomLimit = hasFocus ? H - 24 : H - 84;
-    const minTop = isFocused ? 12 : 58;
-    const inView = sx > 14 && sx < W - 14 && sy > minTop && sy < bottomLimit;
-    const inTopLeftHud = !isFocused && sx < 245 && sy < 76;
-    const inTopRightHud = !isFocused && sx > W - 320 && sy < 88;
-    const inRightAside = !isFocused && sx > W - 78 && sy > H * 0.28 && sy < H * 0.72;
+    const padX = Math.min(66, W * 0.14);
+    const bottomLimit = hasFocus ? H - 24 : H - 82;
+    const minTop = isFocused ? 12 : 56;
+    const inView = sx > 12 && sx < W - 12 && sy > minTop && sy < bottomLimit;
+    const inTopLeftHud = !isFocused && sx < 240 && sy < 72;
+    const inTopRightHud = !isFocused && sx > W - 310 && sy < 82;
+    const inRightAside = !isFocused && sx > W - 74 && sy > H * 0.28 && sy < H * 0.72;
     if (!inView || inTopLeftHud || inTopRightHud || inRightAside) {
       el.style.opacity = '0';
       el.style.pointerEvents = 'none';
@@ -2169,30 +2645,31 @@ function updateArk3DMarkers(W, H) {
       pl,
       el,
       isFocused,
+      prio: isFocused ? 0 : pl.kind === 'hero' ? 1 : ark3dIsRegionalCat(pl.kind) ? 2 : 3,
       x: Math.max(padX, Math.min(W - padX, sx)),
-      y: Math.max(isFocused ? 68 : 76, Math.min(bottomLimit, sy)),
-      w: el.offsetWidth || 160,
-      h: el.offsetHeight || 58
+      y: Math.max(isFocused ? 64 : 72, Math.min(bottomLimit, sy)),
+      w: el.offsetWidth || 150,
+      h: el.offsetHeight || 48
     });
   });
 
-  visible.sort((a, b) => (a.isFocused ? -1 : b.isFocused ? 1 : a.y - b.y));
+  visible.sort((a, b) => (a.prio !== b.prio ? a.prio - b.prio : a.y - b.y));
   for (let pass = 0; pass < 3; pass++) {
     for (let i = 0; i < visible.length; i++) {
       for (let j = i + 1; j < visible.length; j++) {
         const A = visible[i], B = visible[j];
-        const minDX = (A.w + B.w) * 0.48 + 10;
-        const minDY = 46;
+        const minDX = (A.w + B.w) * 0.45 + 8;
+        const minDY = 38;
         const dx = B.x - A.x;
         const dy = B.y - A.y;
         if (Math.abs(dx) < minDX && Math.abs(dy) < minDY) {
           const pushY = (minDY - Math.abs(dy)) * 0.55 + 2;
           if (dy >= 0) {
-            if (!A.isFocused) A.y = Math.max(76, A.y - pushY * 0.45);
-            B.y = Math.min(H - 84, B.y + pushY * 0.75);
+            if (!A.isFocused) A.y = Math.max(70, A.y - pushY * 0.42);
+            B.y = Math.min(H - 82, B.y + pushY * 0.72);
           } else {
-            B.y = Math.max(76, B.y - pushY * 0.75);
-            if (!A.isFocused) A.y = Math.min(H - 84, A.y + pushY * 0.45);
+            B.y = Math.max(70, B.y - pushY * 0.72);
+            if (!A.isFocused) A.y = Math.min(H - 82, A.y + pushY * 0.42);
           }
         }
       }
@@ -2201,13 +2678,14 @@ function updateArk3DMarkers(W, H) {
 
   visible.forEach(item => {
     item.el.style.transform = `translate3d(${item.x.toFixed(1)}px, ${item.y.toFixed(1)}px, 0) translate(-50%, -100%)`;
-    item.el.style.opacity = hasFocus ? (item.isFocused ? '1' : '0.36') : '1';
+    item.el.style.opacity = hasFocus ? (item.isFocused ? '1' : '0.32') : '1';
     item.el.style.pointerEvents = 'auto';
   });
 }
 
 function stopArk3DExperience() {
   if (ark3d.osmAbort) { try { ark3d.osmAbort.abort(); } catch (_) {} ark3d.osmAbort = null; }
+  if (ark3d.poiAbort) { try { ark3d.poiAbort.abort(); } catch (_) {} ark3d.poiAbort = null; }
   if (ark3d.tourTimer) { clearTimeout(ark3d.tourTimer); ark3d.tourTimer = null; }
   ark3d.tourPlaying = false;
   ark3d.flyover = false;
@@ -2228,6 +2706,8 @@ function stopArk3DExperience() {
   ark3d.headlightCones = [];
   ark3d.rainSystem = null;
   ark3d.walkRingsGroup = null;
+  ark3d.regionalPOIGroup = null;
+  ark3d.regionalBeacons = [];
   ark3d.activeRouteGroup = null;
   ark3d.activeRouteCurve = null;
   ark3d.activeRouteBeads = [];
@@ -2236,7 +2716,7 @@ function stopArk3DExperience() {
   ark3d.sharedCityAssets = null;
 }
 
-/* --- MOUNT APPLE MAPS 3D CITY DIRECTLY AT TOP OF RESULT PAGE (BUILD v14.0) --- */
+/* --- MOUNT APPLE MAPS 3D CITY DIRECTLY AT TOP OF RESULT PAGE (BUILD v15.0) --- */
 function mountArk3DExperienceInto(targetEl, empObj) {
   if (!targetEl || !empObj) return;
   stopArk3DExperience();
@@ -2248,13 +2728,14 @@ function mountArk3DExperienceInto(targetEl, empObj) {
   ark3d.emp = empObj;
   ark3d.places = meta.places;
   ark3d.activePlaceId = null;
+  ark3d.activeCategory = 'all';
   ark3d.solarOpen = false;
   ark3d.osmRealCount = 0;
   ark3d.overview = {
     yaw: 0.64,
-    pitch: 0.56,
-    dist: meta.isHouse ? 38 : Math.max(54, meta.heroH * 3.55),
-    target: { x: 0, y: meta.heroH * 0.28, z: 0 }
+    pitch: 0.62,
+    dist: meta.isHouse ? 58 : Math.max(78, meta.heroH * 4.55),
+    target: { x: 0, y: meta.heroH * 0.22, z: 0 }
   };
   ark3d.yaw = ark3d.overview.yaw;
   ark3d.pitch = ark3d.overview.pitch;
@@ -2269,19 +2750,7 @@ function mountArk3DExperienceInto(targetEl, empObj) {
         <div class="ark3d-shade" aria-hidden="true"></div>
 
         <div id="ark3d-markers" class="ark3d-markers">
-          ${meta.places.map(pl => {
-            const dotColor = pl.kind === 'park' ? '#34D399' : pl.kind === 'transit' ? '#52B2FF' : pl.kind === 'comp' ? '#C084FC' : '#52B2FF';
-            return `
-              <button type="button" class="ark3d-marker" data-place-id="${pl.id}" style="--pin-accent:${dotColor};" onclick="focusArk3DPlace('${pl.id}')">
-                <span class="ark3d-pin-pill">
-                  <span class="ark3d-pin-ico" style="color:${dotColor};">${ark3dKindIcon(pl.kind)}</span>
-                  <span class="ark3d-marker-name">${pl.name.slice(0, 26)}</span>
-                </span>
-                <span class="ark3d-pin-stem" aria-hidden="true"></span>
-                <span class="ark3d-pin-anchor" aria-hidden="true"></span>
-              </button>
-            `;
-          }).join('')}
+          ${meta.places.map(pl => buildArk3DMarkerHtml(pl)).join('')}
         </div>
 
         <!-- Top-Left Back + Real Solar Study Popover + Live OSM Badge -->
@@ -2389,19 +2858,18 @@ function mountArk3DExperienceInto(targetEl, empObj) {
         <div id="ark3d-loading" class="ark3d-loading">Carregando cidade 3D detalhada...</div>
       </div>
 
+      <!-- Destaques da Região: Escolas, Academias, Supermercados, Shoppings e Hospitais -->
+      <div class="flex items-center justify-between gap-2.5 flex-wrap">
+        <div id="ark3d-cat-filters" class="ark3d-cat-bar"></div>
+        <span class="text-[11.5px] text-[#7A7A82] hidden lg:inline">Use − / + para ajustar o zoom · Clique em qualquer local para traçar a rota 3D</span>
+      </div>
+
       <div class="flex items-center justify-between gap-3 flex-wrap">
-        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
-          ${meta.places.map(pl => `
-            <button type="button" data-place-id="${pl.id}" onclick="focusArk3DPlace('${pl.id}')" class="ark3d-dock-chip ark-pill-dark px-3 py-1.5 text-[12px] whitespace-nowrap">
-              <span>${pl.name.slice(0, 24)}</span>
-              <span class="text-white/45 text-[11px] tabular">${pl.distLabel.split('·')[0].trim()}</span>
-            </button>
-          `).join('')}
-        </div>
-        <span class="text-[12px] text-[#7A7A82] hidden md:inline">Clique em um lugar para traçar a rota 3D · Use Solar para ver sombras reais</span>
+        <div id="ark3d-bottom-chips" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5"></div>
       </div>
     </div>
   `;
+  rebuildArk3DMarkersAndFilters();
 
   ensureThreeLoaded().then(T => {
     const host = document.getElementById('ark3d-canvas-host');
@@ -2431,7 +2899,7 @@ function mountArk3DExperienceInto(targetEl, empObj) {
     const H = host.clientHeight || 540;
     renderer.setSize(W, H, false);
 
-    const camera = new T.PerspectiveCamera(34, W / Math.max(1, H), 0.5, 320);
+    const camera = new T.PerspectiveCamera(38, W / Math.max(1, H), 0.5, 480);
     const scene = buildArk3DScene(T, empObj, meta);
     ark3d.renderer = renderer;
     ark3d.scene = scene;
@@ -2440,8 +2908,9 @@ function mountArk3DExperienceInto(targetEl, empObj) {
     setArk3DSkyMode(ark3d.skyMode);
     syncArk3DSolarUI(ark3d.solarHour);
 
-    // Progressive Real OpenStreetMap 3D Block Enrichment (instant fallback stays active if offline!)
+    // Progressive Real OpenStreetMap 3D Block Enrichment + Regional POIs (Escolas, Academias, Supermercados, Shoppings, Hospitais)
     loadRealOSMNeighborhoodAsync(T, empObj, meta);
+    loadRegionalPOIsAsync(T, empObj, meta);
 
     const dom = renderer.domElement;
     dom.addEventListener('pointerdown', (ev) => {
@@ -2469,7 +2938,7 @@ function mountArk3DExperienceInto(targetEl, empObj) {
       if (!ev.ctrlKey && !document.fullscreenElement) return;
       ev.preventDefault();
       ark3d.anim = null;
-      ark3d.dist = Math.max(13, Math.min(78, ark3d.dist * (1 + ev.deltaY * 0.0014)));
+      ark3d.dist = Math.max(13, Math.min(138, ark3d.dist * (1 + ev.deltaY * 0.0014)));
     }, { passive: false });
     dom.addEventListener('dblclick', () => resetArk3DOverview());
 
@@ -2517,9 +2986,9 @@ function mountArk3DExperienceInto(targetEl, empObj) {
         if (raw >= 1) ark3d.anim = null;
       } else if (ark3d.flyover && !ark3d.dragging) {
         ark3d.yaw += 0.0046;
-        ark3d.pitch = 0.38 + Math.sin(ts * 0.00055) * 0.05;
+        ark3d.pitch = 0.44 + Math.sin(ts * 0.00055) * 0.05;
       } else if (!ark3d.dragging && !ark3d.activePlaceId) {
-        ark3d.yaw += 0.00065;
+        ark3d.yaw += 0.00055;
       }
 
       ark3d.waterTextures.forEach((wt, i) => {
@@ -2533,8 +3002,18 @@ function mountArk3DExperienceInto(targetEl, empObj) {
       });
       ark3d.clouds.forEach(cl => {
         cl.group.position.x += cl.speed;
-        if (cl.group.position.x > 90) cl.group.position.x = -90;
+        if (cl.group.position.x > 110) cl.group.position.x = -110;
       });
+      // Animate floating category landmark gems gently above rooftops
+      if (ark3d.regionalBeacons.length) {
+        const tSec = ts * 0.0022;
+        for (let i = 0; i < ark3d.regionalBeacons.length; i++) {
+          const bcn = ark3d.regionalBeacons[i];
+          if (!bcn.group || !bcn.group.visible || !bcn.gem) continue;
+          bcn.gem.position.y = bcn.baseY + Math.sin(tSec + bcn.phase) * 0.48;
+          bcn.gem.rotation.y = tSec * 0.65 + bcn.phase;
+        }
+      }
       // Animate glowing pulse beads streaming along the active 3D street route!
       if (ark3d.activeRouteCurve && ark3d.activeRouteBeads.length) {
         const baseT = (ts * 0.00024) % 1;
@@ -2554,7 +3033,7 @@ function mountArk3DExperienceInto(targetEl, empObj) {
           pos[idx + 1] -= 0.72;
           pos[idx + 4] -= 0.72;
           if (pos[idx + 1] < 0.2) {
-            const ny = 42 + (i % 8);
+            const ny = 48 + (i % 8);
             pos[idx + 1] = ny;
             pos[idx + 4] = ny - 1.35;
           }
