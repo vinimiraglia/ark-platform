@@ -5096,9 +5096,13 @@
         ev.preventDefault();
         if (state.activeView !== 'home') showUrlHome();
         setTimeout(() => document.getElementById('url-intake-input')?.focus(), 80);
-      } else if (ev.key === 'Escape' && state.activeView === 'stage') {
-        const modalOpen = document.querySelector('#ark-photo-lightbox:not(.hidden), #ark-confirm-modal:not(.hidden), #ark-cmp-modal:not(.hidden)');
-        if (!modalOpen) showUrlHome();
+      } else if (ev.key === 'Escape') {
+        const confirmOpen = document.querySelector('#ark-confirm-listing-modal:not(.hidden)');
+        if (confirmOpen) { closeConfirmListingModal(); return; }
+        if (state.activeView === 'stage') {
+          const modalOpen = document.querySelector('#ark-gallery-modal:not(.hidden), #ark-compare-cinema-modal:not(.hidden)');
+          if (!modalOpen) showUrlHome();
+        }
       }
     });
     document.addEventListener('click', (ev) => {
@@ -5516,18 +5520,48 @@
       }
       const normalized = /^https?:\/\//i.test(rawUrl) ? rawUrl : 'https://' + rawUrl;
       let resolved = null;
-      if (location.protocol.startsWith('http')) {
+      let apiFailed = false;
+      const apiBase = getArkApiBase();
+      if (apiBase !== null) {
         try {
-          showToast('Extraindo anúncio para comparação...');
-          const resp = await fetch('/api/analyze-url', {
+          showToast('Extraindo dados reais do anúncio para comparação...');
+          const resp = await fetch(apiBase + '/api/analyze-url', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ url: normalized, goal: intakeGoal })
           });
-          const data = await resp.json();
-          if (data && data.ok && data.property) resolved = data.property;
-        } catch (_) {}
+          if (resp.ok) {
+            const data = await resp.json();
+            if (data && data.ok && data.property) {
+              resolved = data.property;
+              if (data.verified !== false && isPropertyCoreVerified(resolved)) {
+                resolved._dataOrigin = 'live_extracted';
+                resolved._needsConfirmation = false;
+              } else {
+                resolved._dataOrigin = 'partial_extracted';
+                resolved._needsConfirmation = true;
+              }
+            } else {
+              apiFailed = true;
+            }
+          } else {
+            apiFailed = true;
+          }
+        } catch (_) {
+          apiFailed = true;
+        }
       }
       if (!resolved) resolved = resolveUrlInBrowser(normalized);
+      if (!isPropertyCoreVerified(resolved)) {
+        const reason = resolved._dataOrigin === 'partial_extracted' ? 'partial_extract' : (apiFailed ? 'api_error' : 'static_cors');
+        openConfirmListingModal(resolved, {
+          reason,
+          onConfirmed: (confirmedProp) => {
+            addCompareEmpObject(confirmedProp);
+            if (inp) inp.value = '';
+          }
+        });
+        return;
+      }
       addCompareEmpObject(resolved);
       if (inp) inp.value = '';
     }
@@ -5972,7 +6006,11 @@
       const sfSub = document.getElementById('sf-sub');
       if (sfPrice) sfPrice.textContent = fmtBRL(empObj.preco);
       if (sfTarget) sfTarget.textContent = `Alvo ${fmtK(a.neg.anchorOffer)}`;
-      if (sfSub) sfSub.textContent = `Baseado em ${a.confidence.pct}% de dados reais e escritura ITBI da região`;
+      if (sfSub) {
+        sfSub.textContent = isPropertyCoreVerified(empObj)
+          ? `Baseado em ${a.confidence.pct}% de dados reais e escritura ITBI da região`
+          : `⚠ Simulação pela mediana do bairro — informe preço e m² reais para análise exata`;
+      }
 
       // Populate compact inline photo thumbnails strip inside Left Insights Panel
       const photoStrip = document.getElementById('stage-photo-strip');
@@ -6080,11 +6118,11 @@
       const low = rawUrl.toLowerCase();
       const norm = low.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
-      // 1. Matches exatos auditados (ID explícito ou URL idêntica já cadastrada/confirmada)
+      // 1. Matches exatos auditados (ID explícito ou URL idêntica já cadastrada/confirmada com dados reais)
       const mListingId = rawUrl.match(/(?:\/imovel\/|id[-=])(\d{6,12})/i);
       const listingId = mListingId ? mListingId[1] : null;
       if (listingId) {
-        const byId = DATA.emps.find(x => x.qa && String(x.qa.id) === String(listingId));
+        const byId = DATA.emps.find(x => x.qa && String(x.qa.id) === String(listingId) && isPropertyCoreVerified(x));
         if (byId) return byId;
       }
       if (low.includes('895096730')) {
@@ -6096,7 +6134,7 @@
         if (livObj) { livObj.url = rawUrl; return livObj; }
       }
       const cleanRawUrl = rawUrl.split('?')[0].replace(/\/+$/, '');
-      const exactUrl = DATA.emps.find(x => x.url && x.url.split('?')[0].replace(/\/+$/, '') === cleanRawUrl);
+      const exactUrl = DATA.emps.find(x => x.url && x.url.split('?')[0].replace(/\/+$/, '') === cleanRawUrl && isPropertyCoreVerified(x));
       if (exactUrl) return exactUrl;
 
       const isPortalUrl = /(quintoandar\.com|zapimoveis\.com|vivareal\.com|imovelweb\.com|loft\.com|olx\.com|chavesnamao\.com|lopes\.com|apolar\.com|mercadolivre\.com)/i.test(low);
@@ -6134,10 +6172,12 @@
           if (custom.qa) {
             if (listingId) custom.qa.id = listingId;
             custom.qa.source = hostLabel;
+            custom.qa.verified = false;
+            custom.qa.needsConfirmation = true;
             custom.qa.itbiRate = regHit.itbi;
             custom.qa.extractedFields = { preco: 'estimado', area: mArea ? 'real' : 'estimado', condominio: 'estimado', iptu: 'estimado', vagas: 'estimado' };
           }
-          custom._needsConfirmation = false;
+          custom._needsConfirmation = true;
           custom._dataOrigin = 'url_estimated';
           custom._detectedPortal = hostLabel;
           custom._detectedListingId = listingId;
@@ -6184,7 +6224,7 @@
         }
       }
 
-      // 4. Análise imediata e inteligente direto pela URL (extrai tipo, quartos, m², bairro, tags de preço e ID sem travar em modal!)
+      // 4. Pré-preenchimento parcial pela URL (ZERO HALLUCINATION: exige confirmação dos dados reais antes de analisar!)
       const b = matchedBairro || getBairro('jardim');
       const tipoLabel = /cobertura/.test(norm) ? 'Cobertura'
         : /sobrado/.test(norm) ? 'Sobrado'
@@ -6226,10 +6266,12 @@
       if (prop.qa) {
         if (listingId) prop.qa.id = listingId;
         prop.qa.source = hostLabel;
+        prop.qa.verified = false;
+        prop.qa.needsConfirmation = true;
         prop.qa.goodPriceTag = isGoodPriceTag;
-        prop.qa.extractedFields = { preco: mExplicitPrice ? 'real' : 'url_modelo', area: mArea ? 'real' : 'url_modelo', condominio: 'estimado', iptu: 'estimado', vagas: 'estimado' };
+        prop.qa.extractedFields = { preco: mExplicitPrice ? 'real' : 'estimado', area: mArea ? 'real' : 'estimado', condominio: 'estimado', iptu: 'estimado', vagas: 'estimado' };
       }
-      prop._needsConfirmation = false;
+      prop._needsConfirmation = true;
       prop._dataOrigin = 'url_estimated';
       prop._detectedPortal = hostLabel;
       prop._detectedListingId = listingId;
@@ -6237,6 +6279,17 @@
       prop._hasExplicitArea = !!mArea;
       prop._isGoodPriceTag = isGoodPriceTag;
       return prop;
+    }
+
+    function isPropertyCoreVerified(prop) {
+      if (!prop) return false;
+      if (prop._dataOrigin === 'user_confirmed') return true;
+      if (prop._needsConfirmation === true) return false;
+      if (prop._dataOrigin === 'url_estimated' || prop._dataOrigin === 'partial_extracted') return false;
+      if (prop.qa && (prop.qa.verified === false || prop.qa.needsConfirmation === true)) return false;
+      const ef = prop.qa && prop.qa.extractedFields;
+      if (ef) return ef.preco === 'real' && ef.area === 'real';
+      return true;
     }
 
     function getArkApiBase() {
@@ -6270,12 +6323,13 @@
 
       const normalizedUrl = /^https?:\/\//i.test(rawUrl) ? rawUrl : 'https://' + rawUrl;
       const apiBase = getArkApiBase();
+      let apiFailed = false;
 
       if (apiBase !== null) {
         const orch = document.getElementById('dots-orchestrator');
         if (orch) {
           orch.classList.remove('hidden');
-          document.getElementById('orch-title').textContent = 'Extraindo anúncio, auditando fotos e cruzando com GIS...';
+          document.getElementById('orch-title').textContent = 'Extraindo dados reais do anúncio, fotos e GIS...';
           document.getElementById('orch-bar').style.width = '45%';
           document.getElementById('orch-pct').textContent = '45%';
         }
@@ -6285,23 +6339,41 @@
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ url: normalizedUrl, goal: intakeGoal })
           });
-          const data = await resp.json();
-          if (orch) orch.classList.add('hidden');
-          if (data && data.ok && data.property) {
-            data.property._dataOrigin = 'live_extracted';
-            data.property._needsConfirmation = false;
-            if (data.cached) showToast('Análise recuperada instantaneamente do cache!');
-            runOrchestrationAndOpen(data.property);
-            return;
+          if (resp.ok) {
+            const data = await resp.json();
+            if (orch) orch.classList.add('hidden');
+            if (data && data.ok && data.property) {
+              if (data.verified !== false && isPropertyCoreVerified(data.property)) {
+                data.property._dataOrigin = 'live_extracted';
+                data.property._needsConfirmation = false;
+                if (data.cached) showToast('Análise verificada recuperada do cache!');
+                runOrchestrationAndOpen(data.property);
+                return;
+              }
+              // Extração parcial (portal bloqueou preço/m²): nunca analisar com dados inventados!
+              data.property._dataOrigin = 'partial_extracted';
+              data.property._needsConfirmation = true;
+              openConfirmListingModal(data.property, { reason: 'partial_extract' });
+              return;
+            }
           }
+          apiFailed = true;
+          if (orch) orch.classList.add('hidden');
         } catch (_) {
+          apiFailed = true;
           if (orch) orch.classList.add('hidden');
         }
       }
 
       const resolved = resolveUrlInBrowser(normalizedUrl);
       if (!resolved) return;
-      // Add to catalog/history so comparison & revisiting work seamlessly
+
+      // ZERO HALLUCINATION: só abre direto se o imóvel já tiver dados reais verificados!
+      if (!isPropertyCoreVerified(resolved)) {
+        openConfirmListingModal(resolved, { reason: apiFailed ? 'api_error' : 'static_cors' });
+        return;
+      }
+
       if (!DATA.emps.includes(resolved)) {
         DATA.emps.unshift(resolved);
         enrichDerived();
@@ -6322,6 +6394,8 @@
         est: document.getElementById('man-est')?.value,
         url: document.getElementById('man-url')?.value
       });
+      prop._dataOrigin = 'user_confirmed';
+      prop._needsConfirmation = false;
       runOrchestrationAndOpen(prop);
     }
 
@@ -6348,6 +6422,8 @@
     // ============ HISTÓRICO PERSISTENTE (localStorage + /api/history) ============
     function saveLocalHistory(empObj) {
       if (!empObj || !empObj.nome) return;
+      // Nunca persistir estimativas não verificadas no histórico local
+      if (!isPropertyCoreVerified(empObj)) return;
       try {
         const cur = JSON.parse(localStorage.getItem('ark_history_v1') || '[]');
         const light = { ...empObj, qa: empObj.qa ? { ...empObj.qa, photos: (empObj.qa.photos || []).slice(0, 2) } : undefined };
@@ -6360,8 +6436,11 @@
     function loadLocalHistory() {
       try {
         const cur = JSON.parse(localStorage.getItem('ark_history_v1') || '[]');
-        cur.forEach(item => {
-          if (!item || !item.emp) return;
+        const clean = cur.filter(item => item && item.emp && isPropertyCoreVerified(item.emp));
+        if (clean.length !== cur.length) {
+          localStorage.setItem('ark_history_v1', JSON.stringify(clean));
+        }
+        clean.forEach(item => {
           const exists = DATA.emps.find(x => (x.qa && x.qa.id === item.id) || x.nome === item.emp.nome);
           if (!exists) DATA.emps.unshift(item.emp);
           if (!sessionAnalyzedIds.includes(item.id)) sessionAnalyzedIds.push(item.id);
@@ -8004,10 +8083,13 @@
         { k: 'entorno', lbl: 'POIs OSM', status: walk.source === 'osm_live' ? 'real' : (ef.entorno || 'estimado') }
       ];
       const realCnt = confFields.filter(x => x.status === 'real').length;
+      const isVerified = isPropertyCoreVerified(e);
       const confidence = {
-        pct: Math.round(32 + (realCnt / confFields.length) * 68),
+        pct: isVerified ? Math.round(32 + (realCnt / confFields.length) * 68) : Math.round((realCnt / confFields.length) * 100),
         realCnt,
         totalCnt: confFields.length,
+        isVerified,
+        isEstimated: !isVerified,
         fields: confFields
       };
 
@@ -9267,6 +9349,7 @@
       }
       const normalized = /^https?:\/\//i.test(rawUrl) ? rawUrl : 'https://' + rawUrl;
       let prop = null;
+      let apiFailed = false;
       const apiBase = getArkApiBase();
       if (apiBase !== null) {
         try {
@@ -9275,21 +9358,51 @@
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ url: normalized, goal: intakeGoal })
           });
-          const data = await resp.json();
-          if (data && data.ok && data.property) prop = data.property;
-        } catch (_) {}
+          if (resp.ok) {
+            const data = await resp.json();
+            if (data && data.ok && data.property) {
+              prop = data.property;
+              if (data.verified !== false && isPropertyCoreVerified(prop)) {
+                prop._dataOrigin = 'live_extracted';
+                prop._needsConfirmation = false;
+              } else {
+                prop._dataOrigin = 'partial_extracted';
+                prop._needsConfirmation = true;
+              }
+            } else {
+              apiFailed = true;
+            }
+          } else {
+            apiFailed = true;
+          }
+        } catch (_) {
+          apiFailed = true;
+        }
       }
       if (!prop) prop = resolveUrlInBrowser(normalized);
-      let idx = DATA.emps.findIndex(x => x.nome === prop.nome && x.preco === prop.preco);
-      if (idx < 0) {
-        DATA.emps.unshift(prop);
-        enrichDerived();
-        idx = 0;
+      const applyToCinema = (verifiedProp) => {
+        let idx = DATA.emps.findIndex(x =>
+          (verifiedProp.qa?.id && x.qa?.id && String(x.qa.id) === String(verifiedProp.qa.id)) ||
+          (x.nome === verifiedProp.nome && x.preco === verifiedProp.preco)
+        );
+        if (idx < 0) {
+          DATA.emps.unshift(verifiedProp);
+          enrichDerived();
+          idx = 0;
+        } else {
+          DATA.emps[idx] = verifiedProp;
+        }
+        window._arkCmpBIdx = idx;
+        if (inp) inp.value = '';
+        showToast(`Adicionado ao duelo: ${verifiedProp.nome}`);
+        renderCinemaCompareModal();
+      };
+      if (!isPropertyCoreVerified(prop)) {
+        const reason = prop._dataOrigin === 'partial_extracted' ? 'partial_extract' : (apiFailed ? 'api_error' : 'static_cors');
+        openConfirmListingModal(prop, { reason, onConfirmed: applyToCinema });
+        return;
       }
-      window._arkCmpBIdx = idx;
-      if (inp) inp.value = '';
-      showToast(`Adicionado ao duelo: ${prop.nome}`);
-      renderCinemaCompareModal();
+      applyToCinema(prop);
     }
 
     function openChallengerFromCompare() {
@@ -9504,6 +9617,7 @@
     // ============ v6.2: ZERO-HALLUCINATION LISTING TEXT PARSER & CONFIRMATION MODAL ============
     let _arkConfirmPendingProp = null;
     let _arkConfirmIsEditing = false;
+    let _arkConfirmOnConfirmed = null;
     let _arkConfirmParsedFlags = { hasBox: false, hasArmarios: false, jaAlugado: false, ano: null, andar: null, suites: null };
 
     function _parseBrNumber(str) {
@@ -9517,6 +9631,8 @@
       const text = String(rawText || '').replace(/\u00A0/g, ' ');
       const compact = text.replace(/\s+/g, ' ').trim();
       const norm = compact.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      // Separa a seção de "Itens indisponíveis" / "O que não tem" para não marcar itens ausentes como presentes
+      const availSection = text.split(/(?:itens\s+indispon[ií]veis|o\s+que\s+n[ãa]o\s+tem|n[ãa]o\s+possui)/i)[0] || text;
       const out = {
         preco: null,
         area: null,
@@ -9530,14 +9646,14 @@
         condoName: null,
         endereco: null,
         bairroSlug: null,
-        hasBox: /\bbox\b/i.test(text),
-        hasArmarios: /arm[aá]rios?\s+(?:no|na|planejados?|embutidos?|em\s+todos)/i.test(text),
-        jaAlugado: /j[aá]\s+alugado|com\s+inquilino/i.test(text),
+        hasBox: /\bbox\b/i.test(availSection),
+        hasArmarios: /arm[aá]rios?\s+(?:no|na|planejados?|embutidos?|em\s+todos)/i.test(availSection),
+        jaAlugado: /j[aá]\s+alugado|com\s+inquilino/i.test(availSection),
         extractedCount: 0
       };
       if (compact.length < 8) return out;
 
-      // 1. Preço principal de venda (evita capturar "até R$ 250 mil" de links de rodapé)
+      // 1. Preço principal de venda (evita capturar "até R$ 250 mil" de links de rodapé ou parcelas)
       const pExplicit =
         compact.match(/(?:valor\s+do\s+im[oó]vel|pre[cç]o\s+(?:de\s+)?venda|valor\s+de\s+venda|venda)\s*[:\-–]?\s*R\$\s*([\d.]+(?:,\d{2})?)/i) ||
         compact.match(/(?:comprar|por)\s+R\$\s*([\d.]+(?:,\d{2})?)/i);
@@ -9570,7 +9686,7 @@
         if (c >= 40 && c <= 18000) out.condMes = c;
       }
 
-      // 4. IPTU (suporta "IPTU 12x R$ 46", "IPTU 10x R$ 55", "IPTU R$ 1.200/ano", "IPTU R$ 150")
+      // 4. IPTU (suporta "IPTU 12x R$ 52", "IPTU 10x R$ 55", "IPTU R$ 1.200/ano", "IPTU R$ 150")
       const mIptuParcel = compact.match(/iptu\s*[:\-–]?\s*(\d{1,2})\s*x\s*(?:de\s*)?R\$\s*([\d.]+(?:,\d{2})?)/i);
       if (mIptuParcel) {
         const parcels = Number(mIptuParcel[1]);
@@ -9594,7 +9710,7 @@
 
       // 5. Quartos, Suítes, Vagas, Ano, Andar
       const mQ = compact.match(/\b(\d)\s*(?:quartos?|dorms?|dormit[oó]rios?)\b/i);
-      if (mQ) out.quartos = Math.max(1, Math.min(6, Number(mQ[1])));
+      if (mQ) out.quartos = Math.max(0, Math.min(6, Number(mQ[1])));
       const mSu = compact.match(/\b(\d)\s*su[ií]tes?\b/i);
       if (mSu) out.suites = Math.max(0, Math.min(6, Number(mSu[1])));
       if (/\bsem\s+vagas?\b/i.test(compact)) {
@@ -9609,14 +9725,14 @@
       if (mAndar) out.andar = mAndar[1].replace(/\s+/g, ' ').trim();
 
       // 6. Nome do Condomínio / Edifício
-      const mConheca = text.match(/conhe[cç]a\s+o\s+condom[ií]nio\s+([^\n\r|·,]{3,54})/i);
+      const mConheca = text.match(/conhe[cç]a\s+o\s+condom[ií]nio\s+([^\n\r|·,]{2,54})/i);
       if (mConheca) {
         out.condoName = mConheca[1].trim().replace(/\s{2,}/g, ' ');
       } else {
         const mEd = text.match(/(?:condom[ií]nio|edif[ií]cio|residencial)\s+((?:Residencial|Edif[ií]cio|Condom[ií]nio)?\s*[A-ZÁÉÍÓÚÂÊÔÃÕÇ][A-Za-zÀ-ÿ0-9\s\-]{2,42})/);
         if (mEd) {
           const cand = mEd[1].trim();
-          if (!/^(?:R\$|incluso|mensal|valor|taxa|fechado|com|de|do|da)\b/i.test(cand)) {
+          if (!/^(?:R\$|incluso|mensal|valor|taxa|fechado|com|de|do|da|em)\b/i.test(cand)) {
             out.condoName = /^residencial|edif[ií]cio|condom[ií]nio/i.test(cand) ? cand : `${mEd[0].split(/\s+/)[0]} ${cand}`;
           }
         }
@@ -9628,13 +9744,22 @@
         out.endereco = mEnd[1].replace(/\s*(?:Ver no mapa|Mostrar no mapa|Mapa).*$/i, '').trim();
       }
 
-      // 8. Bairro no catálogo de Santo André
+      // 8. Bairro no catálogo de Santo André — prioriza cabeçalho/título/endereço antes de "Proximidades"
       const sortedBairros = [...DATA.bairros].sort((a, b) => b.name.length - a.name.length);
-      for (const b of sortedBairros) {
-        const bNorm = b.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-        if (norm.includes(bNorm) || norm.includes(b.slug)) {
-          out.bairroSlug = b.slug;
-          break;
+      const headerContext = [
+        (compact.match(/(?:[àa]\s+venda|para\s+comprar|para\s+alugar)\s+em\s+([^,\-–|]{3,45})/i) || [])[1] || '',
+        (compact.match(/([^,\n\r|·]{3,40}),\s*santo\s+andr[eé]/i) || [])[1] || '',
+        compact.split(/proximidades|similares\s+na\s+mesma/i)[0] || ''
+      ].join(' ').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+      for (const scope of [headerContext, norm]) {
+        if (out.bairroSlug) break;
+        for (const b of sortedBairros) {
+          const bNorm = b.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+          if (scope.includes(bNorm) || scope.includes(b.slug)) {
+            out.bairroSlug = b.slug;
+            break;
+          }
         }
       }
 
@@ -9647,6 +9772,7 @@
       if (!prop) return;
       _arkConfirmPendingProp = prop;
       _arkConfirmIsEditing = !!opts.editing;
+      _arkConfirmOnConfirmed = typeof opts.onConfirmed === 'function' ? opts.onConfirmed : null;
       _arkConfirmParsedFlags = { hasBox: false, hasArmarios: false, jaAlugado: false, ano: null, andar: null, suites: null };
 
       const modal = document.getElementById('ark-confirm-listing-modal');
@@ -9666,11 +9792,18 @@
 
       const portalLabel = prop._detectedPortal || (prop.qa && prop.qa.source) || 'Portal imobiliário';
       const idLabel = prop._detectedListingId || (prop.qa && /^\d{6,12}$/.test(String(prop.qa.id || '')) ? prop.qa.id : null);
+      const reason = opts.reason || '';
       const subtitleEl = document.getElementById('ark-cf-subtitle');
       if (subtitleEl) {
-        subtitleEl.innerHTML = _arkConfirmIsEditing
-          ? `Ajuste qualquer dado abaixo ou cole o texto da página do anúncio para recalcular os <strong>8 Dots</strong> instantaneamente.`
-          : `Detectamos <strong>${portalLabel}${idLabel ? ' #' + idLabel : ''}</strong> em <strong>${prop.bairro}</strong>. Como portais bloqueiam leitura direta pelo navegador (CORS), cole o texto da página abaixo ou confirme os valores reais para análise <strong>100% exata</strong>.`;
+        if (_arkConfirmIsEditing) {
+          subtitleEl.innerHTML = `Ajuste qualquer dado abaixo ou cole o texto da página do anúncio para recalcular os <strong>8 Dots</strong> com precisão.`;
+        } else if (reason === 'partial_extract') {
+          subtitleEl.innerHTML = `O portal <strong>${portalLabel}${idLabel ? ' #' + idLabel : ''}</strong> bloqueou parte dos dados (preço ou m²). Para garantir <strong>análise sem dados inventados</strong>, cole o texto do anúncio abaixo ou confirme os campos reais.`;
+        } else if (reason === 'api_error') {
+          subtitleEl.innerHTML = `Não foi possível ler automaticamente <strong>${portalLabel}${idLabel ? ' #' + idLabel : ''}</strong> pelo servidor agora. Para evitar qualquer análise errada, cole o texto da página abaixo (<strong>Ctrl+A → Ctrl+C → Ctrl+V</strong>) ou informe os valores reais.`;
+        } else {
+          subtitleEl.innerHTML = `Detectamos <strong>${portalLabel}${idLabel ? ' #' + idLabel : ''}</strong> em <strong>${prop.bairro}</strong>. Como portais bloqueiam leitura direta pelo navegador (CORS), a Ark <strong>nunca inventa preço ou metragem</strong> — cole o texto da página abaixo em 1 segundo ou informe os valores reais.`;
+        }
       }
 
       const urlLink = document.getElementById('ark-cf-open-url');
@@ -9683,27 +9816,30 @@
         }
       }
 
-      const isConfirmed = prop._dataOrigin === 'user_confirmed' || prop._dataOrigin === 'live_extracted' || (!prop._needsConfirmation && _arkConfirmIsEditing);
+      const ef = (prop.qa && prop.qa.extractedFields) || {};
+      const isConfirmed = isPropertyCoreVerified(prop);
       const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = (v === null || v === undefined) ? '' : String(v); };
 
       setVal('ark-cf-paste', '');
-      setVal('ark-cf-nome', prop.nome || '');
-      setVal('ark-cf-end', prop.end || '');
-      setVal('ark-cf-preco', isConfirmed ? (prop.preco || '') : '');
-      setVal('ark-cf-area', (isConfirmed || prop._hasExplicitArea) ? (prop.m2Min || '') : '');
-      setVal('ark-cf-cond', isConfirmed && prop.qa ? (prop.qa.condMes ?? '') : '');
-      setVal('ark-cf-iptu', isConfirmed && prop.qa ? (prop.qa.iptuMes ?? '') : '');
-      setVal('ark-cf-quartos', prop._detectedQuartos || (prop.pad && (prop.pad.match(/(\d)\s*q/i) || [])[1]) || 2);
-      setVal('ark-cf-vagas', prop.vagas !== undefined && prop.vagas !== null ? prop.vagas : 1);
+      setVal('ark-cf-nome', (isConfirmed || _arkConfirmIsEditing) ? (prop.nome || '') : '');
+      setVal('ark-cf-end', (isConfirmed || ef.endereco === 'real') ? (prop.end || '') : '');
+      setVal('ark-cf-preco', (isConfirmed || ef.preco === 'real') ? (prop.preco || '') : '');
+      setVal('ark-cf-area', (isConfirmed || ef.area === 'real' || prop._hasExplicitArea) ? (prop.m2Min || '') : '');
+      setVal('ark-cf-cond', (isConfirmed || ef.condominio === 'real') && prop.qa ? (prop.qa.condMes ?? '') : '');
+      setVal('ark-cf-iptu', (isConfirmed || ef.iptu === 'real') && prop.qa ? (prop.qa.iptuMes ?? '') : '');
+      setVal('ark-cf-quartos', prop._detectedQuartos ?? ((prop.pad && (prop.pad.match(/(\d)\s*q/i) || [])[1]) || ''));
+      setVal('ark-cf-vagas', (isConfirmed || ef.vagas === 'real') && prop.vagas !== undefined && prop.vagas !== null ? prop.vagas : '');
 
+      const phNome = document.getElementById('ark-cf-nome');
+      if (phNome) phNome.placeholder = prop.nome ? `Ex.: ${prop.nome}` : 'Ex.: Kyros / Residencial América';
       const phPreco = document.getElementById('ark-cf-preco');
-      if (phPreco) phPreco.placeholder = `Ex.: ${prop.preco || 475000} (mediana bairro)`;
+      if (phPreco) phPreco.placeholder = `Ex.: 725000 (valor real do anúncio)`;
       const phArea = document.getElementById('ark-cf-area');
-      if (phArea) phArea.placeholder = `Ex.: ${prop.m2Min || 50}`;
+      if (phArea) phArea.placeholder = `Ex.: 60 (área útil em m²)`;
       const phCond = document.getElementById('ark-cf-cond');
-      if (phCond) phCond.placeholder = `Ex.: ${prop.qa?.condMes || 500}`;
+      if (phCond) phCond.placeholder = `Ex.: 750`;
       const phIptu = document.getElementById('ark-cf-iptu');
-      if (phIptu) phIptu.placeholder = `Ex.: ${prop.qa?.iptuMes || 46}`;
+      if (phIptu) phIptu.placeholder = `Ex.: 52`;
 
       const statusEl = document.getElementById('ark-cf-parse-status');
       if (statusEl) { statusEl.textContent = ''; statusEl.classList.add('hidden'); }
@@ -9711,7 +9847,7 @@
       if (errEl) { errEl.textContent = ''; errEl.classList.add('hidden'); }
 
       const estBtn = document.getElementById('ark-cf-continue-est-btn');
-      if (estBtn) estBtn.classList.toggle('hidden', _arkConfirmIsEditing);
+      if (estBtn) estBtn.classList.toggle('hidden', _arkConfirmIsEditing || !!_arkConfirmOnConfirmed);
 
       modal.classList.remove('hidden');
       setTimeout(() => { document.getElementById('ark-cf-paste')?.focus(); }, 60);
@@ -9719,6 +9855,7 @@
 
     function closeConfirmListingModal() {
       document.getElementById('ark-confirm-listing-modal')?.classList.add('hidden');
+      _arkConfirmOnConfirmed = null;
     }
 
     function applyParsedTextToConfirmModal() {
@@ -9777,6 +9914,7 @@
 
     function confirmListingAndAnalyze() {
       const base = _arkConfirmPendingProp;
+      const onConfirmedCb = _arkConfirmOnConfirmed;
       const errEl = document.getElementById('ark-cf-error');
       if (errEl) errEl.classList.add('hidden');
 
@@ -9794,7 +9932,8 @@
       const iptuRaw = document.getElementById('ark-cf-iptu')?.value.trim();
       const condMes = condRaw !== '' ? Math.round(Number(condRaw)) : undefined;
       const iptuMes = iptuRaw !== '' ? Math.round(Number(iptuRaw)) : undefined;
-      const quartos = Math.max(1, Math.min(6, Number(document.getElementById('ark-cf-quartos')?.value) || 2));
+      const qRaw = document.getElementById('ark-cf-quartos')?.value.trim();
+      const quartos = qRaw !== '' ? Math.max(0, Math.min(6, Number(qRaw))) : 2;
       const vagasRaw = document.getElementById('ark-cf-vagas')?.value.trim();
       const vagas = vagasRaw !== '' ? Math.max(0, Math.min(8, Number(vagasRaw))) : 1;
       const selBairro = document.getElementById('ark-cf-bairro')?.value || (base && base.slug) || 'jardim';
@@ -9807,8 +9946,9 @@
       const portalLabel = (base && (base._detectedPortal || base.qa?.source)) || 'Anúncio verificado';
       const flags = _arkConfirmParsedFlags || {};
 
+      const qLabel = quartos === 0 ? 'Studio' : `${quartos}q`;
       const padParts = [
-        `${quartos}q${flags.suites ? ` (${flags.suites} suíte${flags.suites > 1 ? 's' : ''})` : ''}`,
+        `${qLabel}${flags.suites ? ` (${flags.suites} suíte${flags.suites > 1 ? 's' : ''})` : ''}`,
         `${area} m²`,
         `${vagas} vaga${vagas === 1 ? '' : 's'}`
       ];
@@ -9817,7 +9957,7 @@
       if (flags.jaAlugado) padParts.push('Já alugado');
 
       const confirmed = buildCustomPropertyFromManual({
-        nome: nomeInput || `Apartamento ${quartos}q · ${isExtCity ? base.bairro : bObj.name}`,
+        nome: nomeInput || `Apartamento ${qLabel} · ${isExtCity ? base.bairro : bObj.name}`,
         slug,
         preco,
         area,
@@ -9847,6 +9987,12 @@
         const keepId = (base && base._detectedListingId) || (base && base.qa && base.qa.id);
         if (keepId) confirmed.qa.id = String(keepId);
         confirmed.qa.source = portalLabel;
+        confirmed.qa.verified = true;
+        confirmed.qa.needsConfirmation = false;
+        const itbiR = confirmed.qa.itbiRate || resolveNationalItbiRate(confirmed.cidade);
+        confirmed.qa.itbiRate = itbiR;
+        confirmed.qa.itbiTotal = Math.round(preco * itbiR);
+        confirmed.qa.cartorioTotal = Math.round(preco * (itbiR + 0.0135)) + 3200;
         if (base && base.qa && Array.isArray(base.qa.photos) && base.qa.photos.length) {
           confirmed.qa.photos = base.qa.photos;
         }
@@ -9855,7 +10001,8 @@
           area: 'real',
           condominio: condRaw !== '' ? 'real' : 'estimado',
           iptu: iptuRaw !== '' ? 'real' : 'estimado',
-          vagas: vagasRaw !== '' ? 'real' : 'estimado'
+          vagas: vagasRaw !== '' ? 'real' : 'estimado',
+          endereco: endInput ? 'real' : 'estimado'
         };
       }
       confirmed._dataOrigin = 'user_confirmed';
@@ -9879,6 +10026,10 @@
       if (typeof showToast === 'function') {
         showToast('✓ Dados reais confirmados — 8 Dots recalculados com precisão!');
       }
+      if (typeof onConfirmedCb === 'function') {
+        onConfirmedCb(confirmed);
+        return;
+      }
       openStaylineStage(confirmed, { layout: 'details', dataOnly: true });
     }
 
@@ -9887,6 +10038,11 @@
       closeConfirmListingModal();
       if (!prop) return;
       prop._dataOrigin = 'url_estimated';
+      prop._needsConfirmation = true;
+      if (prop.qa) {
+        prop.qa.verified = false;
+        prop.qa.needsConfirmation = true;
+      }
       runOrchestrationAndOpen(prop);
     }
   </script>
@@ -9920,7 +10076,7 @@
         <div style="font-size:11.5px;color:rgba(255,255,255,0.60);margin-top:2px;">
           Na aba do QuintoAndar/ZAP/VivaReal pressione <strong>Ctrl+A</strong> → <strong>Ctrl+C</strong> e cole aqui — a Ark extrai preço, m², condomínio, IPTU, edifício e vagas na hora.
         </div>
-        <textarea id="ark-cf-paste" class="ark-confirm-textarea" placeholder="Cole aqui o texto copiado do anúncio (ex.: Valor do imóvel R$ 475.000 · 50 m² · Condomínio R$ 500 · IPTU 12x R$ 46 · Residencial América...)" oninput="applyParsedTextToConfirmModal()"></textarea>
+        <textarea id="ark-cf-paste" class="ark-confirm-textarea" placeholder="Cole aqui o texto copiado do anúncio (ex.: Valor do imóvel R$ 725.000 · 60 m² · Condomínio R$ 750 · IPTU 12x R$ 52 · Kyros...)" oninput="applyParsedTextToConfirmModal()"></textarea>
         <div id="ark-cf-parse-status" class="ark-confirm-badge-ok hidden" style="margin-top:8px;"></div>
       </div>
 
@@ -9928,7 +10084,7 @@
       <div class="ark-confirm-grid">
         <div class="ark-confirm-field">
           <label for="ark-cf-nome">Nome / Condomínio</label>
-          <input id="ark-cf-nome" type="text" class="ark-confirm-input" placeholder="Ex.: Residencial América" />
+          <input id="ark-cf-nome" type="text" class="ark-confirm-input" placeholder="Ex.: Kyros / Residencial América" />
         </div>
         <div class="ark-confirm-field">
           <label for="ark-cf-bairro">Bairro</label>
@@ -9939,42 +10095,42 @@
       <div class="ark-confirm-grid">
         <div class="ark-confirm-field">
           <label for="ark-cf-preco"><span>Preço de venda (R$) *</span></label>
-          <input id="ark-cf-preco" type="number" min="80000" step="1000" class="ark-confirm-input" placeholder="Ex.: 475000" />
+          <input id="ark-cf-preco" type="number" min="80000" step="1000" class="ark-confirm-input" placeholder="Ex.: 725000" />
         </div>
         <div class="ark-confirm-field">
           <label for="ark-cf-area"><span>Área útil (m²) *</span></label>
-          <input id="ark-cf-area" type="number" min="16" max="600" step="1" class="ark-confirm-input" placeholder="Ex.: 50" />
+          <input id="ark-cf-area" type="number" min="16" max="600" step="1" class="ark-confirm-input" placeholder="Ex.: 60" />
         </div>
       </div>
 
       <div class="ark-confirm-grid-3">
         <div class="ark-confirm-field">
           <label for="ark-cf-cond">Condomínio (R$/mês)</label>
-          <input id="ark-cf-cond" type="number" min="0" step="10" class="ark-confirm-input" placeholder="Ex.: 500" />
+          <input id="ark-cf-cond" type="number" min="0" step="10" class="ark-confirm-input" placeholder="Ex.: 750" />
         </div>
         <div class="ark-confirm-field">
           <label for="ark-cf-iptu">IPTU (R$/mês)</label>
-          <input id="ark-cf-iptu" type="number" min="0" step="1" class="ark-confirm-input" placeholder="Ex.: 46" />
+          <input id="ark-cf-iptu" type="number" min="0" step="1" class="ark-confirm-input" placeholder="Ex.: 52" />
         </div>
         <div class="ark-confirm-field">
           <label for="ark-cf-vagas">Vagas / Quartos</label>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
             <input id="ark-cf-vagas" type="number" min="0" max="8" class="ark-confirm-input" title="Vagas" placeholder="Vagas" />
-            <input id="ark-cf-quartos" type="number" min="1" max="6" class="ark-confirm-input" title="Quartos" placeholder="Quartos" />
+            <input id="ark-cf-quartos" type="number" min="0" max="6" class="ark-confirm-input" title="Quartos" placeholder="Quartos" />
           </div>
         </div>
       </div>
 
       <div class="ark-confirm-field" style="margin-top:11px;">
         <label for="ark-cf-end">Endereço (opcional)</label>
-        <input id="ark-cf-end" type="text" class="ark-confirm-input" placeholder="Ex.: Avenida Estados Unidos, Parque das Nações" />
+        <input id="ark-cf-end" type="text" class="ark-confirm-input" placeholder="Ex.: Rua Riachuelo, 250 — Vila Assunção" />
       </div>
 
       <p id="ark-cf-error" class="hidden" style="margin:10px 0 0;font-size:12px;font-weight:600;color:#FCA5A5;"></p>
 
       <div class="ark-confirm-actions">
         <button id="ark-cf-continue-est-btn" type="button" onclick="continueWithEstimatedListing()" class="ark-confirm-btn-ghost">
-          Continuar só com estimativa do bairro
+          Simular só pela mediana do bairro (não verificado)
         </button>
         <button id="ark-cf-submit-btn" type="button" onclick="confirmListingAndAnalyze()" class="ark-confirm-btn-primary">
           Analisar com dados reais →

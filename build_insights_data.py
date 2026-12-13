@@ -54,12 +54,21 @@ def _simplify_poly(poly: List[float], max_pts: int = 18) -> List[int]:
 
 
 def build_insights_payload(base_dir: Path = BASE_DIR) -> Dict[str, Any]:
-    index_path = base_dir / "index.html"
-    html = index_path.read_text(encoding="utf-8")
-    m = re.search(r"PACKED_DATA_B64\s*=\s*['\"]([A-Za-z0-9+/=]+)['\"]", html)
-    if not m:
-        raise RuntimeError("PACKED_DATA_B64 não encontrado em index.html")
-    d = json.loads(gzip.decompress(base64.b64decode(m.group(1))))
+    d = None
+    for candidate_name in ("map-base.html", "index.html", "vila_assuncao_3d.html"):
+        candidate_path = base_dir / candidate_name
+        if not candidate_path.exists():
+            continue
+        html = candidate_path.read_text(encoding="utf-8", errors="ignore")
+        m = re.search(r"PACKED_DATA_B64\s*=\s*['\"]([A-Za-z0-9+/=]+)['\"]", html)
+        if m:
+            d = json.loads(gzip.decompress(base64.b64decode(m.group(1))))
+            break
+    if d is None:
+        ark_data_path = base_dir / "assets" / "ark-data.json"
+        if ark_data_path.exists():
+            return json.loads(ark_data_path.read_text(encoding="utf-8"))
+        raise RuntimeError("PACKED_DATA_B64 não encontrado em map-base.html/index.html nem assets/ark-data.json")
 
     # Prefer fresh catalogo_imobiliario_santo_andre.json if present
     cat_path = base_dir / "catalogo_imobiliario_santo_andre.json"
@@ -135,6 +144,8 @@ def build_insights_payload(base_dir: Path = BASE_DIR) -> Dict[str, Any]:
             "luos": b.get("zonaLuos", ""),
             "cx": round(b.get("cx", 0)),
             "cy": round(b.get("cy", 0)),
+            "lat": b.get("lat"),
+            "lng": b.get("lon"),
             "poly": _simplify_poly(b.get("poly", [])),
             "st": comm.get("st", "Estação Celso Daniel – SA"),
             "st_m": comm.get("st_dist_m", 0),
@@ -186,27 +197,29 @@ def build_insights_payload(base_dir: Path = BASE_DIR) -> Dict[str, Any]:
             "c600": c600,
         })
 
-    fz = d["fipezap"]
+    fz = d.get("fipezap") or {}
+    city = d.get("city") or {}
+    mkt = d.get("market") or {}
     return {
         "city": {
-            "pop": d["city"]["pop_total"],
-            "dom": d["city"]["dom_total"],
-            "bairros": d["city"]["bairros_total"],
+            "pop": city.get("pop_total", 0),
+            "dom": city.get("dom_total", 0),
+            "bairros": city.get("bairros_total", len(bairros)),
             "emps": len(emps),
-            "pois": d["city"]["pois_total"],
-            "pm2": d["market"]["venda_m2_medio_brl"],
-            "alug": d["market"]["aluguel_m2_medio_brl"],
-            "yield": d["market"]["yield_anual_est_pct"],
-            "fipezap_mes": d["city"]["fipezap_mes"],
-            "imobs": d["city"]["imobiliarias_total"],
+            "pois": city.get("pois_total", 0),
+            "pm2": mkt.get("venda_m2_medio_brl", 0),
+            "alug": mkt.get("aluguel_m2_medio_brl", 0),
+            "yield": mkt.get("yield_anual_est_pct", 0),
+            "fipezap_mes": city.get("fipezap_mes") or fz.get("ultimo_mes", ""),
+            "imobs": city.get("imobiliarias_total", 0),
             "itbi_oficial": itbi_oficial,
         },
         "fipezap": {
-            "ultimo": fz["ultimo"],
-            "acum_venda": fz["acum_venda"],
-            "acum_aluguel": fz["acum_aluguel"],
-            "abc": fz["abc"],
-            "serie": fz["serie"][-48:],
+            "ultimo": fz.get("ultimo"),
+            "acum_venda": fz.get("acum_venda"),
+            "acum_aluguel": fz.get("acum_aluguel"),
+            "abc": fz.get("abc"),
+            "serie": (fz.get("serie") or [])[-48:],
         },
         "bairros": bairros,
         "emps": emps,

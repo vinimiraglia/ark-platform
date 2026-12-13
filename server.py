@@ -794,22 +794,43 @@ def _infer_url_hint(url: str, bairros: List[Dict[str, Any]]) -> Dict[str, Any]:
     return {"portal": portal, "bairroSlug": matched_slug, "quartos": quartos}
 
 
+_GIS_PACKED_CACHE: Optional[Dict[str, Any]] = None
+_INSIGHTS_PAYLOAD_CACHE: Optional[Dict[str, Any]] = None
+
+
+def _get_insights_cached() -> Dict[str, Any]:
+    global _INSIGHTS_PAYLOAD_CACHE
+    if _INSIGHTS_PAYLOAD_CACHE is None:
+        import build_insights_data as bid
+        _INSIGHTS_PAYLOAD_CACHE = bid.build_insights_payload(BASE_DIR)
+    return _INSIGHTS_PAYLOAD_CACHE
+
+
 def _load_gis_packed() -> Dict[str, Any]:
+    global _GIS_PACKED_CACHE
+    if _GIS_PACKED_CACHE is not None:
+        return _GIS_PACKED_CACHE
     import gzip as _gzip
     import re as _re
-    idx_path = BASE_DIR / "index.html"
-    if not idx_path.exists():
-        return {}
-    txt = idx_path.read_text(encoding="utf-8", errors="ignore")
-    m = _re.search(r'PACKED_DATA_B64\s*=\s*"([^"]+)"', txt)
-    if not m:
-        return {}
-    return json.loads(_gzip.decompress(base64.b64decode(m.group(1))).decode("utf-8"))
+    for fname in ("map-base.html", "index.html", "vila_assuncao_3d.html"):
+        cand = BASE_DIR / fname
+        if not cand.exists():
+            continue
+        txt = cand.read_text(encoding="utf-8", errors="ignore")
+        m = _re.search(r"PACKED_DATA_B64\s*=\s*['\"]([A-Za-z0-9+/=]+)['\"]", txt)
+        if m:
+            _GIS_PACKED_CACHE = json.loads(_gzip.decompress(base64.b64decode(m.group(1))).decode("utf-8"))
+            return _GIS_PACKED_CACHE
+    _GIS_PACKED_CACHE = {}
+    return _GIS_PACKED_CACHE
 
 
 def _extract_quintoandar_house(url: str) -> Optional[Dict[str, Any]]:
     import html as _html
     import re as _re
+    m_url_id = _re.search(r"/imovel/(\d{6,12})\b", url)
+    expected_id = m_url_id.group(1) if m_url_id else None
+
     req = urllib.request.Request(
         url,
         headers={
@@ -818,28 +839,53 @@ def _extract_quintoandar_house(url: str) -> Optional[Dict[str, Any]]:
         },
     )
     html = urllib.request.urlopen(req, timeout=12).read().decode("utf-8", errors="ignore")
-    m = _re.search(r'<script id="__NEXT_DATA__" type="application/json">(.*?)</script>', html, _re.S)
+
+    def _normalize_house(obj: Dict[str, Any]) -> Dict[str, Any]:
+        norm = dict(obj)
+        if not norm.get("salePrice") and norm.get("forSalePrice"):
+            norm["salePrice"] = norm["forSalePrice"]
+        if not norm.get("area"):
+            norm["area"] = norm.get("usableArea") or norm.get("totalArea")
+        if norm.get("condoPrice") is None and norm.get("condoFee") is not None:
+            norm["condoPrice"] = norm["condoFee"]
+        if norm.get("iptu") is None and norm.get("iptuPrice") is not None:
+            norm["iptu"] = norm["iptuPrice"]
+        return norm
+
+    m = _re.search(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', html, _re.S)
     if m:
         try:
             data = json.loads(m.group(1))
             pp = data.get("props", {}).get("pageProps", {})
 
+            # 1. Caminho canônico do Next.js do QuintoAndar: pageProps.initialState.house
+            direct_house = (pp.get("initialState") or {}).get("house") if isinstance(pp, dict) else None
+            if isinstance(direct_house, dict):
+                dh_id = str(direct_house.get("id") or "")
+                if (not expected_id or not dh_id or dh_id == expected_id) and (
+                    direct_house.get("salePrice") or direct_house.get("forSalePrice") or direct_house.get("rentPrice")
+                ):
+                    return _normalize_house(direct_house)
+
+            # 2. Busca recursiva priorizando ID exato do anúncio (nunca sequestrar imóvel similar!)
+            fallback_candidate: Optional[Dict[str, Any]] = None
+
             def _find_house(obj: Any) -> Optional[Dict[str, Any]]:
+                nonlocal fallback_candidate
                 if isinstance(obj, dict):
                     has_price = any(k in obj for k in ("salePrice", "rentPrice", "forSalePrice", "price"))
                     has_area = any(k in obj for k in ("area", "usableArea", "totalArea"))
                     has_beds = any(k in obj for k in ("bedrooms", "rooms"))
                     if has_price and has_area and has_beds:
-                        norm = dict(obj)
-                        if not norm.get("salePrice") and norm.get("forSalePrice"):
-                            norm["salePrice"] = norm["forSalePrice"]
-                        if not norm.get("area"):
-                            norm["area"] = norm.get("usableArea") or norm.get("totalArea")
-                        if not norm.get("condoPrice") and norm.get("condoFee"):
-                            norm["condoPrice"] = norm["condoFee"]
-                        if not norm.get("iptu") and norm.get("iptuPrice"):
-                            norm["iptu"] = norm["iptuPrice"]
-                        return norm
+                        obj_id = str(obj.get("id") or "")
+                        if expected_id:
+                            if obj_id == expected_id:
+                                return _normalize_house(obj)
+                            # Se o objeto tem outro ID explícito, é um imóvel similar/recomendado — ignorar!
+                            if not obj_id and fallback_candidate is None:
+                                fallback_candidate = _normalize_house(obj)
+                        else:
+                            return _normalize_house(obj)
                     for v in obj.values():
                         r = _find_house(v)
                         if r:
@@ -851,7 +897,7 @@ def _extract_quintoandar_house(url: str) -> Optional[Dict[str, Any]]:
                             return r
                 return None
 
-            found = _find_house(pp)
+            found = _find_house(pp) or fallback_candidate
             if found and (found.get("salePrice") or found.get("rentPrice")):
                 return found
         except Exception:
@@ -863,6 +909,8 @@ def _extract_quintoandar_house(url: str) -> Optional[Dict[str, Any]]:
     clean_lines = _html.unescape(_re.sub(r"<[^>]+>", " ", body_lines))
     clean = _re.sub(r"\s+", " ", clean_lines).strip()
     out: Dict[str, Any] = {}
+    if expected_id:
+        out["id"] = expected_id
     mp = (
         _re.search(r"Valor do im[óo]vel\s*R\$\s*([\d.]+)", clean, _re.I)
         or _re.search(r"por\s+R\$\s*([\d.]{5,11})(?:,\d{2})?", clean, _re.I)
@@ -885,6 +933,9 @@ def _extract_quintoandar_house(url: str) -> Optional[Dict[str, Any]]:
     mb = _re.search(r"(\d)\s*quartos?", clean, _re.I)
     if mb:
         out["bedrooms"] = int(mb.group(1))
+    msu = _re.search(r"(\d)\s*su[ií]tes?", clean, _re.I)
+    if msu:
+        out["suites"] = int(msu.group(1))
     mv = _re.search(r"(\d)\s*vagas?", clean, _re.I)
     if mv:
         out["parkingSpaces"] = int(mv.group(1))
@@ -2158,8 +2209,13 @@ def _extract_generic_realestate_page(
         "fotos": "real" if len(photos_out) > 0 else "estimado",
         "entorno": "real" if osm_out["source"] == "osm_live" else "estimado",
     }
+    verified_core = extracted_fields["preco"] == "real" and extracted_fields["area"] == "real"
     real_cnt = sum(1 for v in extracted_fields.values() if v == "real")
-    confidence_pct = int(round(32 + (real_cnt / len(extracted_fields)) * 68))
+    confidence_pct = (
+        int(round(32 + (real_cnt / len(extracted_fields)) * 68))
+        if verified_core
+        else int(round((real_cnt / len(extracted_fields)) * 100))
+    )
 
     total_ms = int(round((time.perf_counter() - t_total) * 1000))
     telemetry = {
@@ -2170,7 +2226,7 @@ def _extract_generic_realestate_page(
         "llmUsed": llm_used,
         "nationalScope": f"{cidade_final} · ITBI {(itbi_rate * 100):.1f}%".replace(".0%", "%"),
         "steps": [
-            {"id": "01", "label": "FETCH & PARSE", "engine": extract_engine, "ms": fetch_ms + llm_ms, "status": "ok" if fetch_ok else "fallback"},
+            {"id": "01", "label": "FETCH & PARSE", "engine": extract_engine, "ms": fetch_ms + llm_ms, "status": "ok" if verified_core else "fallback"},
             {"id": "02", "label": "VISION AI FOTOS", "engine": visual_audit.get("engine") or "cv-local", "ms": vision_ms, "status": "ok"},
             {"id": "03", "label": "COMPS 500M", "engine": f"{len(nearby_comps)} imóveis", "ms": max(2, comps_ms), "status": "ok"},
             {"id": "04", "label": "OSM WALK SCORE", "engine": osm_out["source"], "ms": osm_ms, "status": "ok" if osm_out["source"] == "osm_live" else "fallback"},
@@ -2180,8 +2236,8 @@ def _extract_generic_realestate_page(
     _fmt = lambda v: f"R$ {int(v):,}".replace(",", ".")
     source_note = (
         f"Extraído automaticamente ({const_final}) + cruzado com a base GIS ({cidade_final})."
-        if fetch_ok else
-        f"Anúncio resolvido com benchmark GIS ({cidade_final} · {b_match['name']})."
+        if verified_core else
+        f"Extração incompleta ({const_final}): preço ou área não puderam ser lidos automaticamente."
     )
     return {
         "cidade": cidade_final,
@@ -2212,9 +2268,13 @@ def _extract_generic_realestate_page(
         "near": near,
         "c600": len(osm_out["pois"]) or b_match.get("pois") or 20,
         "volumetria": volumetria,
+        "_dataOrigin": "live_extracted" if verified_core else "partial_extracted",
+        "_needsConfirmation": not verified_core,
         "qa": {
             "id": f"web-{abs(hash(url)) % 1000000}",
             "source": const_final,
+            "verified": verified_core,
+            "needsConfirmation": not verified_core,
             "condMes": cond_mes,
             "condM2": cond_m2,
             "iptuMes": iptu_mes,
@@ -2222,7 +2282,7 @@ def _extract_generic_realestate_page(
             "alugPacote": alug_mes + cond_mes + iptu_mes,
             "yieldBruto": yield_bruto,
             "daysListed": 12,
-            "published": "Página ativa",
+            "published": "Página ativa" if verified_core else "Confirmação necessária",
             "allowDirectOffer": True,
             "hasGas": signals_out["hasGas"],
             "floodDistM": 1350 if not b_match.get("flood") else 320,
@@ -2274,7 +2334,6 @@ def api_analyze_url(req_body: AnalyzeUrlRequest) -> JSONResponse:
     import ipaddress
     import socket
     from datetime import datetime, timezone
-    import build_insights_data as bid
 
     raw_url = req_body.url.strip()
     parsed = urllib.parse.urlparse(raw_url)
@@ -2294,24 +2353,28 @@ def api_analyze_url(req_body: AnalyzeUrlRequest) -> JSONResponse:
     except Exception:
         pass
 
-    insights = bid.build_insights_payload(BASE_DIR)
+    insights = _get_insights_cached()
     bairros = insights.get("bairros", [])
     emps = insights.get("emps", [])
 
     # Normaliza query params de tracking (utm_*) para melhorar acerto de cache
     clean_cache_url = f"{parsed.scheme}://{parsed.netloc}{parsed.path}".rstrip("/")
-    cache_key = f"analyze_url:v4:{clean_cache_url}"
+    cache_key = f"analyze_url:v5:{clean_cache_url}"
     cached = cache_get(cache_key)
     if cached:
-        save_url_history(cached)
-        return JSONResponse({"ok": True, "cached": True, "property": cached})
+        ef_c = (cached.get("qa") or {}).get("extractedFields") or {}
+        if ef_c.get("preco") == "real" and ef_c.get("area") == "real":
+            save_url_history(cached)
+            return JSONResponse({"ok": True, "cached": True, "verified": True, "needsConfirmation": False, "property": cached})
 
     # Qualquer URL que não seja QuintoAndar passa pelo extrator universal de páginas imobiliárias!
     if "quintoandar.com.br" not in host:
         prop = _extract_generic_realestate_page(raw_url, bairros, emps)
-        cache_set(cache_key, prop, ttl_s=24 * 3600)
-        save_url_history(prop)
-        return JSONResponse({"ok": True, "cached": False, "property": prop})
+        verified = bool((prop.get("qa") or {}).get("verified"))
+        if verified:
+            cache_set(cache_key, prop, ttl_s=24 * 3600)
+            save_url_history(prop)
+        return JSONResponse({"ok": True, "cached": False, "verified": verified, "needsConfirmation": not verified, "property": prop})
 
     try:
         h = _extract_quintoandar_house(raw_url)
@@ -2320,18 +2383,26 @@ def api_analyze_url(req_body: AnalyzeUrlRequest) -> JSONResponse:
 
     if not h or not h.get("salePrice"):
         prop = _extract_generic_realestate_page(raw_url, bairros, emps)
-        cache_set(cache_key, prop, ttl_s=24 * 3600)
-        save_url_history(prop)
-        return JSONResponse({"ok": True, "cached": False, "property": prop})
+        verified = bool((prop.get("qa") or {}).get("verified"))
+        if verified:
+            cache_set(cache_key, prop, ttl_s=24 * 3600)
+            save_url_history(prop)
+        return JSONResponse({"ok": True, "cached": False, "verified": verified, "needsConfirmation": not verified, "property": prop})
 
     preco = int(round(float(h.get("salePrice") or 0)))
-    area = max(18, int(round(float(h.get("area") or 50))))
+    raw_area = h.get("area")
+    has_real_area = raw_area is not None and float(raw_area) >= 14
+    area = max(16, int(round(float(raw_area)))) if has_real_area else 50
     pm2 = int(round(preco / area))
-    alug_mes = int(round(float(h.get("rentPrice") or 0)))
-    cond_mes = int(round(float(h.get("condoPrice") or h.get("condoFee") or 0)))
+    raw_rent = int(round(float(h.get("rentPrice") or 0)))
+    alug_mes = raw_rent
+    has_real_condo = h.get("condoPrice") is not None or h.get("condoFee") is not None
+    cond_mes = int(round(float(h.get("condoPrice") if h.get("condoPrice") is not None else (h.get("condoFee") or 0))))
+    has_real_iptu = h.get("iptu") is not None
     iptu_mes = int(round(float(h.get("iptu") or 0)))
-    beds = int(h.get("bedrooms") or 2)
+    beds = int(h.get("bedrooms")) if h.get("bedrooms") is not None else 2
     suites = int(h.get("suites") or 0)
+    has_real_vagas = h.get("parkingSpaces") is not None
     vagas = int(h.get("parkingSpaces") or 0)
     year = h.get("constructionYear") or (h.get("condominium") or {}).get("constructionYear") or ""
     rf = h.get("rangeFloor") or {}
@@ -2339,45 +2410,99 @@ def api_analyze_url(req_body: AnalyzeUrlRequest) -> JSONResponse:
 
     addr = h.get("address") or {}
     condo_obj = h.get("condominium") or {}
+    cidade_qa = addr.get("city") or (condo_obj.get("city") or {}).get("name") or "Santo André"
+    cidade_norm = _slugify_simple(cidade_qa).replace("-", " ")
+    is_santo_andre = "santo andre" in cidade_norm or "santo-andre" in raw_url.lower()
     lat = float(addr.get("lat") or -23.6639)
     lng = float(addr.get("lng") or -46.5383)
-    bairro_name = addr.get("neighborhood") or condo_obj.get("neighborhood") or "Santo André"
+    bairro_name = addr.get("neighborhood") or condo_obj.get("neighborhood") or ("Santo André" if is_santo_andre else cidade_qa)
     bairro_slug = _slugify_simple(bairro_name)
 
-    b_match = next((b for b in bairros if b["slug"] == bairro_slug), None)
+    b_match = None
+    if is_santo_andre:
+        b_match = next((b for b in bairros if b["slug"] == bairro_slug), None)
+        if not b_match:
+            b_match = next((b for b in bairros if bairro_slug and (bairro_slug in b["slug"] or b["slug"] in bairro_slug)), None)
+    if not b_match and not is_santo_andre:
+        geo_haystack = f" {cidade_norm} {bairro_slug.replace('-', ' ')} "
+        rm_hit = next(
+            (rm for rm in REGIONAL_MARKETS if any(f" {t} " in geo_haystack for t in rm["tokens"])),
+            None,
+        )
+        if rm_hit:
+            b_match = {
+                "slug": rm_hit["slug"],
+                "name": bairro_name,
+                "macro": rm_hit["macro"],
+                "pm2": rm_hit["pm2"],
+                "alug": rm_hit["alug"],
+                "score": rm_hit["score"],
+                "seg": rm_hit["seg"],
+                "vac": rm_hit["vac"],
+                "luos": rm_hit["luos"],
+                "st": rm_hit["st"],
+                "st_m": rm_hit["st_m"],
+                "st_min": rm_hit["st_min"],
+                "lat": lat,
+                "lng": lng,
+                "flood": rm_hit["flood"],
+                "pois": 24,
+                "verts": 75,
+            }
     if not b_match:
-        # Busca por proximidade de nome ou fallback centroide
-        b_match = next((b for b in bairros if bairro_slug in b["slug"] or b["slug"] in bairro_slug), bairros[0])
+        b_match = bairros[0] if is_santo_andre else {
+            "slug": bairro_slug or "centro",
+            "name": bairro_name,
+            "macro": cidade_qa,
+            "pm2": pm2,
+            "alug": round(pm2 * 0.0052, 1),
+            "score": 76,
+            "seg": 76,
+            "vac": 0.2,
+            "luos": cidade_qa,
+            "st": "Transporte local",
+            "st_m": 900,
+            "st_min": 11,
+            "lat": lat,
+            "lng": lng,
+            "flood": 0,
+            "pois": 18,
+            "verts": 55,
+        }
     bairro_slug = b_match["slug"]
+    bairro_display = b_match["name"] if is_santo_andre else bairro_name
 
-    # Cruzamento GIS real
+    # Cruzamento GIS real (somente quando dentro de Santo André / raio local)
     gis = _load_gis_packed()
     near: List[List[Any]] = []
-    for p in (gis.get("city_pois") or []):
-        if isinstance(p, list) and len(p) >= 8:
-            d = int(round(_haversine_m(lat, lng, float(p[6]), float(p[7]))))
-            near.append([d, p[3], "Âncora"])
-    near.sort(key=lambda x: x[0])
-    near = near[:5]
+    if is_santo_andre:
+        for p in (gis.get("city_pois") or []):
+            if isinstance(p, list) and len(p) >= 8:
+                d = int(round(_haversine_m(lat, lng, float(p[6]), float(p[7]))))
+                near.append([d, p[3], "Âncora"])
+        near.sort(key=lambda x: x[0])
+        near = near[:5]
 
     flood_dist = 2500
-    for fz in (gis.get("flood_zones") or []):
-        if isinstance(fz, dict) and "lat" in fz and ("lon" in fz or "lng" in fz):
-            d = int(round(_haversine_m(lat, lng, float(fz["lat"]), float(fz.get("lon", fz.get("lng"))))))
-            flood_dist = min(flood_dist, d)
+    if is_santo_andre:
+        for fz in (gis.get("flood_zones") or []):
+            if isinstance(fz, dict) and "lat" in fz and ("lon" in fz or "lng" in fz):
+                d = int(round(_haversine_m(lat, lng, float(fz["lat"]), float(fz.get("lon", fz.get("lng"))))))
+                flood_dist = min(flood_dist, d)
 
     # Comparáveis próximos na base GIS
     emp_map = {e["nome"]: e for e in insights.get("emps", [])}
     nearby_pm2: List[int] = []
     nearby_prontos: List[int] = []
-    for er in (gis.get("empreendimentos_reais") or []):
-        if "lat" in er and ("lon" in er or "lng" in er):
-            d = _haversine_m(lat, lng, float(er["lat"]), float(er.get("lon", er.get("lng"))))
-            if d <= 800 and er.get("nome") in emp_map:
-                e_info = emp_map[er["nome"]]
-                nearby_pm2.append(int(e_info["pm2"]))
-                if e_info.get("est") == "pronto":
-                    nearby_prontos.append(int(e_info["pm2"]))
+    if is_santo_andre:
+        for er in (gis.get("empreendimentos_reais") or []):
+            if "lat" in er and ("lon" in er or "lng" in er):
+                d = _haversine_m(lat, lng, float(er["lat"]), float(er.get("lon", er.get("lng"))))
+                if d <= 800 and er.get("nome") in emp_map:
+                    e_info = emp_map[er["nome"]]
+                    nearby_pm2.append(int(e_info["pm2"]))
+                    if e_info.get("est") == "pronto":
+                        nearby_prontos.append(int(e_info["pm2"]))
 
     reg_med = int(round(sum(nearby_pm2) / len(nearby_pm2))) if nearby_pm2 else int(b_match.get("pm2") or 7500)
     prontos_med = int(round(sum(nearby_prontos) / len(nearby_prontos))) if nearby_prontos else reg_med
@@ -2391,11 +2516,18 @@ def api_analyze_url(req_body: AnalyzeUrlRequest) -> JSONResponse:
     yield_bruto = round((alug_mes * 12 / preco) * 100.0, 2) if preco > 0 else 5.8
     cond_m2 = round(cond_mes / area, 2) if cond_mes > 0 else 11.5
 
-    # Detecta comodidades/ausência de armários/box para estimar capex real
+    # Detecta comodidades/ausência de armários/box e lazer do condomínio para estimar capex real
     yes_keys = set()
     no_keys = set()
-    for field in ("amenities", "installations", "practicalityCommodities"):
-        for item in (h.get(field) or []):
+    amenity_lists = [
+        h.get("amenities") or [],
+        h.get("installations") or [],
+        h.get("practicalityCommodities") or [],
+        h.get("comfortCommodities") or [],
+        ((condo_obj.get("features") or {}).get("installations") or []),
+    ]
+    for lst in amenity_lists:
+        for item in lst:
             if isinstance(item, dict):
                 k = str(item.get("key") or "").upper()
                 val = str(item.get("value") or "").upper()
@@ -2457,7 +2589,6 @@ def api_analyze_url(req_body: AnalyzeUrlRequest) -> JSONResponse:
         except Exception:
             continue
 
-    cidade_qa = addr.get("city") or "Santo André"
     itbi_rate = _resolve_itbi_rate(cidade_qa)
     itbi_total = int(round(preco * itbi_rate))
     cartorio_total = int(round(preco * (itbi_rate + 0.014)))
@@ -2479,18 +2610,25 @@ def api_analyze_url(req_body: AnalyzeUrlRequest) -> JSONResponse:
     vs_long_pct = round(((liq_str - alug_mes * 0.92) / max(1, alug_mes * 0.92)) * 100.0, 1)
     abnb_score = round(max(4.5, min(9.2, 6.2 + (vs_long_pct / 18.0))), 1)
     neg_score = round(max(6.2, min(9.2, 7.0 + open_disc * 12.0)), 1)
-    jur_score = round(8.2 if year and int(year) >= 2015 else 7.5, 1)
+    jur_score = round(8.2 if year and str(year).isdigit() and int(year) >= 2015 else 7.5, 1)
     lead_moradia = round(fin_score * 0.20 + geo_score * 0.28 + arq_score * 0.18 + cnd_score * 0.14 + liq_score * 0.10 + jur_score * 0.10, 1)
     lead_inv = round(fin_score * 0.32 + liq_score * 0.22 + abnb_score * 0.14 + arq_score * 0.12 + geo_score * 0.10 + cnd_score * 0.10, 1)
     lead_all = round((lead_moradia + lead_inv) / 2.0, 1)
 
-    condo_nome = condo_obj.get("name") or f"Apartamento {beds}q {bairro_name}"
+    condo_nome = condo_obj.get("name") or f"Apartamento {beds}q {bairro_display}"
     qa_id = str(h.get("id") or "")
     street = addr.get("street") or condo_obj.get("address") or ""
     number = condo_obj.get("number") or ""
-    end_str = f"{street.upper()}{', ' + str(number) if number else ''}".strip() or bairro_name.upper()
+    end_str = f"{street.upper()}{', ' + str(number) if number else ''}".strip() or bairro_display.upper()
     floors_hint = int(rf.get("max") or 0) + 2 if rf.get("max") else 0
-    qa_desc = f"{h.get('description') or ''} {' '.join(yes_keys)}"
+    qa_desc = " ".join(
+        p for p in (
+            str(h.get("remarks") or ""),
+            str(h.get("description") or ""),
+            str(h.get("generatedDescription") or ""),
+            " ".join(yes_keys),
+        ) if p
+    ).strip()
     qa_blobs = []
     for ph in photos_out[:4]:
         try:
@@ -2518,14 +2656,15 @@ def api_analyze_url(req_body: AnalyzeUrlRequest) -> JSONResponse:
 
     extracted_fields = {
         "preco": "real",
-        "area": "real",
-        "condominio": "real" if cond_mes > 0 else "estimado",
-        "iptu": "real" if iptu_mes > 0 else "estimado",
-        "vagas": "real",
+        "area": "real" if has_real_area else "estimado",
+        "condominio": "real" if has_real_condo else "estimado",
+        "iptu": "real" if has_real_iptu else "estimado",
+        "vagas": "real" if has_real_vagas else "estimado",
         "endereco": "real" if street else "estimado",
         "fotos": "real" if len(photos_out) > 0 else "estimado",
         "entorno": "real" if osm_out["source"] == "osm_live" else "estimado",
     }
+    verified_qa = extracted_fields["preco"] == "real" and extracted_fields["area"] == "real"
     confidence_pct = int(round(32 + (sum(1 for v in extracted_fields.values() if v == "real") / len(extracted_fields)) * 68))
 
     telemetry = {
@@ -2543,17 +2682,19 @@ def api_analyze_url(req_body: AnalyzeUrlRequest) -> JSONResponse:
         ],
     }
 
+    beds_label = "Studio" if beds == 0 else f"{beds}q"
+    suites_label = f" ({suites} suíte{'s' if suites > 1 else ''})" if suites else ""
     prop = {
         "cidade": cidade_qa,
         "slug": bairro_slug,
-        "bairro": b_match["name"],
+        "bairro": bairro_display,
         "macro": b_match["macro"],
         "nome": f"{condo_nome} (QA #{qa_id})" if qa_id else condo_nome,
         "const": f"QuintoAndar{' · Ano ' + str(year) if year else ''}",
         "end": end_str,
         "est": "pronto",
         "ent": str(year) if year else "Pronto",
-        "pad": f"{beds}q{f' ({suites} suíte)' if suites else ''} · {vagas} vaga{'s' if vagas != 1 else ''}{f' · {floor_str}' if floor_str else ''}",
+        "pad": f"{beds_label}{suites_label} · {vagas} vaga{'s' if vagas != 1 else ''}{f' · {floor_str}' if floor_str else ''}",
         "preco": preco,
         "m2Min": area,
         "m2Max": area,
@@ -2572,14 +2713,18 @@ def api_analyze_url(req_body: AnalyzeUrlRequest) -> JSONResponse:
         "near": near,
         "c600": len(osm_out["pois"]) or b_match.get("pois") or 18,
         "volumetria": volumetria,
+        "_dataOrigin": "live_extracted" if verified_qa else "partial_extracted",
+        "_needsConfirmation": not verified_qa,
         "qa": {
             "id": qa_id,
             "source": "QuintoAndar",
+            "verified": verified_qa,
+            "needsConfirmation": not verified_qa,
             "condMes": cond_mes,
             "condM2": cond_m2,
             "iptuMes": iptu_mes,
             "alugMes": alug_mes,
-            "alugPacote": int(h.get("totalCost") or (alug_mes + cond_mes + iptu_mes)),
+            "alugPacote": int(h.get("totalCost")) if (raw_rent > 0 and h.get("totalCost")) else (alug_mes + cond_mes + iptu_mes),
             "yieldBruto": yield_bruto,
             "daysListed": days_listed,
             "published": pub_str or "Recente",
@@ -2629,9 +2774,10 @@ def api_analyze_url(req_body: AnalyzeUrlRequest) -> JSONResponse:
         },
     }
 
-    cache_set(cache_key, prop, ttl_s=24 * 3600)
-    save_url_history(prop)
-    return JSONResponse({"ok": True, "cached": False, "property": prop})
+    if verified_qa:
+        cache_set(cache_key, prop, ttl_s=24 * 3600)
+        save_url_history(prop)
+    return JSONResponse({"ok": True, "cached": False, "verified": verified_qa, "needsConfirmation": not verified_qa, "property": prop})
 
 
 class VisionAuditRequest(BaseModel):

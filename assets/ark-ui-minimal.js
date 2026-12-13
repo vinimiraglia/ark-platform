@@ -320,19 +320,31 @@ function renderVercelBfcmInsights(container, empObj) {
   const targetSavePct = empObj.preco > 0 ? Math.max(0, Math.round(((empObj.preco - a.neg.anchorOffer) / empObj.preco) * 100)) : 6;
   const aluguelMesEst = a.alugMes || Math.round((empObj.preco * ((a.yieldEst || 4.8) / 100)) / 12);
 
+  const isUnverified = (typeof isPropertyCoreVerified === 'function')
+    ? !isPropertyCoreVerified(empObj)
+    : (empObj._dataOrigin === 'url_estimated' || empObj._dataOrigin === 'partial_extracted' || (empObj.qa && empObj.qa.verified === false));
+
   // Sync hero verdict line, audit badge & save button
   const verdictLine = document.getElementById('stage-prop-verdict-line');
   if (verdictLine) {
-    verdictLine.textContent = targetSavePct > 0
-      ? `Alvo justo em ${fmtBRL(a.neg.anchorOffer)} — ${targetSavePct}% abaixo do pedido.`
-      : `Pedido alinhado ao preço justo de ${fmtBRL(a.neg.anchorOffer)}.`;
+    verdictLine.textContent = isUnverified
+      ? `⚠ Simulação pela mediana de ${empObj.bairro} — confirme o preço e m² reais do anúncio.`
+      : (targetSavePct > 0
+        ? `Alvo justo em ${fmtBRL(a.neg.anchorOffer)} — ${targetSavePct}% abaixo do pedido.`
+        : `Pedido alinhado ao preço justo de ${fmtBRL(a.neg.anchorOffer)}.`);
   }
   const auditBadge = document.getElementById('stage-audit-badge-text');
   if (auditBadge) {
-    auditBadge.textContent = `Auditado · ${a.confidence.pct}% dados reais & ITBI`;
+    auditBadge.textContent = isUnverified
+      ? `⚠ Estimativa do bairro · Dados do anúncio não verificados`
+      : `Auditado · ${a.confidence.pct}% dados reais & ITBI`;
   }
   const sfSub = document.getElementById('sf-sub');
-  if (sfSub) sfSub.textContent = `Baseado em ${a.confidence.pct}% de dados reais e escritura ITBI da região`;
+  if (sfSub) {
+    sfSub.textContent = isUnverified
+      ? `⚠ Simulação pela mediana do bairro — informe preço e m² reais para análise exata`
+      : `Baseado em ${a.confidence.pct}% de dados reais e escritura ITBI da região`;
+  }
   syncStageFooterCta();
   syncStageSaveBtn();
 
@@ -456,8 +468,23 @@ function renderVercelBfcmInsights(container, empObj) {
   const activeCrit = criteria.find(c => c.id === arkSelectedCriterionId) || criteria[0];
   arkSelectedCriterionId = activeCrit.id;
 
+  const unverifiedBannerHtml = isUnverified ? `
+    <div style="border:1px solid rgba(251,191,36,0.45);background:rgba(251,191,36,0.08);border-radius:16px;padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;">
+      <div style="min-width:220px;flex:1;">
+        <div style="font-size:12px;font-weight:600;color:#FCD34D;letter-spacing:0.04em;text-transform:uppercase;">⚠ Atenção · Dados do anúncio não verificados</div>
+        <p style="font-size:13px;color:rgba(255,255,255,0.82);margin:4px 0 0;line-height:1.45;">
+          Os números abaixo são apenas uma <strong>simulação pela mediana de ${empObj.bairro}</strong> — o preço, metragem, condomínio e IPTU reais do anúncio não foram lidos.
+        </p>
+      </div>
+      <button type="button" onclick="if(typeof openConfirmListingModal==='function') openConfirmListingModal(state.drawerEmp, { editing: true });" style="padding:9px 16px;border-radius:999px;background:#FCD34D;color:#0A0A0D;font-size:12.5px;font-weight:600;cursor:pointer;border:none;white-space:nowrap;">
+        Colar anúncio / Confirmar dados reais
+      </button>
+    </div>
+  ` : '';
+
   container.innerHTML = `
     <div class="space-y-12">
+      ${unverifiedBannerHtml}
       <!-- BENTO GRID 2 + 3 -->
       <section class="space-y-4">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
