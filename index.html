@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Ark · Inteligência Imobiliária 3D</title>
-  <!-- Ark Build v10.0: marked.dev-editorial-dark · blue-3d-globe-home · data-only-bento-result · 8-criteria-master-detail -->
+  <!-- Ark Build v11.0: marked.dev-editorial-dark · blue-3d-globe-home · interactive-3d-diorama-surroundings · 8-criteria-master-detail -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -3365,7 +3365,7 @@
       #print-dossier-sheet { display: block !important; padding: 18px 24px; color: #141517; background: #FFFFFF; }
     }
   </style>
-  <link rel="stylesheet" href="assets/ark-v8.css?v=10.0" />
+  <link rel="stylesheet" href="assets/ark-v8.css?v=11.0" />
 </head>
 <body class="bg-black text-white">
   <!-- MOBILE SIDEBAR SHEET -->
@@ -3579,6 +3579,10 @@
           <!-- Clean marked.dev Text Nav Tabs (Desktop) -->
           <nav class="hidden sm:flex items-center gap-5" aria-label="Seções da análise">
             <button type="button" id="st-tab-dots" data-st-tab="dots" onclick="setStageTab('dots')" class="stage-tab-btn active">Resumo</button>
+            <button type="button" id="st-tab-explore3d" data-st-tab="explore3d" onclick="setStageTab('explore3d')" class="stage-tab-btn inline-flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5 text-[#52B2FF]" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9"/></svg>
+              <span>Explorar 3D</span>
+            </button>
             <button type="button" id="st-tab-proposta" data-st-tab="proposta" onclick="setStageTab('proposta')" class="stage-tab-btn">Proposta</button>
             <button type="button" id="st-tab-compare" data-st-tab="compare" onclick="setStageTab('compare')" class="stage-tab-btn">Comparar</button>
             <button type="button" id="st-tab-visita" data-st-tab="visita" onclick="setStageTab('visita')" class="stage-tab-btn">Visita</button>
@@ -3636,6 +3640,7 @@
       <!-- Clean Mobile Tabs Row -->
       <div class="sm:hidden flex items-center gap-5 px-5 py-2 border-t border-white/[0.05] overflow-x-auto no-scrollbar">
         <button type="button" data-st-tab="dots" onclick="setStageTab('dots')" class="stage-tab-btn active">Resumo</button>
+        <button type="button" data-st-tab="explore3d" onclick="setStageTab('explore3d')" class="stage-tab-btn">Explorar 3D</button>
         <button type="button" data-st-tab="proposta" onclick="setStageTab('proposta')" class="stage-tab-btn">Proposta</button>
         <button type="button" data-st-tab="compare" onclick="setStageTab('compare')" class="stage-tab-btn">Comparar</button>
         <button type="button" data-st-tab="visita" onclick="setStageTab('visita')" class="stage-tab-btn">Visita</button>
@@ -3645,7 +3650,7 @@
     <!-- Legacy Cinema View (kept for compatibility if invoked) -->
     <div id="stage-cinema-view" class="hidden flex-1"></div>
 
-    <!-- DATA-ONLY EDITORIAL RESULT CONTAINER (NO 3D BUILDING ANIMATION) -->
+    <!-- DATA-ONLY EDITORIAL RESULT CONTAINER + ON-DEMAND 3D DIORAMA TAB -->
     <div id="stage-details-view" class="flex-1 min-h-0">
       <div id="stage-left-col" class="flex flex-col">
         <div id="stage-left-panel" class="flex-1 flex flex-col">
@@ -3670,7 +3675,7 @@
               <div id="stage-prop-address" class="text-[12.5px] text-[#6E6E76] pt-1">Av. Estados Unidos, 439</div>
             </div>
 
-            <!-- Inline Quick URL Switcher + Compact Photo Strip -->
+            <!-- Inline Quick URL Switcher + Explorar em 3D Trigger + Compact Photo Strip -->
             <div class="pt-1 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div class="flex items-center gap-2.5 px-3.5 py-2 rounded-full bg-[#0E0E11] border border-white/[0.09] focus-within:border-[#52B2FF]/55 transition w-full sm:max-w-[360px]">
                 <svg class="w-3.5 h-3.5 text-white/40 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M10.5 18a7.5 7.5 0 100-15 7.5 7.5 0 000 15z"/></svg>
@@ -3679,7 +3684,13 @@
                   class="bg-transparent outline-none text-[12.5px] text-white placeholder:text-[#6E6E76] flex-1 min-w-0" />
                 <kbd class="ark-kbd-slash hidden sm:inline-flex">/</kbd>
               </div>
-              <div id="stage-photo-strip" class="no-scrollbar"></div>
+              <div class="flex items-center gap-2.5 flex-wrap sm:flex-nowrap min-w-0">
+                <button type="button" id="stage-explore3d-pill" onclick="setStageTab(state.stageTab === 'explore3d' ? 'dots' : 'explore3d')" class="ark3d-launch-pill ark-pill-dark px-3.5 py-2 text-[12.5px] shrink-0" title="Explorar o imóvel e o entorno em 3D interativo">
+                  <svg class="w-3.5 h-3.5 text-[#52B2FF]" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9"/></svg>
+                  <span>Explorar em 3D</span>
+                </button>
+                <div id="stage-photo-strip" class="no-scrollbar"></div>
+              </div>
             </div>
           </div>
 
@@ -4217,10 +4228,11 @@
 
   <div id="toast" class="toast">Copiado!</div>
 
-  <script src="assets/ark-world-map.js?v=10.0"></script>
-  <script src="assets/ark-ui-minimal.js?v=10.0"></script>
+  <script src="assets/ark-world-map.js?v=11.0"></script>
+  <script src="assets/ark-ui-minimal.js?v=11.0"></script>
+  <script src="assets/ark-3d-experience.js?v=11.0"></script>
   <script>
-    let DATA = null; // Loaded dynamically from assets/ark-data.json (v10.0)
+    let DATA = null; // Loaded dynamically from assets/ark-data.json (v11.0)
 
     const state = {
       activeView: 'home',
@@ -5104,6 +5116,7 @@
       document.documentElement.classList.add('home-dark-mode');
       document.documentElement.classList.remove('stage-dark-mode');
       stopStaylineEngine();
+      if (typeof stopArk3DExperience === 'function') stopArk3DExperience();
       stopHomeCityBg();
       closeDrawer();
       document.getElementById('dashboard-shell')?.classList.add('hidden');
@@ -5135,6 +5148,7 @@
       stopHomeCityBg();
       stopBfcmMapEngine();
       stopStaylineEngine();
+      if (typeof stopArk3DExperience === 'function') stopArk3DExperience();
       document.getElementById('ark-bfcm-map-layer')?.classList.add('is-hidden-stage');
       document.getElementById('ark-bfcm-map-layer')?.classList.remove('is-stage-globe');
       document.getElementById('url-home-view')?.classList.add('hidden');
@@ -5434,12 +5448,14 @@
     // ============ STAGE TABS: 9 DOTS · COMPARAR 2-3 URLS · SIMULADOR PROPOSTA · VISITA & PDF ============
     function updateStageTabButtons() {
       const tab = state.stageTab || 'dots';
-      ['dots', 'compare', 'proposta', 'visita'].forEach(t => {
+      ['dots', 'explore3d', 'compare', 'proposta', 'visita'].forEach(t => {
         document.getElementById('st-tab-' + t)?.classList.toggle('active', tab === t);
       });
       document.querySelectorAll('[data-st-tab]').forEach(el => {
         el.classList.toggle('active', el.getAttribute('data-st-tab') === tab);
       });
+      const pill3d = document.getElementById('stage-explore3d-pill');
+      if (pill3d) pill3d.classList.toggle('is-active', tab === 'explore3d');
       const cmpCnt = (state.stageCompareEmps || []).length;
       const cmpLabel = cmpCnt > 1 ? `Comparar (${cmpCnt})` : 'Comparar';
       const cmpTab = document.getElementById('st-tab-compare');
@@ -5450,6 +5466,7 @@
     }
 
     function setStageTab(tab) {
+      if (tab !== 'explore3d' && typeof stopArk3DExperience === 'function') stopArk3DExperience();
       state.stageTab = tab;
       updateStageTabButtons();
       if (tab === 'compare') setStaylineLayer('compare');
@@ -5469,6 +5486,10 @@
       if (!body) return;
       if (tab === 'dots') {
         renderVercelBfcmInsights(body, state.drawerEmp);
+        return;
+      }
+      if (tab === 'explore3d' && typeof renderStageExplore3DTab === 'function') {
+        renderStageExplore3DTab(body);
         return;
       }
       if (tab === 'compare') renderStageCompareTab(body);
@@ -5886,6 +5907,7 @@
       document.documentElement.classList.add('stage-dark-mode');
       if (!prewarm) stopHomeCityBg();
       stopStaylineEngine();
+      if (typeof stopArk3DExperience === 'function') stopArk3DExperience();
       let idx = DATA.emps.findIndex(x => (empObj.qa && x.qa && x.qa.id === empObj.qa.id) || x === empObj);
       if (idx < 0) {
         DATA.emps.unshift(empObj);
@@ -9102,7 +9124,7 @@
     window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDrawer(); });
     async function bootstrapArkApp() {
       try {
-        const res = await fetch('assets/ark-data.json?v=10.0');
+        const res = await fetch('assets/ark-data.json?v=11.0');
         if (res.ok) DATA = await res.json();
       } catch (_) {}
       if (!DATA || !DATA.bairros) {

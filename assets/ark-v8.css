@@ -805,3 +805,226 @@ html.stage-dark-mode, html.stage-dark-mode body {
   border: 1px dashed rgba(82, 178, 255, 0.30) !important;
   border-radius: 14px !important;
 }
+
+/* ============ ARK v11.0 — INTERACTIVE 3D PROPERTY & SURROUNDINGS DIORAMA (FROSTED GLASS HUD) ============ */
+.ark3d-stage {
+  position: relative;
+  width: 100%;
+  height: clamp(460px, 68vh, 660px);
+  border-radius: 22px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  background: #0B101B;
+  user-select: none;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.72);
+}
+.ark3d-canvas-host {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+  touch-action: none;
+}
+.ark3d-canvas-host:active { cursor: grabbing; }
+.ark3d-canvas-host canvas {
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
+}
+.ark3d-markers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 10;
+}
+.ark3d-glass {
+  background: rgba(14, 16, 22, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(18px) saturate(1.3);
+  -webkit-backdrop-filter: blur(18px) saturate(1.3);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
+}
+.ark3d-stage[data-sky="day"] .ark3d-glass {
+  background: rgba(20, 24, 32, 0.76);
+}
+.ark3d-marker {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 9999px;
+  background: rgba(14, 16, 22, 0.76);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.48);
+  transition: opacity 180ms ease, background 150ms ease, border-color 150ms ease;
+  will-change: transform;
+}
+.ark3d-marker:hover,
+.ark3d-marker.is-active {
+  background: rgba(255, 255, 255, 0.96);
+  color: #000000;
+  border-color: #FFFFFF;
+  z-index: 20;
+}
+.ark3d-marker-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+}
+.ark3d-back {
+  position: absolute;
+  top: 18px;
+  left: 18px;
+  z-index: 25;
+  width: 42px;
+  height: 42px;
+  border-radius: 9999px;
+  color: #FFFFFF;
+  font-size: 17px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 140ms ease, background 140ms ease;
+}
+.ark3d-back:hover {
+  background: rgba(255, 255, 255, 0.18);
+  transform: scale(1.04);
+}
+.ark3d-time-pill {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  z-index: 25;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 9999px;
+}
+.ark3d-time-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.72);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  transition: all 140ms ease;
+}
+.ark3d-time-btn:hover { color: #FFFFFF; }
+.ark3d-time-btn.is-active {
+  background: #FFFFFF;
+  color: #000000;
+}
+
+/* Floating Place Detail Card (bottom-left — exact Catskills 3D card layout) */
+.ark3d-detail {
+  position: absolute;
+  left: 20px;
+  bottom: 20px;
+  z-index: 30;
+  width: min(460px, calc(100% - 40px));
+  max-height: calc(100% - 92px);
+  overflow-y: auto;
+  border-radius: 22px;
+  padding: 16px 18px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+}
+.ark3d-detail.has-photo {
+  grid-template-columns: 122px minmax(0, 1fr);
+  padding: 12px 18px 12px 12px;
+}
+.ark3d-detail-photo {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #0C0C0E;
+}
+.ark3d-detail-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.ark3d-detail-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #FFFFFF;
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 140ms ease;
+}
+.ark3d-detail-close:hover { background: rgba(255, 255, 255, 0.24); }
+.ark3d-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #7A7A82;
+  font-size: 13px;
+  z-index: 15;
+  pointer-events: none;
+}
+.ark3d-dock-chip.is-active {
+  background: rgba(82, 178, 255, 0.16);
+  border-color: rgba(82, 178, 255, 0.55);
+  color: #FFFFFF;
+}
+.ark3d-launch-pill {
+  border-color: rgba(82, 178, 255, 0.28) !important;
+  background: rgba(82, 178, 255, 0.08) !important;
+  color: #FFFFFF !important;
+}
+.ark3d-launch-pill:hover {
+  border-color: rgba(82, 178, 255, 0.58) !important;
+  background: rgba(82, 178, 255, 0.16) !important;
+}
+.ark3d-launch-pill.is-active {
+  background: #52B2FF !important;
+  border-color: #52B2FF !important;
+  color: #030712 !important;
+}
+.ark3d-launch-pill.is-active svg {
+  color: #030712 !important;
+}
+
+@media (max-width: 640px) {
+  .ark3d-stage { height: 500px; border-radius: 18px; }
+  .ark3d-detail, .ark3d-detail.has-photo {
+    left: 12px;
+    bottom: 12px;
+    width: calc(100% - 24px);
+    grid-template-columns: minmax(0, 1fr);
+    padding: 14px;
+  }
+  .ark3d-detail-photo { display: none; }
+}
