@@ -571,3 +571,237 @@ html.stage-dark-mode, html.stage-dark-mode body {
     padding: 20px 16px 56px !important;
   }
 }
+
+/* ============ ARK v10.0 ADDITIONS: HOME COLLECTIONS, SAVE SHORTLIST, FINANCING/REFORMA, MODALS & EDITORIAL PDF ============ */
+
+/* Home Collection Switcher (Destaques · Recentes · Salvos) */
+.ark-home-tabs-bar {
+  width: 100%;
+  max-width: 1080px;
+  margin-top: 16px;
+  margin-bottom: -12px;
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ark-home-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 400;
+  color: #7A7A82;
+  background: transparent;
+  border: 0;
+  padding: 2px 0;
+  cursor: pointer;
+  transition: color 140ms ease;
+}
+.ark-home-tab:hover { color: #D4D4DC; }
+.ark-home-tab.is-active {
+  color: #FFFFFF;
+  font-weight: 500;
+}
+.ark-home-tab-cnt {
+  font-size: 11px;
+  color: #52B2FF;
+  font-variant-numeric: tabular-nums;
+}
+.ark-home-empty {
+  width: 100%;
+  padding: 26px 20px;
+  border-radius: 16px;
+  background: rgba(12, 12, 14, 0.85);
+  border: 1px dashed rgba(255, 255, 255, 0.12);
+  color: #7A7A82;
+  font-size: 13px;
+  text-align: center;
+}
+
+/* Result Save Shortlist Pill */
+#stage-save-btn.is-saved {
+  border-color: rgba(82, 178, 255, 0.50);
+  background: rgba(82, 178, 255, 0.12);
+  color: #52B2FF;
+}
+
+/* Interactive Financing (Price/SAC) & Renovation Bento Controls */
+.ark-seg-group {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: 9999px;
+  background: #070709;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+}
+.ark-seg-btn {
+  padding: 4px 12px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #7A7A82;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  transition: all 140ms ease;
+}
+.ark-seg-btn:hover { color: #D4D4DC; }
+.ark-seg-btn.is-active {
+  background: #FFFFFF;
+  color: #000000;
+}
+
+.ark-fin-input {
+  width: 100%;
+  background: #070709;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 10px;
+  padding: 7px 10px;
+  color: #FFFFFF;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+  transition: border-color 140ms ease;
+}
+.ark-fin-input:focus {
+  border-color: rgba(82, 178, 255, 0.65);
+}
+
+.ark-ref-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: #070709;
+  cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease;
+  text-align: left;
+  width: 100%;
+}
+.ark-ref-item:hover {
+  border-color: rgba(255, 255, 255, 0.14);
+}
+.ark-ref-item.is-on {
+  border-color: rgba(82, 178, 255, 0.28);
+  background: rgba(82, 178, 255, 0.05);
+}
+
+/* Marked.dev Dark Restyle for Edit/Confirm Listing Modal & Photo Gallery */
+#ark-confirm-listing-modal {
+  background: rgba(0, 0, 0, 0.80) !important;
+  backdrop-filter: blur(14px) !important;
+}
+#ark-confirm-listing-modal .ark-confirm-card {
+  background: #0C0C0E !important;
+  border: 1px solid rgba(255, 255, 255, 0.10) !important;
+  border-radius: 20px !important;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.92) !important;
+  color: #FFFFFF !important;
+}
+#ark-confirm-listing-modal .ark-confirm-input,
+#ark-confirm-listing-modal textarea,
+#ark-confirm-listing-modal select {
+  background: #070709 !important;
+  border: 1px solid rgba(255, 255, 255, 0.10) !important;
+  border-radius: 10px !important;
+  color: #FFFFFF !important;
+}
+#ark-confirm-listing-modal .ark-confirm-input:focus,
+#ark-confirm-listing-modal textarea:focus,
+#ark-confirm-listing-modal select:focus {
+  border-color: rgba(82, 178, 255, 0.65) !important;
+  box-shadow: 0 0 0 3px rgba(82, 178, 255, 0.12) !important;
+}
+#ark-confirm-listing-modal .ark-confirm-btn-primary {
+  background: #FFFFFF !important;
+  color: #000000 !important;
+  border-radius: 9999px !important;
+  font-weight: 500 !important;
+  box-shadow: none !important;
+}
+#ark-confirm-listing-modal .ark-confirm-btn-primary:hover {
+  opacity: 0.9 !important;
+}
+#ark-confirm-listing-modal .ark-confirm-btn-ghost {
+  background: #141417 !important;
+  color: #D4D4DC !important;
+  border: 1px solid rgba(255, 255, 255, 0.10) !important;
+  border-radius: 9999px !important;
+}
+#ark-gallery-modal #ark-gal-room {
+  background: rgba(82, 178, 255, 0.16) !important;
+  border-color: rgba(82, 178, 255, 0.40) !important;
+  color: #74CEFF !important;
+}
+
+/* ============ EDITORIAL WHITE DOSSIER PDF (@media print) ============ */
+@media print {
+  @page { size: A4 portrait; margin: 14mm 15mm; }
+  html, body {
+    background: #FFFFFF !important;
+    color: #111111 !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  #print-dossier-sheet {
+    display: block !important;
+    background: #FFFFFF !important;
+    color: #111111 !important;
+    padding: 0 !important;
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+    font-size: 11px !important;
+    line-height: 1.45 !important;
+  }
+  .ark-pdf-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding-bottom: 12px;
+    border-bottom: 1.5px solid #111111;
+    margin-bottom: 14px;
+  }
+  .ark-pdf-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .ark-pdf-grid-4 {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .ark-pdf-box {
+    border: 1px solid #E2E4E9;
+    border-radius: 10px;
+    padding: 10px 12px;
+    break-inside: avoid;
+  }
+  .ark-pdf-kpi {
+    border: 1px solid #E2E4E9;
+    border-radius: 8px;
+    padding: 8px 10px;
+  }
+  .ark-pdf-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 10.5px;
+  }
+  .ark-pdf-table td, .ark-pdf-table th {
+    padding: 5px 6px;
+    border-bottom: 1px solid #ECEEF2;
+  }
+  .ark-pdf-table tr:last-child td { border-bottom: 0; }
+}
+
+#ark-confirm-listing-modal .ark-confirm-paste-box {
+  background: rgba(82, 178, 255, 0.05) !important;
+  border: 1px dashed rgba(82, 178, 255, 0.30) !important;
+  border-radius: 14px !important;
+}

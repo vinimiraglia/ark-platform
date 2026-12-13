@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Sincroniza dashboard_insights.html -> index.html e valida sintaxe JS de todos os módulos."""
+"""Sincroniza dashboard_insights.html -> index.html e valida sintaxe JS e JSON de todos os módulos."""
 from pathlib import Path
+import json
 import re
 import subprocess
 import sys
@@ -16,6 +17,14 @@ idx = html.replace(
 )
 DST.write_text(idx, encoding="utf-8")
 print(f"[sync_pages] index.html sincronizado ({len(idx):,} bytes)")
+
+# Validate external dataset JSON
+data_path = ROOT / "assets" / "ark-data.json"
+if data_path.exists():
+    obj = json.loads(data_path.read_text(encoding="utf-8"))
+    assert isinstance(obj.get("bairros"), list) and len(obj["bairros"]) > 0, "bairros inválido"
+    assert isinstance(obj.get("emps"), list) and len(obj["emps"]) > 0, "emps inválido"
+    print(f"[OK] data check: {data_path.name} ({data_path.stat().st_size:,} bytes · {len(obj['bairros'])} bairros · {len(obj['emps'])} imóveis)")
 
 # Validate inline script + external modular scripts with node --check
 scripts = re.findall(r"<script(?:\s+[^>]*)?>(.*?)</script>", idx, re.S)

@@ -1,10 +1,114 @@
-/* ============ ARK v9.0 MODULAR UI — MARKED.DEV EDITORIAL DATA SYSTEM + BLUE GLOBE HOME ============ */
+/* ============ ARK v10.0 MODULAR UI — MARKED.DEV DATA SYSTEM, SHORTLIST, INTERACTIVE FINANCING/REFORMA & EDITORIAL PDF ============ */
 
 let arkHomeCityFilter = '';
+let arkHomeActiveTab = 'destaques'; // 'destaques' | 'recentes' | 'salvos'
 let arkSelectedCriterionId = 'preco';
+
+/* --- PERSISTENT SHORTLIST (SALVOS) & HOME COLLECTIONS --- */
+function getArkStableEmpId(emp) {
+  if (!emp) return '';
+  return String((emp.qa && emp.qa.id) || emp.nome || '').trim();
+}
+
+function loadSavedPropIds() {
+  try {
+    const arr = JSON.parse(localStorage.getItem('ark_saved_props_v1') || '[]');
+    return Array.isArray(arr) ? arr.filter(Boolean) : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function persistSavedPropIds(ids) {
+  try {
+    localStorage.setItem('ark_saved_props_v1', JSON.stringify(ids.slice(0, 24)));
+  } catch (_) {}
+}
+
+function isEmpSaved(emp) {
+  const id = getArkStableEmpId(emp);
+  if (!id) return false;
+  return loadSavedPropIds().includes(id);
+}
+
+function syncStageSaveBtn() {
+  const btn = document.getElementById('stage-save-btn');
+  const ico = document.getElementById('stage-save-ico');
+  const lbl = document.getElementById('stage-save-lbl');
+  if (!btn || !state?.drawerEmp) return;
+  const saved = isEmpSaved(state.drawerEmp);
+  btn.classList.toggle('is-saved', saved);
+  if (ico) ico.textContent = saved ? '★' : '☆';
+  if (lbl) lbl.textContent = saved ? 'Salvo' : 'Salvar';
+}
+
+function toggleSaveCurrentProperty() {
+  const emp = state?.drawerEmp;
+  if (!emp) return;
+  const id = getArkStableEmpId(emp);
+  if (!id) return;
+  const ids = loadSavedPropIds();
+  const exists = ids.includes(id);
+  const next = exists ? ids.filter(x => x !== id) : [id, ...ids];
+  persistSavedPropIds(next);
+  if (!exists && typeof saveLocalHistory === 'function') saveLocalHistory(emp);
+  syncStageSaveBtn();
+  updateArkHomeTabCounts();
+  if (typeof showToast === 'function') {
+    showToast(exists ? 'Removido dos salvos.' : 'Imóvel salvo na shortlist!');
+  }
+}
+
+function resolveEmpEntriesByIds(ids) {
+  if (!DATA || !Array.isArray(DATA.emps)) return [];
+  const out = [];
+  ids.forEach(id => {
+    const idx = DATA.emps.findIndex(x => getArkStableEmpId(x) === String(id));
+    if (idx >= 0) out.push({ emp: DATA.emps[idx], idx });
+  });
+  return out;
+}
+
+function updateArkHomeTabCounts() {
+  const recCntEl = document.getElementById('ark-htab-recentes-cnt');
+  const savCntEl = document.getElementById('ark-htab-salvos-cnt');
+  const cmpSavedBtn = document.getElementById('ark-home-compare-saved-btn');
+
+  const recCount = (typeof sessionAnalyzedIds !== 'undefined' ? resolveEmpEntriesByIds(sessionAnalyzedIds).length : 0);
+  const savEntries = resolveEmpEntriesByIds(loadSavedPropIds());
+  if (recCntEl) recCntEl.textContent = recCount > 0 ? `(${recCount})` : '';
+  if (savCntEl) savCntEl.textContent = savEntries.length > 0 ? `(${savEntries.length})` : '';
+  if (cmpSavedBtn) cmpSavedBtn.classList.toggle('hidden', savEntries.length < 2);
+
+  ['destaques', 'recentes', 'salvos'].forEach(t => {
+    document.getElementById('ark-htab-' + t)?.classList.toggle('is-active', arkHomeActiveTab === t);
+  });
+}
+
+function setArkHomeTab(tab) {
+  arkHomeActiveTab = (tab === 'recentes' || tab === 'salvos') ? tab : 'destaques';
+  if (arkHomeActiveTab !== 'destaques' && arkHomeCityFilter) {
+    arkHomeCityFilter = '';
+    document.getElementById('ark-home-filter-bar')?.classList.remove('is-active');
+  }
+  updateArkHomeTabCounts();
+  renderBfcmQuickPicks();
+}
+
+function compareSavedProperties() {
+  const saved = resolveEmpEntriesByIds(loadSavedPropIds()).map(x => x.emp).slice(0, 3);
+  if (saved.length < 2) {
+    if (typeof showToast === 'function') showToast('Salve pelo menos 2 imóveis para comparar.');
+    return;
+  }
+  state.stageCompareEmps = saved;
+  zoomBfcmMapToProperty(saved[0]);
+  setStageTab('compare');
+}
 
 function filterBfcmHomeCardsByCity(cityName) {
   arkHomeCityFilter = (cityName || '').trim();
+  if (arkHomeCityFilter) arkHomeActiveTab = 'destaques';
   const bar = document.getElementById('ark-home-filter-bar');
   const lbl = document.getElementById('ark-home-filter-label');
   if (bar && lbl) {
@@ -15,15 +119,29 @@ function filterBfcmHomeCardsByCity(cityName) {
       bar.classList.remove('is-active');
     }
   }
+  updateArkHomeTabCounts();
   renderBfcmQuickPicks();
 }
 
 function renderBfcmQuickPicks() {
   const track = document.getElementById('ark-home-cards-track');
   if (!track || !DATA || !Array.isArray(DATA.emps)) return;
+  updateArkHomeTabCounts();
 
   let resolved = [];
-  if (arkHomeCityFilter) {
+  if (arkHomeActiveTab === 'recentes') {
+    resolved = resolveEmpEntriesByIds(typeof sessionAnalyzedIds !== 'undefined' ? sessionAnalyzedIds : []);
+    if (!resolved.length) {
+      track.innerHTML = `<div class="ark-home-empty">Nenhum imóvel analisado ainda nesta sessão. Cole uma URL acima ou clique em um destaque.</div>`;
+      return;
+    }
+  } else if (arkHomeActiveTab === 'salvos') {
+    resolved = resolveEmpEntriesByIds(loadSavedPropIds());
+    if (!resolved.length) {
+      track.innerHTML = `<div class="ark-home-empty">Sua shortlist está vazia. Abra qualquer imóvel e clique em <strong class="text-white">☆ Salvar</strong> para acompanhar aqui.</div>`;
+      return;
+    }
+  } else if (arkHomeCityFilter) {
     const needle = arkHomeCityFilter.toLowerCase();
     resolved = DATA.emps
       .map((emp, idx) => ({ emp, idx }))
@@ -37,16 +155,18 @@ function renderBfcmQuickPicks() {
       .slice(0, 10);
   }
 
-  if (!resolved.length) {
+  if (!resolved.length && arkHomeActiveTab === 'destaques') {
     resolved = DATA.emps.slice(0, 8).map((emp, idx) => ({ emp, idx }));
   }
 
+  const savedSet = new Set(loadSavedPropIds());
   track.innerHTML = resolved.map(({ emp, idx }) => {
     const photos = typeof getPropertyPhotos === 'function' ? getPropertyPhotos(emp) : [];
     const cover = photos[0] || null;
     const cleanName = (emp.nome || '').replace(/\s*\(QA\s*#\d+\)/i, '').trim();
     const areaTxt = emp.m2Min ? `${emp.m2Min} m²` : '';
     const pm2Txt = emp.pm2 ? `${fmtK(emp.pm2)}/m²` : '';
+    const isSav = savedSet.has(getArkStableEmpId(emp));
     return `
       <button type="button" class="bfcm-prop-card"
         onmouseenter="highlightBfcmBeacon(${idx})"
@@ -54,7 +174,7 @@ function renderBfcmQuickPicks() {
         onclick="openFeaturedProperty(${idx})">
         ${cover ? `<img src="${cover.src}" data-orig-src="${cover.origSrc || cover.src}" onerror="arkImgFallback(this)" alt="${cleanName}" loading="lazy" />` : ''}
         <div class="bfcm-prop-card-grad"></div>
-        ${pm2Txt ? `<span class="bfcm-prop-card-badge">${pm2Txt}</span>` : ''}
+        ${pm2Txt ? `<span class="bfcm-prop-card-badge">${isSav ? '★ ' : ''}${pm2Txt}</span>` : ''}
         <div class="bfcm-prop-card-body">
           <span class="bfcm-prop-card-name">${cleanName}</span>
           <div class="bfcm-prop-card-specs">
@@ -144,7 +264,49 @@ function selectArkCriterion(id) {
   }
 }
 
-/* --- TAB 1: RESUMO (MARKED.DEV BENTO 2 + 3 + MASTER-DETAIL CRITERIA RAIL) --- */
+/* --- INTERACTIVE REFORMA & FINANCING (PRICE vs SAC + FGTS) LIVE HANDLERS --- */
+function toggleArkReformaItem(itemId) {
+  const e = state?.drawerEmp;
+  if (!e || typeof getActiveReformaMap !== 'function') return;
+  const map = getActiveReformaMap(e);
+  map[itemId] = !map[itemId];
+  state.reformaLevel = 'custom';
+  renderStageActiveTab();
+}
+
+function setArkReformaPreset(level) {
+  const e = state?.drawerEmp;
+  if (!e || typeof getPropKey !== 'function') return;
+  const key = getPropKey(e);
+  const isNew = e.est === 'lancamento' || e.est === 'em_obras';
+  const map = { pintura: false, box: false, marcenaria: false, piso: false, eletrica: false, sacada: false };
+  if (level === 'completa') {
+    Object.keys(map).forEach(k => { map[k] = true; });
+  } else if (level === 'padrao') {
+    map.pintura = true; map.box = true; map.marcenaria = true;
+    if (isNew) map.piso = true;
+  }
+  state.reformaLevel = level;
+  state.reformaItems[key] = map;
+  renderStageActiveTab();
+}
+
+function setArkSimSistema(sys) {
+  state.simSistema = sys === 'sac' ? 'sac' : 'price';
+  renderStageActiveTab();
+}
+
+function updateArkFinParam(param, rawVal) {
+  const n = Number(rawVal);
+  if (Number.isNaN(n)) return;
+  if (param === 'simEntradaPct') state.simEntradaPct = Math.max(5, Math.min(80, n));
+  else if (param === 'simFgts') state.simFgts = Math.max(0, Math.min(500000, n));
+  else if (param === 'simPrazoAnos') state.simPrazoAnos = Math.max(5, Math.min(35, n));
+  else if (param === 'simJurosAa') state.simJurosAa = Math.max(5, Math.min(18, n));
+  renderStageActiveTab();
+}
+
+/* --- TAB 1: RESUMO (MARKED.DEV BENTO 2 + 3 + SIMULADOR FINANCEIRO/OBRA + MASTER-DETAIL RAIL) --- */
 function renderVercelBfcmInsights(container, empObj) {
   if (!container || !empObj) return;
   const b = getBairro(empObj.slug);
@@ -152,12 +314,13 @@ function renderVercelBfcmInsights(container, empObj) {
   const dPct = empObj.delta || 0;
   const dSign = dPct > 0 ? '+' : '';
   const yieldTxt = (a.yieldEst || 4.8).toFixed(1).replace('.', ',');
+  const yieldLiqTxt = (a.cashflow?.yieldLiqAa || 3.8).toFixed(1).replace('.', ',');
   const scoreTxt = (a.lead?.score || 7.5).toFixed(1).replace('.', ',');
   const projScoreTxt = Math.min(9.6, (a.lead?.score || 7.5) + 0.9).toFixed(1).replace('.', ',');
   const targetSavePct = empObj.preco > 0 ? Math.max(0, Math.round(((empObj.preco - a.neg.anchorOffer) / empObj.preco) * 100)) : 6;
-  const aluguelMesEst = Math.round((empObj.preco * ((a.yieldEst || 4.8) / 100)) / 12);
+  const aluguelMesEst = a.alugMes || Math.round((empObj.preco * ((a.yieldEst || 4.8) / 100)) / 12);
 
-  // Sync two-tone marked.dev hero verdict line & audit badge
+  // Sync hero verdict line, audit badge & save button
   const verdictLine = document.getElementById('stage-prop-verdict-line');
   if (verdictLine) {
     verdictLine.textContent = targetSavePct > 0
@@ -171,8 +334,9 @@ function renderVercelBfcmInsights(container, empObj) {
   const sfSub = document.getElementById('sf-sub');
   if (sfSub) sfSub.textContent = `Baseado em ${a.confidence.pct}% de dados reais e escritura ITBI da região`;
   syncStageFooterCta();
+  syncStageSaveBtn();
 
-  // Compute positions for quiet price-range track
+  // Price range track
   const minP = Math.min(a.neg.openOffer, a.fairValue.fairMin, empObj.preco) * 0.96;
   const maxP = Math.max(empObj.preco, a.fairValue.fairMax, a.neg.anchorOffer) * 1.03;
   const span = Math.max(1, maxP - minP);
@@ -182,8 +346,15 @@ function renderVercelBfcmInsights(container, empObj) {
   const posTarget = pos(a.neg.anchorOffer);
   const posAsk = pos(empObj.preco);
 
-  const alerts = (a.signals?.alerts || []).slice(0, 3);
-  const positives = (a.signals?.positives || []).slice(0, 2);
+  // Signals split cleanly by type
+  const sigList = Array.isArray(a.signals) ? a.signals : [];
+  const alerts = sigList.filter(s => s.type === 'red' || s.type === 'warn').slice(0, 4);
+  const positives = sigList.filter(s => s.type === 'green').slice(0, 4);
+
+  const activeRefCnt = a.reforma.catalog.filter(it => a.reforma.activeMap[it.id]).length;
+  const refPreset = activeRefCnt === 0 ? 'nenhuma' : activeRefCnt === a.reforma.catalog.length ? 'completa' : 'padrao';
+  const finSys = state.simSistema === 'sac' ? 'sac' : 'price';
+  const parcLabel = finSys === 'sac' ? '1ª parcela (SAC)' : 'Parcela fixa (Price)';
 
   const criteria = [
     {
@@ -208,7 +379,7 @@ function renderVercelBfcmInsights(container, empObj) {
       summary: `Walk Score ${a.walk.score}/100 em ${empObj.bairro}, ${empObj.cidade || 'Santo André'}. Referência de mercado cruzada com ${a.liq.compsBairro} comparáveis no bairro.`,
       bullets: [
         `Endereço: ${empObj.end || empObj.bairro}`,
-        `Walk Score: ${a.walk.score}/100`,
+        `Walk Score: ${a.walk.score}/100 (${a.walk.label})`,
         `Referência de região: ${fmtBRL(empObj.regMed || b.pm2)}/m²`
       ]
     },
@@ -217,10 +388,10 @@ function renderVercelBfcmInsights(container, empObj) {
       label: 'Arquitetura & Obra',
       score: a.arq.score,
       headline: a.arq.reformaTotal > 0 ? `Reserve ~${fmtK(a.arq.reformaTotal)} para acabamento ou adequação.` : 'Unidade sem capex imediato relevante.',
-      summary: `Estágio atual: ${estLabel(empObj.est)}${empObj.ent ? ' (' + empObj.ent + ')' : ''}. Considere o custo de adequação dentro do caixa inicial antes da oferta.`,
+      summary: `Estágio atual: ${estLabel(empObj.est)}${empObj.ent ? ' (' + empObj.ent + ')' : ''}. Custo all-in (imóvel + obra + cartório): ${fmtBRL(a.arq.allInPm2)}/m².`,
       bullets: [
         `Estágio: ${estLabel(empObj.est)}`,
-        `Capex estimado: ${a.arq.reformaTotal > 0 ? fmtBRL(a.arq.reformaTotal) : 'R$ 0 (pronto)'}`,
+        `Capex selecionado: ${a.arq.reformaTotal > 0 ? fmtBRL(a.arq.reformaTotal) : 'R$ 0 (sem obra)'}`,
         `Incorporadora / origem: ${empObj.const || 'Anúncio verificado'}`
       ]
     },
@@ -229,7 +400,7 @@ function renderVercelBfcmInsights(container, empObj) {
       label: 'Condomínio & IPTU',
       score: a.cnd.score,
       headline: `Custo fixo mensal estimado em ${fmtBRL(a.cnd.condMes + a.cnd.iptuMes)}.`,
-      summary: `Condomínio em ${fmtBRL(a.cnd.condMes)}/mês somado a IPTU mensal de ${fmtBRL(a.cnd.iptuMes)}. Validar últimas atas e fundo de obras na visita.`,
+      summary: `Condomínio em ${fmtBRL(a.cnd.condMes)}/mês somado a IPTU mensal de ${fmtBRL(a.cnd.iptuMes)} (${Math.round(a.cnd.pesoSobreAlug)}% do aluguel estimado).`,
       bullets: [
         `Condomínio mensal: ${fmtBRL(a.cnd.condMes)}`,
         `IPTU mensal estimado: ${fmtBRL(a.cnd.iptuMes)}`,
@@ -245,7 +416,7 @@ function renderVercelBfcmInsights(container, empObj) {
       bullets: [
         `Absorção estimada: ${a.liq.speed}`,
         `Comparáveis no bairro: ${a.liq.compsBairro} imóveis`,
-        `Tipologia de ${empObj.m2Min} m²`
+        `Tipologia de ${empObj.m2Min} m² · ${a.vagas} vaga${a.vagas === 1 ? '' : 's'}`
       ]
     },
     {
@@ -272,11 +443,11 @@ function renderVercelBfcmInsights(container, empObj) {
       id: 'short',
       label: 'Potencial Short-Stay',
       score: a.abnb.score,
-      headline: `Diária estimada de ${fmtBRL(a.abnb.diariaEst)} ou aluguel de ${fmtBRL(aluguelMesEst)}/mês.`,
-      summary: `Yield bruto anual estimado em ${yieldTxt}% a.a. Compare locação tradicional versus curta temporada após verificar a convenção condominial.`,
+      headline: `Diária estimada de ${fmtBRL(a.abnb.diariaEst)} (${a.abnb.ocupPct}% ocup.) · ${a.abnb.verdictShort}.`,
+      summary: `Receita líquida estimada em ${fmtBRL(a.abnb.liqMes)}/mês no short-stay vs ${fmtBRL(a.cashflow.alugLiquido)}/mês no aluguel tradicional líquido (já descontando IR, vacância e adm).`,
       bullets: [
         `Diária short-stay estimada: ${fmtBRL(a.abnb.diariaEst)}`,
-        `Aluguel tradicional est.: ${fmtBRL(aluguelMesEst)}/mês`,
+        `Aluguel líquido tradicional: ${fmtBRL(a.cashflow.alugLiquido)}/mês (Yield líq. ${yieldLiqTxt}%)`,
         `Yield bruto: ${yieldTxt}% a.a.`
       ]
     }
@@ -287,7 +458,7 @@ function renderVercelBfcmInsights(container, empObj) {
 
   container.innerHTML = `
     <div class="space-y-12">
-      <!-- BENTO GRID 2 + 3 (marked.dev exact proportions) -->
+      <!-- BENTO GRID 2 + 3 -->
       <section class="space-y-4">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
 
@@ -305,7 +476,6 @@ function renderVercelBfcmInsights(container, empObj) {
                 </div>
               </div>
 
-              <!-- Quiet visual price track -->
               <div class="space-y-2">
                 <div class="relative h-2 rounded-full bg-white/[0.06]">
                   <div class="absolute inset-y-0 rounded-full bg-[#52B2FF]/30" style="left:${posFairMin}%; right:${Math.max(4, 100 - posFairMax)}%;"></div>
@@ -328,7 +498,7 @@ function renderVercelBfcmInsights(container, empObj) {
             <div>
               <div class="flex items-center justify-between gap-2">
                 <div class="text-[14px] font-medium text-white">${a.lead.verdict}</div>
-                ${empObj._dataOrigin === 'url_estimated' ? `<button type="button" onclick="if(typeof openConfirmListingModal==='function') openConfirmListingModal(state.drawerEmp, { editing: true });" class="text-[12px] text-[#52B2FF] hover:underline cursor-pointer shrink-0">Ajustar valor/m²</button>` : ''}
+                <button type="button" onclick="if(typeof openConfirmListingModal==='function') openConfirmListingModal(state.drawerEmp, { editing: true });" class="text-[12px] text-[#52B2FF] hover:underline cursor-pointer shrink-0">Ajustar valor/m²</button>
               </div>
               <p class="text-[13px] text-[#7A7A82] mt-1 leading-relaxed">
                 ${a.neg.args[0] || `Faixa justa estimada entre ${fmtK(a.fairValue.fairMin)} e ${fmtK(a.fairValue.fairMax)} frente à média da região.`}
@@ -341,18 +511,18 @@ function renderVercelBfcmInsights(container, empObj) {
             <div class="ark-bento-inner p-5 divide-y divide-white/[0.06]">
               <div class="pb-3.5 flex items-baseline justify-between gap-2">
                 <span class="text-[13px] text-[#7A7A82]">Caixa necessário hoje</span>
-                <span class="text-[22px] font-medium text-white tabular">${fmtBRL(a.cash.totalCaixaHoje)}</span>
+                <span id="ark-kpi-caixa-hoje" class="text-[22px] font-medium text-white tabular">${fmtBRL(a.cash.totalCaixaHoje)}</span>
               </div>
               <div class="py-2.5 flex justify-between text-[13px]">
-                <span class="text-[#7A7A82]">Entrada líquida (${state.simEntradaPct || 20}%)</span>
+                <span class="text-[#7A7A82]">Entrada líquida (${state.simEntradaPct || 20}%${a.cash.fgts > 0 ? ' − FGTS ' + fmtK(a.cash.fgts) : ''})</span>
                 <span class="text-[#E5E5EA] tabular">${fmtBRL(a.cash.entradaLiquida)}</span>
               </div>
               <div class="py-2.5 flex justify-between text-[13px]">
-                <span class="text-[#7A7A82]">ITBI + escritura e registro</span>
+                <span class="text-[#7A7A82]">ITBI (${(a.cash.itbiRate * 100).toFixed(1).replace('.0', '')}%) + cartório</span>
                 <span class="text-[#E5E5EA] tabular">${fmtBRL(a.cash.cartorioTotal)}</span>
               </div>
               <div class="py-2.5 flex justify-between text-[13px]">
-                <span class="text-[#7A7A82]">Obra / acabamento estimado</span>
+                <span class="text-[#7A7A82]">Obra / acabamento (${activeRefCnt} ${activeRefCnt === 1 ? 'item' : 'itens'})</span>
                 <span class="text-[#E5E5EA] tabular">${fmtBRL(a.arq.reformaTotal)}</span>
               </div>
               <div class="pt-3 flex justify-between text-[13px]">
@@ -364,7 +534,7 @@ function renderVercelBfcmInsights(container, empObj) {
             <div>
               <div class="text-[14px] font-medium text-white">Conta real de compra</div>
               <p class="text-[13px] text-[#7A7A82] mt-1 leading-relaxed">
-                Desembolso inicial completo somando entrada, custos cartorários e reserva de reforma antes da entrega das chaves.
+                Desembolso inicial completo somando entrada, custos cartorários e reserva de reforma — ajuste os parâmetros abaixo ao vivo.
               </p>
             </div>
           </div>
@@ -391,9 +561,9 @@ function renderVercelBfcmInsights(container, empObj) {
               <span class="text-[12px] text-[#52B2FF] tabular">${fmtBRL(aluguelMesEst)}/mês</span>
             </div>
             <div>
-              <div class="text-[14px] font-medium text-white">Yield bruto estimado</div>
+              <div class="text-[14px] font-medium text-white">Yield bruto (${yieldLiqTxt}% líq.)</div>
               <p class="text-[13px] text-[#7A7A82] mt-1 leading-relaxed">
-                Locação estimada com base em ${a.liq.compsBairro} comparáveis auditados em ${empObj.bairro}.
+                Aluguel líquido est. ${fmtBRL(a.cashflow.alugLiquido)}/mês já descontando vacância, adm e IR.
               </p>
             </div>
           </div>
@@ -413,7 +583,107 @@ function renderVercelBfcmInsights(container, empObj) {
         </div>
       </section>
 
-      <!-- MASTER-DETAIL CRITERIA RAIL ("Browse by what moves" from marked.dev) -->
+      <!-- SIMULADOR INTERATIVO: FINANCIAMENTO (PRICE vs SAC + COMPRAR vs ALUGAR) & REFORMA ITEMIZADA -->
+      <section class="space-y-5">
+        <h2 class="text-[24px] sm:text-[28px] font-medium tracking-[-0.022em] leading-[1.14]">
+          <span class="block text-white">Financiamento, obra e retorno.</span>
+          <span class="block text-[#7A7A82]">Simule Price vs SAC, FGTS e reforma itemizada em tempo real.</span>
+        </h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+          <!-- Card A: Financiamento Price vs SAC + Comprar vs Alugar 5a -->
+          <div class="ark-bento p-6 space-y-5">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div>
+                <div class="text-[14px] font-medium text-white">Simulador Price vs SAC</div>
+                <div class="text-[12px] text-[#7A7A82] mt-0.5">Financiado: ${fmtBRL(a.financing.fin)}</div>
+              </div>
+              <div class="ark-seg-group" role="group" aria-label="Sistema de amortização">
+                <button type="button" id="ark-sys-price" onclick="setArkSimSistema('price')" class="ark-seg-btn ${finSys === 'price' ? 'is-active' : ''}">Price</button>
+                <button type="button" id="ark-sys-sac" onclick="setArkSimSistema('sac')" class="ark-seg-btn ${finSys === 'sac' ? 'is-active' : ''}">SAC</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <label class="space-y-1 block">
+                <span class="text-[11px] text-[#7A7A82]">Entrada (%)</span>
+                <input type="number" min="5" max="80" step="5" value="${state.simEntradaPct}" onchange="updateArkFinParam('simEntradaPct', this.value)" class="ark-fin-input" />
+              </label>
+              <label class="space-y-1 block">
+                <span class="text-[11px] text-[#7A7A82]">FGTS (R$)</span>
+                <input type="number" min="0" max="500000" step="10000" value="${state.simFgts || 0}" onchange="updateArkFinParam('simFgts', this.value)" class="ark-fin-input" />
+              </label>
+              <label class="space-y-1 block">
+                <span class="text-[11px] text-[#7A7A82]">Prazo (anos)</span>
+                <input type="number" min="5" max="35" step="5" value="${state.simPrazoAnos}" onchange="updateArkFinParam('simPrazoAnos', this.value)" class="ark-fin-input" />
+              </label>
+              <label class="space-y-1 block">
+                <span class="text-[11px] text-[#7A7A82]">Juros (% a.a.)</span>
+                <input type="number" min="5" max="18" step="0.2" value="${state.simJurosAa}" onchange="updateArkFinParam('simJurosAa', this.value)" class="ark-fin-input" />
+              </label>
+            </div>
+
+            <div class="ark-bento-inner p-4 space-y-3">
+              <div class="flex items-baseline justify-between gap-2">
+                <span class="text-[12.5px] text-[#7A7A82]">${parcLabel}</span>
+                <span id="ark-sim-parcela" class="text-[20px] font-medium text-white tabular">${fmtBRL(Math.round(a.financing.parcAtiva))}/mês</span>
+              </div>
+              <div class="flex justify-between text-[12px] text-[#7A7A82] pt-2 border-t border-white/[0.06]">
+                <span>${finSys === 'sac' ? `Última parcela: ${fmtBRL(Math.round(a.financing.sacUlt))}` : `1ª parcela no SAC: ${fmtBRL(Math.round(a.financing.sacPrim))}`}</span>
+                <span class="text-[#52B2FF] tabular">SAC poupa ${fmtK(a.financing.sacEconomiaJuros)} em juros</span>
+              </div>
+            </div>
+
+            <!-- Comprar vs Alugar 5 anos vs CDI -->
+            <div class="ark-bento-inner p-4 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[12px] text-[#52B2FF] font-medium">Comprar vs Alugar (5 anos · CDI 10,5% líq.)</span>
+                <span class="text-[11.5px] text-[#7A7A82] tabular">Break-even: ano ${a.rentVsBuy.breakEvenYears}</span>
+              </div>
+              <div class="text-[13.5px] font-medium text-white">${a.rentVsBuy.verdict}</div>
+              <div class="grid grid-cols-2 gap-3 pt-1.5 text-[12px] text-[#7A7A82] tabular">
+                <div>Patrimônio comprando: <strong class="text-[#E5E5EA] font-medium">${fmtK(a.rentVsBuy.equity5y)}</strong></div>
+                <div>Alugar + investir caixa: <strong class="text-[#E5E5EA] font-medium">${fmtK(a.rentVsBuy.rentInv5y)}</strong></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card B: Reforma Itemizada (6 itens clicáveis) -->
+          <div class="ark-bento p-6 space-y-4">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div>
+                <div class="text-[14px] font-medium text-white">Reforma &amp; adequação itemizada</div>
+                <div class="text-[12px] text-[#7A7A82] mt-0.5">Total selecionado: <strong id="ark-reforma-total" class="text-[#52B2FF] font-medium tabular">${fmtBRL(a.reforma.total)}</strong> (${fmtBRL(a.reforma.perM2)}/m²)</div>
+              </div>
+              <div class="ark-seg-group" role="group" aria-label="Preset de obra">
+                <button type="button" onclick="setArkReformaPreset('nenhuma')" class="ark-seg-btn ${refPreset === 'nenhuma' ? 'is-active' : ''}">Sem obra</button>
+                <button type="button" onclick="setArkReformaPreset('padrao')" class="ark-seg-btn ${refPreset === 'padrao' ? 'is-active' : ''}">Padrão</button>
+                <button type="button" onclick="setArkReformaPreset('completa')" class="ark-seg-btn ${refPreset === 'completa' ? 'is-active' : ''}">Completa</button>
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              ${a.reforma.catalog.map(it => {
+                const on = !!a.reforma.activeMap[it.id];
+                return `
+                  <button type="button" data-ref-id="${it.id}" onclick="toggleArkReformaItem('${it.id}')" class="ark-ref-item ${on ? 'is-on' : ''}">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <span class="ark-visit-check ${on ? 'is-checked' : ''}" aria-hidden="true">${on ? '✓' : ''}</span>
+                      <div class="min-w-0">
+                        <div class="text-[13px] ${on ? 'text-white font-medium' : 'text-[#A1A1AA]'} truncate">${it.lbl}</div>
+                        <div class="text-[11px] text-[#6E6E76]">${it.note}</div>
+                      </div>
+                    </div>
+                    <span class="text-[12.5px] tabular shrink-0 ${on ? 'text-[#52B2FF] font-medium' : 'text-[#6E6E76]'}">${fmtBRL(it.cost)}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- MASTER-DETAIL CRITERIA RAIL -->
       <section class="space-y-5">
         <h2 class="text-[24px] sm:text-[28px] font-medium tracking-[-0.022em] leading-[1.14]">
           <span class="block text-white">Auditoria por critério.</span>
@@ -457,7 +727,6 @@ function renderVercelBfcmInsights(container, empObj) {
       </section>
 
       ${(alerts.length || positives.length) ? `
-        <!-- SINAIS & RISCOS (compact 2-col marked.dev bento) -->
         <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
           ${alerts.length ? `
             <div class="ark-bento p-6 space-y-3">
@@ -465,8 +734,8 @@ function renderVercelBfcmInsights(container, empObj) {
               <div class="space-y-2.5">
                 ${alerts.map(al => `
                   <div class="flex items-start gap-2.5 text-[13px]">
-                    <span class="w-1.5 h-1.5 rounded-full bg-amber-400 mt-1.5 shrink-0"></span>
-                    <div><span class="text-white font-medium">${al.title}:</span> <span class="text-[#8E8E96]">${al.detail}</span></div>
+                    <span class="w-1.5 h-1.5 rounded-full ${al.type === 'red' ? 'bg-rose-400' : 'bg-amber-400'} mt-1.5 shrink-0"></span>
+                    <div><span class="text-white font-medium">${al.tag}:</span> <span class="text-[#8E8E96]">${al.detail}</span></div>
                   </div>
                 `).join('')}
               </div>
@@ -479,7 +748,7 @@ function renderVercelBfcmInsights(container, empObj) {
                 ${positives.map(po => `
                   <div class="flex items-start gap-2.5 text-[13px]">
                     <span class="w-1.5 h-1.5 rounded-full bg-[#52B2FF] mt-1.5 shrink-0"></span>
-                    <div><span class="text-white font-medium">${po.title}:</span> <span class="text-[#8E8E96]">${po.detail}</span></div>
+                    <div><span class="text-white font-medium">${po.tag}:</span> <span class="text-[#8E8E96]">${po.detail}</span></div>
                   </div>
                 `).join('')}
               </div>
@@ -586,6 +855,7 @@ function renderStagePropostaTab(body) {
   updateOfferSimulatorDOM();
   syncPropostaPresetPills(state.offerDiscountPct);
   syncStageFooterCta();
+  syncStageSaveBtn();
 }
 
 /* --- TAB 3: COMPARAR (MARKED.DEV CLEAN COMPARISON TABLE) --- */
@@ -604,7 +874,9 @@ function renderStageCompareTab(body) {
     return { e, b, a, parc, custoMesTotal, valorScore };
   });
   const winner = analyzed.length >= 2 ? [...analyzed].sort((x, y) => y.valorScore - x.valorScore)[0] : null;
+  const savedPeers = resolveEmpEntriesByIds(loadSavedPropIds()).map(x => x.emp);
   const quickPeers = [
+    ...savedPeers,
     ...sessionAnalyzedIds.map(k => DATA.emps.find(x => (x.qa && x.qa.id === k) || x.nome === k)),
     ...DATA.emps.filter(x => x.slug === e0.slug && x !== e0).slice(0, 4)
   ].filter((x, i, arr) => x && !list.includes(x) && arr.indexOf(x) === i).slice(0, 4);
@@ -636,7 +908,7 @@ function renderStageCompareTab(body) {
 
         ${quickPeers.length && list.length < 3 ? `
           <div class="flex flex-wrap items-center gap-1.5">
-            <span class="text-[12px] text-[#7A7A82] mr-1">Vizinhos:</span>
+            <span class="text-[12px] text-[#7A7A82] mr-1">Sugeridos:</span>
             ${quickPeers.map(p => {
               const idx = DATA.emps.indexOf(p);
               const nm = (p.nome || '').replace(/\s*\(QA\s*#\d+\)/i, '').trim();
@@ -654,7 +926,7 @@ function renderStageCompareTab(body) {
           <div class="text-[13px] text-[#8E8E96] tabular">${fmtBRL(winner.e.pm2)}/m² · custo real ${fmtBRL(winner.custoMesTotal)}/mês · yield ${winner.a.yieldEst.toFixed(1).replace('.', ',')}%</div>
         </div>` : `
         <div class="ark-bento p-5 text-[13px] text-[#8E8E96]">
-          Adicione um 2º imóvel acima (por URL ou clicando em um vizinho) para comparar preço, custo mensal e nota Ark lado a lado.
+          Adicione um 2º imóvel acima (por URL ou clicando em um sugerido) para comparar preço, custo mensal e nota Ark lado a lado.
         </div>`}
 
       <div class="ark-bento overflow-x-auto">
@@ -677,6 +949,7 @@ function renderStageCompareTab(body) {
             ${metricRow('Preço pedido', analyzed.map(x => ({ num: x.e.preco, txt: fmtK(x.e.preco) })), 'min')}
             ${metricRow('Alvo Ark', analyzed.map(x => ({ num: x.a.neg.anchorOffer, txt: fmtK(x.a.neg.anchorOffer) })), 'min')}
             ${metricRow('Preço / m²', analyzed.map(x => ({ num: x.e.pm2, txt: fmtBRL(x.e.pm2) })), 'min')}
+            ${metricRow('Caixa inicial', analyzed.map(x => ({ num: x.a.cash.totalCaixaHoje, txt: fmtK(x.a.cash.totalCaixaHoje) })), 'min')}
             ${metricRow('Custo mensal*', analyzed.map(x => ({ num: x.custoMesTotal, txt: fmtBRL(x.custoMesTotal) })), 'min')}
             ${metricRow('Cond. + IPTU', analyzed.map(x => ({ num: x.a.cnd.custoFixoMes, txt: fmtBRL(x.a.cnd.custoFixoMes) })), 'min')}
             ${metricRow('Yield bruto', analyzed.map(x => ({ num: x.a.yieldEst, txt: x.a.yieldEst.toFixed(1).replace('.', ',') + '%' })), 'max')}
@@ -688,6 +961,7 @@ function renderStageCompareTab(body) {
     </div>
   `;
   syncStageFooterCta();
+  syncStageSaveBtn();
 }
 
 /* --- TAB 4: VISITA & CHECKLIST (MARKED.DEV DARK BENTO) --- */
@@ -747,4 +1021,137 @@ function renderStageVisitaTab(body) {
     </div>
   `;
   syncStageFooterCta();
+  syncStageSaveBtn();
+}
+
+/* --- EDITORIAL WHITE DOSSIER PDF (v10.0) --- */
+function renderArkEditorialDossierPDF(skipPrint) {
+  const e = state?.drawerEmp;
+  if (!e) return;
+  const b = getBairro(e.slug);
+  const a = computeDotsAnalysis(e, b);
+  const sheet = document.getElementById('print-dossier-sheet');
+  if (!sheet) { if (!skipPrint) window.print(); return; }
+
+  const checks = getDynamicVisitChecklist(e, b, a);
+  const store = loadVisitStorage();
+  const propKey = (e.qa && e.qa.id) || e.nome;
+  const note = store['note:' + propKey] || '';
+  const cleanName = (e.nome || '').replace(/\s*\(QA\s*#\d+\)/i, '').trim();
+  const today = new Date().toLocaleDateString('pt-BR');
+  const dSign = (e.delta || 0) > 0 ? '+' : '';
+  const dotsRows = [
+    ['Preço & Valor Justo', a.fin.score, `${fmtBRL(e.pm2)}/m² · faixa ${fmtK(a.fairValue.fairMin)}–${fmtK(a.fairValue.fairMax)}`],
+    ['Localização & Walk Score', a.geo.score, `Walk Score ${a.walk.score}/100 · ${e.bairro}`],
+    ['Arquitetura & Obra', a.arq.score, a.arq.reformaTotal > 0 ? `Capex est. ${fmtBRL(a.arq.reformaTotal)}` : 'Sem capex imediato'],
+    ['Condomínio & IPTU', a.cnd.score, `${fmtBRL(a.cnd.condMes)}/mês + IPTU ${fmtBRL(a.cnd.iptuMes)}`],
+    ['Liquidez de Mercado', a.liq.score, `${a.liq.speed} · ${a.liq.compsBairro} comparáveis`],
+    ['Poder de Negociação', a.neg.score, `Abrir ${fmtK(a.neg.openOffer)} · Alvo ${fmtK(a.neg.anchorOffer)}`],
+    ['Segurança Jurídica', a.jur.score, `${e.const || 'Incorporadora'} · ${estLabel(e.est)}`],
+    ['Potencial Short-Stay', a.abnb.score, `Diária ${fmtBRL(a.abnb.diariaEst)} · ${a.abnb.verdictShort}`]
+  ];
+  const sigs = Array.isArray(a.signals) ? a.signals : [];
+
+  sheet.innerHTML = `
+    <div class="ark-pdf-header">
+      <div>
+        <div style="font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#0B63CE;">ARK · DOSSIÊ DE AUDITORIA IMOBILIÁRIA · ${a.confidence.pct}% DADOS REAIS &amp; ITBI</div>
+        <h1 style="font-size:21px;font-weight:700;margin:4px 0 2px;letter-spacing:-.02em;color:#111111;">${cleanName}</h1>
+        <div style="font-size:11px;color:#555B66;">${e.end || e.bairro} · ${e.bairro}, ${e.cidade || 'Santo André'} · ${e.m2Min} m² · ${estLabel(e.est)}</div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-size:10px;color:#6B7280;">Emitido em ${today}</div>
+        <div style="font-size:20px;font-weight:700;color:#111111;margin-top:2px;">${a.lead.score.toFixed(1).replace('.', ',')}<span style="font-size:11px;color:#6B7280;font-weight:500;"> / 10</span></div>
+        <div style="font-size:10.5px;font-weight:600;color:#0B63CE;">${a.lead.verdict}</div>
+      </div>
+    </div>
+
+    <div class="ark-pdf-grid-4">
+      <div class="ark-pdf-kpi">
+        <div style="font-size:9px;text-transform:uppercase;color:#6B7280;">Preço Pedido</div>
+        <div style="font-size:14px;font-weight:700;margin-top:2px;">${fmtBRL(e.preco)}</div>
+        <div style="font-size:9.5px;color:#6B7280;">${fmtBRL(e.pm2)}/m² (${dSign}${(e.delta || 0).toFixed(1).replace('.', ',')}% vs bairro)</div>
+      </div>
+      <div class="ark-pdf-kpi" style="border-color:#0B63CE;background:#F5FAFF;">
+        <div style="font-size:9px;text-transform:uppercase;color:#0B63CE;font-weight:600;">Alvo Ark</div>
+        <div style="font-size:14px;font-weight:700;color:#0B63CE;margin-top:2px;">${fmtBRL(a.neg.anchorOffer)}</div>
+        <div style="font-size:9.5px;color:#374151;">Abrir ${fmtK(a.neg.openOffer)} · Teto ${fmtK(a.neg.maxOffer)}</div>
+      </div>
+      <div class="ark-pdf-kpi">
+        <div style="font-size:9px;text-transform:uppercase;color:#6B7280;">Caixa Necessário Hoje</div>
+        <div style="font-size:14px;font-weight:700;margin-top:2px;">${fmtBRL(a.cash.totalCaixaHoje)}</div>
+        <div style="font-size:9.5px;color:#6B7280;">Entrada + ITBI + obra</div>
+      </div>
+      <div class="ark-pdf-kpi">
+        <div style="font-size:9px;text-transform:uppercase;color:#6B7280;">Yield &amp; Financiamento</div>
+        <div style="font-size:14px;font-weight:700;margin-top:2px;">${a.yieldEst.toFixed(1).replace('.', ',')}% a.a.</div>
+        <div style="font-size:9.5px;color:#6B7280;">Parc. ${fmtBRL(Math.round(a.financing.parcAtiva))}/mês (${state.simSistema.toUpperCase()})</div>
+      </div>
+    </div>
+
+    <div class="ark-pdf-grid-2">
+      <div class="ark-pdf-box">
+        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;">Conta Real de Compra &amp; Fluxo</div>
+        <table class="ark-pdf-table">
+          <tr><td>Entrada líquida (${state.simEntradaPct}%${a.cash.fgts > 0 ? ' − FGTS ' + fmtK(a.cash.fgts) : ''})</td><td style="text-align:right;font-weight:600;">${fmtBRL(a.cash.entradaLiquida)}</td></tr>
+          <tr><td>ITBI (${(a.cash.itbiRate * 100).toFixed(1).replace('.0', '')}%) + Cartório &amp; Registro</td><td style="text-align:right;font-weight:600;">${fmtBRL(a.cash.cartorioTotal)}</td></tr>
+          <tr><td>Reforma / Acabamento selecionado</td><td style="text-align:right;font-weight:600;">${fmtBRL(a.arq.reformaTotal)}</td></tr>
+          <tr style="background:#F8FAFC;"><td style="font-weight:700;">Total de Caixa Hoje</td><td style="text-align:right;font-weight:700;">${fmtBRL(a.cash.totalCaixaHoje)}</td></tr>
+          <tr><td>Condomínio + IPTU mensal</td><td style="text-align:right;font-weight:600;">${fmtBRL(a.cnd.custoFixoMes)}/mês</td></tr>
+          <tr><td>Comprar vs Alugar (5a vs CDI)</td><td style="text-align:right;font-weight:600;">${a.rentVsBuy.verdict}</td></tr>
+        </table>
+      </div>
+
+      <div class="ark-pdf-box">
+        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;">Estratégia de Negociação (3 Rodadas)</div>
+        <div style="font-size:10.5px;margin-bottom:8px;">
+          <strong>1. Abertura:</strong> ${fmtBRL(a.neg.openOffer)} ·
+          <strong>2. Alvo:</strong> ${fmtBRL(a.neg.anchorOffer)} ·
+          <strong>3. Teto:</strong> ${fmtBRL(a.neg.maxOffer)}
+        </div>
+        <ol style="margin:0;padding-left:16px;font-size:10.5px;color:#374151;">
+          ${a.neg.args.slice(0, 3).map(arg => `<li style="margin-bottom:4px;">${arg}</li>`).join('')}
+        </ol>
+      </div>
+    </div>
+
+    <div class="ark-pdf-box" style="margin-bottom:14px;">
+      <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;">Auditoria dos 8 Critérios</div>
+      <table class="ark-pdf-table">
+        <thead><tr style="color:#6B7280;text-align:left;"><th>Critério</th><th>Evidência principal</th><th style="text-align:right;">Nota</th></tr></thead>
+        <tbody>
+          ${dotsRows.map(([lbl, sc, det]) => `
+            <tr>
+              <td style="font-weight:600;white-space:nowrap;">${lbl}</td>
+              <td style="color:#4B5563;">${det}</td>
+              <td style="text-align:right;font-weight:700;">${sc.toFixed(1).replace('.', ',')}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="ark-pdf-grid-2">
+      <div class="ark-pdf-box">
+        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;">Checklist Presencial de Visita</div>
+        ${checks.map(it => {
+          const done = !!store[propKey + ':' + it.k];
+          return `<div style="margin-bottom:4px;font-size:10px;"><span>${done ? '☑' : '☐'}</span> <strong>${it.cat}:</strong> ${it.lbl}</div>`;
+        }).join('')}
+        ${note ? `<div style="margin-top:8px;padding-top:6px;border-top:1px solid #ECEEF2;font-size:10px;"><strong>Anotações:</strong> ${note.replace(/</g, '&lt;')}</div>` : ''}
+      </div>
+
+      <div class="ark-pdf-box">
+        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;">Sinais &amp; Pontos de Atenção</div>
+        ${sigs.slice(0, 6).map(s => `
+          <div style="margin-bottom:4px;font-size:10px;">
+            <strong style="color:${s.type === 'green' ? '#0B63CE' : s.type === 'red' ? '#B91C1C' : '#B45309'};">${s.tag}:</strong>
+            <span style="color:#4B5563;">${s.detail}</span>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+
+  if (!skipPrint) setTimeout(() => window.print(), 60);
 }
