@@ -1,21 +1,35 @@
-/* ============ ARK v9.0 DESIGN SYSTEM — MARKED.DEV EDITORIAL DARK + SAPPHIRE BLUE (#52B2FF) ============ */
+/* ============ ARK v16.0 DESIGN SYSTEM — AIRBNB MODERN WHITE + SPLIT RESULT VIEW ============ */
 
 :root {
-  --ark-bg: #000000 !important;
-  --ark-card: #0C0C0E;
-  --ark-card-inner: #070709;
-  --ark-border: rgba(255, 255, 255, 0.08);
-  --ark-border-hover: rgba(255, 255, 255, 0.15);
-  --ark-muted: #7A7A82;
-  --ark-blue: #52B2FF;
+  --ark-bg: #FFFFFF !important;
+  --ark-surface: #F7F7F7;
+  --ark-card: #FFFFFF;
+  --ark-card-inner: #F7F7F7;
+  --ark-border: #EBEBEB;
+  --ark-border-strong: #DDDDDD;
+  --ark-border-hover: #CCCCCC;
+  --ark-ink: #222222;
+  --ark-ink-soft: #484848;
+  --ark-muted: #6A6A6A;
+  --ark-subtle: #717171;
+  --ark-accent: #FF385C;
+  --ark-accent-hover: #E00B41;
+  --ark-accent-soft: #FFF1F3;
+  --ark-blue: #007AFF;
+  --ark-green: #008A05;
+  --ark-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.06);
+  --ark-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.06);
+  --ark-shadow-md: 0 6px 20px rgba(0, 0, 0, 0.08);
+  --ark-shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.12);
 }
 
 html, body,
 html.home-dark-mode, html.home-dark-mode body,
 html.stage-dark-mode, html.stage-dark-mode body {
-  background: #000000 !important;
-  color: #FFFFFF;
-  font-family: Inter, "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+  background: #FFFFFF !important;
+  color: #222222 !important;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif !important;
+  -webkit-font-smoothing: antialiased;
 }
 
 #ark-bfcm-map-layer {
@@ -26,7 +40,8 @@ html.stage-dark-mode, html.stage-dark-mode body {
 
 #url-home-view {
   min-height: 100vh;
-  background: radial-gradient(ellipse 68% 42% at 50% -8%, rgba(82, 178, 255, 0.10), transparent 68%), #000000 !important;
+  background: linear-gradient(180deg, #FFFFFF 0%, #FAFAFA 100%) !important;
+  color: #222222 !important;
 }
 
 html.stage-dark-mode, html.stage-dark-mode body {
@@ -34,148 +49,212 @@ html.stage-dark-mode, html.stage-dark-mode body {
   height: auto !important;
 }
 
+body.ark-map-expanded-lock {
+  overflow: hidden !important;
+}
+body.ark-map-expanded-lock #stage-top-bar {
+  display: none !important;
+}
+body.ark-map-expanded-lock #stage-map-col {
+  position: static !important;
+  z-index: auto !important;
+}
+.drawer-panel:not(.open),
+.mobile-sheet:not(.open) {
+  box-shadow: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
 .tabular {
   font-family: inherit !important;
   font-variant-numeric: tabular-nums !important;
 }
 
-/* ============ MARKED.DEV HOME SCREEN (#url-home-view — CLEAN, ZERO GLOBE) ============ */
+/* ============ AIRBNB HOME SCREEN (#url-home-view) ============ */
 .bfcm-nav {
-  height: 56px !important;
-  background: rgba(0, 0, 0, 0.72) !important;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important;
+  height: 72px !important;
+  background: rgba(255, 255, 255, 0.94) !important;
+  backdrop-filter: blur(16px) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
+  border-bottom: 1px solid #EBEBEB !important;
 }
 .bfcm-nav-inner {
-  max-width: 1180px !important;
+  max-width: 1280px !important;
 }
 .ark-nav-link {
-  font-size: 13px;
-  font-weight: 400;
-  color: #7A7A82;
-  padding: 5px 2px;
+  position: relative;
+  font-size: 14px;
+  font-weight: 500;
+  color: #6A6A6A;
+  padding: 8px 14px;
   background: transparent;
   border: 0;
+  border-radius: 9999px;
   cursor: pointer;
-  transition: color 140ms ease;
+  transition: color 140ms ease, background 140ms ease;
 }
-.ark-nav-link:hover { color: #D4D4DC; }
+.ark-nav-link:hover {
+  color: #222222;
+  background: #F7F7F7;
+}
 .ark-nav-link.is-active {
-  color: #FFFFFF;
-  font-weight: 500;
+  color: #222222;
+  font-weight: 600;
+  background: #F7F7F7;
 }
 
 .bfcm-hero-stage {
-  padding: clamp(56px, 11vh, 108px) 20px 64px !important;
+  padding: clamp(48px, 9vh, 88px) 24px 64px !important;
 }
 .bfcm-title {
-  font-family: Inter, "Geist", -apple-system, BlinkMacSystemFont, sans-serif !important;
-  font-size: clamp(32px, 4.1vw, 48px) !important;
-  font-weight: 500 !important;
-  letter-spacing: -0.028em !important;
-  line-height: 1.08 !important;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif !important;
+  font-size: clamp(32px, 4vw, 48px) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.03em !important;
+  line-height: 1.1 !important;
   background: none !important;
   -webkit-background-clip: initial !important;
   -webkit-text-fill-color: initial !important;
-  color: #FFFFFF !important;
-  margin: 0 0 26px !important;
-  max-width: 760px !important;
+  color: #222222 !important;
+  margin: 0 0 28px !important;
+  max-width: 780px !important;
 }
 .bfcm-title .ark-title-muted {
   display: block;
-  color: #7A7A82;
+  color: #6A6A6A;
+  font-weight: 500;
 }
 
-/* Signature marked.dev Search / URL Pill Bar */
+/* Signature Airbnb Search / URL Pill Bar */
 .bfcm-search-wrap {
-  max-width: 580px !important;
+  max-width: 660px !important;
 }
 .bfcm-pill-bar {
-  background: #111113 !important;
-  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  background: #FFFFFF !important;
+  border: 1px solid #DDDDDD !important;
   border-radius: 9999px !important;
-  padding: 6px 6px 6px 18px !important;
-  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.85) !important;
+  padding: 8px 8px 8px 22px !important;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.05) !important;
+  transition: box-shadow 180ms ease, border-color 180ms ease !important;
 }
 .bfcm-pill-bar:hover {
-  border-color: rgba(255, 255, 255, 0.22) !important;
+  border-color: #CCCCCC !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.11) !important;
 }
 .bfcm-pill-bar:focus-within {
-  border-color: rgba(82, 178, 255, 0.55) !important;
-  box-shadow: 0 0 0 3px rgba(82, 178, 255, 0.12), 0 20px 56px rgba(0, 0, 0, 0.92) !important;
+  border-color: #222222 !important;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.12) !important;
 }
 .bfcm-search-input {
-  font-size: 14px !important;
+  font-size: 14.5px !important;
   padding: 8px 0 !important;
-  color: #FFFFFF !important;
+  color: #222222 !important;
 }
 .bfcm-search-input::placeholder {
-  color: #6E6E76 !important;
+  color: #717171 !important;
 }
 .ark-kbd-slash {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 22px;
-  height: 22px;
+  min-width: 24px;
+  height: 24px;
   padding: 0 6px;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  color: rgba(255, 255, 255, 0.48);
+  border-radius: 7px;
+  background: #F7F7F7;
+  border: 1px solid #E5E5E5;
+  color: #6A6A6A;
   font-size: 11px;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   flex-shrink: 0;
 }
 .bfcm-circle-submit {
-  width: 36px !important;
-  height: 36px !important;
-  background: #FFFFFF !important;
-  color: #000000 !important;
-  box-shadow: none !important;
+  width: 44px !important;
+  height: 44px !important;
+  background: linear-gradient(135deg, #FF385C 0%, #E31C5F 100%) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 3px 10px rgba(255, 56, 92, 0.30) !important;
+  transition: transform 140ms ease, filter 140ms ease !important;
 }
-.bfcm-circle-submit:hover { background: #E8E8EE !important; }
+.bfcm-circle-submit:hover {
+  filter: brightness(0.95) !important;
+  transform: scale(1.03) !important;
+}
 
-/* Home Cards Strip — refined marked.dev dark bento style */
+/* Autocomplete Dropdown (Airbnb Light Elevated Menu) */
+#ark-search-dropdown {
+  background: #FFFFFF !important;
+  border: 1px solid #EBEBEB !important;
+  border-radius: 20px !important;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.14) !important;
+  padding: 6px !important;
+}
+.bfcm-ac-item {
+  border-bottom: 0 !important;
+  border-radius: 12px !important;
+  color: #222222 !important;
+  padding: 10px 14px !important;
+}
+.bfcm-ac-item:hover,
+.bfcm-ac-item.is-active {
+  background: #F7F7F7 !important;
+}
+
+/* Home Cards Strip — Airbnb Photo Cards */
 #ark-home-cards-wrap {
-  max-width: 1100px !important;
-  margin-top: 22px !important;
+  max-width: 1180px !important;
+  margin-top: 24px !important;
+}
+.bfcm-cards-arrow {
+  background: #FFFFFF !important;
+  border: 1px solid #DDDDDD !important;
+  color: #222222 !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12) !important;
+}
+.bfcm-cards-arrow:hover {
+  border-color: #222222 !important;
+  transform: translateY(-50%) scale(1.05) !important;
 }
 .bfcm-prop-card {
-  flex: 0 0 226px !important;
-  height: 150px !important;
+  flex: 0 0 248px !important;
+  height: 176px !important;
   border-radius: 16px !important;
-  background: #0C0C0E !important;
-  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  background: #F7F7F7 !important;
+  border: 1px solid #EBEBEB !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06) !important;
 }
 .bfcm-prop-card:hover {
-  transform: translateY(-2px) !important;
-  border-color: rgba(82, 178, 255, 0.42) !important;
-  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.90) !important;
+  transform: translateY(-3px) !important;
+  border-color: #D4D4D4 !important;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.12) !important;
 }
 .bfcm-prop-card-grad {
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.05) 0%, rgba(0, 0, 0, 0.32) 48%, rgba(0, 0, 0, 0.92) 100%) !important;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.02) 0%, rgba(0, 0, 0, 0.22) 52%, rgba(0, 0, 0, 0.80) 100%) !important;
 }
 .bfcm-prop-card-name {
-  font-weight: 500 !important;
+  font-weight: 600 !important;
   letter-spacing: -0.015em !important;
+  color: #FFFFFF !important;
 }
 .bfcm-prop-card-specs {
-  color: #A1A1AA !important;
+  color: rgba(255, 255, 255, 0.88) !important;
 }
 .bfcm-prop-card-badge {
   position: absolute;
-  top: 8px;
-  right: 8px;
+  top: 10px;
+  right: 10px;
   z-index: 3;
-  padding: 2px 7px;
+  padding: 4px 9px;
   border-radius: 9999px;
-  background: rgba(10, 10, 14, 0.78);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(0, 0, 0, 0.06);
   backdrop-filter: blur(8px);
-  font-size: 10.5px;
-  font-weight: 500;
-  color: #52B2FF;
+  font-size: 11px;
+  font-weight: 600;
+  color: #222222;
   font-variant-numeric: tabular-nums;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
 }
 
 /* Interactive Home City Filter Pill */
@@ -192,12 +271,12 @@ html.stage-dark-mode, html.stage-dark-mode body {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 4px 12px;
+  padding: 5px 14px;
   border-radius: 9999px;
-  background: #141417;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: #FFFFFF;
-  font-size: 12px;
+  background: #F7F7F7;
+  border: 1px solid #DDDDDD;
+  color: #222222;
+  font-size: 12.5px;
   font-weight: 500;
 }
 .ark-home-filter-clear {
@@ -207,39 +286,90 @@ html.stage-dark-mode, html.stage-dark-mode body {
   width: 18px;
   height: 18px;
   border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.12);
-  color: #FFFFFF;
+  background: #E5E5E5;
+  color: #222222;
   font-size: 10px;
   cursor: pointer;
   transition: background 140ms ease, color 140ms ease;
 }
-.ark-home-filter-clear:hover { background: #FFFFFF; color: #000000; }
+.ark-home-filter-clear:hover { background: #222222; color: #FFFFFF; }
 
-/* Tooltip on Home Globe */
-#bfcm-map-tooltip {
-  background: rgba(12, 12, 14, 0.96) !important;
-  border: 1px solid rgba(255, 255, 255, 0.10) !important;
-  border-radius: 14px !important;
-  padding: 12px 14px !important;
+/* Home Collection Switcher (Destaques · Recentes · Salvos) */
+.ark-home-tabs-bar {
+  width: 100%;
+  max-width: 1180px;
+  margin-top: 22px;
+  margin-bottom: -12px;
+  padding: 0 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ark-home-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #6A6A6A;
+  background: transparent;
+  border: 0;
+  padding: 6px 2px;
+  cursor: pointer;
+  transition: color 140ms ease;
+}
+.ark-home-tab:hover { color: #222222; }
+.ark-home-tab.is-active {
+  color: #222222;
+  font-weight: 600;
+}
+.ark-home-tab.is-active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  border-radius: 9999px;
+  background: #222222;
+}
+.ark-home-tab-cnt {
+  font-size: 11.5px;
+  color: #FF385C;
+  font-variant-numeric: tabular-nums;
+}
+.ark-home-empty {
+  width: 100%;
+  padding: 28px 20px;
+  border-radius: 16px;
+  background: #F7F7F7;
+  border: 1px dashed #DDDDDD;
+  color: #6A6A6A;
+  font-size: 13.5px;
+  text-align: center;
 }
 
-/* ============ MARKED.DEV DATA-ONLY RESULT PAGE (#analysis-stage-view) ============ */
+/* ============ AIRBNB SPLIT RESULT PAGE (#analysis-stage-view) ============ */
 #analysis-stage-view {
   position: relative !important;
   z-index: 25 !important;
-  background: #000000 !important;
-  color: #FFFFFF !important;
+  background: #FFFFFF !important;
+  color: #222222 !important;
   min-height: 100dvh !important;
   pointer-events: auto !important;
 }
 #stage-top-bar {
-  background: rgba(0, 0, 0, 0.82) !important;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important;
+  background: rgba(255, 255, 255, 0.94) !important;
+  backdrop-filter: blur(16px) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
+  border-bottom: 1px solid #EBEBEB !important;
   height: auto !important;
-  min-height: 56px;
+  min-height: 68px;
 }
 
-/* Completely hide 3D building stage on Result Page */
+/* Hide legacy unused 3D building stage containers */
 #stage-right-panel,
 #bfcm-right-mode-bar,
 #stage-3d-hud,
@@ -249,17 +379,32 @@ html.stage-dark-mode, html.stage-dark-mode body {
   display: none !important;
 }
 
-/* Full-width centered editorial data canvas (no cramped floating sidebar) */
+/* SPLIT-SCREEN RESULT LAYOUT: LEFT ANALYSIS DATA + RIGHT STICKY 3D MAP */
 #stage-details-view {
-  display: block !important;
-  background: #000000 !important;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.12fr) minmax(420px, 0.88fr);
+  gap: 28px;
+  align-items: start;
   width: 100% !important;
+  max-width: 1520px;
+  margin: 0 auto;
+  padding: 24px 28px 72px;
+  background: #FFFFFF !important;
 }
+
+#stage-details-view.is-map-hidden {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 1160px;
+}
+#stage-details-view.is-map-hidden #stage-map-col {
+  display: none !important;
+}
+
 #stage-left-col {
   width: 100% !important;
-  max-width: 1080px !important;
-  margin: 0 auto !important;
-  padding: 18px 20px 72px !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
   height: auto !important;
   min-height: 0 !important;
   background: transparent !important;
@@ -267,7 +412,7 @@ html.stage-dark-mode, html.stage-dark-mode body {
 }
 #stage-left-panel {
   background: transparent !important;
-  color: #FFFFFF !important;
+  color: #222222 !important;
   border: 0 !important;
   border-radius: 0 !important;
   box-shadow: none !important;
@@ -280,21 +425,38 @@ html.stage-dark-mode, html.stage-dark-mode body {
   border: 0 !important;
   border-radius: 0 !important;
 }
+
+/* Right Sticky Map Column */
+#stage-map-col {
+  position: sticky;
+  top: 84px;
+  height: calc(100vh - 104px);
+  min-height: 540px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
 #stage-hero-3d-slot {
-  padding: 0 0 24px 0 !important;
+  padding: 0 !important;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
 }
 #stage-hero-3d-slot.hidden {
   display: none !important;
 }
+
 #stage-hero-meta-block {
   background: transparent !important;
   border: 0 !important;
+  border-bottom: 1px solid #EBEBEB !important;
   border-radius: 0 !important;
-  padding: 0 0 26px 0 !important;
+  padding: 0 0 24px 0 !important;
+  margin-bottom: 24px !important;
 }
 #stage-left-body {
   background: transparent !important;
-  color: #FFFFFF !important;
+  color: #222222 !important;
   padding: 0 !important;
   overflow: visible !important;
 }
@@ -302,13 +464,32 @@ html.stage-dark-mode, html.stage-dark-mode body {
   display: none !important;
 }
 
-/* Top Stage Tabs (marked.dev text nav) */
+/* Tablet & Mobile Responsive Stack */
+@media (max-width: 1023px) {
+  #stage-details-view {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    padding: 18px 16px 56px;
+  }
+  #stage-map-col {
+    position: relative;
+    top: auto;
+    height: auto;
+    min-height: 0;
+    order: -1;
+  }
+  #stage-hero-3d-slot {
+    height: auto;
+  }
+}
+
+/* Top Stage Tabs (Airbnb Underlined Nav) */
 .stage-tab-btn {
   position: relative;
-  padding: 6px 2px !important;
-  font-size: 13px !important;
-  font-weight: 400 !important;
-  color: #7A7A82 !important;
+  padding: 10px 4px !important;
+  font-size: 14px !important;
+  font-weight: 500 !important;
+  color: #6A6A6A !important;
   background: transparent !important;
   border: 0 !important;
   border-radius: 0 !important;
@@ -316,24 +497,34 @@ html.stage-dark-mode, html.stage-dark-mode body {
   transition: color 140ms ease;
   white-space: nowrap;
 }
-.stage-tab-btn:hover { color: #D4D4DC !important; }
+.stage-tab-btn:hover { color: #222222 !important; }
 .stage-tab-btn.active {
-  color: #FFFFFF !important;
-  font-weight: 500 !important;
+  color: #222222 !important;
+  font-weight: 600 !important;
 }
-.stage-tab-btn::after { display: none !important; }
+.stage-tab-btn.active::after {
+  content: "";
+  display: block !important;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  border-radius: 9999px;
+  background: #222222;
+}
 
-/* Overflow Menu Dark */
+/* Overflow Menu (Airbnb Elevated White Menu) */
 #stage-more-menu {
   position: absolute;
   right: 0;
-  top: calc(100% + 8px);
-  min-width: 215px;
-  background: #0E0E11 !important;
-  border: 1px solid rgba(255, 255, 255, 0.11) !important;
-  border-radius: 14px !important;
+  top: calc(100% + 10px);
+  min-width: 224px;
+  background: #FFFFFF !important;
+  border: 1px solid #EBEBEB !important;
+  border-radius: 16px !important;
   padding: 6px !important;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.90) !important;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.14) !important;
   z-index: 60;
 }
 .stage-more-item {
@@ -341,38 +532,41 @@ html.stage-dark-mode, html.stage-dark-mode body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 10px;
-  border-radius: 9px;
-  font-size: 12.5px;
-  color: #E5E5EA;
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #222222;
   background: transparent;
   cursor: pointer;
   transition: background 120ms ease;
 }
-.stage-more-item:hover { background: rgba(255, 255, 255, 0.06); }
+.stage-more-item:hover { background: #F7F7F7; }
 
-/* Compact photo strip inside Result Hero */
+/* Compact Photo Strip inside Result Hero */
 #stage-photo-strip {
   display: flex;
   align-items: center;
   gap: 8px;
   overflow-x: auto;
+  margin-top: 0 !important;
 }
 .bfcm-mini-photo {
-  width: 64px !important;
-  height: 44px !important;
-  border-radius: 10px !important;
+  width: 72px !important;
+  height: 50px !important;
+  border-radius: 12px !important;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border: 1px solid #EBEBEB !important;
   flex-shrink: 0;
   cursor: pointer;
-  transition: border-color 140ms ease, transform 140ms ease;
+  transition: border-color 140ms ease, transform 140ms ease, box-shadow 140ms ease;
   padding: 0;
-  background: #0C0C0E;
+  background: #F7F7F7;
 }
 .bfcm-mini-photo:hover {
-  border-color: rgba(82, 178, 255, 0.7) !important;
+  border-color: #222222 !important;
   transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.10);
 }
 .bfcm-mini-photo img {
   width: 100%;
@@ -381,105 +575,121 @@ html.stage-dark-mode, html.stage-dark-mode body {
   display: block;
 }
 
-/* ============ MARKED.DEV BENTO CARDS, PILLS & MASTER-DETAIL RAIL ============ */
+/* ============ AIRBNB MODERN CARDS, PILLS & MASTER-DETAIL RAIL ============ */
 .ark-bento {
-  background: #0C0C0E;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #FFFFFF;
+  border: 1px solid #EBEBEB;
   border-radius: 18px;
-  transition: border-color 180ms ease;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+  transition: border-color 180ms ease, box-shadow 180ms ease;
 }
 .ark-bento:hover {
-  border-color: rgba(255, 255, 255, 0.14);
+  border-color: #DCDCDC;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.06);
 }
 .ark-bento-inner {
-  background: #070709;
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: #F7F7F7;
+  border: 1px solid #EBEBEB;
   border-radius: 14px;
 }
 
+/* Primary Coral/Rose CTA Pill (Airbnb Signature) */
 .ark-pill-white {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  background: #FFFFFF;
-  color: #000000;
-  border: 1px solid #FFFFFF;
+  background: linear-gradient(135deg, #FF385C 0%, #E31C5F 100%);
+  color: #FFFFFF;
+  border: 1px solid transparent;
   border-radius: 9999px;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
-  transition: opacity 140ms ease, transform 120ms ease;
+  box-shadow: 0 2px 8px rgba(255, 56, 92, 0.24);
+  transition: filter 140ms ease, transform 120ms ease, box-shadow 140ms ease;
 }
-.ark-pill-white:hover { opacity: 0.90; }
+.ark-pill-white:hover {
+  filter: brightness(0.95);
+  box-shadow: 0 4px 14px rgba(255, 56, 92, 0.30);
+}
 .ark-pill-white:active { transform: scale(0.98); }
 
+/* Clean Outlined White Pill (Airbnb Secondary Action) */
 .ark-pill-dark {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  background: #141417;
-  color: #E5E5EA;
-  border: 1px solid rgba(255, 255, 255, 0.10);
+  background: #FFFFFF;
+  color: #222222;
+  border: 1px solid #DDDDDD;
   border-radius: 9999px;
   font-weight: 500;
   cursor: pointer;
-  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
 }
 .ark-pill-dark:hover {
-  background: #1C1C21;
-  border-color: rgba(255, 255, 255, 0.18);
-  color: #FFFFFF;
+  background: #F7F7F7;
+  border-color: #222222;
+  color: #222222;
 }
 
-/* Master-Detail Criteria Rail ("Browse by..." from marked.dev) */
+/* Save Shortlist Pill */
+#stage-save-btn.is-saved {
+  border-color: #FF385C;
+  background: #FFF1F3;
+  color: #E00B41;
+}
+
+/* Master-Detail Criteria Rail */
 .ark-rail-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   width: 100%;
-  padding: 9px 12px;
-  border-radius: 10px;
-  font-size: 13px;
-  color: #7A7A82;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 13.5px;
+  color: #6A6A6A;
   background: transparent;
-  border: 0;
+  border: 1px solid transparent;
   cursor: pointer;
   text-align: left;
-  transition: background 140ms ease, color 140ms ease;
+  transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
 }
 .ark-rail-item:hover {
-  color: #D4D4DC;
-  background: rgba(255, 255, 255, 0.03);
+  color: #222222;
+  background: #F7F7F7;
 }
 .ark-rail-item.is-active {
-  background: #151518;
+  background: #222222;
   color: #FFFFFF;
-  font-weight: 500;
+  font-weight: 600;
 }
 
-/* Proposta Presets & Slider (dark marked.dev + sapphire thumb) */
+/* Proposta Presets & Slider (Airbnb Light) */
 .ark-preset-pill {
-  padding: 7px 12px;
+  padding: 8px 12px;
   border-radius: 9999px;
-  border: 1px solid rgba(255, 255, 255, 0.10);
-  background: #141417;
-  color: #A1A1AA;
-  font-size: 12px;
+  border: 1px solid #DDDDDD;
+  background: #FFFFFF;
+  color: #484848;
+  font-size: 12.5px;
   font-weight: 500;
   cursor: pointer;
   transition: all 140ms ease;
   text-align: center;
 }
 .ark-preset-pill:hover {
-  border-color: rgba(255, 255, 255, 0.22);
-  color: #FFFFFF;
+  border-color: #222222;
+  color: #222222;
+  background: #F7F7F7;
 }
 .ark-preset-pill.is-active {
-  background: #FFFFFF;
-  border-color: #FFFFFF;
-  color: #000000;
+  background: #222222;
+  border-color: #222222;
+  color: #FFFFFF;
   font-weight: 600;
 }
 
@@ -487,30 +697,30 @@ html.stage-dark-mode, html.stage-dark-mode body {
   -webkit-appearance: none;
   appearance: none;
   width: 100%;
-  height: 4px;
+  height: 5px;
   border-radius: 9999px;
-  background: #232328;
+  background: #E5E5E5;
   outline: none;
   cursor: pointer;
 }
 .ark-clean-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 17px;
-  height: 17px;
+  width: 20px;
+  height: 20px;
   border-radius: 9999px;
   background: #FFFFFF;
-  border: 2px solid #52B2FF;
-  box-shadow: 0 0 14px rgba(82, 178, 255, 0.55);
+  border: 2px solid #222222;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
   cursor: pointer;
 }
 .ark-clean-slider::-moz-range-thumb {
-  width: 17px;
-  height: 17px;
+  width: 20px;
+  height: 20px;
   border-radius: 9999px;
   background: #FFFFFF;
-  border: 2px solid #52B2FF;
-  box-shadow: 0 0 14px rgba(82, 178, 255, 0.55);
+  border: 2px solid #222222;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
   cursor: pointer;
 }
 
@@ -519,62 +729,64 @@ html.stage-dark-mode, html.stage-dark-mode body {
   display: flex;
   align-items: center;
   gap: 8px;
-  background: #0E0E11;
-  border: 1px solid rgba(255, 255, 255, 0.10);
+  background: #FFFFFF;
+  border: 1px solid #DDDDDD;
   border-radius: 9999px;
-  padding: 5px 5px 5px 16px;
-  transition: border-color 140ms ease;
+  padding: 5px 5px 5px 18px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  transition: border-color 140ms ease, box-shadow 140ms ease;
 }
 .ark-cmp-input-wrap:focus-within {
-  border-color: rgba(82, 178, 255, 0.55);
+  border-color: #222222;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.09);
 }
 
-/* Visita Checklist Rows & Custom Sapphire Checkboxes */
+/* Visita Checklist Rows & Custom Checkboxes */
 .ark-visit-row {
   display: flex;
   align-items: flex-start;
   gap: 12px;
   padding: 12px 14px;
   border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  background: #070709;
+  border: 1px solid #EBEBEB;
+  background: #FFFFFF;
   cursor: pointer;
   transition: border-color 140ms ease, background 140ms ease;
 }
 .ark-visit-row:hover {
-  border-color: rgba(255, 255, 255, 0.14);
-  background: #0E0E12;
+  border-color: #CCCCCC;
+  background: #FAFAFA;
 }
 .ark-visit-row.is-done {
-  background: #09090B;
-  border-color: rgba(82, 178, 255, 0.18);
+  background: #F7F7F7;
+  border-color: #E5E5E5;
 }
 .ark-visit-check {
-  width: 16px;
-  height: 16px;
-  border-radius: 5px;
-  border: 1.5px solid rgba(255, 255, 255, 0.25);
-  background: transparent;
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  border: 1.5px solid #B0B0B0;
+  background: #FFFFFF;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  margin-top: 2px;
+  margin-top: 1px;
   font-size: 11px;
   font-weight: 700;
   line-height: 1;
-  color: #000000;
+  color: #FFFFFF;
   transition: all 140ms ease;
 }
 .ark-visit-check.is-checked {
-  background: #52B2FF;
-  border-color: #52B2FF;
+  background: #222222;
+  border-color: #222222;
 }
 .ark-visit-row:hover .ark-visit-check:not(.is-checked) {
-  border-color: rgba(255, 255, 255, 0.5);
+  border-color: #222222;
 }
 .ark-visit-row input.sr-only:focus-visible + .ark-visit-check {
-  outline: 2px solid #52B2FF;
+  outline: 2px solid #222222;
   outline-offset: 2px;
 }
 .sr-only {
@@ -589,107 +801,50 @@ html.stage-dark-mode, html.stage-dark-mode body {
   border: 0;
 }
 
-@media (max-width: 640px) {
-  #stage-left-col {
-    padding: 20px 16px 56px !important;
-  }
-}
-
-/* ============ ARK v10.0 ADDITIONS: HOME COLLECTIONS, SAVE SHORTLIST, FINANCING/REFORMA, MODALS & EDITORIAL PDF ============ */
-
-/* Home Collection Switcher (Destaques · Recentes · Salvos) */
-.ark-home-tabs-bar {
-  width: 100%;
-  max-width: 1080px;
-  margin-top: 16px;
-  margin-bottom: -12px;
-  padding: 0 8px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-.ark-home-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 12.5px;
-  font-weight: 400;
-  color: #7A7A82;
-  background: transparent;
-  border: 0;
-  padding: 2px 0;
-  cursor: pointer;
-  transition: color 140ms ease;
-}
-.ark-home-tab:hover { color: #D4D4DC; }
-.ark-home-tab.is-active {
-  color: #FFFFFF;
-  font-weight: 500;
-}
-.ark-home-tab-cnt {
-  font-size: 11px;
-  color: #52B2FF;
-  font-variant-numeric: tabular-nums;
-}
-.ark-home-empty {
-  width: 100%;
-  padding: 26px 20px;
-  border-radius: 16px;
-  background: rgba(12, 12, 14, 0.85);
-  border: 1px dashed rgba(255, 255, 255, 0.12);
-  color: #7A7A82;
-  font-size: 13px;
-  text-align: center;
-}
-
-/* Result Save Shortlist Pill */
-#stage-save-btn.is-saved {
-  border-color: rgba(82, 178, 255, 0.50);
-  background: rgba(82, 178, 255, 0.12);
-  color: #52B2FF;
-}
-
-/* Interactive Financing (Price/SAC) & Renovation Bento Controls */
+/* Interactive Financing (Price/SAC) & Renovation Controls */
 .ark-seg-group {
   display: inline-flex;
   align-items: center;
   padding: 3px;
   border-radius: 9999px;
-  background: #070709;
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: #F2F2F2;
+  border: 1px solid #E5E5E5;
 }
 .ark-seg-btn {
-  padding: 4px 12px;
+  padding: 5px 12px;
   border-radius: 9999px;
   font-size: 12px;
   font-weight: 500;
-  color: #7A7A82;
+  color: #6A6A6A;
   background: transparent;
   border: 0;
   cursor: pointer;
   transition: all 140ms ease;
 }
-.ark-seg-btn:hover { color: #D4D4DC; }
+.ark-seg-btn:hover { color: #222222; }
 .ark-seg-btn.is-active {
   background: #FFFFFF;
-  color: #000000;
+  color: #222222;
+  font-weight: 600;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.10);
 }
 
 .ark-fin-input {
   width: 100%;
-  background: #070709;
-  border: 1px solid rgba(255, 255, 255, 0.10);
+  background: #FFFFFF;
+  border: 1px solid #DDDDDD;
   border-radius: 10px;
-  padding: 7px 10px;
-  color: #FFFFFF;
+  padding: 8px 10px;
+  color: #222222;
   font-size: 13px;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
   outline: none;
-  transition: border-color 140ms ease;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
 }
 .ark-fin-input:focus {
-  border-color: rgba(82, 178, 255, 0.65);
+  border-color: #222222;
+  box-shadow: 0 0 0 2px rgba(34, 34, 34, 0.08);
 }
 
 .ark-ref-item {
@@ -697,69 +852,93 @@ html.stage-dark-mode, html.stage-dark-mode body {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 9px 12px;
-  border-radius: 11px;
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  background: #070709;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid #EBEBEB;
+  background: #FFFFFF;
   cursor: pointer;
   transition: border-color 140ms ease, background 140ms ease;
   text-align: left;
   width: 100%;
 }
 .ark-ref-item:hover {
-  border-color: rgba(255, 255, 255, 0.14);
+  border-color: #CCCCCC;
+  background: #FAFAFA;
 }
 .ark-ref-item.is-on {
-  border-color: rgba(82, 178, 255, 0.28);
-  background: rgba(82, 178, 255, 0.05);
+  border-color: #222222;
+  background: #F7F7F7;
 }
 
-/* Marked.dev Dark Restyle for Edit/Confirm Listing Modal & Photo Gallery */
+/* ============ AIRBNB LIGHT CONFIRM LISTING MODAL ============ */
 #ark-confirm-listing-modal {
-  background: rgba(0, 0, 0, 0.80) !important;
-  backdrop-filter: blur(14px) !important;
+  background: rgba(0, 0, 0, 0.50) !important;
+  backdrop-filter: blur(8px) !important;
 }
 #ark-confirm-listing-modal .ark-confirm-card {
-  background: #0C0C0E !important;
-  border: 1px solid rgba(255, 255, 255, 0.10) !important;
-  border-radius: 20px !important;
-  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.92) !important;
-  color: #FFFFFF !important;
+  background: #FFFFFF !important;
+  border: 1px solid #EBEBEB !important;
+  border-radius: 24px !important;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.24) !important;
+  color: #222222 !important;
+}
+#ark-confirm-listing-modal .ark-confirm-field label {
+  color: #484848 !important;
 }
 #ark-confirm-listing-modal .ark-confirm-input,
 #ark-confirm-listing-modal textarea,
 #ark-confirm-listing-modal select {
-  background: #070709 !important;
-  border: 1px solid rgba(255, 255, 255, 0.10) !important;
+  background: #FFFFFF !important;
+  border: 1px solid #B0B0B0 !important;
   border-radius: 10px !important;
-  color: #FFFFFF !important;
+  color: #222222 !important;
 }
 #ark-confirm-listing-modal .ark-confirm-input:focus,
 #ark-confirm-listing-modal textarea:focus,
 #ark-confirm-listing-modal select:focus {
-  border-color: rgba(82, 178, 255, 0.65) !important;
-  box-shadow: 0 0 0 3px rgba(82, 178, 255, 0.12) !important;
+  border-color: #222222 !important;
+  box-shadow: 0 0 0 2px rgba(34, 34, 34, 0.12) !important;
 }
 #ark-confirm-listing-modal .ark-confirm-btn-primary {
-  background: #FFFFFF !important;
-  color: #000000 !important;
+  background: linear-gradient(135deg, #FF385C 0%, #E31C5F 100%) !important;
+  color: #FFFFFF !important;
   border-radius: 9999px !important;
-  font-weight: 500 !important;
-  box-shadow: none !important;
+  font-weight: 600 !important;
+  box-shadow: 0 4px 14px rgba(255, 56, 92, 0.28) !important;
 }
 #ark-confirm-listing-modal .ark-confirm-btn-primary:hover {
-  opacity: 0.9 !important;
+  filter: brightness(0.95) !important;
 }
 #ark-confirm-listing-modal .ark-confirm-btn-ghost {
-  background: #141417 !important;
-  color: #D4D4DC !important;
-  border: 1px solid rgba(255, 255, 255, 0.10) !important;
+  background: #FFFFFF !important;
+  color: #222222 !important;
+  border: 1px solid #DDDDDD !important;
   border-radius: 9999px !important;
 }
+#ark-confirm-listing-modal .ark-confirm-btn-ghost:hover {
+  background: #F7F7F7 !important;
+  border-color: #222222 !important;
+}
+#ark-confirm-listing-modal .ark-confirm-paste-box {
+  background: #FFF7F8 !important;
+  border: 1px dashed rgba(255, 56, 92, 0.45) !important;
+  border-radius: 14px !important;
+}
+#ark-confirm-listing-modal .ark-confirm-badge-ok {
+  background: #ECFDF5 !important;
+  border: 1px solid #A7F3D0 !important;
+  color: #065F46 !important;
+}
 #ark-gallery-modal #ark-gal-room {
-  background: rgba(82, 178, 255, 0.16) !important;
-  border-color: rgba(82, 178, 255, 0.40) !important;
-  color: #74CEFF !important;
+  background: rgba(255, 255, 255, 0.18) !important;
+  border-color: rgba(255, 255, 255, 0.35) !important;
+  color: #FFFFFF !important;
+}
+
+/* Focus outline for light theme */
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 2px solid #222222 !important;
+  outline-offset: 2px !important;
 }
 
 /* ============ EDITORIAL WHITE DOSSIER PDF (@media print) ============ */
@@ -823,23 +1002,52 @@ html.stage-dark-mode, html.stage-dark-mode body {
   .ark-pdf-table tr:last-child td { border-bottom: 0; }
 }
 
-#ark-confirm-listing-modal .ark-confirm-paste-box {
-  background: rgba(82, 178, 255, 0.05) !important;
-  border: 1px dashed rgba(82, 178, 255, 0.30) !important;
-  border-radius: 14px !important;
+/* ============ ARK v16.0 — INTERACTIVE 3D MAP (RIGHT SPLIT + FULLSCREEN EXPAND + AIRBNB LIGHT CONTROLS) ============ */
+.ark3d-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100%;
+  min-height: 0;
 }
 
-/* ============ ARK v11.1 — INTERACTIVE 3D PROPERTY & SURROUNDINGS DIORAMA (CATSKILLS 3D + SORA BAY) ============ */
+/* Fullscreen Expanded Map Mode (Fixed Viewport Overlay — works in every browser & keeps POI filters accessible!) */
+.ark3d-wrapper.is-expanded {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 9999 !important;
+  background: #FFFFFF;
+  padding: 14px 16px 16px;
+  height: 100dvh !important;
+  width: 100vw !important;
+  max-width: none !important;
+  gap: 10px;
+  box-sizing: border-box;
+}
+.ark3d-wrapper.is-expanded .ark3d-stage {
+  flex: 1 1 auto !important;
+  height: auto !important;
+  min-height: 0 !important;
+  border-radius: 18px !important;
+}
+.ark3d-wrapper.is-expanded .ark3d-nav-dock {
+  display: flex !important;
+}
+.ark3d-wrapper.is-expanded .ark3d-osm-badge {
+  display: inline-flex !important;
+}
+
 .ark3d-stage {
   position: relative;
   width: 100%;
-  height: clamp(480px, 70vh, 680px);
-  border-radius: 22px;
+  flex: 1 1 auto;
+  min-height: 440px;
+  border-radius: 20px;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.10);
-  background: #0B101B;
+  border: 1px solid #EBEBEB;
+  background: #DCE8F5;
   user-select: none;
-  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.72);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.09);
 }
 .ark3d-stage:fullscreen {
   border-radius: 0;
@@ -863,7 +1071,7 @@ html.stage-dark-mode, html.stage-dark-mode body {
   inset: 0;
   pointer-events: none;
   z-index: 5;
-  background: linear-gradient(180deg, rgba(6, 10, 18, 0.36) 0%, transparent 22%, transparent 62%, rgba(4, 8, 15, 0.72) 100%);
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.08) 0%, transparent 18%, transparent 76%, rgba(15, 23, 42, 0.22) 100%);
 }
 .ark3d-markers {
   position: absolute;
@@ -872,22 +1080,24 @@ html.stage-dark-mode, html.stage-dark-mode body {
   overflow: hidden;
   z-index: 12;
 }
+
+/* Airbnb-style crisp white frosted floating map controls */
 .ark3d-glass {
-  background: rgba(14, 18, 26, 0.68);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  backdrop-filter: blur(18px) saturate(1.3);
-  -webkit-backdrop-filter: blur(18px) saturate(1.3);
-  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.42);
-}
-.ark3d-stage[data-sky="day"] .ark3d-glass {
-  background: rgba(18, 24, 34, 0.74);
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
+  color: #222222;
 }
 
-/* Sora Bay Architectural Stem Pins (glass pill + 1px stem + pulsing ground anchor) */
+/* Airbnb Map Stem Pins (crisp white pill + accent dot + dark active inversion) */
 .ark3d-marker {
   position: absolute;
   top: 0;
   left: 0;
+  opacity: 0;
+  pointer-events: none;
   display: inline-flex;
   flex-direction: column;
   align-items: center;
@@ -896,25 +1106,23 @@ html.stage-dark-mode, html.stage-dark-mode body {
   padding: 0;
   cursor: pointer;
   white-space: nowrap;
-  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.42));
+  filter: drop-shadow(0 3px 10px rgba(0, 0, 0, 0.20));
   transition: opacity 200ms ease;
   will-change: transform;
 }
 .ark3d-pin-pill {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 7px 13px;
+  gap: 6px;
+  padding: 6px 11px;
   border-radius: 9999px;
-  background: rgba(12, 18, 28, 0.78);
-  border: 1px solid rgba(255, 255, 255, 0.36);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  color: #FFFFFF;
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0.005em;
-  transition: transform 180ms ease, background 160ms ease, border-color 160ms ease, color 160ms ease;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid rgba(0, 0, 0, 0.10);
+  color: #222222;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  transition: transform 160ms ease, background 150ms ease, border-color 150ms ease, color 150ms ease;
 }
 .ark3d-pin-ico {
   width: 14px;
@@ -926,62 +1134,64 @@ html.stage-dark-mode, html.stage-dark-mode body {
 }
 .ark3d-pin-ico svg { width: 14px; height: 14px; }
 .ark3d-pin-stem {
-  width: 1px;
-  height: 24px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.35));
+  width: 1.5px;
+  height: 20px;
+  background: linear-gradient(180deg, rgba(34, 34, 34, 0.65), rgba(34, 34, 34, 0.15));
 }
 .ark3d-pin-anchor {
   width: 8px;
   height: 8px;
   border-radius: 9999px;
-  background: #FFFFFF;
-  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.25), 0 0 12px var(--pin-accent, #52B2FF);
+  background: var(--pin-accent, #FF385C);
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.45), 0 2px 8px rgba(0, 0, 0, 0.25);
   margin-bottom: -4px;
   animation: ark3d-pulse 2.8s ease-in-out infinite;
 }
 @keyframes ark3d-pulse {
-  50% { box-shadow: 0 0 0 8px rgba(255, 255, 255, 0.08), 0 0 16px var(--pin-accent, #52B2FF); }
+  50% { box-shadow: 0 0 0 7px rgba(255, 255, 255, 0.18), 0 2px 12px var(--pin-accent, #FF385C); }
 }
 .ark3d-marker:hover .ark3d-pin-pill {
-  transform: translateY(-2px);
-  background: rgba(18, 26, 40, 0.94);
-  border-color: rgba(255, 255, 255, 0.72);
+  transform: translateY(-2px) scale(1.03);
+  background: #FFFFFF;
+  border-color: #222222;
 }
 .ark3d-marker.is-active { z-index: 20; }
 .ark3d-marker.is-active .ark3d-pin-pill {
-  background: rgba(255, 255, 255, 0.96);
-  color: #090D16;
-  border-color: #FFFFFF;
+  background: #222222;
+  color: #FFFFFF;
+  border-color: #222222;
   font-weight: 600;
 }
-.ark3d-marker.is-active .ark3d-pin-ico { color: #090D16 !important; }
+.ark3d-marker.is-active .ark3d-pin-ico { color: #FFFFFF !important; }
 .ark3d-marker.is-poi-cat .ark3d-pin-pill {
-  padding: 5px 10px;
-  gap: 6px;
-  font-size: 11.5px;
-  border-color: color-mix(in srgb, var(--pin-accent, #52B2FF) 68%, rgba(255, 255, 255, 0.25));
-  background: rgba(11, 16, 26, 0.84);
+  padding: 5px 9px;
+  gap: 5px;
+  font-size: 11px;
+  border-color: color-mix(in srgb, var(--pin-accent, #007AFF) 45%, rgba(0, 0, 0, 0.10));
+  background: rgba(255, 255, 255, 0.96);
 }
 .ark3d-marker.is-poi-cat .ark3d-pin-stem {
-  height: 18px;
-  background: linear-gradient(180deg, var(--pin-accent, #52B2FF), rgba(255, 255, 255, 0.25));
+  height: 16px;
+  background: linear-gradient(180deg, var(--pin-accent, #007AFF), rgba(255, 255, 255, 0.35));
 }
 .ark3d-marker.is-poi-cat .ark3d-pin-anchor {
-  background: var(--pin-accent, #52B2FF);
+  background: var(--pin-accent, #007AFF);
 }
 .ark3d-pin-dist {
   font-size: 10.5px;
-  color: rgba(255, 255, 255, 0.64);
+  color: #6A6A6A;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
-  padding-left: 4px;
-  border-left: 1px solid rgba(255, 255, 255, 0.16);
+  padding-left: 5px;
+  border-left: 1px solid #E5E5E5;
 }
 .ark3d-marker.is-active .ark3d-pin-dist {
-  color: rgba(9, 13, 22, 0.68);
-  border-left-color: rgba(9, 13, 22, 0.18);
+  color: rgba(255, 255, 255, 0.78);
+  border-left-color: rgba(255, 255, 255, 0.22);
 }
 
-/* Regional POI Category Filter Bar (Escolas, Academias, Supermercados, Shoppings, Hospitais) */
+/* Regional POI Category Filter Bar (Airbnb White Filter Pills) */
 .ark3d-cat-bar {
   display: flex;
   align-items: center;
@@ -994,48 +1204,46 @@ html.stage-dark-mode, html.stage-dark-mode body {
   gap: 6px;
   padding: 6px 11px;
   border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: rgba(255, 255, 255, 0.82);
+  background: #FFFFFF;
+  border: 1px solid #DDDDDD;
+  color: #222222;
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
-  transition: all 150ms ease;
+  transition: all 140ms ease;
   white-space: nowrap;
 }
 .ark3d-cat-chip:hover {
-  background: rgba(255, 255, 255, 0.09);
-  border-color: rgba(255, 255, 255, 0.26);
-  color: #FFFFFF;
+  background: #F7F7F7;
+  border-color: #222222;
 }
 .ark3d-cat-chip.is-active {
-  background: color-mix(in srgb, var(--cat-accent, #52B2FF) 20%, rgba(15, 23, 42, 0.92));
-  border-color: var(--cat-accent, #52B2FF);
+  background: #222222;
+  border-color: #222222;
   color: #FFFFFF;
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--cat-accent, #52B2FF) 35%, transparent);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
 }
 .ark3d-cat-dot {
   width: 8px;
   height: 8px;
   border-radius: 9999px;
-  background: var(--cat-accent, #52B2FF);
-  box-shadow: 0 0 8px var(--cat-accent, #52B2FF);
+  background: var(--cat-accent, #007AFF);
   flex-shrink: 0;
 }
 .ark3d-cat-cnt {
   font-size: 10.5px;
-  color: rgba(255, 255, 255, 0.55);
+  color: #717171;
   font-variant-numeric: tabular-nums;
 }
 .ark3d-cat-chip.is-active .ark3d-cat-cnt {
-  color: rgba(255, 255, 255, 0.9);
+  color: rgba(255, 255, 255, 0.78);
 }
 
-/* Top-Left Back + Solar Study Pill + OSM Badge (Build v14.0) */
+/* Top-Left Controls (Back + Solar Study + OSM Badge) */
 .ark3d-top-left {
   position: absolute;
-  top: 18px;
-  left: 18px;
+  top: 14px;
+  left: 14px;
   z-index: 27;
   display: flex;
   flex-direction: column;
@@ -1046,15 +1254,16 @@ html.stage-dark-mode, html.stage-dark-mode body {
 .ark3d-top-left-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   pointer-events: auto;
 }
 .ark3d-back {
-  width: 40px;
-  height: 40px;
+  width: 38px;
+  height: 38px;
   border-radius: 9999px;
-  color: #FFFFFF;
-  font-size: 17px;
+  color: #222222;
+  font-size: 16px;
+  font-weight: 600;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1062,60 +1271,58 @@ html.stage-dark-mode, html.stage-dark-mode body {
   transition: transform 140ms ease, background 140ms ease;
 }
 .ark3d-back:hover {
-  background: rgba(255, 255, 255, 0.18);
+  background: #FFFFFF;
   transform: scale(1.04);
 }
 .ark3d-solar-btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 40px;
+  height: 38px;
   padding: 0 13px;
   border-radius: 9999px;
-  color: #FFFFFF;
+  color: #222222;
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
   transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
 }
-.ark3d-solar-btn:hover { background: rgba(255, 255, 255, 0.16) !important; }
+.ark3d-solar-btn:hover { background: #FFFFFF !important; }
 .ark3d-solar-btn.is-active {
-  background: #FFFFFF !important;
-  border-color: #FFFFFF !important;
-  color: #090D16 !important;
-  font-weight: 600;
+  background: #222222 !important;
+  border-color: #222222 !important;
+  color: #FFFFFF !important;
 }
 .ark3d-osm-badge {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   height: 32px;
-  padding: 0 11px;
+  padding: 0 10px;
   border-radius: 9999px;
   font-size: 11px;
-  font-weight: 500;
-  color: rgba(255, 255, 255, 0.84);
-  letter-spacing: 0.01em;
+  font-weight: 600;
+  color: #484848;
+  letter-spacing: 0.005em;
 }
 .ark3d-osm-dot {
   width: 6px;
   height: 6px;
   border-radius: 9999px;
-  background: #52B2FF;
-  box-shadow: 0 0 8px #52B2FF;
+  background: #007AFF;
 }
 .ark3d-osm-badge.is-real .ark3d-osm-dot {
-  background: #34D399;
-  box-shadow: 0 0 8px #34D399;
+  background: #008A05;
 }
 .ark3d-solar-panel {
   width: min(304px, calc(100vw - 44px));
   border-radius: 18px;
-  padding: 13px 15px;
+  padding: 14px 16px;
   pointer-events: auto;
   display: flex;
   flex-direction: column;
   gap: 10px;
+  color: #222222;
 }
 .ark3d-solar-slider {
   -webkit-appearance: none;
@@ -1123,7 +1330,7 @@ html.stage-dark-mode, html.stage-dark-mode body {
   width: 100%;
   height: 5px;
   border-radius: 9999px;
-  background: linear-gradient(90deg, #f59e0b 0%, #fde68a 28%, #ffffff 50%, #fbbf24 76%, #ea580c 100%);
+  background: linear-gradient(90deg, #f59e0b 0%, #fde68a 28%, #93c5fd 50%, #fbbf24 76%, #ea580c 100%);
   outline: none;
   cursor: pointer;
 }
@@ -1134,8 +1341,8 @@ html.stage-dark-mode, html.stage-dark-mode body {
   height: 16px;
   border-radius: 9999px;
   background: #FFFFFF;
-  border: 2px solid #090D16;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  border: 2px solid #222222;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
   cursor: pointer;
 }
 .ark3d-solar-presets {
@@ -1146,90 +1353,120 @@ html.stage-dark-mode, html.stage-dark-mode body {
 .ark3d-solar-preset {
   padding: 6px 6px;
   border-radius: 10px;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 500;
   white-space: nowrap;
-  color: rgba(255, 255, 255, 0.86) !important;
-  background: rgba(255, 255, 255, 0.10) !important;
-  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  color: #484848 !important;
+  background: #F7F7F7 !important;
+  border: 1px solid #E5E5E5 !important;
   cursor: pointer;
   transition: all 130ms ease;
 }
-.ark3d-solar-preset:hover { background: rgba(255, 255, 255, 0.18) !important; color: #FFFFFF !important; }
+.ark3d-solar-preset:hover { background: #EBEBEB !important; color: #222222 !important; }
 .ark3d-solar-preset.is-active {
-  background: #FFFFFF !important;
-  color: #090D16 !important;
-  border-color: #FFFFFF !important;
+  background: #222222 !important;
+  color: #FFFFFF !important;
+  border-color: #222222 !important;
   font-weight: 600;
 }
+
+/* Top-Right Tools (Time Mode + Prominent Expand Fullscreen Button) */
 .ark3d-top-tools {
   position: absolute;
-  top: 18px;
-  right: 18px;
+  top: 14px;
+  right: 14px;
   z-index: 26;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
 }
 .ark3d-time-pill {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  padding: 4px;
+  padding: 3px;
   border-radius: 9999px;
 }
 .ark3d-time-btn {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 6px 11px;
+  gap: 4px;
+  padding: 6px 9px;
   border-radius: 9999px;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.74);
+  color: #6A6A6A;
   background: transparent;
   border: 0;
   cursor: pointer;
   transition: all 140ms ease;
 }
-.ark3d-time-btn:hover { color: #FFFFFF; }
+.ark3d-time-btn:hover { color: #222222; }
 .ark3d-time-btn.is-active {
-  background: #FFFFFF;
-  color: #000000;
+  background: #222222;
+  color: #FFFFFF;
 }
 .ark3d-circle-btn {
-  width: 40px;
-  height: 40px;
+  width: 38px;
+  height: 38px;
   border-radius: 9999px;
-  color: #FFFFFF;
+  color: #222222;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: background 150ms ease, transform 150ms ease;
+  transition: background 150ms ease, transform 150ms ease, box-shadow 150ms ease;
 }
 .ark3d-circle-btn:hover {
-  background: rgba(255, 255, 255, 0.18);
-  transform: scale(1.04);
+  background: #FFFFFF;
+  transform: scale(1.05);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
 }
 
-/* Right Floating Compass + Zoom Pill (Sora Bay) */
+/* Dedicated Expand / Fullscreen Button (Airbnb-prominent) */
+.ark3d-expand-btn {
+  height: 38px;
+  min-width: 38px;
+  padding: 0 12px;
+  border-radius: 9999px;
+  color: #222222;
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: background 150ms ease, transform 150ms ease, color 150ms ease, box-shadow 150ms ease;
+}
+.ark3d-expand-btn:hover {
+  background: #FFFFFF;
+  transform: scale(1.03);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+}
+.ark3d-expand-btn.is-expanded {
+  background: #222222 !important;
+  border-color: #222222 !important;
+  color: #FFFFFF !important;
+}
+
+/* Right Floating Compass + Zoom Pill */
 .ark3d-aside {
   position: absolute;
-  right: 18px;
+  right: 14px;
   top: 50%;
   transform: translateY(-50%);
   z-index: 24;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 .ark3d-zoom-pill {
   position: relative;
   display: flex;
   flex-direction: column;
-  width: 40px;
+  width: 38px;
   border-radius: 9999px;
   overflow: hidden;
 }
@@ -1240,34 +1477,34 @@ html.stage-dark-mode, html.stage-dark-mode body {
   left: 22%;
   right: 22%;
   height: 1px;
-  background: rgba(255, 255, 255, 0.24);
+  background: #E5E5E5;
   pointer-events: none;
 }
 .ark3d-zoom-pill button {
-  width: 40px;
-  height: 38px;
+  width: 38px;
+  height: 36px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: #FFFFFF;
+  color: #222222;
   background: transparent;
   border: 0;
   cursor: pointer;
   transition: background 140ms ease;
 }
-.ark3d-zoom-pill button:hover { background: rgba(255, 255, 255, 0.16); }
+.ark3d-zoom-pill button:hover { background: #F2F2F2; }
 
-/* Bottom In-Stage Tour & Destinations Bar (Sora Bay) */
+/* Bottom In-Stage Tour & Destinations Bar */
 .ark3d-footer-hud {
   position: absolute;
-  left: 20px;
-  right: 20px;
-  bottom: 18px;
+  left: 14px;
+  right: 14px;
+  bottom: 14px;
   z-index: 24;
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 14px;
+  gap: 10px;
   pointer-events: none;
   transition: opacity 220ms ease, transform 220ms ease;
 }
@@ -1279,7 +1516,8 @@ html.stage-dark-mode, html.stage-dark-mode body {
 .ark3d-footer-caption {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  align-items: flex-start;
+  gap: 7px;
   pointer-events: auto;
 }
 .ark3d-footer-hud.is-card-open .ark3d-footer-caption,
@@ -1290,106 +1528,114 @@ html.stage-dark-mode, html.stage-dark-mode body {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  padding: 5px 11px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
   font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.12em;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.85);
-  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.65);
+  color: #222222;
 }
 .ark3d-footer-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  flex-wrap: wrap;
 }
 .ark3d-tour-primary {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  height: 38px;
-  padding: 0 16px;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
   border-radius: 9999px;
-  background: #FFFFFF;
-  color: #090D16;
-  font-size: 12.5px;
+  background: #222222;
+  color: #FFFFFF;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42);
-  transition: transform 160ms ease, opacity 160ms ease;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22);
+  transition: transform 160ms ease, background 160ms ease;
 }
-.ark3d-tour-primary:hover { transform: translateY(-1px); opacity: 0.94; }
+.ark3d-tour-primary:hover { transform: translateY(-1px); background: #000000; }
 .ark3d-fly-pill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 38px;
-  padding: 0 14px;
+  height: 36px;
+  padding: 0 12px;
   border-radius: 9999px;
-  color: #FFFFFF !important;
-  font-size: 12.5px;
-  font-weight: 500;
+  color: #222222 !important;
+  font-size: 12px;
+  font-weight: 600;
   cursor: pointer;
   transition: background 150ms ease, color 150ms ease, border-color 150ms ease;
 }
-.ark3d-fly-pill:hover { background: rgba(255, 255, 255, 0.16) !important; }
+.ark3d-fly-pill:hover { background: #FFFFFF !important; }
 .ark3d-fly-pill.is-active {
-  background: #52B2FF !important;
-  border-color: #52B2FF !important;
-  color: #030712 !important;
-  font-weight: 600;
+  background: #FF385C !important;
+  border-color: #FF385C !important;
+  color: #FFFFFF !important;
 }
 .ark3d-nav-dock {
   align-items: center;
   gap: 3px;
-  padding: 4px;
+  padding: 3px;
   border-radius: 9999px;
   pointer-events: auto;
 }
 .ark3d-nav-chip {
-  padding: 8px 13px;
+  padding: 7px 11px;
   border-radius: 9999px;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.80);
+  color: #484848;
   background: transparent;
   border: 0;
   white-space: nowrap;
   cursor: pointer;
   transition: background 150ms ease, color 150ms ease;
 }
-.ark3d-nav-chip:hover { background: rgba(255, 255, 255, 0.14); color: #FFFFFF; }
+.ark3d-nav-chip:hover { background: #F2F2F2; color: #222222; }
 .ark3d-nav-chip.is-active {
-  background: #FFFFFF;
-  color: #090D16;
+  background: #222222;
+  color: #FFFFFF;
   font-weight: 600;
 }
 
-/* Floating Place Detail Card (bottom-left — exact Catskills 3D card layout) */
+/* Floating Place Detail Card (Airbnb White Map Popover Card) */
 .ark3d-detail {
   position: absolute;
-  left: 20px;
-  bottom: 20px;
+  left: 16px;
+  bottom: 16px;
   z-index: 30;
-  width: min(460px, calc(100% - 40px));
-  max-height: calc(100% - 92px);
+  width: min(420px, calc(100% - 32px));
+  max-height: calc(100% - 86px);
   overflow-y: auto;
-  border-radius: 22px;
+  border-radius: 20px;
   padding: 16px 18px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   align-items: center;
+  background: rgba(255, 255, 255, 0.97) !important;
+  color: #222222 !important;
+  border: 1px solid #EBEBEB !important;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.20) !important;
 }
 .ark3d-detail.has-photo {
-  grid-template-columns: 122px minmax(0, 1fr);
-  padding: 12px 18px 12px 12px;
+  grid-template-columns: 110px minmax(0, 1fr);
+  padding: 12px 16px 12px 12px;
 }
 .ark3d-detail-photo {
   width: 100%;
   aspect-ratio: 3 / 4;
-  border-radius: 14px;
+  border-radius: 12px;
   overflow: hidden;
-  background: #0C0C0E;
+  background: #F7F7F7;
 }
 .ark3d-detail-photo img {
   width: 100%;
@@ -1404,71 +1650,60 @@ html.stage-dark-mode, html.stage-dark-mode body {
   width: 28px;
   height: 28px;
   border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.12);
-  color: #FFFFFF;
+  background: #F2F2F2;
+  color: #222222;
   font-size: 12px;
+  font-weight: 600;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   transition: background 140ms ease;
 }
-.ark3d-detail-close:hover { background: rgba(255, 255, 255, 0.24); }
+.ark3d-detail-close:hover { background: #E5E5E5; }
 .ark3d-loading {
   position: absolute;
   inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #7A7A82;
+  color: #484848;
   font-size: 13px;
+  font-weight: 500;
   z-index: 15;
   pointer-events: none;
 }
 .ark3d-dock-chip.is-active {
-  background: rgba(82, 178, 255, 0.16);
-  border-color: rgba(82, 178, 255, 0.55);
-  color: #FFFFFF;
-}
-.ark3d-launch-pill {
-  border-color: rgba(82, 178, 255, 0.28) !important;
-  background: rgba(82, 178, 255, 0.08) !important;
+  background: #222222 !important;
+  border-color: #222222 !important;
   color: #FFFFFF !important;
 }
-.ark3d-launch-pill:hover {
-  border-color: rgba(82, 178, 255, 0.58) !important;
-  background: rgba(82, 178, 255, 0.16) !important;
-}
-.ark3d-launch-pill.is-active {
-  background: #52B2FF !important;
-  border-color: #52B2FF !important;
-  color: #030712 !important;
-}
-.ark3d-launch-pill.is-active svg {
-  color: #030712 !important;
+.ark3d-dock-chip.is-active span:last-child {
+  color: rgba(255, 255, 255, 0.78) !important;
 }
 
 @media (max-width: 640px) {
-  .ark3d-stage { height: 520px; border-radius: 18px; }
-  .ark3d-top-left { top: 12px; left: 12px; }
+  .ark3d-stage { min-height: 400px; height: 420px; border-radius: 16px; }
+  .ark3d-top-left { top: 10px; left: 10px; }
   .ark3d-top-left-row { gap: 6px; }
-  .ark3d-top-tools { top: 12px; right: 12px; gap: 5px; }
-  .ark3d-back { width: 34px; height: 34px; font-size: 15px; }
+  .ark3d-top-tools { top: 10px; right: 10px; gap: 5px; }
+  .ark3d-back { width: 34px; height: 34px; font-size: 14px; }
   .ark3d-solar-btn { height: 34px; padding: 0 10px; font-size: 11px; gap: 4px; }
-  .ark3d-time-pill { padding: 3px; gap: 1px; }
-  .ark3d-time-btn { padding: 5px 7px; font-size: 12px; }
-  .ark3d-pin-pill { padding: 5px 10px; font-size: 11px; gap: 5px; }
-  .ark3d-pin-stem { height: 16px; }
-  .ark3d-aside { right: 12px; top: auto; bottom: 74px; transform: none; gap: 7px; }
+  .ark3d-expand-btn { height: 34px; min-width: 34px; padding: 0 9px; font-size: 11px; }
+  .ark3d-time-pill { padding: 2px; gap: 1px; }
+  .ark3d-time-btn { padding: 5px 6px; font-size: 11.5px; }
+  .ark3d-pin-pill { padding: 5px 9px; font-size: 10.5px; gap: 4px; }
+  .ark3d-pin-stem { height: 14px; }
+  .ark3d-aside { right: 10px; top: auto; bottom: 72px; transform: none; gap: 6px; }
   .ark3d-circle-btn { width: 34px; height: 34px; }
   .ark3d-zoom-pill { width: 34px; }
   .ark3d-zoom-pill button { width: 34px; height: 32px; }
-  .ark3d-footer-hud { left: 12px; right: 12px; bottom: 12px; }
-  .ark3d-tour-primary, .ark3d-fly-pill { height: 34px; padding: 0 11px; font-size: 11.5px; }
+  .ark3d-footer-hud { left: 10px; right: 10px; bottom: 10px; }
+  .ark3d-tour-primary, .ark3d-fly-pill { height: 34px; padding: 0 10px; font-size: 11.5px; }
   .ark3d-detail, .ark3d-detail.has-photo {
-    left: 12px;
-    bottom: 12px;
-    width: calc(100% - 24px);
+    left: 10px;
+    bottom: 10px;
+    width: calc(100% - 20px);
     grid-template-columns: minmax(0, 1fr);
     padding: 14px;
   }

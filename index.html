@@ -3365,120 +3365,112 @@
       #print-dossier-sheet { display: block !important; padding: 18px 24px; color: #141517; background: #FFFFFF; }
     }
   </style>
-  <link rel="stylesheet" href="assets/ark-v8.css?v=15.0" />
+  <link rel="stylesheet" href="assets/ark-v8.css?v=16.0" />
 </head>
-<body class="bg-black text-white">
+<body class="bg-white text-[#222222]">
   <!-- MOBILE SIDEBAR SHEET -->
   <div id="mobile-sheet" class="mobile-sheet lg:hidden">
     <div class="flex items-center justify-between mb-4">
       <div class="flex items-center gap-2">
-        <div class="w-7 h-7 rounded-full bg-gradient-to-br from-[#FDBA74] via-[#FF6B2B] to-[#7C2D12] text-white flex items-center justify-center font-bold text-[11px] shadow-[0_0_14px_rgba(255,107,43,0.65)]">A</div>
-        <span class="text-sm font-bold text-white">Ark · 53 Bairros</span>
+        <div class="w-7 h-7 rounded-full bg-gradient-to-br from-[#FF385C] to-[#D70466] text-white flex items-center justify-center font-bold text-[11px] shadow-sm">A</div>
+        <span class="text-sm font-bold text-[#222222]">Ark · 53 Bairros</span>
       </div>
-      <button onclick="closeMobileSheet()" class="w-8 h-8 rounded-lg bg-white/[0.08] text-white flex items-center justify-center text-sm">✕</button>
+      <button onclick="closeMobileSheet()" class="w-8 h-8 rounded-lg bg-black/[0.06] text-[#222222] flex items-center justify-center text-sm">✕</button>
     </div>
     <div class="space-y-1 mb-3">
       <div class="sidebar-item" onclick="selectScope('city'); closeMobileSheet();">Visão Cidade (Santo André)</div>
       <div class="sidebar-item" onclick="openRegionDrawer(); closeMobileSheet();">Raio-X 3D Isométrico</div>
     </div>
-    <div class="text-[10px] font-semibold uppercase tracking-wider text-white/45 px-2 mb-1">Macrorregiões</div>
+    <div class="text-[10px] font-semibold uppercase tracking-wider text-[#717171] px-2 mb-1">Macrorregiões</div>
     <div id="mob-macro-list" class="space-y-0.5 mb-3"></div>
-    <div class="text-[10px] font-semibold uppercase tracking-wider text-white/45 px-2 mb-1">Bairros (53)</div>
+    <div class="text-[10px] font-semibold uppercase tracking-wider text-[#717171] px-2 mb-1">Bairros (53)</div>
     <input id="mob-search" type="text" placeholder="Filtrar bairro..." oninput="renderMobileBairros()"
       class="w-full px-2.5 py-1.5 text-xs rounded-lg outline-none mb-2" />
     <div id="mob-bairros-list" class="space-y-0.5 flex-1 overflow-y-auto"></div>
   </div>
 
-  <!-- ============ PERSISTENT VERCEL BFCM 3D EARTH GLOBE (HALF-GLOBE HOME · ZOOMED RIGHT STAGE) ============ -->
+  <!-- ============ LEGACY MAP LAYER (HIDDEN) ============ -->
   <div id="ark-bfcm-map-layer" class="hidden" aria-hidden="true">
     <canvas id="ark-bfcm-map"></canvas>
     <div id="ark-bfcm-top-fade"></div>
     <div id="ark-bfcm-stage-vignette"></div>
     <div id="ark-bfcm-horizon-rule"></div>
 
-    <!-- Vercel Mono Hover Tooltip -->
     <div id="bfcm-map-tooltip" class="hidden">
       <div class="flex items-center justify-between gap-2 mb-1">
-        <span id="bfcm-tt-bairro" class="font-mono text-[10px] uppercase tracking-wider text-[#888888] truncate">VILA ASSUNÇÃO</span>
-        <span id="bfcm-tt-delta" class="font-mono text-[10px] font-semibold text-[#52B2FF] shrink-0">-6,4%</span>
+        <span id="bfcm-tt-bairro" class="font-mono text-[10px] uppercase tracking-wider text-[#6A6A6A] truncate">VILA ASSUNÇÃO</span>
+        <span id="bfcm-tt-delta" class="font-mono text-[10px] font-semibold text-[#008A05] shrink-0">-6,4%</span>
       </div>
-      <div id="bfcm-tt-title" class="text-[13px] font-medium text-white truncate">Residencial América</div>
-      <div class="flex items-center justify-between gap-2 mt-1.5 pt-1.5 border-t border-white/[0.08] font-mono text-[10.5px]">
-        <span id="bfcm-tt-price" class="text-[#EDEDED]">R$ 475.000</span>
-        <span id="bfcm-tt-pm2" class="text-[#888888]">R$ 9.694/m²</span>
+      <div id="bfcm-tt-title" class="text-[13px] font-medium text-[#222222] truncate">Residencial América</div>
+      <div class="flex items-center justify-between gap-2 mt-1.5 pt-1.5 border-t border-black/[0.08] font-mono text-[10.5px]">
+        <span id="bfcm-tt-price" class="text-[#222222]">R$ 475.000</span>
+        <span id="bfcm-tt-pm2" class="text-[#6A6A6A]">R$ 9.694/m²</span>
       </div>
-      <div class="mt-1.5 font-mono text-[9.5px] text-white/45 flex items-center justify-between">
+      <div class="mt-1.5 font-mono text-[9.5px] text-[#717171] flex items-center justify-between">
         <span id="bfcm-tt-action">CLIQUE PARA FILTRAR CARDS</span>
         <span>↗</span>
       </div>
     </div>
 
-    <!-- Live Zoom Camera Telemetry HUD (visible during zoom flight) -->
     <div id="bfcm-zoom-hud" class="hidden">
-      <div class="flex items-center gap-2 text-[#52B2FF] text-[10px] tracking-wider uppercase mb-1">
-        <span class="w-1.5 h-1.5 rounded-full bg-[#52B2FF] animate-pulse"></span>
+      <div class="flex items-center gap-2 text-[#FF385C] text-[10px] tracking-wider uppercase mb-1">
+        <span class="w-1.5 h-1.5 rounded-full bg-[#FF385C] animate-pulse"></span>
         <span id="bfcm-zh-status">FOCANDO COORDENADA</span>
       </div>
-      <div id="bfcm-zh-title" class="text-[12.5px] font-sans font-medium text-white">Residencial América</div>
-      <div id="bfcm-zh-coords" class="text-[10px] text-[#888888] mt-0.5 tabular">-23.66° S, -46.54° W</div>
+      <div id="bfcm-zh-title" class="text-[12.5px] font-sans font-medium text-[#222222]">Residencial América</div>
+      <div id="bfcm-zh-coords" class="text-[10px] text-[#6A6A6A] mt-0.5 tabular">-23.66° S, -46.54° W</div>
     </div>
 
-    <!-- Bottom Horizon Telemetry Bar -->
     <div id="bfcm-map-footer-bar">
       <div class="flex items-center gap-2 truncate">
-        <span class="w-1.5 h-1.5 rounded-full bg-[#52B2FF] shrink-0"></span>
-        <span class="truncate">126 IMÓVEIS AUDITADOS · CADA PONTO NO GLOBO É UM IMÓVEL ANALISADO</span>
-      </div>
-      <div class="hidden sm:flex items-center gap-4 shrink-0">
-        <span>ARRASTE PARA GIRAR O GLOBO</span>
-        <span>·</span>
-        <span>CLIQUE EM UMA CIDADE PARA FILTRAR</span>
+        <span class="w-1.5 h-1.5 rounded-full bg-[#FF385C] shrink-0"></span>
+        <span class="truncate">126 IMÓVEIS AUDITADOS</span>
       </div>
     </div>
   </div>
 
-  <!-- ============ TELA INICIAL MARKED.DEV × GLOBO AZUL 3D ============ -->
-  <section id="url-home-view" class="relative w-full text-white">
-    <!-- Minimal marked.dev Top Bar -->
+  <!-- ============ TELA INICIAL — AIRBNB MODERN WHITE ============ -->
+  <section id="url-home-view" class="relative w-full text-[#222222]">
+    <!-- Airbnb-Style Top Bar -->
     <header class="bfcm-nav">
       <div class="bfcm-nav-inner">
         <div class="flex items-center gap-6 min-w-0">
           <button type="button" onclick="resetBfcmHomeView()" class="inline-flex items-center gap-2 cursor-pointer group shrink-0" title="Ark · Início">
-            <svg class="w-3.5 h-3.5 text-white shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <svg class="w-5 h-5 text-[#FF385C] shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d="M12 2L22 20H2L12 2Z" />
             </svg>
-            <span class="text-[14px] font-medium tracking-[-0.02em] leading-none text-white">Ark</span>
+            <span class="text-[18px] font-bold tracking-[-0.03em] leading-none text-[#FF385C]">ark</span>
           </button>
-          <nav class="flex items-center gap-4 sm:gap-5">
+          <nav class="flex items-center gap-1.5 sm:gap-2">
             <button type="button" id="bfcm-goal-moradia" onclick="setBfcmGoal('moradia')" class="ark-nav-link is-active">Moradia</button>
             <button type="button" id="bfcm-goal-investidor" onclick="setBfcmGoal('investidor')" class="ark-nav-link">Investidor</button>
             <button type="button" onclick="enterDashboard()" class="hidden sm:inline-block ark-nav-link">Mapa GIS</button>
           </nav>
         </div>
 
-        <div class="flex items-center gap-2.5 shrink-0">
-          <span class="hidden md:inline-flex items-center gap-1.5 text-[12px] text-[#7A7A82]">
-            <span class="w-1.5 h-1.5 rounded-full bg-[#52B2FF]"></span>
+        <div class="flex items-center gap-3 shrink-0">
+          <span class="hidden md:inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[#6A6A6A]">
+            <span class="w-2 h-2 rounded-full bg-[#008A05]"></span>
             ITBI &amp; comparáveis reais
           </span>
-          <button type="button" onclick="document.getElementById('url-intake-input')?.focus()" class="ark-pill-white px-3.5 py-1.5 text-[12px]">
+          <button type="button" onclick="document.getElementById('url-intake-input')?.focus()" class="ark-pill-white px-4 py-2 text-[13px]">
             Analisar link
           </button>
         </div>
       </div>
     </header>
 
-    <!-- Two-Tone Editorial Hero + Signature marked.dev URL Pill Bar + Property Cards -->
+    <!-- Clean White Editorial Hero + Airbnb Search Pill Bar + Property Cards -->
     <div class="bfcm-hero-stage">
       <h1 id="home-hero-title" class="bfcm-title">
         <span>Audite qualquer imóvel.</span>
         <span class="ark-title-muted">Decida com dados antes da proposta.</span>
       </h1>
 
-      <!-- Signature marked.dev Pill URL Input Bar with `/` shortcut -->
+      <!-- Signature Airbnb Search / URL Pill Bar -->
       <div id="intake-mode-url" class="bfcm-search-wrap">
         <div class="bfcm-pill-bar">
-          <svg class="w-4 h-4 text-white/40 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <svg class="w-4 h-4 text-[#717171] shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M10.5 18a7.5 7.5 0 100-15 7.5 7.5 0 000 15z"/>
           </svg>
           <input id="url-intake-input" type="text" autocomplete="off"
@@ -3489,32 +3481,32 @@
             class="bfcm-search-input" />
           <kbd class="ark-kbd-slash hidden sm:inline-flex" title="Pressione / para buscar">/</kbd>
           <button type="button" onclick="handleBfcmOmniSubmit()" title="Analisar imóvel" aria-label="Analisar imóvel" class="bfcm-circle-submit">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
             </svg>
           </button>
         </div>
 
-        <!-- Live Autocomplete Dropdown (when searching by name/bairro) -->
+        <!-- Live Autocomplete Dropdown -->
         <div id="ark-search-dropdown" class="hidden" role="listbox"></div>
       </div>
 
-      <!-- Home Collection Switcher (Destaques · Recentes · Salvos) + City Filter Chip -->
+      <!-- Home Collection Switcher (Destaques · Recentes · Salvos) -->
       <div class="ark-home-tabs-bar" aria-label="Coleções de imóveis">
-        <div class="flex items-center gap-4">
+        <div class="flex items-center gap-5">
           <button type="button" id="ark-htab-destaques" onclick="setArkHomeTab('destaques')" class="ark-home-tab is-active">Destaques</button>
           <button type="button" id="ark-htab-recentes" onclick="setArkHomeTab('recentes')" class="ark-home-tab">Recentes <span id="ark-htab-recentes-cnt" class="ark-home-tab-cnt"></span></button>
           <button type="button" id="ark-htab-salvos" onclick="setArkHomeTab('salvos')" class="ark-home-tab">Salvos <span id="ark-htab-salvos-cnt" class="ark-home-tab-cnt"></span></button>
         </div>
-        <button type="button" id="ark-home-compare-saved-btn" onclick="compareSavedProperties()" class="hidden text-[12px] font-medium text-[#52B2FF] hover:underline cursor-pointer">
+        <button type="button" id="ark-home-compare-saved-btn" onclick="compareSavedProperties()" class="hidden text-[13px] font-semibold text-[#FF385C] hover:underline cursor-pointer">
           Comparar salvos →
         </button>
       </div>
 
-      <!-- City Filter Chip (activated by clicking a Brazilian city hub on the blue 3D globe) -->
+      <!-- City Filter Chip -->
       <div id="ark-home-filter-bar" aria-live="polite">
         <span class="ark-home-filter-chip">
-          <span class="w-1.5 h-1.5 rounded-full bg-[#52B2FF]"></span>
+          <span class="w-1.5 h-1.5 rounded-full bg-[#FF385C]"></span>
           <span id="ark-home-filter-label"></span>
           <button type="button" class="ark-home-filter-clear" onclick="filterBfcmHomeCardsByCity('')" title="Limpar filtro" aria-label="Limpar filtro">✕</button>
         </span>
@@ -3531,30 +3523,30 @@
         </button>
       </div>
 
-      <!-- Live Extraction Pipeline Terminal (hidden unless analyzing URL) -->
-      <div id="dots-orchestrator" class="hidden w-full max-w-[560px] mt-4 rounded-2xl bg-[#0C0C0E]/95 border border-white/[0.10] backdrop-blur-xl text-white px-4 py-3 space-y-2.5 shadow-2xl">
-        <div class="flex items-center justify-between gap-2 text-[11px] font-mono">
-          <span class="inline-flex items-center gap-1.5 text-white/85 truncate">
-            <span class="w-1.5 h-1.5 rounded-full bg-[#52B2FF] animate-pulse shrink-0"></span>
+      <!-- Live Extraction Pipeline Bar (hidden unless analyzing URL) -->
+      <div id="dots-orchestrator" class="hidden w-full max-w-[600px] mt-5 rounded-2xl bg-white border border-[#EBEBEB] text-[#222222] px-5 py-4 space-y-3 shadow-[0_8px_28px_rgba(0,0,0,0.08)]">
+        <div class="flex items-center justify-between gap-2 text-[12px]">
+          <span class="inline-flex items-center gap-2 text-[#222222] font-medium truncate">
+            <span class="w-2 h-2 rounded-full bg-[#FF385C] animate-pulse shrink-0"></span>
             <span id="orch-title" class="truncate">Extraindo dados do anúncio...</span>
           </span>
           <span class="inline-flex items-center gap-1.5 shrink-0">
-            <span id="orch-pct" class="font-bold tabular text-[#52B2FF]">25%</span>
+            <span id="orch-pct" class="font-semibold tabular text-[#FF385C]">25%</span>
           </span>
         </div>
-        <div class="w-full h-1 bg-white/10 rounded-full overflow-hidden">
-          <div id="orch-bar" class="h-full bg-[#52B2FF] rounded-full transition-all duration-300" style="width:25%"></div>
+        <div class="w-full h-1.5 bg-[#F2F2F2] rounded-full overflow-hidden">
+          <div id="orch-bar" class="h-full bg-[#FF385C] rounded-full transition-all duration-300" style="width:25%"></div>
         </div>
-        <div id="orch-steps" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 font-mono text-[9.5px] text-white/55">
-          <div class="px-2 py-1 rounded bg-white/[0.04] border border-white/[0.06] truncate"><span class="text-white">01</span> PARSE</div>
-          <div class="px-2 py-1 rounded bg-white/[0.04] border border-white/[0.06] truncate"><span class="text-white">02</span> ITBI</div>
-          <div class="px-2 py-1 rounded bg-white/[0.04] border border-white/[0.06] truncate"><span class="text-white">03</span> COMPS</div>
-          <div class="px-2 py-1 rounded bg-white/[0.04] border border-white/[0.06] truncate"><span class="text-white">04</span> AUDITORIA</div>
+        <div id="orch-steps" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 font-mono text-[10px] text-[#6A6A6A]">
+          <div class="px-2.5 py-1.5 rounded-lg bg-[#F7F7F7] border border-[#EBEBEB] truncate"><span class="text-[#222222] font-semibold">01</span> PARSE</div>
+          <div class="px-2.5 py-1.5 rounded-lg bg-[#F7F7F7] border border-[#EBEBEB] truncate"><span class="text-[#222222] font-semibold">02</span> ITBI</div>
+          <div class="px-2.5 py-1.5 rounded-lg bg-[#F7F7F7] border border-[#EBEBEB] truncate"><span class="text-[#222222] font-semibold">03</span> COMPS</div>
+          <div class="px-2.5 py-1.5 rounded-lg bg-[#F7F7F7] border border-[#EBEBEB] truncate"><span class="text-[#222222] font-semibold">04</span> AUDITORIA</div>
         </div>
       </div>
 
       <!-- Inline validation notice -->
-      <div id="url-intake-msg" class="hidden w-full max-w-[560px] mt-3 rounded-xl bg-[#111113] border border-white/[0.12] px-4 py-2.5 text-xs text-[#EDEDED] text-center"></div>
+      <div id="url-intake-msg" class="hidden w-full max-w-[600px] mt-3 rounded-xl bg-[#FFF7F8] border border-[#FF385C]/25 px-4 py-2.5 text-xs text-[#222222] font-medium text-center"></div>
     </div>
 
     <!-- Kept as hidden compatibility mounts -->
@@ -3562,22 +3554,22 @@
     <main id="ark-home-rails" class="hidden" aria-hidden="true"></main>
   </section>
 
-  <!-- ============ TELA 2: RESULTADO MARKED.DEV (100% DADOS, SEM ANIMAÇÃO 3D DO PRÉDIO) ============ -->
-  <section id="analysis-stage-view" class="hidden w-full text-white flex flex-col">
-    <!-- Top Sticky marked.dev Bar -->
+  <!-- ============ TELA 2: RESULTADO SPLIT AIRBNB (DADOS À ESQUERDA · MAPA 3D À DIREITA) ============ -->
+  <section id="analysis-stage-view" class="hidden w-full text-[#222222] flex flex-col">
+    <!-- Top Sticky Airbnb Bar -->
     <div id="stage-top-bar" class="sticky top-0 z-30 backdrop-blur-md shrink-0 no-print">
-      <div class="max-w-[1040px] mx-auto px-5 h-14 flex items-center justify-between gap-3">
+      <div class="max-w-[1520px] mx-auto px-5 lg:px-7 h-[68px] flex items-center justify-between gap-3">
         <div class="flex items-center gap-4 sm:gap-6 min-w-0">
-          <button type="button" onclick="showUrlHome()" class="inline-flex items-center gap-2 cursor-pointer group shrink-0" title="Voltar ao globo">
-            <svg class="w-3.5 h-3.5 text-white shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2L22 20H2L12 2Z"/></svg>
-            <span class="text-[14px] font-medium tracking-[-0.02em] text-white">Ark</span>
+          <button type="button" onclick="showUrlHome()" class="inline-flex items-center gap-2 cursor-pointer group shrink-0" title="Voltar ao início">
+            <svg class="w-5 h-5 text-[#FF385C] shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2L22 20H2L12 2Z"/></svg>
+            <span class="text-[18px] font-bold tracking-[-0.03em] text-[#FF385C]">ark</span>
           </button>
-          <button type="button" onclick="showUrlHome()" class="ark-pill-dark px-3 py-1 text-[12px] shrink-0">
+          <button type="button" onclick="showUrlHome()" class="ark-pill-dark px-3.5 py-1.5 text-[12.5px] shrink-0">
             ← Voltar
           </button>
 
-          <!-- Clean marked.dev Text Nav Tabs (Desktop) -->
-          <nav class="hidden sm:flex items-center gap-5" aria-label="Seções da análise">
+          <!-- Clean Airbnb Underlined Nav Tabs (Desktop) -->
+          <nav class="hidden sm:flex items-center gap-6" aria-label="Seções da análise">
             <button type="button" id="st-tab-dots" data-st-tab="dots" onclick="setStageTab('dots')" class="stage-tab-btn active">Resumo</button>
             <button type="button" id="st-tab-proposta" data-st-tab="proposta" onclick="setStageTab('proposta')" class="stage-tab-btn">Proposta</button>
             <button type="button" id="st-tab-compare" data-st-tab="compare" onclick="setStageTab('compare')" class="stage-tab-btn">Comparar</button>
@@ -3595,46 +3587,46 @@
           <button id="stage-photos-btn" onclick="openArkPhotoGallery(0)" class="hidden" aria-hidden="true"></button>
           <button id="stage-cmp-btn" onclick="openCinemaCompareModal()" class="hidden" aria-hidden="true"></button>
 
-          <button type="button" id="stage-save-btn" onclick="toggleSaveCurrentProperty()" title="Salvar na shortlist" aria-label="Salvar imóvel" class="ark-pill-dark px-3 py-1.5 text-[12px]">
+          <button type="button" id="stage-save-btn" onclick="toggleSaveCurrentProperty()" title="Salvar na shortlist" aria-label="Salvar imóvel" class="ark-pill-dark px-3.5 py-1.5 text-[12.5px]">
             <span id="stage-save-ico">☆</span>
             <span id="stage-save-lbl" class="hidden sm:inline">Salvar</span>
           </button>
-          <button type="button" onclick="shareDossierLink()" title="Compartilhar análise" aria-label="Compartilhar" class="hidden sm:inline-flex ark-pill-dark px-3.5 py-1.5 text-[12px]">
+          <button type="button" onclick="shareDossierLink()" title="Compartilhar análise" aria-label="Compartilhar" class="hidden sm:inline-flex ark-pill-dark px-3.5 py-1.5 text-[12.5px]">
             Compartilhar
           </button>
-          <button type="button" onclick="exportCleanDossierPDF()" title="Exportar dossiê PDF" class="hidden md:inline-flex ark-pill-dark px-3 py-1.5 text-[12px]">
+          <button type="button" onclick="exportCleanDossierPDF()" title="Exportar dossiê PDF" class="hidden md:inline-flex ark-pill-dark px-3.5 py-1.5 text-[12.5px]">
             PDF
           </button>
 
-          <button id="stage-more-menu-btn" type="button" onclick="toggleStageMoreMenu(event)" aria-label="Mais ações" title="Mais ações" class="ark-pill-dark w-8 h-8 text-[14px] leading-none">
+          <button id="stage-more-menu-btn" type="button" onclick="toggleStageMoreMenu(event)" aria-label="Mais ações" title="Mais ações" class="ark-pill-dark w-9 h-9 text-[14px] leading-none">
             ···
           </button>
           <div id="stage-more-menu" class="hidden">
             <button type="button" class="stage-more-item" onclick="closeStageMoreMenu(); if(state.drawerEmp && typeof openConfirmListingModal==='function') openConfirmListingModal(state.drawerEmp, { editing: true });">
-              <span>Ajustar valor ou m²</span><span class="text-white/40 text-[11px]">✎</span>
+              <span>Ajustar valor ou m²</span><span class="text-[#717171] text-[11px]">✎</span>
             </button>
             <button type="button" class="stage-more-item" onclick="closeStageMoreMenu(); shareDossierLink();">
-              <span>Copiar link da análise</span><span class="text-white/40 text-[11px]">↗</span>
+              <span>Copiar link da análise</span><span class="text-[#717171] text-[11px]">↗</span>
             </button>
             <button type="button" class="stage-more-item" onclick="closeStageMoreMenu(); exportCleanDossierPDF();">
-              <span>Exportar dossiê PDF</span><span class="text-white/40 text-[11px]">PDF</span>
+              <span>Exportar dossiê PDF</span><span class="text-[#717171] text-[11px]">PDF</span>
             </button>
             <button type="button" class="stage-more-item" onclick="closeStageMoreMenu(); openArkPhotoGallery(0);">
-              <span>Galeria de fotos</span><span class="text-white/40 text-[11px]">↗</span>
+              <span>Galeria de fotos</span><span class="text-[#717171] text-[11px]">↗</span>
             </button>
             <button type="button" class="stage-more-item" onclick="closeStageMoreMenu(); openStagePropertyInDashboard();">
-              <span>Abrir no Mapa GIS</span><span class="text-white/40 text-[11px]">GIS</span>
+              <span>Abrir no Mapa GIS</span><span class="text-[#717171] text-[11px]">GIS</span>
             </button>
           </div>
 
-          <button type="button" id="stage-footer-cta" onclick="handleStagePrimaryCta()" class="ark-pill-white px-4 py-1.5 text-[12px]">
+          <button type="button" id="stage-footer-cta" onclick="handleStagePrimaryCta()" class="ark-pill-white px-4 py-2 text-[12.5px]">
             Simular proposta
           </button>
         </div>
       </div>
 
       <!-- Clean Mobile Tabs Row -->
-      <div class="sm:hidden flex items-center gap-5 px-5 py-2 border-t border-white/[0.05] overflow-x-auto no-scrollbar">
+      <div class="sm:hidden flex items-center gap-5 px-5 py-1 border-t border-[#EBEBEB] overflow-x-auto no-scrollbar">
         <button type="button" data-st-tab="dots" onclick="setStageTab('dots')" class="stage-tab-btn active">Resumo</button>
         <button type="button" data-st-tab="proposta" onclick="setStageTab('proposta')" class="stage-tab-btn">Proposta</button>
         <button type="button" data-st-tab="compare" onclick="setStageTab('compare')" class="stage-tab-btn">Comparar</button>
@@ -3645,41 +3637,39 @@
     <!-- Legacy Cinema View (kept for compatibility if invoked) -->
     <div id="stage-cinema-view" class="hidden flex-1"></div>
 
-    <!-- 3D-FIRST EDITORIAL RESULT CONTAINER -->
+    <!-- AIRBNB SPLIT RESULT CONTAINER: LEFT ANALYSIS DATA + RIGHT STICKY 3D MAP -->
     <div id="stage-details-view" class="flex-1 min-h-0">
+      <!-- LEFT COLUMN: ANALYSIS DATA -->
       <div id="stage-left-col" class="flex flex-col">
         <div id="stage-left-panel" class="flex-1 flex flex-col">
-          <!-- FIRST THING ON RESULT PAGE: STUDIO-GRADE INTERACTIVE 3D DIORAMA -->
-          <div id="stage-hero-3d-slot"></div>
-
-          <!-- Two-Tone Editorial Property Hero (marked.dev) -->
+          <!-- Airbnb-Style Editorial Property Header -->
           <div id="stage-hero-meta-block" class="space-y-4">
-            <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12px] text-[#7A7A82]">
-              <span class="inline-flex items-center gap-1.5 text-[#52B2FF] font-medium shrink-0">
+            <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[12.5px] text-[#6A6A6A]">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#ECFDF5] text-[#008A05] font-semibold shrink-0">
                 <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.4 2.1 3.2-.3 1 3 2.8 1.5-.8 3.1.8 3.1-2.8 1.5-1 3-3.2-.3L12 22l-2.4-2.1-3.2.3-1-3-2.8-1.5.8-3.1-.8-3.1 2.8-1.5 1-3 3.2.3L12 2zm-1.2 12.6l5-5-1.1-1.1-3.9 3.9-1.8-1.8-1.1 1.1 2.9 2.9z"/></svg>
                 <span id="stage-audit-badge-text">Auditado · dados reais &amp; ITBI</span>
               </span>
-              <span class="text-white/20">·</span>
-              <span id="stage-city-chip" class="text-[#D4D4DC]">Santo André</span>
-              <span class="text-white/20">·</span>
-              <div id="stage-prop-meta" class="truncate">Parque das Nações · 49 m² · Pronto</div>
-              <span class="text-white/20">·</span>
-              <a id="stage-ext-link" href="#" target="_blank" rel="noopener" class="text-[#A1A1AA] hover:text-white underline underline-offset-4 decoration-white/20 shrink-0 transition">Anúncio ↗</a>
+              <span class="text-[#CCCCCC]">·</span>
+              <span id="stage-city-chip" class="text-[#222222] font-medium">Santo André</span>
+              <span class="text-[#CCCCCC]">·</span>
+              <div id="stage-prop-meta" class="truncate text-[#6A6A6A]">Parque das Nações · 49 m² · Pronto</div>
+              <span class="text-[#CCCCCC]">·</span>
+              <a id="stage-ext-link" href="#" target="_blank" rel="noopener" class="text-[#222222] hover:text-[#FF385C] font-medium underline underline-offset-4 decoration-[#CCCCCC] shrink-0 transition">Anúncio ↗</a>
             </div>
 
-            <div class="space-y-1">
-              <h2 id="stage-prop-title" class="text-[28px] sm:text-[38px] font-medium text-white tracking-[-0.025em] leading-[1.08]">Residencial América</h2>
-              <p id="stage-prop-verdict-line" class="text-[22px] sm:text-[30px] font-medium text-[#7A7A82] tracking-[-0.022em] leading-[1.12]"></p>
-              <div id="stage-prop-address" class="text-[12.5px] text-[#6E6E76] pt-1">Av. Estados Unidos, 439</div>
+            <div class="space-y-1.5">
+              <h2 id="stage-prop-title" class="text-[26px] sm:text-[32px] font-semibold text-[#222222] tracking-[-0.025em] leading-[1.12]">Residencial América</h2>
+              <p id="stage-prop-verdict-line" class="text-[17px] sm:text-[20px] font-medium text-[#6A6A6A] tracking-[-0.015em] leading-[1.3]"></p>
+              <div id="stage-prop-address" class="text-[13px] text-[#717171] pt-0.5">Av. Estados Unidos, 439</div>
             </div>
 
             <!-- Inline Quick URL Switcher + Compact Photo Strip -->
             <div class="pt-1 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div class="flex items-center gap-2.5 px-3.5 py-2 rounded-full bg-[#0E0E11] border border-white/[0.09] focus-within:border-[#52B2FF]/55 transition w-full sm:max-w-[360px]">
-                <svg class="w-3.5 h-3.5 text-white/40 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M10.5 18a7.5 7.5 0 100-15 7.5 7.5 0 000 15z"/></svg>
+              <div class="flex items-center gap-2.5 px-4 py-2 rounded-full bg-white border border-[#DDDDDD] shadow-[0_1px_4px_rgba(0,0,0,0.05)] focus-within:border-[#222222] transition w-full sm:max-w-[340px]">
+                <svg class="w-3.5 h-3.5 text-[#717171] shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M10.5 18a7.5 7.5 0 100-15 7.5 7.5 0 000 15z"/></svg>
                 <input id="stage-quick-url-input" type="text" placeholder="Colar outra URL para analisar..."
                   onkeydown="if(event.key==='Enter'){ event.preventDefault(); handleStageQuickUrlSubmit(this); }"
-                  class="bg-transparent outline-none text-[12.5px] text-white placeholder:text-[#6E6E76] flex-1 min-w-0" />
+                  class="bg-transparent outline-none text-[13px] text-[#222222] placeholder:text-[#717171] flex-1 min-w-0" />
                 <kbd class="ark-kbd-slash hidden sm:inline-flex">/</kbd>
               </div>
               <div id="stage-photo-strip" class="no-scrollbar"></div>
@@ -3702,6 +3692,11 @@
           </div>
         </div>
       </div>
+
+      <!-- RIGHT COLUMN: STICKY INTERACTIVE 3D MAP + REGIONAL HIGHLIGHTS + FULLSCREEN EXPAND -->
+      <aside id="stage-map-col" aria-label="Mapa interativo 3D da região">
+        <div id="stage-hero-3d-slot"></div>
+      </aside>
 
       <div id="stage-right-panel" class="hidden" aria-hidden="true"></div>
     </div>
@@ -4223,8 +4218,8 @@
   <div id="toast" class="toast">Copiado!</div>
 
   <script src="assets/ark-world-map.js?v=12.0"></script>
-  <script src="assets/ark-ui-minimal.js?v=12.0"></script>
-  <script src="assets/ark-3d-experience.js?v=15.0"></script>
+  <script src="assets/ark-ui-minimal.js?v=16.0"></script>
+  <script src="assets/ark-3d-experience.js?v=16.0"></script>
   <script>
     let DATA = null; // Loaded dynamically from assets/ark-data.json (v12.0)
 
@@ -5006,7 +5001,7 @@
       bfcmMap.acIndex = matches.length ? 0 : -1;
 
       if (!matches.length) {
-        dd.innerHTML = `<div class="px-4 py-3 text-xs text-[#888888] font-mono">Nenhum imóvel encontrado para "${q}". Cole uma URL completa para auditar em tempo real.</div>`;
+        dd.innerHTML = `<div class="px-4 py-3 text-xs text-[#6A6A6A]">Nenhum imóvel encontrado para "${q}". Cole uma URL completa para auditar em tempo real.</div>`;
         dd.classList.remove('hidden');
         return;
       }
@@ -5016,12 +5011,12 @@
           onmouseenter="highlightBfcmBeacon(${m.idx})"
           onmousedown="event.preventDefault(); selectBfcmSearchItem(${i})">
           <div class="min-w-0">
-            <div class="text-[13px] font-medium text-white truncate">${m.emp.nome}</div>
-            <div class="font-mono text-[10.5px] text-[#888888] truncate">${m.emp.bairro} · ${m.emp.m2Min || '--'} m² · ${estLabel(m.emp.est)}</div>
+            <div class="text-[13.5px] font-semibold text-[#222222] truncate">${m.emp.nome}</div>
+            <div class="text-[11.5px] text-[#6A6A6A] truncate">${m.emp.bairro} · ${m.emp.m2Min || '--'} m² · ${estLabel(m.emp.est)}</div>
           </div>
           <div class="text-right shrink-0">
-            <div class="font-mono text-[12px] text-white font-medium">${fmtBRL(m.emp.preco)}</div>
-            <div class="font-mono text-[10px] ${(m.emp.delta || 0) <= 0 ? 'text-[#52B2FF]' : 'text-[#888888]'}">${fmtBRL(m.emp.pm2)}/m²</div>
+            <div class="text-[13px] text-[#222222] font-semibold tabular">${fmtBRL(m.emp.preco)}</div>
+            <div class="text-[11px] font-medium tabular ${(m.emp.delta || 0) <= 0 ? 'text-[#008A05]' : 'text-[#6A6A6A]'}">${fmtBRL(m.emp.pm2)}/m²</div>
           </div>
         </button>
       `).join('');
@@ -5466,7 +5461,7 @@
     }
 
     function setStageTab(tab) {
-      if (tab !== 'dots' && typeof stopArk3DExperience === 'function') stopArk3DExperience();
+      if (tab === 'compare' && typeof exitArk3DFullscreen === 'function') exitArk3DFullscreen();
       state.stageTab = tab;
       updateStageTabButtons();
       if (tab === 'compare') setStaylineLayer('compare');
@@ -5483,25 +5478,34 @@
       if (state.activeView !== 'stage' || !state.drawerEmp) return;
       const tab = state.stageTab || 'dots';
       const body = document.getElementById('stage-left-body');
+      const detailsView = document.getElementById('stage-details-view');
       const slot3d = document.getElementById('stage-hero-3d-slot');
       if (!body) return;
-      if (tab === 'dots') {
-        if (slot3d) {
+
+      const showMap = tab !== 'compare';
+      if (detailsView) detailsView.classList.toggle('is-map-hidden', !showMap);
+      if (slot3d) {
+        if (showMap) {
           slot3d.classList.remove('hidden');
           if (typeof mountArk3DExperienceInto === 'function' && (typeof ark3d === 'undefined' || !ark3d.raf || ark3d.emp !== state.drawerEmp)) {
             mountArk3DExperienceInto(slot3d, state.drawerEmp);
+          } else if (typeof resizeArk3DRenderer === 'function') {
+            requestAnimationFrame(() => resizeArk3DRenderer());
           }
+        } else {
+          slot3d.classList.add('hidden');
         }
+      }
+
+      if (tab === 'dots') {
         renderVercelBfcmInsights(body, state.drawerEmp);
-        return;
+      } else if (tab === 'compare') {
+        renderStageCompareTab(body);
+      } else if (tab === 'proposta') {
+        renderStagePropostaTab(body);
+      } else if (tab === 'visita') {
+        renderStageVisitaTab(body);
       }
-      if (slot3d) {
-        slot3d.classList.add('hidden');
-        slot3d.innerHTML = '';
-      }
-      if (tab === 'compare') renderStageCompareTab(body);
-      else if (tab === 'proposta') renderStagePropostaTab(body);
-      else if (tab === 'visita') renderStageVisitaTab(body);
     }
 
     function calcPriceInstallment(preco, entPct = 20, anos = 30, jurosAa = 10.5) {
@@ -10052,13 +10056,13 @@
     <div class="ark-confirm-card" role="dialog" aria-modal="true" aria-labelledby="ark-cf-title">
       <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;">
         <div>
-          <span style="display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:600;letter-spacing:0.10em;text-transform:uppercase;color:#52B2FF;">
+          <span style="display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#FF385C;">
             ● Verificação de Precisão · Ark
           </span>
-          <h3 id="ark-cf-title" style="font-size:20px;font-weight:500;letter-spacing:-0.02em;color:#FFFFFF;margin:4px 0 0;">
+          <h3 id="ark-cf-title" style="font-size:21px;font-weight:600;letter-spacing:-0.02em;color:#222222;margin:4px 0 0;">
             Confirmar dados reais do anúncio
           </h3>
-          <p id="ark-cf-subtitle" style="font-size:12.5px;color:#7A7A82;margin:6px 0 0;line-height:1.5;"></p>
+          <p id="ark-cf-subtitle" style="font-size:13px;color:#6A6A6A;margin:6px 0 0;line-height:1.5;"></p>
         </div>
         <button type="button" onclick="closeConfirmListingModal()" aria-label="Fechar" class="ark-confirm-btn-ghost" style="padding:6px 10px;border-radius:999px;">✕</button>
       </div>
@@ -10066,14 +10070,14 @@
       <!-- Caixa Inteligente: Colar texto do anúncio (Ctrl+A → Ctrl+C → Ctrl+V) -->
       <div class="ark-confirm-paste-box">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-          <label for="ark-cf-paste" style="font-size:12px;font-weight:500;color:#FFFFFF;">
+          <label for="ark-cf-paste" style="font-size:12.5px;font-weight:600;color:#222222;">
             Jeito mais rápido (1 segundo): cole o texto da página do anúncio
           </label>
-          <a id="ark-cf-open-url" href="#" target="_blank" rel="noopener noreferrer" class="hidden" style="font-size:11.5px;font-weight:500;color:#52B2FF;text-decoration:none;">
+          <a id="ark-cf-open-url" href="#" target="_blank" rel="noopener noreferrer" class="hidden" style="font-size:12px;font-weight:600;color:#FF385C;text-decoration:none;">
             Abrir anúncio ↗
           </a>
         </div>
-        <div style="font-size:11.5px;color:rgba(255,255,255,0.60);margin-top:2px;">
+        <div style="font-size:12px;color:#484848;margin-top:3px;">
           Na aba do QuintoAndar/ZAP/VivaReal pressione <strong>Ctrl+A</strong> → <strong>Ctrl+C</strong> e cole aqui — a Ark extrai preço, m², condomínio, IPTU, edifício e vagas na hora.
         </div>
         <textarea id="ark-cf-paste" class="ark-confirm-textarea" placeholder="Cole aqui o texto copiado do anúncio (ex.: Valor do imóvel R$ 725.000 · 60 m² · Condomínio R$ 750 · IPTU 12x R$ 52 · Kyros...)" oninput="applyParsedTextToConfirmModal()"></textarea>
@@ -10126,7 +10130,7 @@
         <input id="ark-cf-end" type="text" class="ark-confirm-input" placeholder="Ex.: Rua Riachuelo, 250 — Vila Assunção" />
       </div>
 
-      <p id="ark-cf-error" class="hidden" style="margin:10px 0 0;font-size:12px;font-weight:600;color:#FCA5A5;"></p>
+      <p id="ark-cf-error" class="hidden" style="margin:10px 0 0;font-size:12px;font-weight:600;color:#DC2626;"></p>
 
       <div class="ark-confirm-actions">
         <button id="ark-cf-continue-est-btn" type="button" onclick="continueWithEstimatedListing()" class="ark-confirm-btn-ghost">

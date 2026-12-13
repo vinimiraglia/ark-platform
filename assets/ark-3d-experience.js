@@ -1606,14 +1606,55 @@ function zoomArk3D(factor) {
   ark3d.dist = Math.max(13, Math.min(138, ark3d.dist * factor));
 }
 
-function toggleArk3DFullscreen() {
-  const stage = document.getElementById('ark3d-stage');
-  if (!stage) return;
+function resizeArk3DRenderer() {
+  const host = ark3d.container || document.getElementById('ark3d-canvas-host');
+  if (!ark3d.renderer || !ark3d.camera || !host) return;
+  const nw = host.clientWidth || 720;
+  const nh = host.clientHeight || 520;
+  ark3d.renderer.setSize(nw, nh, false);
+  ark3d.camera.aspect = nw / Math.max(1, nh);
+  ark3d.camera.updateProjectionMatrix();
+}
+
+function syncArk3DFullscreenBtn() {
+  const btn = document.getElementById('ark3d-full-btn');
+  if (!btn) return;
+  const exp = !!ark3d.isExpanded;
+  btn.classList.toggle('is-expanded', exp);
+  btn.setAttribute('aria-pressed', exp ? 'true' : 'false');
+  btn.title = exp ? 'Sair da tela cheia (Esc)' : 'Expandir mapa em tela cheia';
+  btn.setAttribute('aria-label', exp ? 'Sair da tela cheia' : 'Expandir mapa em tela cheia');
+  btn.innerHTML = exp
+    ? '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 4v5H4m11-5v5h5M4 15h5v5m11-5h-5v5"/></svg><span>Fechar</span>'
+    : '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg><span class="hidden sm:inline">Expandir</span>';
+}
+
+function exitArk3DFullscreen() {
+  if (!ark3d.isExpanded && !document.fullscreenElement) return;
+  ark3d.isExpanded = false;
+  document.getElementById('ark3d-wrapper')?.classList.remove('is-expanded');
+  document.body.classList.remove('ark-map-expanded-lock');
   if (document.fullscreenElement) {
     document.exitFullscreen?.().catch?.(() => {});
-  } else {
-    stage.requestFullscreen?.().catch?.(() => {});
   }
+  syncArk3DFullscreenBtn();
+  requestAnimationFrame(() => resizeArk3DRenderer());
+  setTimeout(resizeArk3DRenderer, 120);
+}
+
+function toggleArk3DFullscreen() {
+  const wrap = document.getElementById('ark3d-wrapper');
+  if (!wrap) return;
+  if (ark3d.isExpanded) {
+    exitArk3DFullscreen();
+    return;
+  }
+  ark3d.isExpanded = true;
+  wrap.classList.add('is-expanded');
+  document.body.classList.add('ark-map-expanded-lock');
+  syncArk3DFullscreenBtn();
+  requestAnimationFrame(() => resizeArk3DRenderer());
+  setTimeout(resizeArk3DRenderer, 120);
 }
 
 /* --- PILAR 2: REAL SOLAR STUDY (SOUTHERN HEMISPHERE BRAZIL ARC + LIVE SHADOWS) --- */
@@ -1642,11 +1683,11 @@ function syncArk3DSolarUI(h) {
 
   if (ins) {
     if (isMorn) {
-      ins.innerHTML = `<strong class="text-white">Sol da manhã (Leste/Norte)</strong> · Iluminação direta suave nas fachadas Leste e Norte; sombras alongadas para Oeste.`;
+      ins.innerHTML = `<strong class="text-[#222222]">Sol da manhã (Leste/Norte)</strong> · Iluminação direta suave nas fachadas Leste e Norte; sombras alongadas para Oeste.`;
     } else if (isNoon) {
-      ins.innerHTML = `<strong class="text-white">Sol a pino (Face Norte)</strong> · Máxima insolação na cobertura/piscina e fachada Norte (face mais valorizada no Brasil).`;
+      ins.innerHTML = `<strong class="text-[#222222]">Sol a pino (Face Norte)</strong> · Máxima insolação na cobertura/piscina e fachada Norte (face mais valorizada no Brasil).`;
     } else {
-      ins.innerHTML = `<strong class="text-white">Sol da tarde (Oeste/Norte)</strong> · Calor térmico mais forte nas fachadas Oeste; observe a sombra real projetada pelos vizinhos.`;
+      ins.innerHTML = `<strong class="text-[#222222]">Sol da tarde (Oeste/Norte)</strong> · Calor térmico mais forte nas fachadas Oeste; observe a sombra real projetada pelos vizinhos.`;
     }
   }
 }
@@ -2244,7 +2285,7 @@ function rebuildArk3DMarkersAndFilters() {
     const totalReg = ARK3D_POI_CAT_ORDER.reduce((s, c) => s + counts[c], 0);
     const activeCat = ark3d.activeCategory || 'all';
     const allChip = `
-      <button type="button" class="ark3d-cat-chip ${activeCat === 'all' ? 'is-active' : ''}" style="--cat-accent:#52B2FF;" onclick="setArk3DCategoryFilter('all')">
+      <button type="button" class="ark3d-cat-chip ${activeCat === 'all' ? 'is-active' : ''}" style="--cat-accent:#FF385C;" onclick="setArk3DCategoryFilter('all')">
         <span class="ark3d-cat-dot"></span>
         <span>Região completa</span>
         ${totalReg > 0 ? `<span class="ark3d-cat-cnt">${totalReg}</span>` : ''}
@@ -2277,7 +2318,7 @@ function rebuildArk3DMarkersAndFilters() {
         <button type="button" data-place-id="${pl.id}" onclick="focusArk3DPlace('${pl.id}')" class="ark3d-dock-chip ark-pill-dark px-3 py-1.5 text-[12px] whitespace-nowrap inline-flex items-center gap-1.5 ${isAct ? 'is-active' : ''}">
           <span style="width:7px;height:7px;border-radius:9999px;background:${col};flex-shrink:0;"></span>
           <span>${pl.name.slice(0, 24)}</span>
-          <span class="text-white/45 text-[11px] tabular">${pl.shortDist || pl.distLabel.split('·')[0].trim()}</span>
+          <span class="text-[#717171] text-[11px] tabular">${pl.shortDist || pl.distLabel.split('·')[0].trim()}</span>
         </button>
       `;
     }).join('');
@@ -2561,16 +2602,16 @@ function focusArk3DPlace(placeId, opts = {}) {
         </div>
       ` : ''}
       <div class="ark3d-detail-copy">
-        <div class="flex items-center gap-2 text-[11px] font-medium" style="color:${kindColor}">
-          <span class="w-1.5 h-1.5 rounded-full" style="background:${kindColor}"></span>
+        <div class="flex items-center gap-2 text-[11px] font-semibold" style="color:${kindColor}">
+          <span class="w-2 h-2 rounded-full" style="background:${kindColor}"></span>
           <span>${pl.badge}</span>
-          <span class="text-white/30">·</span>
-          <span class="text-white/75 tabular">${pl.distLabel}</span>
+          <span class="text-[#CCCCCC]">·</span>
+          <span class="text-[#6A6A6A] font-medium tabular">${pl.distLabel}</span>
         </div>
-        <h3 class="text-[20px] font-medium text-white tracking-[-0.025em] leading-tight mt-1 pr-6">${pl.name}</h3>
-        <p class="text-[12.5px] text-white/80 leading-relaxed mt-2">${pl.note}</p>
-        <p class="text-[11.5px] text-white/50 mt-1.5">${pl.secondary || ''}</p>
-        <div class="flex items-center gap-2.5 flex-wrap mt-3.5">
+        <h3 class="text-[19px] font-semibold text-[#222222] tracking-[-0.02em] leading-tight mt-1 pr-6">${pl.name}</h3>
+        <p class="text-[12.5px] text-[#484848] leading-relaxed mt-1.5">${pl.note}</p>
+        <p class="text-[11.5px] text-[#717171] mt-1">${pl.secondary || ''}</p>
+        <div class="flex items-center gap-2 flex-wrap mt-3">
           <button type="button" id="ark3d-detail-primary-act" class="ark-pill-white px-3.5 py-1.5 text-[12px]">${pl.actionLabel || 'Ver detalhes'}</button>
           ${nextPl && nextPl.id !== pl.id ? `<button type="button" onclick="focusArk3DPlace('${nextPl.id}')" class="ark-pill-dark px-3 py-1.5 text-[12px]">Próximo: ${nextPl.name.slice(0, 18)} →</button>` : ''}
         </div>
@@ -2684,6 +2725,7 @@ function updateArk3DMarkers(W, H) {
 }
 
 function stopArk3DExperience() {
+  if (typeof exitArk3DFullscreen === 'function') exitArk3DFullscreen();
   if (ark3d.osmAbort) { try { ark3d.osmAbort.abort(); } catch (_) {} ark3d.osmAbort = null; }
   if (ark3d.poiAbort) { try { ark3d.poiAbort.abort(); } catch (_) {} ark3d.poiAbort = null; }
   if (ark3d.tourTimer) { clearTimeout(ark3d.tourTimer); ark3d.tourTimer = null; }
@@ -2716,7 +2758,7 @@ function stopArk3DExperience() {
   ark3d.sharedCityAssets = null;
 }
 
-/* --- MOUNT APPLE MAPS 3D CITY DIRECTLY AT TOP OF RESULT PAGE (BUILD v15.0) --- */
+/* --- MOUNT APPLE MAPS 3D CITY IN RIGHT SPLIT PANEL + FULLSCREEN EXPAND (BUILD v16.0) --- */
 function mountArk3DExperienceInto(targetEl, empObj) {
   if (!targetEl || !empObj) return;
   stopArk3DExperience();
@@ -2730,6 +2772,7 @@ function mountArk3DExperienceInto(targetEl, empObj) {
   ark3d.activePlaceId = null;
   ark3d.activeCategory = 'all';
   ark3d.solarOpen = false;
+  ark3d.isExpanded = false;
   ark3d.osmRealCount = 0;
   ark3d.overview = {
     yaw: 0.64,
@@ -2744,7 +2787,7 @@ function mountArk3DExperienceInto(targetEl, empObj) {
   ark3d.anim = null;
 
   targetEl.innerHTML = `
-    <div class="space-y-3">
+    <div id="ark3d-wrapper" class="ark3d-wrapper">
       <div id="ark3d-stage" class="ark3d-stage" data-sky="${ark3d.skyMode}">
         <div id="ark3d-canvas-host" class="ark3d-canvas-host"></div>
         <div class="ark3d-shade" aria-hidden="true"></div>
@@ -2763,7 +2806,7 @@ function mountArk3DExperienceInto(targetEl, empObj) {
               <span>☀</span>
               <span id="ark3d-solar-pill-lbl">Solar · ${formatArk3DHour(ark3d.solarHour)}</span>
             </button>
-            <span id="ark3d-osm-badge" class="ark3d-glass ark3d-osm-badge hidden md:inline-flex" title="Malha urbana 3D do entorno">
+            <span id="ark3d-osm-badge" class="ark3d-glass ark3d-osm-badge hidden 2xl:inline-flex" title="Malha urbana 3D do entorno">
               <span class="ark3d-osm-dot"></span>
               <span id="ark3d-osm-badge-txt">Cidade 3D</span>
             </span>
@@ -2771,8 +2814,8 @@ function mountArk3DExperienceInto(targetEl, empObj) {
 
           <div id="ark3d-solar-panel" class="ark3d-glass ark3d-solar-panel hidden" role="dialog" aria-label="Simulador Solar">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-[11px] font-semibold uppercase tracking-[0.10em] text-white/60">Estudo Solar · Brasil</span>
-              <span id="ark3d-solar-readout" class="text-[12.5px] font-semibold text-white tabular">${formatArk3DHour(ark3d.solarHour)}</span>
+              <span class="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6A6A6A]">Estudo Solar · Brasil</span>
+              <span id="ark3d-solar-readout" class="text-[12.5px] font-semibold text-[#222222] tabular">${formatArk3DHour(ark3d.solarHour)}</span>
             </div>
             <input id="ark3d-solar-slider" type="range" min="6.5" max="18.5" step="0.25" value="${ark3d.solarHour}"
               oninput="setArk3DSolarHour(parseFloat(this.value))" class="ark3d-solar-slider" aria-label="Horário do sol" />
@@ -2781,27 +2824,28 @@ function mountArk3DExperienceInto(targetEl, empObj) {
               <button type="button" id="ark3d-sp-noon" onclick="setArk3DSolarHour(12)" class="ark3d-solar-preset">Meio-dia</button>
               <button type="button" id="ark3d-sp-afternoon" onclick="setArk3DSolarHour(16.25)" class="ark3d-solar-preset">Tarde 16h</button>
             </div>
-            <div id="ark3d-solar-insight" class="text-[11.5px] text-white/75 leading-snug"></div>
+            <div id="ark3d-solar-insight" class="text-[11.5px] text-[#484848] leading-snug"></div>
           </div>
         </div>
 
         <div class="ark3d-top-tools">
           <div class="ark3d-glass ark3d-time-pill" role="group" aria-label="Clima e horário">
-            <button type="button" id="ark3d-time-day" onclick="setArk3DSkyMode('day')" class="ark3d-time-btn ${ark3d.skyMode === 'day' ? 'is-active' : ''}" title="Dia">
-              ☀ <span class="hidden sm:inline">Dia</span>
+            <button type="button" id="ark3d-time-day" onclick="setArk3DSkyMode('day')" class="ark3d-time-btn ${ark3d.skyMode === 'day' ? 'is-active' : ''}" title="Dia" aria-label="Dia">
+              ☀
             </button>
-            <button type="button" id="ark3d-time-sunset" onclick="setArk3DSkyMode('sunset')" class="ark3d-time-btn ${ark3d.skyMode === 'sunset' ? 'is-active' : ''}" title="Pôr do sol">
-              ◐ <span class="hidden sm:inline">Pôr do sol</span>
+            <button type="button" id="ark3d-time-sunset" onclick="setArk3DSkyMode('sunset')" class="ark3d-time-btn ${ark3d.skyMode === 'sunset' ? 'is-active' : ''}" title="Pôr do sol" aria-label="Pôr do sol">
+              ◐
             </button>
-            <button type="button" id="ark3d-time-night" onclick="setArk3DSkyMode('night')" class="ark3d-time-btn ${ark3d.skyMode === 'night' ? 'is-active' : ''}" title="Noite">
-              ☾ <span class="hidden sm:inline">Noite</span>
+            <button type="button" id="ark3d-time-night" onclick="setArk3DSkyMode('night')" class="ark3d-time-btn ${ark3d.skyMode === 'night' ? 'is-active' : ''}" title="Noite" aria-label="Noite">
+              ☾
             </button>
-            <button type="button" id="ark3d-time-rain" onclick="setArk3DSkyMode('rain')" class="ark3d-time-btn ${ark3d.skyMode === 'rain' ? 'is-active' : ''}" title="Chuva">
-              ☂ <span class="hidden md:inline">Chuva</span>
+            <button type="button" id="ark3d-time-rain" onclick="setArk3DSkyMode('rain')" class="ark3d-time-btn ${ark3d.skyMode === 'rain' ? 'is-active' : ''}" title="Chuva" aria-label="Chuva">
+              ☂
             </button>
           </div>
-          <button type="button" id="ark3d-full-btn" onclick="toggleArk3DFullscreen()" class="ark3d-glass ark3d-circle-btn" title="Tela cheia" aria-label="Tela cheia">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg>
+          <button type="button" id="ark3d-full-btn" onclick="toggleArk3DFullscreen()" class="ark3d-glass ark3d-expand-btn" title="Expandir mapa em tela cheia" aria-label="Expandir mapa em tela cheia" aria-pressed="false">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+            <span class="hidden sm:inline">Expandir</span>
           </button>
         </div>
 
@@ -2809,8 +2853,8 @@ function mountArk3DExperienceInto(targetEl, empObj) {
           <button type="button" id="ark3d-compass" onclick="resetArk3DOverview()" class="ark3d-glass ark3d-circle-btn" title="Alinhar ao Norte / Visão geral" aria-label="Resetar câmera">
             <svg class="w-6 h-6" viewBox="0 0 32 32">
               <g id="ark3d-compass-needle" style="transform-origin:16px 16px;">
-                <path fill="#52B2FF" d="M16 4l4.5 12L16 14.5 11.5 16z"/>
-                <path fill="rgba(255,255,255,0.45)" d="M16 28l4.5-10L16 19.5 11.5 18z"/>
+                <path fill="#FF385C" d="M16 4l4.5 12L16 14.5 11.5 16z"/>
+                <path fill="#B0B0B0" d="M16 28l4.5-10L16 19.5 11.5 18z"/>
               </g>
             </svg>
           </button>
@@ -2829,7 +2873,7 @@ function mountArk3DExperienceInto(targetEl, empObj) {
         <footer id="ark3d-footer-hud" class="ark3d-footer-hud">
           <div class="ark3d-footer-caption">
             <div class="ark3d-footer-loc">
-              <svg class="w-3.5 h-3.5 text-[#52B2FF]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21s7-5.5 7-11a7 7 0 10-14 0c0 5.5 7 11 7 11z"/><circle cx="12" cy="10" r="2.2"/></svg>
+              <svg class="w-3.5 h-3.5 text-[#FF385C]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21s7-5.5 7-11a7 7 0 10-14 0c0 5.5 7 11 7 11z"/><circle cx="12" cy="10" r="2.2"/></svg>
               <span>${empObj.bairro || 'Entorno'}, ${empObj.cidade || 'Santo André'}</span>
             </div>
             <div class="ark3d-footer-actions">
@@ -2847,7 +2891,7 @@ function mountArk3DExperienceInto(targetEl, empObj) {
               </button>
             </div>
           </div>
-          <nav class="ark3d-glass ark3d-nav-dock hidden lg:flex" aria-label="Destinos 3D">
+          <nav class="ark3d-glass ark3d-nav-dock hidden 2xl:flex" aria-label="Destinos 3D">
             <button type="button" class="ark3d-nav-chip is-active" data-place-id="__overview__" onclick="resetArk3DOverview()">Visão geral</button>
             ${meta.places.slice(0, 4).map(pl => `
               <button type="button" class="ark3d-nav-chip" data-place-id="${pl.id}" onclick="focusArk3DPlace('${pl.id}')">${pl.kind === 'hero' ? cleanName.slice(0, 14) : pl.kind === 'amenity' ? 'Lazer' : pl.name.slice(0, 15)}</button>
@@ -2855,16 +2899,12 @@ function mountArk3DExperienceInto(targetEl, empObj) {
           </nav>
         </footer>
 
-        <div id="ark3d-loading" class="ark3d-loading">Carregando cidade 3D detalhada...</div>
+        <div id="ark3d-loading" class="ark3d-loading">Carregando mapa 3D da região...</div>
       </div>
 
       <!-- Destaques da Região: Escolas, Academias, Supermercados, Shoppings e Hospitais -->
-      <div class="flex items-center justify-between gap-2.5 flex-wrap">
+      <div class="space-y-2 shrink-0">
         <div id="ark3d-cat-filters" class="ark3d-cat-bar"></div>
-        <span class="text-[11.5px] text-[#7A7A82] hidden lg:inline">Use − / + para ajustar o zoom · Clique em qualquer local para traçar a rota 3D</span>
-      </div>
-
-      <div class="flex items-center justify-between gap-3 flex-wrap">
         <div id="ark3d-bottom-chips" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5"></div>
       </div>
     </div>
@@ -2874,14 +2914,14 @@ function mountArk3DExperienceInto(targetEl, empObj) {
   ensureThreeLoaded().then(T => {
     const host = document.getElementById('ark3d-canvas-host');
     if (!host || state.activeView !== 'stage') return;
-    if (state.stageTab !== 'dots' && state.stageTab !== 'explore3d') return;
+    if (state.stageTab === 'compare') return;
     document.getElementById('ark3d-loading')?.classList.add('hidden');
 
     let renderer;
     try {
       renderer = new T.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
     } catch (_) {
-      host.innerHTML = `<div class="flex items-center justify-center h-full text-[13px] text-[#7A7A82] p-6 text-center">Seu navegador não habilitou WebGL para a visualização 3D interativa.</div>`;
+      host.innerHTML = `<div class="flex items-center justify-center h-full text-[13px] text-[#6A6A6A] p-6 text-center">Seu navegador não habilitou WebGL para a visualização 3D interativa.</div>`;
       return;
     }
 
@@ -2895,8 +2935,8 @@ function mountArk3DExperienceInto(targetEl, empObj) {
     host.innerHTML = '';
     host.appendChild(renderer.domElement);
 
-    const W = host.clientWidth || 960;
-    const H = host.clientHeight || 540;
+    const W = host.clientWidth || 640;
+    const H = host.clientHeight || 520;
     renderer.setSize(W, H, false);
 
     const camera = new T.PerspectiveCamera(38, W / Math.max(1, H), 0.5, 480);
@@ -2935,7 +2975,7 @@ function mountArk3DExperienceInto(targetEl, empObj) {
     dom.addEventListener('pointerup', () => { ark3d.dragging = false; });
     dom.addEventListener('pointercancel', () => { ark3d.dragging = false; });
     dom.addEventListener('wheel', (ev) => {
-      if (!ev.ctrlKey && !document.fullscreenElement) return;
+      if (!ev.ctrlKey && !ark3d.isExpanded && !document.fullscreenElement) return;
       ev.preventDefault();
       ark3d.anim = null;
       ark3d.dist = Math.max(13, Math.min(138, ark3d.dist * (1 + ev.deltaY * 0.0014)));
@@ -2943,11 +2983,13 @@ function mountArk3DExperienceInto(targetEl, empObj) {
     dom.addEventListener('dblclick', () => resetArk3DOverview());
 
     ark3d.keyHandler = (ev) => {
-      if (state.activeView !== 'stage' || (state.stageTab !== 'dots' && state.stageTab !== 'explore3d')) return;
+      if (state.activeView !== 'stage' || state.stageTab === 'compare') return;
       const tag = (document.activeElement?.tagName || '').toUpperCase();
       if (tag === 'INPUT' || tag === 'TEXTAREA') return;
-      if (ev.key === 'Escape' && ark3d.activePlaceId) resetArk3DOverview();
-      else if ((ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') && ark3d.activePlaceId) {
+      if (ev.key === 'Escape') {
+        if (ark3d.activePlaceId) resetArk3DOverview();
+        else if (ark3d.isExpanded) exitArk3DFullscreen();
+      } else if ((ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') && ark3d.activePlaceId) {
         const curIdx = ark3d.places.findIndex(p => p.id === ark3d.activePlaceId);
         const step = ev.key === 'ArrowRight' ? 1 : -1;
         const nextIdx = (curIdx + step + ark3d.places.length) % ark3d.places.length;
@@ -2957,14 +2999,7 @@ function mountArk3DExperienceInto(targetEl, empObj) {
     window.addEventListener('keydown', ark3d.keyHandler);
 
     if (typeof ResizeObserver !== 'undefined') {
-      ark3d.resizeObs = new ResizeObserver(() => {
-        if (!ark3d.renderer || !ark3d.camera || !host) return;
-        const nw = host.clientWidth || 960;
-        const nh = host.clientHeight || 540;
-        ark3d.renderer.setSize(nw, nh, false);
-        ark3d.camera.aspect = nw / Math.max(1, nh);
-        ark3d.camera.updateProjectionMatrix();
-      });
+      ark3d.resizeObs = new ResizeObserver(() => resizeArk3DRenderer());
       ark3d.resizeObs.observe(host);
     }
 
