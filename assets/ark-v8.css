@@ -12,11 +12,21 @@
 
 html, body,
 html.home-dark-mode, html.home-dark-mode body,
-html.stage-dark-mode, html.stage-dark-mode body,
-#ark-bfcm-map-layer {
+html.stage-dark-mode, html.stage-dark-mode body {
   background: #000000 !important;
   color: #FFFFFF;
   font-family: Inter, "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+}
+
+#ark-bfcm-map-layer {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+#url-home-view {
+  min-height: 100vh;
+  background: radial-gradient(ellipse 68% 42% at 50% -8%, rgba(82, 178, 255, 0.10), transparent 68%), #000000 !important;
 }
 
 html.stage-dark-mode, html.stage-dark-mode body {
@@ -29,7 +39,7 @@ html.stage-dark-mode, html.stage-dark-mode body {
   font-variant-numeric: tabular-nums !important;
 }
 
-/* ============ MARKED.DEV HOME SCREEN (#url-home-view) ============ */
+/* ============ MARKED.DEV HOME SCREEN (#url-home-view — CLEAN, ZERO GLOBE) ============ */
 .bfcm-nav {
   height: 56px !important;
   background: rgba(0, 0, 0, 0.72) !important;
@@ -55,20 +65,20 @@ html.stage-dark-mode, html.stage-dark-mode body {
 }
 
 .bfcm-hero-stage {
-  padding: clamp(18px, 3vh, 34px) 20px 0 !important;
+  padding: clamp(56px, 11vh, 108px) 20px 64px !important;
 }
 .bfcm-title {
   font-family: Inter, "Geist", -apple-system, BlinkMacSystemFont, sans-serif !important;
-  font-size: clamp(28px, 3.6vw, 42px) !important;
+  font-size: clamp(32px, 4.1vw, 48px) !important;
   font-weight: 500 !important;
-  letter-spacing: -0.025em !important;
+  letter-spacing: -0.028em !important;
   line-height: 1.08 !important;
   background: none !important;
   -webkit-background-clip: initial !important;
   -webkit-text-fill-color: initial !important;
   color: #FFFFFF !important;
-  margin: 0 0 20px !important;
-  max-width: 720px !important;
+  margin: 0 0 26px !important;
+  max-width: 760px !important;
 }
 .bfcm-title .ark-title-muted {
   display: block;
@@ -77,24 +87,24 @@ html.stage-dark-mode, html.stage-dark-mode body {
 
 /* Signature marked.dev Search / URL Pill Bar */
 .bfcm-search-wrap {
-  max-width: 560px !important;
+  max-width: 580px !important;
 }
 .bfcm-pill-bar {
   background: #111113 !important;
-  border: 1px solid rgba(255, 255, 255, 0.11) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
   border-radius: 9999px !important;
-  padding: 5px 5px 5px 18px !important;
+  padding: 6px 6px 6px 18px !important;
   box-shadow: 0 18px 48px rgba(0, 0, 0, 0.85) !important;
 }
 .bfcm-pill-bar:hover {
-  border-color: rgba(255, 255, 255, 0.20) !important;
+  border-color: rgba(255, 255, 255, 0.22) !important;
 }
 .bfcm-pill-bar:focus-within {
   border-color: rgba(82, 178, 255, 0.55) !important;
   box-shadow: 0 0 0 3px rgba(82, 178, 255, 0.12), 0 20px 56px rgba(0, 0, 0, 0.92) !important;
 }
 .bfcm-search-input {
-  font-size: 13.5px !important;
+  font-size: 14px !important;
   padding: 8px 0 !important;
   color: #FFFFFF !important;
 }
@@ -117,8 +127,8 @@ html.stage-dark-mode, html.stage-dark-mode body {
   flex-shrink: 0;
 }
 .bfcm-circle-submit {
-  width: 34px !important;
-  height: 34px !important;
+  width: 36px !important;
+  height: 36px !important;
   background: #FFFFFF !important;
   color: #000000 !important;
   box-shadow: none !important;
@@ -127,12 +137,12 @@ html.stage-dark-mode, html.stage-dark-mode body {
 
 /* Home Cards Strip — refined marked.dev dark bento style */
 #ark-home-cards-wrap {
-  max-width: 1080px !important;
-  margin-top: 20px !important;
+  max-width: 1100px !important;
+  margin-top: 22px !important;
 }
 .bfcm-prop-card {
-  flex: 0 0 202px !important;
-  height: 132px !important;
+  flex: 0 0 226px !important;
+  height: 150px !important;
   border-radius: 16px !important;
   background: #0C0C0E !important;
   border: 1px solid rgba(255, 255, 255, 0.08) !important;
@@ -247,9 +257,9 @@ html.stage-dark-mode, html.stage-dark-mode body {
 }
 #stage-left-col {
   width: 100% !important;
-  max-width: 1040px !important;
+  max-width: 1080px !important;
   margin: 0 auto !important;
-  padding: 28px 20px 72px !important;
+  padding: 18px 20px 72px !important;
   height: auto !important;
   min-height: 0 !important;
   background: transparent !important;
@@ -263,11 +273,24 @@ html.stage-dark-mode, html.stage-dark-mode body {
   box-shadow: none !important;
   overflow: visible !important;
 }
-#stage-left-panel > div:first-child {
+#stage-left-panel > div,
+#stage-left-panel > div:first-child,
+#stage-left-panel > div:nth-child(2) {
   background: transparent !important;
   border: 0 !important;
   border-radius: 0 !important;
-  padding: 0 0 28px 0 !important;
+}
+#stage-hero-3d-slot {
+  padding: 0 0 24px 0 !important;
+}
+#stage-hero-3d-slot.hidden {
+  display: none !important;
+}
+#stage-hero-meta-block {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  padding: 0 0 26px 0 !important;
 }
 #stage-left-body {
   background: transparent !important;
