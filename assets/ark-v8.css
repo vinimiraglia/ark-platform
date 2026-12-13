@@ -806,17 +806,22 @@ html.stage-dark-mode, html.stage-dark-mode body {
   border-radius: 14px !important;
 }
 
-/* ============ ARK v11.0 — INTERACTIVE 3D PROPERTY & SURROUNDINGS DIORAMA (FROSTED GLASS HUD) ============ */
+/* ============ ARK v11.1 — INTERACTIVE 3D PROPERTY & SURROUNDINGS DIORAMA (CATSKILLS 3D + SORA BAY) ============ */
 .ark3d-stage {
   position: relative;
   width: 100%;
-  height: clamp(460px, 68vh, 660px);
+  height: clamp(480px, 70vh, 680px);
   border-radius: 22px;
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.10);
   background: #0B101B;
   user-select: none;
   box-shadow: 0 24px 70px rgba(0, 0, 0, 0.72);
+}
+.ark3d-stage:fullscreen {
+  border-radius: 0;
+  border: 0;
+  height: 100vh;
 }
 .ark3d-canvas-host {
   position: absolute;
@@ -830,63 +835,110 @@ html.stage-dark-mode, html.stage-dark-mode body {
   height: 100% !important;
   display: block;
 }
+.ark3d-shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  background: linear-gradient(180deg, rgba(6, 10, 18, 0.36) 0%, transparent 22%, transparent 62%, rgba(4, 8, 15, 0.72) 100%);
+}
 .ark3d-markers {
   position: absolute;
   inset: 0;
   pointer-events: none;
   overflow: hidden;
-  z-index: 10;
+  z-index: 12;
 }
 .ark3d-glass {
-  background: rgba(14, 16, 22, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(14, 18, 26, 0.68);
+  border: 1px solid rgba(255, 255, 255, 0.22);
   backdrop-filter: blur(18px) saturate(1.3);
   -webkit-backdrop-filter: blur(18px) saturate(1.3);
-  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.42);
 }
 .ark3d-stage[data-sky="day"] .ark3d-glass {
-  background: rgba(20, 24, 32, 0.76);
+  background: rgba(18, 24, 34, 0.74);
 }
+
+/* Sora Bay Architectural Stem Pins (glass pill + 1px stem + pulsing ground anchor) */
 .ark3d-marker {
   position: absolute;
   top: 0;
   left: 0;
   display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  white-space: nowrap;
+  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.42));
+  transition: opacity 200ms ease;
+  will-change: transform;
+}
+.ark3d-pin-pill {
+  display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 6px 12px;
+  padding: 7px 13px;
   border-radius: 9999px;
-  background: rgba(14, 16, 22, 0.76);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: rgba(12, 18, 28, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.36);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   color: #FFFFFF;
   font-size: 12px;
   font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.48);
-  transition: opacity 180ms ease, background 150ms ease, border-color 150ms ease;
-  will-change: transform;
+  letter-spacing: 0.005em;
+  transition: transform 180ms ease, background 160ms ease, border-color 160ms ease, color 160ms ease;
 }
-.ark3d-marker:hover,
-.ark3d-marker.is-active {
-  background: rgba(255, 255, 255, 0.96);
-  color: #000000;
-  border-color: #FFFFFF;
-  z-index: 20;
-}
-.ark3d-marker-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 9999px;
+.ark3d-pin-ico {
+  width: 14px;
+  height: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
 }
+.ark3d-pin-ico svg { width: 14px; height: 14px; }
+.ark3d-pin-stem {
+  width: 1px;
+  height: 24px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.35));
+}
+.ark3d-pin-anchor {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: #FFFFFF;
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.25), 0 0 12px var(--pin-accent, #52B2FF);
+  margin-bottom: -4px;
+  animation: ark3d-pulse 2.8s ease-in-out infinite;
+}
+@keyframes ark3d-pulse {
+  50% { box-shadow: 0 0 0 8px rgba(255, 255, 255, 0.08), 0 0 16px var(--pin-accent, #52B2FF); }
+}
+.ark3d-marker:hover .ark3d-pin-pill {
+  transform: translateY(-2px);
+  background: rgba(18, 26, 40, 0.94);
+  border-color: rgba(255, 255, 255, 0.72);
+}
+.ark3d-marker.is-active { z-index: 20; }
+.ark3d-marker.is-active .ark3d-pin-pill {
+  background: rgba(255, 255, 255, 0.96);
+  color: #090D16;
+  border-color: #FFFFFF;
+  font-weight: 600;
+}
+.ark3d-marker.is-active .ark3d-pin-ico { color: #090D16 !important; }
+
+/* Top-Left Back + Top-Right Time & Fullscreen Tools */
 .ark3d-back {
   position: absolute;
   top: 18px;
   left: 18px;
-  z-index: 25;
+  z-index: 26;
   width: 42px;
   height: 42px;
   border-radius: 9999px;
@@ -902,11 +954,16 @@ html.stage-dark-mode, html.stage-dark-mode body {
   background: rgba(255, 255, 255, 0.18);
   transform: scale(1.04);
 }
-.ark3d-time-pill {
+.ark3d-top-tools {
   position: absolute;
   top: 18px;
   right: 18px;
-  z-index: 25;
+  z-index: 26;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ark3d-time-pill {
   display: inline-flex;
   align-items: center;
   gap: 2px;
@@ -921,7 +978,7 @@ html.stage-dark-mode, html.stage-dark-mode body {
   border-radius: 9999px;
   font-size: 12px;
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.72);
+  color: rgba(255, 255, 255, 0.74);
   background: transparent;
   border: 0;
   cursor: pointer;
@@ -931,6 +988,172 @@ html.stage-dark-mode, html.stage-dark-mode body {
 .ark3d-time-btn.is-active {
   background: #FFFFFF;
   color: #000000;
+}
+.ark3d-circle-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 9999px;
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 150ms ease, transform 150ms ease;
+}
+.ark3d-circle-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
+  transform: scale(1.04);
+}
+
+/* Right Floating Compass + Zoom Pill (Sora Bay) */
+.ark3d-aside {
+  position: absolute;
+  right: 18px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 24;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.ark3d-zoom-pill {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 40px;
+  border-radius: 9999px;
+  overflow: hidden;
+}
+.ark3d-zoom-pill::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 22%;
+  right: 22%;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.24);
+  pointer-events: none;
+}
+.ark3d-zoom-pill button {
+  width: 40px;
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #FFFFFF;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  transition: background 140ms ease;
+}
+.ark3d-zoom-pill button:hover { background: rgba(255, 255, 255, 0.16); }
+
+/* Bottom In-Stage Tour & Destinations Bar (Sora Bay) */
+.ark3d-footer-hud {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: 18px;
+  z-index: 24;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  pointer-events: none;
+  transition: opacity 220ms ease, transform 220ms ease;
+}
+.ark3d-footer-hud.is-card-open {
+  opacity: 0;
+  transform: translateY(10px);
+  pointer-events: none;
+}
+.ark3d-footer-caption {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: auto;
+}
+.ark3d-footer-hud.is-card-open .ark3d-footer-caption,
+.ark3d-footer-hud.is-card-open .ark3d-nav-dock {
+  pointer-events: none;
+}
+.ark3d-footer-loc {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.85);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.65);
+}
+.ark3d-footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ark3d-tour-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 9999px;
+  background: #FFFFFF;
+  color: #090D16;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42);
+  transition: transform 160ms ease, opacity 160ms ease;
+}
+.ark3d-tour-primary:hover { transform: translateY(-1px); opacity: 0.94; }
+.ark3d-fly-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 9999px;
+  color: #FFFFFF !important;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+.ark3d-fly-pill:hover { background: rgba(255, 255, 255, 0.16) !important; }
+.ark3d-fly-pill.is-active {
+  background: #52B2FF !important;
+  border-color: #52B2FF !important;
+  color: #030712 !important;
+  font-weight: 600;
+}
+.ark3d-nav-dock {
+  align-items: center;
+  gap: 3px;
+  padding: 4px;
+  border-radius: 9999px;
+  pointer-events: auto;
+}
+.ark3d-nav-chip {
+  padding: 8px 13px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.80);
+  background: transparent;
+  border: 0;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease;
+}
+.ark3d-nav-chip:hover { background: rgba(255, 255, 255, 0.14); color: #FFFFFF; }
+.ark3d-nav-chip.is-active {
+  background: #FFFFFF;
+  color: #090D16;
+  font-weight: 600;
 }
 
 /* Floating Place Detail Card (bottom-left — exact Catskills 3D card layout) */
@@ -1018,7 +1241,14 @@ html.stage-dark-mode, html.stage-dark-mode body {
 }
 
 @media (max-width: 640px) {
-  .ark3d-stage { height: 500px; border-radius: 18px; }
+  .ark3d-stage { height: 520px; border-radius: 18px; }
+  .ark3d-pin-pill { padding: 5px 10px; font-size: 11px; gap: 5px; }
+  .ark3d-pin-stem { height: 16px; }
+  .ark3d-aside { right: 12px; top: auto; bottom: 74px; transform: none; gap: 7px; }
+  .ark3d-circle-btn { width: 36px; height: 36px; }
+  .ark3d-zoom-pill { width: 36px; }
+  .ark3d-zoom-pill button { width: 36px; height: 34px; }
+  .ark3d-footer-hud { left: 12px; right: 12px; bottom: 12px; }
   .ark3d-detail, .ark3d-detail.has-photo {
     left: 12px;
     bottom: 12px;

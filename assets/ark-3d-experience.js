@@ -31,7 +31,10 @@ const ark3d = {
   skyDomeMat: null,
   resizeObs: null,
   keyHandler: null,
-  overview: { yaw: 0.68, pitch: 0.46, dist: 42, target: { x: 0, y: 3.5, z: 0 } }
+  tourPlaying: false,
+  tourTimer: null,
+  flyover: false,
+  overview: { yaw: 0.64, pitch: 0.49, dist: 46, target: { x: 0, y: 3.5, z: 0 } }
 };
 
 function ensureThreeLoaded() {
@@ -722,9 +725,121 @@ function flyArk3DCameraTo(dest, durationMs = 900) {
   };
 }
 
-function focusArk3DPlace(placeId) {
+function ark3dKindIcon(kind) {
+  if (kind === 'park') return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3l5 7h-3l4 6H6l4-6H7l5-7zM12 16v5"/></svg>';
+  if (kind === 'transit') return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="5" y="4" width="14" height="13" rx="3"/><path stroke-linecap="round" d="M5 12h14M9 17l-2 3m8-3l2 3"/></svg>';
+  if (kind === 'amenity') return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M2 8q2.5-2.5 5 0t5 0 5 0 5 0M2 14q2.5-2.5 5 0t5 0 5 0 5 0M2 19q2.5-2.5 5 0t5 0 5 0 5 0"/></svg>';
+  if (kind === 'comp') return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M6 21V6h7v15m0-10h5v10"/></svg>';
+  if (kind === 'anchor') return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21s7-5.5 7-11a7 7 0 10-14 0c0 5.5 7 11 7 11z"/><circle cx="12" cy="10" r="2.2"/></svg>';
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V4h10v17m0-12h4v12M9 8h2m-2 4h2m-2 4h2"/></svg>';
+}
+
+function syncArk3DControlsUI() {
+  const tourBtn = document.getElementById('ark3d-tour-btn');
+  if (tourBtn) {
+    tourBtn.innerHTML = ark3d.tourPlaying
+      ? '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg><span>Pausar tour</span>'
+      : '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4v16l14-8z"/></svg><span>Tour guiado</span>';
+    tourBtn.setAttribute('aria-pressed', ark3d.tourPlaying ? 'true' : 'false');
+  }
+  const flyBtn = document.getElementById('ark3d-fly-btn');
+  if (flyBtn) {
+    flyBtn.classList.toggle('is-active', !!ark3d.flyover);
+    flyBtn.setAttribute('aria-pressed', ark3d.flyover ? 'true' : 'false');
+    flyBtn.innerHTML = ark3d.flyover
+      ? '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="M8 5v14M16 5v14"/></svg><span>Parar voo</span>'
+      : '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M21 3L3 10l8 3 3 8 7-18z"/></svg><span>Sobrevoar</span>';
+  }
+  const footer = document.getElementById('ark3d-footer-hud');
+  if (footer) footer.classList.toggle('is-card-open', !!ark3d.activePlaceId);
+
+  document.querySelectorAll('.ark3d-nav-chip').forEach(el => {
+    const pid = el.dataset.placeId || '';
+    const isAct = (!ark3d.activePlaceId && pid === '__overview__') || (ark3d.activePlaceId && pid === ark3d.activePlaceId);
+    el.classList.toggle('is-active', !!isAct);
+  });
+}
+
+function stopArk3DTour(keepFlyover = false) {
+  ark3d.tourPlaying = false;
+  if (ark3d.tourTimer) { clearTimeout(ark3d.tourTimer); ark3d.tourTimer = null; }
+  if (!keepFlyover) ark3d.flyover = false;
+  syncArk3DControlsUI();
+}
+
+function toggleArk3DTour() {
+  if (ark3d.tourPlaying) {
+    stopArk3DTour(false);
+    return;
+  }
+  if (!ark3d.places.length) return;
+  ark3d.flyover = false;
+  ark3d.tourPlaying = true;
+  syncArk3DControlsUI();
+
+  const curIdx = ark3d.places.findIndex(p => p.id === ark3d.activePlaceId);
+  let nextIdx = curIdx < 0 ? 0 : (curIdx + 1) % ark3d.places.length;
+
+  const stepTour = () => {
+    if (!ark3d.tourPlaying || !ark3d.places.length) return;
+    focusArk3DPlace(ark3d.places[nextIdx].id, { fromTour: true });
+    nextIdx = (nextIdx + 1) % ark3d.places.length;
+    ark3d.tourTimer = setTimeout(() => {
+      if (!ark3d.tourPlaying) return;
+      if (nextIdx === 0) {
+        // Complete loop cleanly back to aerial overview
+        ark3d.tourPlaying = false;
+        resetArk3DOverview();
+        return;
+      }
+      stepTour();
+    }, 3900);
+  };
+  stepTour();
+}
+
+function toggleArk3DFlyover() {
+  if (ark3d.flyover) {
+    ark3d.flyover = false;
+    syncArk3DControlsUI();
+    return;
+  }
+  stopArk3DTour(true);
+  ark3d.activePlaceId = null;
+  document.getElementById('ark3d-back-btn')?.classList.add('hidden');
+  document.getElementById('ark3d-detail-card')?.classList.add('hidden');
+  document.querySelectorAll('.ark3d-marker, .ark3d-dock-chip').forEach(el => el.classList.remove('is-active'));
+  ark3d.flyover = true;
+  flyArk3DCameraTo({
+    yaw: ark3d.yaw + 0.35,
+    pitch: 0.34,
+    dist: Math.max(28, ark3d.overview.dist * 0.78),
+    target: { x: 0, y: ark3d.overview.target.y * 1.15, z: 0 }
+  }, 950);
+  syncArk3DControlsUI();
+}
+
+function zoomArk3D(factor) {
+  ark3d.anim = null;
+  ark3d.dist = Math.max(11, Math.min(68, ark3d.dist * factor));
+}
+
+function toggleArk3DFullscreen() {
+  const stage = document.getElementById('ark3d-stage');
+  if (!stage) return;
+  if (document.fullscreenElement) {
+    document.exitFullscreen?.().catch?.(() => {});
+  } else {
+    stage.requestFullscreen?.().catch?.(() => {});
+  }
+}
+
+function focusArk3DPlace(placeId, opts = {}) {
   const pl = ark3d.places.find(x => x.id === placeId);
   if (!pl) return;
+  if (!opts.fromTour) stopArk3DTour(false);
+  else ark3d.flyover = false;
+
   ark3d.activePlaceId = pl.id;
   flyArk3DCameraTo(pl.cam, 880);
 
@@ -735,6 +850,7 @@ function focusArk3DPlace(placeId) {
   document.querySelectorAll('.ark3d-dock-chip').forEach(el => {
     el.classList.toggle('is-active', el.dataset.placeId === pl.id);
   });
+  syncArk3DControlsUI();
 
   const card = document.getElementById('ark3d-detail-card');
   if (card) {
@@ -772,14 +888,16 @@ function focusArk3DPlace(placeId) {
 }
 
 function resetArk3DOverview() {
+  stopArk3DTour(false);
   ark3d.activePlaceId = null;
-  flyArk3DCameraTo(ark3d.overview, 820);
+  flyArk3DCameraTo(ark3d.overview, 850);
   document.getElementById('ark3d-back-btn')?.classList.add('hidden');
   document.getElementById('ark3d-detail-card')?.classList.add('hidden');
   document.querySelectorAll('.ark3d-marker, .ark3d-dock-chip').forEach(el => el.classList.remove('is-active'));
+  syncArk3DControlsUI();
 }
 
-/* --- PROJECT 3D ANCHORS TO FLOATING GLASS DOM MARKERS (WITH 2D DE-OVERLAP) --- */
+/* --- PROJECT 3D ANCHORS TO ARCHITECTURAL STEM PINS (SORA BAY + CATSKILLS 3D) --- */
 function updateArk3DMarkers(W, H) {
   const T = window.THREE;
   if (!T || !ark3d.camera) return;
@@ -799,45 +917,48 @@ function updateArk3DMarkers(W, H) {
     }
     const sx = (v.x * 0.5 + 0.5) * W;
     const sy = (-v.y * 0.5 + 0.5) * H;
-    const padX = Math.min(72, W * 0.16);
-    const inView = sx > 14 && sx < W - 14 && sy > 36 && sy < H - 18;
-    const inTopLeftHud = hasFocus && sx < 96 && sy < 86;
-    const inTopRightHud = sx > W - 230 && sy < 86;
-    if (!inView || inTopLeftHud || inTopRightHud) {
+    const isFocused = ark3d.activePlaceId === pl.id;
+    const padX = Math.min(78, W * 0.17);
+    const bottomLimit = hasFocus ? H - 24 : H - 84;
+    const minTop = isFocused ? 18 : 58;
+    const inView = sx > 14 && sx < W - 14 && sy > minTop && sy < bottomLimit;
+    const inTopLeftHud = hasFocus && !isFocused && sx < 96 && sy < 88;
+    const inTopRightHud = !isFocused && sx > W - 270 && sy < 88;
+    const inRightAside = !isFocused && sx > W - 78 && sy > H * 0.28 && sy < H * 0.72;
+    if (!inView || inTopLeftHud || inTopRightHud || inRightAside) {
       el.style.opacity = '0';
       el.style.pointerEvents = 'none';
       return;
     }
-    const isFocused = ark3d.activePlaceId === pl.id;
     visible.push({
       pl,
       el,
       isFocused,
       x: Math.max(padX, Math.min(W - padX, sx)),
-      y: Math.max(46, Math.min(H - 22, sy)),
-      w: el.offsetWidth || 150,
-      h: el.offsetHeight || 30
+      y: Math.max(isFocused ? 68 : 76, Math.min(bottomLimit, sy)),
+      w: el.offsetWidth || 160,
+      h: el.offsetHeight || 58
     });
   });
 
-  // Gentle 2D de-overlap pass so marker pills never stack on top of each other
+  // Gentle 2D de-overlap pass so architectural stem pins stay crisp & readable
   visible.sort((a, b) => (a.isFocused ? -1 : b.isFocused ? 1 : a.y - b.y));
   for (let pass = 0; pass < 3; pass++) {
     for (let i = 0; i < visible.length; i++) {
       for (let j = i + 1; j < visible.length; j++) {
         const A = visible[i], B = visible[j];
-        const minDX = (A.w + B.w) * 0.5 + 8;
-        const minDY = 36;
+        const minDX = (A.w + B.w) * 0.48 + 10;
+        const minDY = 46;
         const dx = B.x - A.x;
         const dy = B.y - A.y;
         if (Math.abs(dx) < minDX && Math.abs(dy) < minDY) {
           const pushY = (minDY - Math.abs(dy)) * 0.55 + 2;
           if (dy >= 0) {
-            if (!A.isFocused) A.y = Math.max(46, A.y - pushY * 0.45);
-            B.y = Math.min(H - 22, B.y + pushY * 0.75);
+            if (!A.isFocused) A.y = Math.max(76, A.y - pushY * 0.45);
+            B.y = Math.min(H - 84, B.y + pushY * 0.75);
           } else {
-            B.y = Math.max(46, B.y - pushY * 0.75);
-            if (!A.isFocused) A.y = Math.min(H - 22, A.y + pushY * 0.45);
+            B.y = Math.max(76, B.y - pushY * 0.75);
+            if (!A.isFocused) A.y = Math.min(H - 84, A.y + pushY * 0.45);
           }
         }
       }
@@ -846,12 +967,15 @@ function updateArk3DMarkers(W, H) {
 
   visible.forEach(item => {
     item.el.style.transform = `translate3d(${item.x.toFixed(1)}px, ${item.y.toFixed(1)}px, 0) translate(-50%, -100%)`;
-    item.el.style.opacity = hasFocus ? (item.isFocused ? '1' : '0.44') : '1';
+    item.el.style.opacity = hasFocus ? (item.isFocused ? '1' : '0.38') : '1';
     item.el.style.pointerEvents = 'auto';
   });
 }
 
 function stopArk3DExperience() {
+  if (ark3d.tourTimer) { clearTimeout(ark3d.tourTimer); ark3d.tourTimer = null; }
+  ark3d.tourPlaying = false;
+  ark3d.flyover = false;
   if (ark3d.raf) { cancelAnimationFrame(ark3d.raf); ark3d.raf = 0; }
   if (ark3d.resizeObs) { ark3d.resizeObs.disconnect(); ark3d.resizeObs = null; }
   if (ark3d.keyHandler) { window.removeEventListener('keydown', ark3d.keyHandler); ark3d.keyHandler = null; }
@@ -873,6 +997,7 @@ function renderStageExplore3DTab(body) {
   const b = getBairro(empObj.slug);
   const a = computeDotsAnalysis(empObj, b);
   const meta = buildArk3DPlaces(empObj, b, a);
+  const cleanName = (empObj.nome || 'Imóvel').replace(/\s*\(QA\s*#\d+\)/i, '').trim();
   ark3d.emp = empObj;
   ark3d.places = meta.places;
   ark3d.activePlaceId = null;
@@ -892,13 +1017,19 @@ function renderStageExplore3DTab(body) {
     <div class="space-y-4">
       <div id="ark3d-stage" class="ark3d-stage" data-sky="${ark3d.skyMode}">
         <div id="ark3d-canvas-host" class="ark3d-canvas-host"></div>
+        <div class="ark3d-shade" aria-hidden="true"></div>
+
         <div id="ark3d-markers" class="ark3d-markers">
           ${meta.places.map(pl => {
             const dotColor = pl.kind === 'park' ? '#34D399' : pl.kind === 'transit' ? '#52B2FF' : pl.kind === 'comp' ? '#C084FC' : '#52B2FF';
             return `
-              <button type="button" class="ark3d-marker" data-place-id="${pl.id}" onclick="focusArk3DPlace('${pl.id}')">
-                <span class="ark3d-marker-dot" style="background:${dotColor}; box-shadow: 0 0 10px ${dotColor};"></span>
-                <span class="ark3d-marker-name">${pl.name.slice(0, 26)}</span>
+              <button type="button" class="ark3d-marker" data-place-id="${pl.id}" style="--pin-accent:${dotColor};" onclick="focusArk3DPlace('${pl.id}')">
+                <span class="ark3d-pin-pill">
+                  <span class="ark3d-pin-ico" style="color:${dotColor};">${ark3dKindIcon(pl.kind)}</span>
+                  <span class="ark3d-marker-name">${pl.name.slice(0, 26)}</span>
+                </span>
+                <span class="ark3d-pin-stem" aria-hidden="true"></span>
+                <span class="ark3d-pin-anchor" aria-hidden="true"></span>
               </button>
             `;
           }).join('')}
@@ -909,27 +1040,77 @@ function renderStageExplore3DTab(body) {
           ←
         </button>
 
-        <!-- Top-Right Day / Sunset / Night Glass Pill (Catskills 3D signature!) -->
-        <div class="ark3d-glass ark3d-time-pill" role="group" aria-label="Horário do dia">
-          <button type="button" id="ark3d-time-day" onclick="setArk3DSkyMode('day')" class="ark3d-time-btn ${ark3d.skyMode === 'day' ? 'is-active' : ''}" title="Dia">
-            ☀ <span class="hidden sm:inline">Dia</span>
-          </button>
-          <button type="button" id="ark3d-time-sunset" onclick="setArk3DSkyMode('sunset')" class="ark3d-time-btn ${ark3d.skyMode === 'sunset' ? 'is-active' : ''}" title="Pôr do sol">
-            ◐ <span class="hidden sm:inline">Pôr do sol</span>
-          </button>
-          <button type="button" id="ark3d-time-night" onclick="setArk3DSkyMode('night')" class="ark3d-time-btn ${ark3d.skyMode === 'night' ? 'is-active' : ''}" title="Noite">
-            ☾ <span class="hidden sm:inline">Noite</span>
+        <!-- Top-Right Day / Sunset / Night Pill + Fullscreen (Catskills + Sora Bay) -->
+        <div class="ark3d-top-tools">
+          <div class="ark3d-glass ark3d-time-pill" role="group" aria-label="Horário do dia">
+            <button type="button" id="ark3d-time-day" onclick="setArk3DSkyMode('day')" class="ark3d-time-btn ${ark3d.skyMode === 'day' ? 'is-active' : ''}" title="Dia">
+              ☀ <span class="hidden sm:inline">Dia</span>
+            </button>
+            <button type="button" id="ark3d-time-sunset" onclick="setArk3DSkyMode('sunset')" class="ark3d-time-btn ${ark3d.skyMode === 'sunset' ? 'is-active' : ''}" title="Pôr do sol">
+              ◐ <span class="hidden sm:inline">Pôr do sol</span>
+            </button>
+            <button type="button" id="ark3d-time-night" onclick="setArk3DSkyMode('night')" class="ark3d-time-btn ${ark3d.skyMode === 'night' ? 'is-active' : ''}" title="Noite">
+              ☾ <span class="hidden sm:inline">Noite</span>
+            </button>
+          </div>
+          <button type="button" id="ark3d-full-btn" onclick="toggleArk3DFullscreen()" class="ark3d-glass ark3d-circle-btn" title="Tela cheia" aria-label="Tela cheia">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg>
           </button>
         </div>
 
-        <!-- Bottom-Left Floating Frosted-Glass Place Detail Card -->
+        <!-- Right Floating Compass + Vertical Zoom Controls (Sora Bay signature!) -->
+        <aside class="ark3d-aside" aria-label="Controles de câmera 3D">
+          <button type="button" id="ark3d-compass" onclick="resetArk3DOverview()" class="ark3d-glass ark3d-circle-btn" title="Alinhar ao Norte / Visão geral" aria-label="Resetar câmera">
+            <svg class="w-6 h-6" viewBox="0 0 32 32">
+              <g id="ark3d-compass-needle" style="transform-origin:16px 16px;">
+                <path fill="#52B2FF" d="M16 4l4.5 12L16 14.5 11.5 16z"/>
+                <path fill="rgba(255,255,255,0.45)" d="M16 28l4.5-10L16 19.5 11.5 18z"/>
+              </g>
+            </svg>
+          </button>
+          <div class="ark3d-glass ark3d-zoom-pill">
+            <button type="button" id="ark3d-zoom-in" onclick="zoomArk3D(0.84)" title="Aproximar" aria-label="Aproximar">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>
+            </button>
+            <button type="button" id="ark3d-zoom-out" onclick="zoomArk3D(1.18)" title="Afastar" aria-label="Afastar">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="M5 12h14"/></svg>
+            </button>
+          </div>
+        </aside>
+
+        <!-- Bottom-Left Floating Frosted-Glass Place Detail Card (Catskills 3D signature!) -->
         <aside id="ark3d-detail-card" class="ark3d-glass ark3d-detail hidden" aria-live="polite"></aside>
 
-        <!-- Bottom Subtle Hint when in Overview -->
+        <!-- Bottom In-Stage Tour & Destinations Bar (Sora Bay signature!) -->
+        <footer id="ark3d-footer-hud" class="ark3d-footer-hud">
+          <div class="ark3d-footer-caption">
+            <div class="ark3d-footer-loc">
+              <svg class="w-3.5 h-3.5 text-[#52B2FF]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21s7-5.5 7-11a7 7 0 10-14 0c0 5.5 7 11 7 11z"/><circle cx="12" cy="10" r="2.2"/></svg>
+              <span>${empObj.bairro || 'Entorno'}, ${empObj.cidade || 'Santo André'}</span>
+            </div>
+            <div class="ark3d-footer-actions">
+              <button type="button" id="ark3d-tour-btn" onclick="toggleArk3DTour()" class="ark3d-tour-primary">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4v16l14-8z"/></svg>
+                <span>Tour guiado</span>
+              </button>
+              <button type="button" id="ark3d-fly-btn" onclick="toggleArk3DFlyover()" class="ark3d-glass ark3d-fly-pill">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M21 3L3 10l8 3 3 8 7-18z"/></svg>
+                <span>Sobrevoar</span>
+              </button>
+            </div>
+          </div>
+          <nav class="ark3d-glass ark3d-nav-dock hidden lg:flex" aria-label="Destinos 3D">
+            <button type="button" class="ark3d-nav-chip is-active" data-place-id="__overview__" onclick="resetArk3DOverview()">Visão geral</button>
+            ${meta.places.slice(0, 4).map(pl => `
+              <button type="button" class="ark3d-nav-chip" data-place-id="${pl.id}" onclick="focusArk3DPlace('${pl.id}')">${pl.kind === 'hero' ? cleanName.slice(0, 14) : pl.kind === 'amenity' ? 'Lazer' : pl.name.slice(0, 15)}</button>
+            `).join('')}
+          </nav>
+        </footer>
+
         <div id="ark3d-loading" class="ark3d-loading">Carregando cena 3D interativa...</div>
       </div>
 
-      <!-- Quick-Jump Tour Dock below 3D Canvas -->
+      <!-- Full Quick-Jump Places Bar below 3D Canvas -->
       <div class="flex items-center justify-between gap-3 flex-wrap">
         <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
           ${meta.places.map(pl => `
@@ -939,7 +1120,7 @@ function renderStageExplore3DTab(body) {
             </button>
           `).join('')}
         </div>
-        <span class="text-[12px] text-[#7A7A82] hidden md:inline">Arraste para girar · Scroll para zoom · Clique em qualquer ponto</span>
+        <span class="text-[12px] text-[#7A7A82] hidden md:inline">Arraste para girar · Scroll ou +/− para zoom · Clique nos pins ou inicie o Tour</span>
       </div>
     </div>
   `;
@@ -985,6 +1166,7 @@ function renderStageExplore3DTab(body) {
     // Orbit + Zoom + Double-click Reset Pointer Controls
     const dom = renderer.domElement;
     dom.addEventListener('pointerdown', (ev) => {
+      stopArk3DTour(false);
       ark3d.dragging = true;
       ark3d.moved = false;
       ark3d.anim = null;
@@ -1055,6 +1237,9 @@ function renderStageExplore3DTab(body) {
         ark3d.target.y = f.ty + (to.ty - f.ty) * e;
         ark3d.target.z = f.tz + (to.tz - f.tz) * e;
         if (raw >= 1) ark3d.anim = null;
+      } else if (ark3d.flyover && !ark3d.dragging) {
+        ark3d.yaw += 0.0052;
+        ark3d.pitch = 0.34 + Math.sin(ts * 0.00055) * 0.05;
       } else if (!ark3d.dragging && !ark3d.activePlaceId) {
         ark3d.yaw += 0.00085;
       }
@@ -1066,6 +1251,12 @@ function renderStageExplore3DTab(body) {
         ark3d.target.z + ark3d.dist * cp * Math.cos(ark3d.yaw)
       );
       ark3d.camera.lookAt(ark3d.target.x, ark3d.target.y, ark3d.target.z);
+
+      const needle = document.getElementById('ark3d-compass-needle');
+      if (needle) {
+        const deg = (-ark3d.yaw * 180 / Math.PI).toFixed(1);
+        needle.style.transform = `rotate(${deg}deg)`;
+      }
 
       ark3d.renderer.render(ark3d.scene, ark3d.camera);
       updateArk3DMarkers(host.clientWidth || 960, host.clientHeight || 540);
