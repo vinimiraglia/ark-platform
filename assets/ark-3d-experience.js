@@ -1,4 +1,4 @@
-/* ============ ARK v12.0 — STUDIO-GRADE INTERACTIVE 3D ARCHITECTURAL DIORAMA (SORA BAY × CATSKILLS 3D) ============ */
+/* ============ ARK v13.0 — APPLE MAPS / ANYWHERE DETAILED 3D CITY ENGINE (SORA BAY × CATSKILLS HUD) ============ */
 
 const ark3d = {
   loadingThree: null,
@@ -10,33 +10,35 @@ const ark3d = {
   emp: null,
   places: [],
   activePlaceId: null,
-  skyMode: 'sunset', // 'day' | 'sunset' | 'night'
-  // Camera orbit state
-  yaw: 0.66,
-  pitch: 0.44,
-  dist: 44,
-  target: { x: 0, y: 4.0, z: 0 },
-  // Smooth camera transition
+  skyMode: 'day', // 'day' | 'sunset' | 'night' | 'rain' — Apple Maps crisp daylight default!
+  // Camera orbit state (telephoto architectural FOV like Apple Maps 3D!)
+  yaw: 0.64,
+  pitch: 0.56,
+  dist: 52,
+  target: { x: 0, y: 3.2, z: 0 },
   anim: null,
-  // Pointer interaction
   dragging: false,
   moved: false,
   lastX: 0,
   lastY: 0,
-  // Scene dynamic refs
+  // Dynamic scene refs for Day / Sunset / Night / Rain
   lights: {},
   emissiveMats: [],
   lampLights: [],
+  warmGlowPlanes: [],
+  headlightCones: [],
+  cityMaterials: {},
   waterTextures: [],
   movingCars: [],
   clouds: [],
+  rainSystem: null,
   skyDomeMat: null,
   resizeObs: null,
   keyHandler: null,
   tourPlaying: false,
   tourTimer: null,
   flyover: false,
-  overview: { yaw: 0.66, pitch: 0.44, dist: 44, target: { x: 0, y: 4.0, z: 0 } }
+  overview: { yaw: 0.64, pitch: 0.56, dist: 52, target: { x: 0, y: 3.2, z: 0 } }
 };
 
 function ensureThreeLoaded() {
@@ -45,7 +47,7 @@ function ensureThreeLoaded() {
   ark3d.loadingThree = new Promise((resolve, reject) => {
     const s = document.createElement('script');
     const src = typeof arkAssetSrc === 'function' ? arkAssetSrc('assets/three.min.js') : 'assets/three.min.js';
-    s.src = src + '?v=12.0';
+    s.src = src + '?v=13.0';
     s.async = true;
     s.onload = () => (window.THREE ? resolve(window.THREE) : reject(new Error('THREE unavailable')));
     s.onerror = () => reject(new Error('Falha ao carregar Three.js'));
@@ -72,8 +74,83 @@ function ark3dEase(t) {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 }
 
-/* --- PROCEDURAL STUDIO TEXTURES --- */
-function makeArchFacadeTextures(T, cols, rows, seedStr, theme = 'hero') {
+/* --- PROCEDURAL APPLE MAPS / ANYWHERE TEXTURES --- */
+function makeSoftAOTexture(T, shape = 'rect') {
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 128;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, 128, 128);
+  if (shape === 'circle') {
+    const g = ctx.createRadialGradient(64, 64, 14, 64, 64, 62);
+    g.addColorStop(0, 'rgba(18, 26, 40, 0.42)');
+    g.addColorStop(0.55, 'rgba(18, 26, 40, 0.20)');
+    g.addColorStop(1, 'rgba(18, 26, 40, 0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 128, 128);
+  } else {
+    const pad = 18;
+    ctx.shadowColor = 'rgba(16, 22, 36, 0.55)';
+    ctx.shadowBlur = 22;
+    ctx.fillStyle = 'rgba(16, 22, 36, 0.36)';
+    ctx.fillRect(pad, pad, 128 - pad * 2, 128 - pad * 2);
+  }
+  return new T.CanvasTexture(c);
+}
+
+function makeWarmPoolGlowTexture(T, hexRgb = '255, 190, 102') {
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 128;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 62);
+  g.addColorStop(0, `rgba(${hexRgb}, 0.85)`);
+  g.addColorStop(0.35, `rgba(${hexRgb}, 0.36)`);
+  g.addColorStop(0.75, `rgba(${hexRgb}, 0.10)`);
+  g.addColorStop(1, `rgba(${hexRgb}, 0)`);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 128, 128);
+  return new T.CanvasTexture(c);
+}
+
+function makeHeadlightConeTexture(T) {
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 256;
+  const ctx = c.getContext('2d');
+  const g = ctx.createLinearGradient(64, 0, 64, 256);
+  g.addColorStop(0, 'rgba(255, 244, 200, 0.82)');
+  g.addColorStop(0.4, 'rgba(255, 226, 150, 0.34)');
+  g.addColorStop(1, 'rgba(255, 215, 130, 0)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(46, 0);
+  ctx.lineTo(82, 0);
+  ctx.lineTo(124, 256);
+  ctx.lineTo(4, 256);
+  ctx.closePath();
+  ctx.fill();
+  return new T.CanvasTexture(c);
+}
+
+function makeStreetLabelTexture(T, labelText) {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 64;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, 512, 64);
+  ctx.font = '700 28px Inter, -apple-system, BlinkMacSystemFont, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const txt = (labelText || 'AV. PRINCIPAL').toUpperCase().slice(0, 26);
+  ctx.lineWidth = 6;
+  ctx.strokeStyle = 'rgba(25, 32, 48, 0.55)';
+  ctx.strokeText(txt, 256, 32);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+  ctx.fillText(txt, 256, 32);
+  const tex = new T.CanvasTexture(c);
+  tex.anisotropy = 4;
+  if (T.sRGBEncoding) tex.encoding = T.sRGBEncoding;
+  return tex;
+}
+
+function makeAppleMapsFacadeTextures(T, cols, rows, seedStr, palette = 'clay') {
   const w = 512, h = 512;
   const colC = document.createElement('canvas');
   colC.width = w; colC.height = h;
@@ -83,21 +160,16 @@ function makeArchFacadeTextures(T, cols, rows, seedStr, theme = 'hero') {
   emC.width = w; emC.height = h;
   const ectx = emC.getContext('2d');
 
-  // Base architectural wall tone
-  const wallBg = theme === 'hero' ? '#262b35'
-    : theme === 'comp' ? '#1e2838'
-    : theme === 'sand' ? '#3a3734'
-    : theme === 'slate' ? '#242a34'
-    : '#2b303a';
+  // Authentic Apple Maps soft architectural ceramic/stone palettes
+  const wallBg = palette === 'hero' ? '#f1ede6'
+    : palette === 'comp' ? '#d4deec'
+    : palette === 'warm' ? '#e7dfd3'
+    : palette === 'cool' ? '#d8dee8'
+    : palette === 'terracotta' ? '#e2d2c6'
+    : '#e2e0db';
 
   ctx.fillStyle = wallBg;
   ctx.fillRect(0, 0, w, h);
-
-  // Subtle vertical architectural concrete/panel joints
-  ctx.fillStyle = 'rgba(255,255,255,0.03)';
-  for (let i = 0; i < cols; i++) {
-    ctx.fillRect(Math.round((i / cols) * w), 0, 2, h);
-  }
 
   ectx.fillStyle = '#000000';
   ectx.fillRect(0, 0, w, h);
@@ -106,80 +178,66 @@ function makeArchFacadeTextures(T, cols, rows, seedStr, theme = 'hero') {
   const cellH = h / rows;
 
   for (let r = 0; r < rows; r++) {
-    // Slab spandrel band
-    ctx.fillStyle = theme === 'hero' ? 'rgba(236, 234, 228, 0.14)' : 'rgba(255, 255, 255, 0.06)';
-    ctx.fillRect(0, r * cellH, w, Math.max(2, cellH * 0.13));
+    ctx.fillStyle = palette === 'hero' ? 'rgba(130, 122, 112, 0.22)' : 'rgba(90, 98, 116, 0.16)';
+    ctx.fillRect(0, r * cellH, w, Math.max(2, cellH * 0.10));
 
     for (let c = 0; c < cols; c++) {
-      const rnd = ark3dHash(`${seedStr}-${r}-${c}`);
-      const rnd2 = ark3dHash(`${seedStr}-t-${r}-${c}`);
-      const padX = cellW * (theme === 'hero' ? 0.11 : 0.15);
-      const padY = cellH * 0.18;
+      const rnd = ark3dHash(`${seedStr}-w-${r}-${c}`);
+      const rnd2 = ark3dHash(`${seedStr}-c-${r}-${c}`);
+      const padX = cellW * (palette === 'hero' ? 0.11 : 0.17);
+      const padY = cellH * (palette === 'hero' ? 0.16 : 0.21);
       const wx = c * cellW + padX;
       const wy = r * cellH + padY;
       const ww = cellW - padX * 2;
-      const wh = cellH - padY * 1.65;
+      const wh = cellH - padY * 1.55;
 
-      // Dark aluminum window frame
-      ctx.fillStyle = '#11151d';
-      ctx.fillRect(wx - 2, wy - 2, ww + 4, wh + 4);
+      ctx.fillStyle = 'rgba(52, 62, 82, 0.28)';
+      ctx.fillRect(wx - 1.5, wy - 1.5, ww + 3, wh + 3);
 
-      const litThreshold = theme === 'hero' ? 0.42 : theme === 'comp' ? 0.52 : 0.64;
-      const isLit = rnd > litThreshold;
+      // Day glass color: crisp Apple Maps sky-tinted architectural glazing
+      const dg = ctx.createLinearGradient(wx, wy, wx, wy + wh);
+      if (palette === 'hero') {
+        dg.addColorStop(0, '#5a7899');
+        dg.addColorStop(0.55, '#3b526d');
+        dg.addColorStop(1, '#26374b');
+      } else if (palette === 'comp') {
+        dg.addColorStop(0, '#6a90ba');
+        dg.addColorStop(1, '#3d5878');
+      } else {
+        dg.addColorStop(0, '#8ea4bd');
+        dg.addColorStop(1, '#64778f');
+      }
+      ctx.fillStyle = dg;
+      ctx.fillRect(wx, wy, ww, wh);
 
-      if (isLit) {
-        // Warm interior gradient (brighter ceiling, cozy amber floor)
-        const g = ctx.createLinearGradient(wx, wy, wx, wy + wh);
-        const warm = rnd2 > 0.35;
-        if (theme === 'comp' && rnd2 < 0.45) {
-          g.addColorStop(0, '#9ad4ff');
-          g.addColorStop(1, '#4c84b8');
-        } else if (warm) {
-          g.addColorStop(0, '#fff2d2');
-          g.addColorStop(0.55, '#f6cb86');
-          g.addColorStop(1, '#c98e4c');
-        } else {
-          g.addColorStop(0, '#fffaea');
-          g.addColorStop(1, '#d8c5a0');
-        }
-        ctx.fillStyle = g;
-        ctx.fillRect(wx, wy, ww, wh);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.24)';
+      ctx.beginPath();
+      ctx.moveTo(wx, wy);
+      ctx.lineTo(wx + ww * 0.52, wy);
+      ctx.lineTo(wx + ww * 0.18, wy + wh);
+      ctx.lineTo(wx, wy + wh);
+      ctx.closePath();
+      ctx.fill();
 
-        // Subtle interior curtain / mullion silhouette for depth
-        ctx.fillStyle = 'rgba(28, 22, 18, 0.22)';
-        if (rnd2 > 0.5) ctx.fillRect(wx, wy, ww * 0.24, wh);
-        ctx.fillRect(wx + ww * 0.5 - 1, wy, 2, wh);
-
-        // Emissive map for warm architectural glow
+      // Night/Sunset/Rain emissive lighting
+      const litChance = palette === 'hero' ? 0.44 : palette === 'comp' ? 0.50 : 0.58;
+      if (rnd > litChance) {
         const eg = ectx.createLinearGradient(wx, wy, wx, wy + wh);
-        if (theme === 'comp' && rnd2 < 0.45) {
-          eg.addColorStop(0, '#78beff');
-          eg.addColorStop(1, '#315d8c');
+        if (palette === 'comp' && rnd2 < 0.42) {
+          eg.addColorStop(0, '#88ccff');
+          eg.addColorStop(1, '#3c6e9e');
+        } else if (rnd2 > 0.28) {
+          eg.addColorStop(0, '#ffeaad');
+          eg.addColorStop(0.55, '#f4ba66');
+          eg.addColorStop(1, '#c47d34');
         } else {
-          eg.addColorStop(0, '#ffe3ad');
-          eg.addColorStop(1, '#9c6730');
+          eg.addColorStop(0, '#fff7dc');
+          eg.addColorStop(1, '#d9ba86');
         }
         ectx.fillStyle = eg;
         ectx.fillRect(wx, wy, ww, wh);
-        ectx.fillStyle = 'rgba(0,0,0,0.35)';
+        ectx.fillStyle = 'rgba(0,0,0,0.28)';
         ectx.fillRect(wx + ww * 0.5 - 1, wy, 2, wh);
-      } else {
-        // Unlit reflective architectural glass (sky reflection gradient)
-        const dg = ctx.createLinearGradient(wx, wy, wx + ww, wy + wh);
-        dg.addColorStop(0, '#33445a');
-        dg.addColorStop(0.5, '#1b2636');
-        dg.addColorStop(1, '#101824');
-        ctx.fillStyle = dg;
-        ctx.fillRect(wx, wy, ww, wh);
-        // Subtle diagonal sky specular reflection
-        ctx.fillStyle = 'rgba(170, 215, 255, 0.14)';
-        ctx.beginPath();
-        ctx.moveTo(wx, wy);
-        ctx.lineTo(wx + ww * 0.55, wy);
-        ctx.lineTo(wx + ww * 0.2, wy + wh);
-        ctx.lineTo(wx, wy + wh);
-        ctx.closePath();
-        ctx.fill();
       }
     }
   }
@@ -199,13 +257,13 @@ function makeWoodDeckTexture(T) {
   const c = document.createElement('canvas');
   c.width = 256; c.height = 256;
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#9c6e46';
+  ctx.fillStyle = '#b9895b';
   ctx.fillRect(0, 0, 256, 256);
   for (let y = 0; y < 256; y += 16) {
-    const shade = 0.88 + ((y * 13) % 10) * 0.022;
-    ctx.fillStyle = `rgb(${Math.round(160 * shade)}, ${Math.round(112 * shade)}, ${Math.round(72 * shade)})`;
+    const shade = 0.90 + ((y * 13) % 10) * 0.02;
+    ctx.fillStyle = `rgb(${Math.round(186 * shade)}, ${Math.round(138 * shade)}, ${Math.round(92 * shade)})`;
     ctx.fillRect(0, y, 256, 14);
-    ctx.fillStyle = 'rgba(42, 24, 12, 0.35)';
+    ctx.fillStyle = 'rgba(65, 38, 18, 0.25)';
     ctx.fillRect(0, y + 14, 256, 2);
   }
   const tex = new T.CanvasTexture(c);
@@ -220,14 +278,14 @@ function makeWaterCausticsTexture(T) {
   c.width = 256; c.height = 256;
   const ctx = c.getContext('2d');
   const g = ctx.createLinearGradient(0, 0, 256, 256);
-  g.addColorStop(0, '#20b6df');
-  g.addColorStop(0.5, '#38d3f2');
-  g.addColorStop(1, '#1a9ec8');
+  g.addColorStop(0, '#44b6f0');
+  g.addColorStop(0.5, '#68d4fa');
+  g.addColorStop(1, '#39a3e2');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 256, 256);
-  ctx.strokeStyle = 'rgba(215, 250, 255, 0.28)';
+  ctx.strokeStyle = 'rgba(235, 252, 255, 0.34)';
   ctx.lineWidth = 2;
-  for (let i = 0; i < 24; i++) {
+  for (let i = 0; i < 22; i++) {
     const rx = (i * 47) % 256;
     const ry = (i * 83) % 256;
     ctx.beginPath();
@@ -241,63 +299,38 @@ function makeWaterCausticsTexture(T) {
   return tex;
 }
 
-function makeUrbanGroundTexture(T) {
-  const c = document.createElement('canvas');
-  c.width = 512; c.height = 512;
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = '#3d4f3d';
-  ctx.fillRect(0, 0, 512, 512);
-  // Subtle organic turf variation
-  for (let i = 0; i < 420; i++) {
-    const x = (i * 97) % 512;
-    const y = (i * 61) % 512;
-    const r = 10 + (i % 24);
-    ctx.fillStyle = i % 3 === 0 ? 'rgba(92, 122, 76, 0.14)' : i % 3 === 1 ? 'rgba(42, 60, 44, 0.16)' : 'rgba(116, 140, 92, 0.08)';
-    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
-  }
-  const tex = new T.CanvasTexture(c);
-  tex.wrapS = tex.wrapT = T.RepeatWrapping;
-  tex.repeat.set(9, 9);
-  if (T.sRGBEncoding) tex.encoding = T.sRGBEncoding;
-  return tex;
-}
-
-function makeAsphaltTexture(T) {
+function makeAppleRoadTexture(T) {
   const c = document.createElement('canvas');
   c.width = 256; c.height = 512;
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#242933';
+  ctx.fillStyle = '#d4dae4';
   ctx.fillRect(0, 0, 256, 512);
-  // Fine asphalt grain
-  for (let i = 0; i < 700; i++) {
-    const x = (i * 71) % 256;
-    const y = (i * 113) % 512;
-    ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.06)';
-    ctx.fillRect(x, y, 2, 2);
+  for (let i = 0; i < 500; i++) {
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.035)';
+    ctx.fillRect((i * 71) % 256, (i * 113) % 512, 2, 2);
   }
-  // Subtle edge shoulder lines
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
-  ctx.fillRect(10, 0, 3, 512);
-  ctx.fillRect(243, 0, 3, 512);
-  // Crisp dashed center divider
-  ctx.fillStyle = 'rgba(246, 212, 128, 0.52)';
-  for (let y = 16; y < 512; y += 64) {
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+  ctx.fillRect(10, 0, 4, 512);
+  ctx.fillRect(242, 0, 4, 512);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.82)';
+  for (let y = 18; y < 512; y += 68) {
     ctx.fillRect(125, y, 6, 30);
   }
   const tex = new T.CanvasTexture(c);
   tex.wrapS = tex.wrapT = T.RepeatWrapping;
-  tex.repeat.set(1, 14);
+  tex.repeat.set(1, 18);
+  tex.anisotropy = 4;
   if (T.sRGBEncoding) tex.encoding = T.sRGBEncoding;
   return tex;
 }
 
-function makeSidewalkTexture(T) {
+function makeSidewalkTileTexture(T) {
   const c = document.createElement('canvas');
   c.width = 256; c.height = 256;
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#aeb4bc';
+  ctx.fillStyle = '#f2efe9';
   ctx.fillRect(0, 0, 256, 256);
-  ctx.strokeStyle = 'rgba(65, 72, 84, 0.18)';
+  ctx.strokeStyle = 'rgba(120, 126, 138, 0.14)';
   ctx.lineWidth = 1.5;
   for (let i = 0; i <= 256; i += 32) {
     ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 256); ctx.stroke();
@@ -305,7 +338,26 @@ function makeSidewalkTexture(T) {
   }
   const tex = new T.CanvasTexture(c);
   tex.wrapS = tex.wrapT = T.RepeatWrapping;
-  tex.repeat.set(4, 4);
+  tex.repeat.set(6, 6);
+  if (T.sRGBEncoding) tex.encoding = T.sRGBEncoding;
+  return tex;
+}
+
+function makeParkGrassTexture(T) {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#92d26d';
+  ctx.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 180; i++) {
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(176, 232, 128, 0.18)' : 'rgba(98, 166, 74, 0.14)';
+    ctx.beginPath();
+    ctx.arc((i * 73) % 256, (i * 41) % 256, 12 + (i % 16), 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const tex = new T.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = T.RepeatWrapping;
+  tex.repeat.set(3, 3);
   if (T.sRGBEncoding) tex.encoding = T.sRGBEncoding;
   return tex;
 }
@@ -316,61 +368,51 @@ function makeSkyDomeTexture(T, mode) {
   const ctx = c.getContext('2d');
   const g = ctx.createLinearGradient(0, 0, 0, c.height);
   if (mode === 'day') {
-    g.addColorStop(0.00, '#3a7bd5');
-    g.addColorStop(0.28, '#6ca9eb');
-    g.addColorStop(0.46, '#b7daf7');
-    g.addColorStop(0.55, '#dcecf9');
-    g.addColorStop(1.00, '#c2d8ea');
+    g.addColorStop(0.00, '#5a9be6');
+    g.addColorStop(0.28, '#95c6f4');
+    g.addColorStop(0.47, '#d9ecfc');
+    g.addColorStop(0.56, '#eef5fb');
+    g.addColorStop(1.00, '#dde6ee');
   } else if (mode === 'night') {
-    g.addColorStop(0.00, '#03060e');
-    g.addColorStop(0.32, '#071126');
-    g.addColorStop(0.50, '#102245');
-    g.addColorStop(0.58, '#162b4d');
-    g.addColorStop(1.00, '#080e1a');
+    g.addColorStop(0.00, '#090e20');
+    g.addColorStop(0.32, '#141c38');
+    g.addColorStop(0.50, '#222d54');
+    g.addColorStop(0.59, '#2b345c');
+    g.addColorStop(1.00, '#14192e');
+  } else if (mode === 'rain') {
+    g.addColorStop(0.00, '#1f293a');
+    g.addColorStop(0.32, '#334259');
+    g.addColorStop(0.52, '#53657e');
+    g.addColorStop(0.62, '#405066');
+    g.addColorStop(1.00, '#232e3e');
   } else {
-    g.addColorStop(0.00, '#161734');
-    g.addColorStop(0.24, '#342c54');
-    g.addColorStop(0.40, '#8d4c63');
-    g.addColorStop(0.49, '#e07f5e');
-    g.addColorStop(0.55, '#f8be86');
-    g.addColorStop(0.66, '#5c4152');
-    g.addColorStop(1.00, '#2a2232');
+    g.addColorStop(0.00, '#232248');
+    g.addColorStop(0.25, '#553c6c');
+    g.addColorStop(0.42, '#b96574');
+    g.addColorStop(0.51, '#f0976e');
+    g.addColorStop(0.58, '#fbd09c');
+    g.addColorStop(1.00, '#533d52');
   }
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, c.width, c.height);
 
-  // Subtle solar/lunar glow on horizon
   if (mode === 'sunset') {
-    const sg = ctx.createRadialGradient(230, 260, 8, 230, 260, 190);
-    sg.addColorStop(0, 'rgba(255, 236, 196, 0.85)');
-    sg.addColorStop(0.32, 'rgba(255, 168, 102, 0.42)');
+    const sg = ctx.createRadialGradient(230, 265, 10, 230, 265, 200);
+    sg.addColorStop(0, 'rgba(255, 240, 204, 0.85)');
+    sg.addColorStop(0.35, 'rgba(255, 174, 110, 0.42)');
     sg.addColorStop(1, 'rgba(255, 120, 80, 0)');
     ctx.fillStyle = sg;
     ctx.fillRect(0, 0, c.width, c.height);
-  } else if (mode === 'day') {
-    const sg = ctx.createRadialGradient(240, 150, 12, 240, 150, 160);
-    sg.addColorStop(0, 'rgba(255, 254, 242, 0.80)');
-    sg.addColorStop(0.4, 'rgba(255, 250, 224, 0.25)');
-    sg.addColorStop(1, 'rgba(255, 255, 255, 0)');
-    ctx.fillStyle = sg;
-    ctx.fillRect(0, 0, c.width, c.height);
   } else if (mode === 'night') {
-    for (let i = 0; i < 260; i++) {
+    for (let i = 0; i < 240; i++) {
       const sx = (i * 97 + 13) % c.width;
       const sy = (i * 43 + 7) % 210;
-      const a = 0.22 + ((i * 19) % 10) * 0.075;
-      ctx.fillStyle = `rgba(218, 236, 255, ${a.toFixed(2)})`;
+      const a = 0.22 + ((i * 19) % 10) * 0.07;
+      ctx.fillStyle = `rgba(218, 234, 255, ${a.toFixed(2)})`;
       const sz = i % 7 === 0 ? 2 : 1.2;
       ctx.fillRect(sx, sy, sz, sz);
     }
-    const mg = ctx.createRadialGradient(740, 145, 5, 740, 145, 80);
-    mg.addColorStop(0, 'rgba(220, 238, 255, 0.72)');
-    mg.addColorStop(0.35, 'rgba(110, 175, 255, 0.22)');
-    mg.addColorStop(1, 'rgba(82, 178, 255, 0)');
-    ctx.fillStyle = mg;
-    ctx.fillRect(0, 0, c.width, c.height);
   }
-
   const tex = new T.CanvasTexture(c);
   if (T.sRGBEncoding) tex.encoding = T.sRGBEncoding;
   return tex;
@@ -384,12 +426,11 @@ function buildArk3DPlaces(empObj, b, a) {
   const secondPhoto = photos[1]?.src || mainPhoto;
   const isHouse = /casa|sobrado|chácara|chalé/i.test(cleanName);
   const seed = cleanName + '|' + (empObj.bairro || '');
-  const floors = isHouse ? 2 : Math.max(7, Math.min(16, Math.round(9 + ark3dHash(seed) * 7)));
-  const heroH = isHouse ? 4.8 : (3.1 + floors * 0.92);
+  const floors = isHouse ? 2 : Math.max(8, Math.min(16, Math.round(9 + ark3dHash(seed) * 7)));
+  const heroH = isHouse ? 4.8 : (3.1 + floors * 0.90);
 
   const places = [];
 
-  // 1. Hero Property
   places.push({
     id: 'hero-main',
     kind: 'hero',
@@ -400,12 +441,11 @@ function buildArk3DPlaces(empObj, b, a) {
     secondary: `${empObj.end || empObj.bairro} · ${empObj.bairro}, ${empObj.cidade || 'Santo André'}`,
     photo: mainPhoto,
     anchor: [0, heroH + 2.3, 0],
-    cam: { yaw: 0.62, pitch: 0.32, dist: isHouse ? 16 : Math.max(22, heroH * 1.55), target: { x: 0, y: heroH * 0.46, z: 0 } },
+    cam: { yaw: 0.62, pitch: 0.34, dist: isHouse ? 17 : Math.max(24, heroH * 1.65), target: { x: 0, y: heroH * 0.45, z: 0 } },
     actionLabel: 'Simular proposta →',
     actionFn: () => setStageTab('proposta')
   });
 
-  // 2. Rooftop / Leisure Deck or Garden
   places.push({
     id: 'hero-lazer',
     kind: 'amenity',
@@ -417,10 +457,10 @@ function buildArk3DPlaces(empObj, b, a) {
       : `Torre contemporânea (~${floors} pavimentos) com lazer elevado. Condomínio representa ${Math.round(a.cnd.pesoSobreAlug)}% do aluguel estimado.`,
     secondary: `Walk Score ${a.walk.score}/100 · ${a.walk.label}`,
     photo: secondPhoto,
-    anchor: isHouse ? [-4.6, 2.0, -2.8] : [3.2, heroH * 0.56, 3.4],
+    anchor: isHouse ? [-4.4, 2.0, -2.6] : [3.2, heroH * 0.56, 3.4],
     cam: isHouse
-      ? { yaw: -2.25, pitch: 0.36, dist: 14, target: { x: -3.8, y: 1.4, z: -2.6 } }
-      : { yaw: 2.35, pitch: 0.58, dist: 14.5, target: { x: 0, y: heroH - 0.2, z: -0.4 } },
+      ? { yaw: -2.25, pitch: 0.38, dist: 15, target: { x: -3.6, y: 1.4, z: -2.4 } }
+      : { yaw: 2.35, pitch: 0.60, dist: 15, target: { x: 0, y: heroH - 0.1, z: -0.4 } },
     actionLabel: 'Ver custos & reforma →',
     actionFn: () => {
       const el = document.getElementById('ark-resumo-dados-anchor');
@@ -428,7 +468,6 @@ function buildArk3DPlaces(empObj, b, a) {
     }
   });
 
-  // 3. Real Nearby POIs from empObj.near
   const rawNear = (Array.isArray(empObj.near) && empObj.near.length)
     ? empObj.near.slice(0, 3)
     : [
@@ -438,9 +477,9 @@ function buildArk3DPlaces(empObj, b, a) {
       ];
 
   const poiSlots = [
-    { x: -14.5, z: 14.0, yaw: -0.78, pitch: 0.36, dist: 16 },
-    { x: -15.5, z: -6.0, yaw: -2.05, pitch: 0.36, dist: 16 },
-    { x: 16.5, z: -10.5, yaw: 0.90, pitch: 0.36, dist: 16 }
+    { x: -19.5, z: 18.0, yaw: -0.78, pitch: 0.42, dist: 18 },
+    { x: -19.5, z: -16.5, yaw: -2.05, pitch: 0.42, dist: 18 },
+    { x: 19.5, z: -16.5, yaw: 0.90, pitch: 0.42, dist: 18 }
   ];
 
   rawNear.forEach((n, idx) => {
@@ -452,7 +491,7 @@ function buildArk3DPlaces(empObj, b, a) {
     const isPark = /parque|praça|praca|bosque|lago|orla|canto/i.test(pName + ' ' + pCat);
     const isTransit = /estaç|estac|metrô|metro|cptm|parada|terminal|corredor|vlt|ônibus|onibus/i.test(pName + ' ' + pCat);
     const kind = isPark ? 'park' : isTransit ? 'transit' : 'anchor';
-    const anchorY = isPark ? 4.1 : isTransit ? 4.6 : 6.6;
+    const anchorY = isPark ? 4.2 : isTransit ? 4.6 : 6.8;
 
     places.push({
       id: 'poi-' + idx,
@@ -475,7 +514,6 @@ function buildArk3DPlaces(empObj, b, a) {
     });
   });
 
-  // 4. Real Comparable Neighbor Building
   const compEmp = (DATA?.emps || []).find(x => x !== empObj && x.slug === empObj.slug)
     || (DATA?.emps || []).find(x => x !== empObj && x.cidade === empObj.cidade);
 
@@ -483,7 +521,7 @@ function buildArk3DPlaces(empObj, b, a) {
     const compName = (compEmp.nome || 'Vizinho').replace(/\s*\(QA\s*#\d+\)/i, '').trim();
     const diffPm2 = empObj.pm2 - compEmp.pm2;
     const compPhotos = typeof getPropertyPhotos === 'function' ? getPropertyPhotos(compEmp) : [];
-    const compH = Math.max(6.5, Math.min(13.5, 7.2 + Math.round(ark3dHash(compName) * 6)));
+    const compH = Math.max(7.2, Math.min(13.5, 8.0 + Math.round(ark3dHash(compName) * 5)));
     places.push({
       id: 'comp-0',
       kind: 'comp',
@@ -496,11 +534,11 @@ function buildArk3DPlaces(empObj, b, a) {
       secondary: `${compEmp.end || compEmp.bairro} · ${estLabel(compEmp.est)}`,
       photo: compPhotos[0]?.src || '',
       compEmp,
-      slotX: 16.0,
-      slotZ: 13.0,
+      slotX: 19.0,
+      slotZ: 17.0,
       compH,
-      anchor: [16.0, compH + 1.4, 13.0],
-      cam: { yaw: 0.72, pitch: 0.34, dist: 19.5, target: { x: 16.0, y: compH * 0.48, z: 13.0 } },
+      anchor: [19.0, compH + 1.5, 17.0],
+      cam: { yaw: 0.72, pitch: 0.36, dist: 20, target: { x: 19.0, y: compH * 0.48, z: 17.0 } },
       actionLabel: 'Comparar lado a lado →',
       actionFn: () => {
         if (typeof addCompareEmpObject === 'function') addCompareEmpObject(compEmp);
@@ -512,517 +550,519 @@ function buildArk3DPlaces(empObj, b, a) {
   return { places, isHouse, floors, heroH };
 }
 
-/* --- SCULPTED ARCHITECTURAL VEGETATION (MULTI-CLUSTER FOLIAGE & PALMS) --- */
-function addSculptedTree(T, group, x, z, scale = 1, variant = 'canopy') {
+/* --- APPLE MAPS FLUFFY ORGANIC TREES WITH SOFT GROUND CONTACT AO --- */
+function addAppleMapsTree(T, group, x, z, scale = 1, aoMat, variant = 'apple') {
   const tg = new T.Group();
   tg.position.set(x, 0, z);
-  const seed = ark3dHash(`tr-${x.toFixed(1)}-${z.toFixed(1)}`);
+  const seed = ark3dHash(`amtr-${x.toFixed(1)}-${z.toFixed(1)}`);
 
+  if (aoMat) {
+    const ao = new T.Mesh(new T.PlaneGeometry(2.7 * scale, 2.7 * scale), aoMat);
+    ao.rotation.x = -Math.PI / 2;
+    ao.position.y = 0.25;
+    tg.add(ao);
+  }
+
+  const trunkMat = new T.MeshStandardMaterial({ color: 0x7b5f47, roughness: 0.92 });
   if (variant === 'palm') {
-    const trunkMat = new T.MeshStandardMaterial({ color: 0x6f5844, roughness: 0.92 });
-    const leafMat = new T.MeshStandardMaterial({ color: 0x4c7c48, roughness: 0.75 });
-    const h = 3.2 * scale;
-    const trunk = new T.Mesh(new T.CylinderGeometry(0.10 * scale, 0.18 * scale, h, 7), trunkMat);
-    trunk.position.y = h / 2;
+    const h = 3.1 * scale;
+    const trunk = new T.Mesh(new T.CylinderGeometry(0.09 * scale, 0.16 * scale, h, 7), trunkMat);
+    trunk.position.y = h / 2 + 0.18;
     trunk.rotation.z = (seed - 0.5) * 0.12;
     trunk.castShadow = true;
     tg.add(trunk);
+    const leafMat = new T.MeshStandardMaterial({ color: 0x5ea352, roughness: 0.72 });
     for (let i = 0; i < 6; i++) {
       const ang = (i / 6) * Math.PI * 2 + seed;
-      const frond = new T.Mesh(new T.BoxGeometry(0.28 * scale, 0.06 * scale, 1.45 * scale), leafMat);
-      frond.position.set(Math.sin(ang) * 0.65 * scale, h - 0.05 * scale, Math.cos(ang) * 0.65 * scale);
-      frond.rotation.y = ang;
-      frond.rotation.x = 0.42;
-      frond.castShadow = true;
+      const frond = new T.Mesh(new T.BoxGeometry(0.26 * scale, 0.05 * scale, 1.38 * scale), leafMat);
+      frond.position.set(Math.sin(ang) * 0.62 * scale, h + 0.12, Math.cos(ang) * 0.62 * scale);
+      frond.rotation.y = ang; frond.rotation.x = 0.42; frond.castShadow = true;
       tg.add(frond);
     }
     group.add(tg);
     return;
   }
 
-  const trunkMat = new T.MeshStandardMaterial({ color: 0x5c4738, roughness: 0.92 });
-  const trunkH = (variant === 'cypress' ? 0.9 : 1.35) * scale;
-  const trunk = new T.Mesh(new T.CylinderGeometry(0.11 * scale, 0.18 * scale, trunkH, 7), trunkMat);
-  trunk.position.y = trunkH / 2;
+  const trunkH = 1.15 * scale;
+  const trunk = new T.Mesh(new T.CylinderGeometry(0.10 * scale, 0.16 * scale, trunkH, 7), trunkMat);
+  trunk.position.y = trunkH / 2 + 0.18;
   trunk.castShadow = true;
   tg.add(trunk);
 
-  if (variant === 'cypress') {
-    const palette = [0x3b6340, 0x477349, 0x538252];
-    for (let i = 0; i < 4; i++) {
-      const m = new T.MeshStandardMaterial({ color: palette[i % palette.length], roughness: 0.85, flatShading: true });
-      const r = (0.95 - i * 0.18) * scale;
-      const cone = new T.Mesh(new T.ConeGeometry(r, 1.35 * scale, 7), m);
-      cone.position.y = (1.15 + i * 0.72) * scale;
-      cone.rotation.y = i * 0.5 + seed;
-      cone.castShadow = true; cone.receiveShadow = true;
-      tg.add(cone);
-    }
-  } else {
-    // Organic multi-cluster sculpted architectural canopy
-    const palette = [0x4c7344, 0x5d844b, 0x6c9152, 0x3f633a];
-    const baseCol = palette[Math.floor(seed * palette.length) % palette.length];
-    const mMain = new T.MeshStandardMaterial({ color: baseCol, roughness: 0.84, flatShading: true });
-    const mHi = new T.MeshStandardMaterial({ color: palette[(Math.floor(seed * 4) + 1) % palette.length], roughness: 0.82, flatShading: true });
-    const clusters = [
-      [0, 2.05, 0, 0.95, mMain],
-      [0.52, 1.85, 0.34, 0.66, mHi],
-      [-0.48, 1.92, -0.28, 0.68, mMain],
-      [0.14, 2.52, -0.18, 0.62, mHi],
-      [-0.25, 1.72, 0.45, 0.56, mMain]
-    ];
-    clusters.forEach(([cx, cy, cz, cr, mat]) => {
-      const puff = new T.Mesh(new T.IcosahedronGeometry(cr * scale, 1), mat);
-      puff.position.set(cx * scale, cy * scale, cz * scale);
-      puff.scale.y = 0.84;
-      puff.castShadow = true; puff.receiveShadow = true;
-      tg.add(puff);
-    });
-  }
+  const palettes = [
+    [0x65a84c, 0x7ec05a],
+    [0x569644, 0x71b353],
+    [0x76b456, 0x90cc69],
+    [0x4f8a42, 0x67a44f]
+  ];
+  const pal = palettes[Math.floor(seed * palettes.length) % palettes.length];
+  const mBase = new T.MeshStandardMaterial({ color: pal[0], roughness: 0.88, metalness: 0.0 });
+  const mTop = new T.MeshStandardMaterial({ color: pal[1], roughness: 0.84, metalness: 0.0 });
+
+  const clusters = [
+    [0, 1.95, 0, 0.92, mBase],
+    [0.46, 1.80, 0.28, 0.64, mTop],
+    [-0.45, 1.84, -0.24, 0.66, mBase],
+    [0.10, 2.42, -0.12, 0.60, mTop],
+    [-0.22, 1.72, 0.42, 0.56, mTop]
+  ];
+  clusters.forEach(([cx, cy, cz, cr, mat]) => {
+    const puff = new T.Mesh(new T.SphereGeometry(cr * scale, 10, 8), mat);
+    puff.position.set(cx * scale, cy * scale + 0.18, cz * scale);
+    puff.scale.y = 0.88;
+    puff.castShadow = true; puff.receiveShadow = true;
+    tg.add(puff);
+  });
+
   group.add(tg);
 }
 
-function addBushRow(T, group, coords) {
-  const mat = new T.MeshStandardMaterial({ color: 0x456b40, roughness: 0.88, flatShading: true });
-  coords.forEach(([x, z, r]) => {
-    const b = new T.Mesh(new T.IcosahedronGeometry(r || 0.42, 1), mat);
-    b.position.set(x, (r || 0.42) * 0.62, z);
-    b.scale.set(1.15, 0.72, 1.15);
-    b.castShadow = true; b.receiveShadow = true;
-    group.add(b);
-  });
-}
-
-function addStreetLamp(T, group, x, z, lampLights, emissiveMats, shortBollard = false) {
+/* --- STREETLAMP WITH WARM PAVEMENT LIGHT POOL (SHIBUYA / ANYWHERE NIGHT MAGIC!) --- */
+function addCityLamp(T, group, x, z, warmPoolTex) {
   const g = new T.Group();
   g.position.set(x, 0, z);
-  const poleH = shortBollard ? 0.95 : 3.4;
+  const poleH = 3.2;
   const pole = new T.Mesh(
-    new T.CylinderGeometry(shortBollard ? 0.06 : 0.05, shortBollard ? 0.07 : 0.08, poleH, 8),
-    new T.MeshStandardMaterial({ color: 0x1b2029, roughness: 0.45, metalness: 0.65 })
+    new T.CylinderGeometry(0.045, 0.07, poleH, 7),
+    new T.MeshStandardMaterial({ color: 0x2b3242, roughness: 0.45, metalness: 0.6 })
   );
-  pole.position.y = poleH / 2;
-  pole.castShadow = true;
+  pole.position.y = poleH / 2 + 0.2;
   g.add(pole);
 
   const bulbMat = new T.MeshStandardMaterial({
-    color: 0xfff3d4,
-    emissive: 0xffc672,
-    emissiveIntensity: 1.5,
+    color: 0xfff5dc,
+    emissive: 0xffc66e,
+    emissiveIntensity: 0.2,
     roughness: 0.2
   });
-  emissiveMats.push({ mat: bulbMat, day: 0.08, sunset: 1.5, night: 2.8 });
-  const bulb = new T.Mesh(
-    shortBollard ? new T.CylinderGeometry(0.075, 0.075, 0.16, 8) : new T.SphereGeometry(0.16, 10, 10),
-    bulbMat
-  );
-  bulb.position.y = poleH + (shortBollard ? 0.04 : 0.06);
+  ark3d.emissiveMats.push({ mat: bulbMat, day: 0.05, sunset: 1.6, night: 3.0, rain: 2.5 });
+  const bulb = new T.Mesh(new T.SphereGeometry(0.14, 8, 8), bulbMat);
+  bulb.position.y = poleH + 0.24;
   g.add(bulb);
 
-  if (!shortBollard) {
-    const pl = new T.PointLight(0xffbe68, 0.9, 13, 1.8);
-    pl.position.set(x, poleH, z);
-    group.add(pl);
-    lampLights.push(pl);
-  }
+  const glowMat = new T.MeshBasicMaterial({
+    map: warmPoolTex,
+    transparent: true,
+    opacity: 0.0,
+    blending: T.AdditiveBlending,
+    depthWrite: false
+  });
+  const glow = new T.Mesh(new T.PlaneGeometry(7.2, 7.2), glowMat);
+  glow.rotation.x = -Math.PI / 2;
+  glow.position.y = 0.27;
+  g.add(glow);
+  ark3d.warmGlowPlanes.push({ mat: glowMat, day: 0.0, sunset: 0.34, night: 0.68, rain: 0.56 });
+
   group.add(g);
 }
 
-function addSleekCar(T, group, x, z, rotY, bodyColor, emissiveMats) {
+/* --- SLEEK APPLE MAPS MINI-CAR WITH HEADLIGHT CONE --- */
+function addCityCar(T, group, x, z, rotY, bodyColor, coneTex) {
   const cg = new T.Group();
-  cg.position.set(x, 0.12, z);
+  cg.position.set(x, 0.10, z);
   cg.rotation.y = rotY;
 
-  const bodyMat = new T.MeshStandardMaterial({ color: bodyColor, roughness: 0.28, metalness: 0.55 });
-  const glassMat = new T.MeshStandardMaterial({ color: 0x101824, roughness: 0.12, metalness: 0.8 });
-  const tireMat = new T.MeshStandardMaterial({ color: 0x14171d, roughness: 0.9 });
+  const bodyMat = new T.MeshStandardMaterial({ color: bodyColor, roughness: 0.30, metalness: 0.45 });
+  const glassMat = new T.MeshStandardMaterial({ color: 0x162030, roughness: 0.14, metalness: 0.7 });
 
-  const base = new T.Mesh(new T.BoxGeometry(1.12, 0.36, 2.38), bodyMat);
-  base.position.y = 0.26; base.castShadow = true;
-  cg.add(base);
+  const base = new T.Mesh(new T.BoxGeometry(1.06, 0.34, 2.22), bodyMat);
+  base.position.y = 0.24; base.castShadow = true; cg.add(base);
+  const cabin = new T.Mesh(new T.BoxGeometry(0.88, 0.28, 1.15), glassMat);
+  cabin.position.set(0, 0.52, -0.05); cg.add(cabin);
+  const roof = new T.Mesh(new T.BoxGeometry(0.84, 0.05, 0.96), bodyMat);
+  roof.position.set(0, 0.68, -0.05); cg.add(roof);
 
-  const cabin = new T.Mesh(new T.BoxGeometry(0.96, 0.32, 1.24), glassMat);
-  cabin.position.set(0, 0.56, -0.06); cabin.castShadow = true;
-  cg.add(cabin);
+  const hlMat = new T.MeshStandardMaterial({ color: 0xfff8de, emissive: 0xffe4a0, emissiveIntensity: 0.2 });
+  const tlMat = new T.MeshStandardMaterial({ color: 0xff4c4c, emissive: 0xff2828, emissiveIntensity: 0.2 });
+  ark3d.emissiveMats.push({ mat: hlMat, day: 0.05, sunset: 1.4, night: 2.6, rain: 2.2 });
+  ark3d.emissiveMats.push({ mat: tlMat, day: 0.1, sunset: 1.2, night: 2.2, rain: 1.9 });
 
-  const roof = new T.Mesh(new T.BoxGeometry(0.92, 0.05, 1.04), bodyMat);
-  roof.position.set(0, 0.73, -0.06);
-  cg.add(roof);
+  const hl = new T.Mesh(new T.BoxGeometry(0.82, 0.08, 0.05), hlMat);
+  hl.position.set(0, 0.26, 1.12); cg.add(hl);
+  const tl = new T.Mesh(new T.BoxGeometry(0.82, 0.08, 0.05), tlMat);
+  tl.position.set(0, 0.26, -1.12); cg.add(tl);
 
-  // Subtle headlights & tail lights
-  const hlMat = new T.MeshStandardMaterial({ color: 0xfff7dd, emissive: 0xffe4a8, emissiveIntensity: 1.0 });
-  const tlMat = new T.MeshStandardMaterial({ color: 0xff4b4b, emissive: 0xff2b2b, emissiveIntensity: 1.0 });
-  emissiveMats.push({ mat: hlMat, day: 0.1, sunset: 1.4, night: 2.6 });
-  emissiveMats.push({ mat: tlMat, day: 0.15, sunset: 1.2, night: 2.2 });
-
-  const hl = new T.Mesh(new T.BoxGeometry(0.86, 0.08, 0.05), hlMat);
-  hl.position.set(0, 0.28, 1.20);
-  cg.add(hl);
-  const tl = new T.Mesh(new T.BoxGeometry(0.86, 0.08, 0.05), tlMat);
-  tl.position.set(0, 0.28, -1.20);
-  cg.add(tl);
-
-  [[-0.52, 0.68], [0.52, 0.68], [-0.52, -0.68], [0.52, -0.68]].forEach(([wx, wz]) => {
-    const wh = new T.Mesh(new T.CylinderGeometry(0.18, 0.18, 0.12, 10), tireMat);
-    wh.rotation.z = Math.PI / 2;
-    wh.position.set(wx, 0.18, wz);
-    cg.add(wh);
-  });
+  if (coneTex) {
+    const cMat = new T.MeshBasicMaterial({
+      map: coneTex,
+      transparent: true,
+      opacity: 0.0,
+      blending: T.AdditiveBlending,
+      depthWrite: false
+    });
+    const cone = new T.Mesh(new T.PlaneGeometry(2.2, 4.8), cMat);
+    cone.rotation.x = -Math.PI / 2;
+    cone.position.set(0, 0.03, 3.4);
+    cg.add(cone);
+    ark3d.headlightCones.push({ mat: cMat, day: 0.0, sunset: 0.26, night: 0.62, rain: 0.54 });
+  }
 
   group.add(cg);
   return cg;
 }
 
-/* --- ARCHITECTURAL CONTEXT TOWER BUILDER (NO MORE PLAIN BROWN BOXES!) --- */
-function addContextBuilding(T, scene, bx, bz, bw, bh, bd, theme, seed, emissiveMats) {
+/* --- APPLE MAPS DETAILED CITY BUILDING (SOFT CLAY/CERAMIC + ROOF DETAILS + SHOPFRONT + AO) --- */
+function addAppleCityBuilding(T, scene, cfg, rectAOMat, warmPoolTex, pool) {
+  const { x, z, w, h, d, palette, roofStyle, seed, cornerShop } = cfg;
+  const doShadow = cfg.castShadow !== false;
   const g = new T.Group();
-  g.position.set(bx, 0, bz);
+  g.position.set(x, 0, z);
 
-  // Sidewalk pad
-  const pad = new T.Mesh(
-    new T.BoxGeometry(bw + 1.8, 0.16, bd + 1.8),
-    new T.MeshStandardMaterial({ color: 0x878f9a, roughness: 0.9 })
-  );
-  pad.position.y = 0.08; pad.receiveShadow = true;
-  g.add(pad);
+  const ao = new T.Mesh(new T.PlaneGeometry(w + 2.0, d + 2.0), rectAOMat);
+  ao.rotation.x = -Math.PI / 2;
+  ao.position.y = 0.23;
+  g.add(ao);
 
-  // Podium base
-  const podH = Math.min(2.2, bh * 0.24);
-  const podMat = new T.MeshStandardMaterial({
-    color: theme === 'sand' ? 0x3b3835 : 0x222731,
-    roughness: 0.78
-  });
-  const pod = new T.Mesh(new T.BoxGeometry(bw + 0.5, podH, bd + 0.5), podMat);
-  pod.position.y = podH / 2 + 0.16; pod.castShadow = true; pod.receiveShadow = true;
-  g.add(pod);
+  let bodyMat = pool?.facades?.[palette];
+  if (!bodyMat) {
+    const cols = Math.max(3, Math.round(w * 0.85));
+    const rows = Math.max(2, Math.round(h * 0.72));
+    const fac = makeAppleMapsFacadeTextures(T, cols, rows, seed, palette);
+    bodyMat = new T.MeshStandardMaterial({
+      map: fac.map, emissive: 0xffd18c, emissiveMap: fac.emissiveMap, emissiveIntensity: 0.0, roughness: 0.72, metalness: 0.08
+    });
+    ark3d.emissiveMats.push({ mat: bodyMat, day: 0.0, sunset: 0.72, night: 1.55, rain: 1.15 });
+  }
 
-  // Windowed architectural facade
-  const cols = Math.max(3, Math.round(bw * 0.85));
-  const rows = Math.max(3, Math.round((bh - podH) * 0.72));
-  const tex = makeArchFacadeTextures(T, cols, rows, seed, theme);
-  const bMat = new T.MeshStandardMaterial({
-    map: tex.map,
-    emissive: 0xffd59c,
-    emissiveMap: tex.emissiveMap,
-    emissiveIntensity: 0.65,
-    roughness: 0.48,
-    metalness: 0.25
-  });
-  emissiveMats.push({ mat: bMat, day: 0.05, sunset: 0.72, night: 1.45 });
+  const roofMat = pool?.roofs?.[roofStyle] || pool?.roofs?.flat || new T.MeshStandardMaterial({ color: 0xbac4d2, roughness: 0.76, metalness: 0.08 });
 
-  const roofMat = new T.MeshStandardMaterial({ color: 0x323946, roughness: 0.85 });
-  const shaftH = bh - podH;
-  const shaft = new T.Mesh(new T.BoxGeometry(bw, shaftH, bd), [bMat, bMat, roofMat, roofMat, bMat, bMat]);
-  shaft.position.y = podH + shaftH / 2 + 0.16;
-  shaft.castShadow = true; shaft.receiveShadow = true;
+  const shaft = new T.Mesh(new T.BoxGeometry(w, h, d), [bodyMat, bodyMat, roofMat, roofMat, bodyMat, bodyMat]);
+  shaft.position.y = h / 2 + 0.22;
+  shaft.castShadow = doShadow;
+  shaft.receiveShadow = true;
   g.add(shaft);
 
-  // Architectural roof parapet + mechanical penthouse
-  const crown = new T.Mesh(
-    new T.BoxGeometry(bw + 0.24, 0.24, bd + 0.24),
-    new T.MeshStandardMaterial({ color: 0x454e5d, roughness: 0.7 })
-  );
-  crown.position.y = bh + 0.24;
-  g.add(crown);
+  const rimMat = palette === 'warm'
+    ? (pool?.rimWarm || new T.MeshStandardMaterial({ color: 0xdcd4c8, roughness: 0.78 }))
+    : (pool?.rimCool || new T.MeshStandardMaterial({ color: 0xcbd2de, roughness: 0.78 }));
+  const rim = new T.Mesh(new T.BoxGeometry(w + 0.22, 0.22, d + 0.22), rimMat);
+  rim.position.y = h + 0.26;
+  g.add(rim);
 
-  const mech = new T.Mesh(
-    new T.BoxGeometry(bw * 0.42, 0.85, bd * 0.42),
-    new T.MeshStandardMaterial({ color: 0x2c3340, roughness: 0.8 })
-  );
-  mech.position.set(bw * 0.12, bh + 0.72, -bd * 0.08);
-  mech.castShadow = true;
-  g.add(mech);
+  const innerDeck = new T.Mesh(new T.BoxGeometry(w - 0.36, 0.08, d - 0.36), roofMat);
+  innerDeck.position.y = h + 0.35;
+  g.add(innerDeck);
+
+  const rHash = ark3dHash(seed + '-roof');
+  if (roofStyle === 'hip' && h < 7.5) {
+    const mansard = new T.Mesh(
+      new T.ConeGeometry(Math.max(w, d) * 0.68, 1.35, 4),
+      pool?.roofs?.hip || new T.MeshStandardMaterial({ color: 0x667b9a, roughness: 0.72 })
+    );
+    mansard.rotation.y = Math.PI / 4;
+    mansard.scale.set(w / Math.max(w, d), 1, d / Math.max(w, d));
+    mansard.position.y = h + 1.0;
+    mansard.castShadow = doShadow;
+    g.add(mansard);
+  } else {
+    const mech = new T.Mesh(
+      new T.BoxGeometry(w * 0.34, 0.68, d * 0.30),
+      pool?.mech || new T.MeshStandardMaterial({ color: 0x9aa4b4, roughness: 0.8 })
+    );
+    mech.position.set((rHash - 0.5) * w * 0.3, h + 0.70, (0.5 - rHash) * d * 0.25);
+    mech.castShadow = doShadow;
+    g.add(mech);
+    if (rHash > 0.45) {
+      const ac = new T.Mesh(new T.BoxGeometry(0.65, 0.34, 0.65), pool?.ac || new T.MeshStandardMaterial({ color: 0xc8ced8, roughness: 0.75 }));
+      ac.position.set(-w * 0.22, h + 0.54, d * 0.18);
+      g.add(ac);
+    }
+  }
+
+  if (cornerShop) {
+    const shopMat = pool?.shop || new T.MeshStandardMaterial({ color: 0xfff0cc, emissive: 0xffbf66, emissiveIntensity: 0.1, roughness: 0.18 });
+    const shop = new T.Mesh(new T.BoxGeometry(w * 0.72, 1.35, d + 0.08), shopMat);
+    shop.position.y = 0.92;
+    g.add(shop);
+
+    if (warmPoolTex) {
+      const sGlowMat = new T.MeshBasicMaterial({
+        map: warmPoolTex,
+        transparent: true,
+        opacity: 0.0,
+        blending: T.AdditiveBlending,
+        depthWrite: false
+      });
+      const sGlow = new T.Mesh(new T.PlaneGeometry(w + 4.5, d + 4.5), sGlowMat);
+      sGlow.rotation.x = -Math.PI / 2;
+      sGlow.position.y = 0.25;
+      g.add(sGlow);
+      ark3d.warmGlowPlanes.push({ mat: sGlowMat, day: 0.0, sunset: 0.26, night: 0.54, rain: 0.44 });
+    }
+  }
 
   scene.add(g);
 }
 
-/* --- BUILD STUDIO-GRADE 3D NEIGHBORHOOD DIORAMA SCENE --- */
+/* --- BUILD FULL APPLE MAPS / ANYWHERE DETAILED 3D CITY SCENE --- */
 function buildArk3DScene(T, empObj, meta) {
   const scene = new T.Scene();
-  scene.fog = new T.FogExp2(0x4b3549, 0.0062);
+  scene.fog = new T.FogExp2(0xdce8f4, 0.0044);
 
   ark3d.emissiveMats = [];
   ark3d.lampLights = [];
+  ark3d.warmGlowPlanes = [];
+  ark3d.headlightCones = [];
   ark3d.waterTextures = [];
   ark3d.movingCars = [];
   ark3d.clouds = [];
+  ark3d.rainSystem = null;
 
-  // Gradient atmospheric sky dome
+  const circleAOMat = new T.MeshBasicMaterial({ map: makeSoftAOTexture(T, 'circle'), transparent: true, depthWrite: false });
+  const rectAOMat = new T.MeshBasicMaterial({ map: makeSoftAOTexture(T, 'rect'), transparent: true, depthWrite: false });
+  const warmPoolTex = makeWarmPoolGlowTexture(T, '255, 192, 108');
+  const coneTex = makeHeadlightConeTexture(T);
+
   ark3d.skyDomeMat = new T.MeshBasicMaterial({ side: T.BackSide, fog: false, depthWrite: false });
-  const skyDome = new T.Mesh(new T.SphereGeometry(175, 40, 24), ark3d.skyDomeMat);
+  const skyDome = new T.Mesh(new T.SphereGeometry(200, 40, 24), ark3d.skyDomeMat);
   scene.add(skyDome);
 
-  // Soft translucent high clouds
-  const cloudMat = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.14, depthWrite: false });
+  const cloudMat = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.26, depthWrite: false });
   for (let i = 0; i < 6; i++) {
     const cg = new T.Group();
     const ang = (i / 6) * Math.PI * 2;
-    const rad = 54 + (i % 3) * 16;
-    cg.position.set(Math.cos(ang) * rad, 32 + (i % 2) * 6, Math.sin(ang) * rad);
+    const rad = 58 + (i % 3) * 18;
+    cg.position.set(Math.cos(ang) * rad, 36 + (i % 2) * 5, Math.sin(ang) * rad);
     for (let k = 0; k < 3; k++) {
-      const puff = new T.Mesh(new T.SphereGeometry(4.2 + k * 1.1, 10, 8), cloudMat);
-      puff.position.set((k - 1) * 4.5, (k % 2) * 0.8, 0);
-      puff.scale.set(1.6, 0.38, 1.0);
+      const puff = new T.Mesh(new T.SphereGeometry(4.4 + k * 1.1, 10, 8), cloudMat);
+      puff.position.set((k - 1) * 4.8, (k % 2) * 0.7, 0);
+      puff.scale.set(1.7, 0.36, 1.0);
       cg.add(puff);
     }
     scene.add(cg);
     ark3d.clouds.push({ group: cg, speed: 0.006 + (i % 3) * 0.002 });
   }
 
-  // Calibrated Studio Lighting Rig
-  const hemi = new T.HemisphereLight(0xffd7a8, 0x263142, 0.92);
+  const hemi = new T.HemisphereLight(0xf0f7ff, 0x8f98a6, 1.15);
   scene.add(hemi);
 
-  const sun = new T.DirectionalLight(0xffb16b, 1.9);
-  sun.position.set(36, 22, 18);
+  const sun = new T.DirectionalLight(0xfff9ec, 1.65);
+  sun.position.set(34, 48, 26);
   sun.castShadow = true;
-  sun.shadow.mapSize.width = 2048;
-  sun.shadow.mapSize.height = 2048;
-  sun.shadow.camera.near = 4;
-  sun.shadow.camera.far = 135;
+  sun.shadow.mapSize.width = 1024;
+  sun.shadow.mapSize.height = 1024;
+  sun.shadow.camera.near = 6;
+  sun.shadow.camera.far = 140;
   sun.shadow.camera.left = -46;
   sun.shadow.camera.right = 46;
   sun.shadow.camera.top = 46;
   sun.shadow.camera.bottom = -46;
-  sun.shadow.bias = -0.0005;
-  sun.shadow.radius = 2.4;
+  sun.shadow.bias = -0.00045;
+  sun.shadow.radius = 2.6;
   scene.add(sun);
 
-  const rim = new T.DirectionalLight(0x52b2ff, 0.58);
-  rim.position.set(-28, 16, -24);
+  const rim = new T.DirectionalLight(0x90c8ff, 0.38);
+  rim.position.set(-30, 18, -28);
   scene.add(rim);
 
   ark3d.lights = { hemi, sun, rim, cloudMat };
 
-  // Wide Seamless Urban Ground (extends smoothly into horizon fog!)
-  const grassTex = makeUrbanGroundTexture(T);
-  const ground = new T.Mesh(
-    new T.PlaneGeometry(340, 340),
-    new T.MeshStandardMaterial({ map: grassTex, roughness: 0.95, metalness: 0.02 })
+  // Continuous urban ground + road & sidewalk materials
+  const baseGroundMat = new T.MeshStandardMaterial({ color: 0xdce1e8, roughness: 0.92, metalness: 0.02 });
+  const baseGround = new T.Mesh(new T.PlaneGeometry(380, 380), baseGroundMat);
+  baseGround.rotation.x = -Math.PI / 2;
+  baseGround.receiveShadow = true;
+  scene.add(baseGround);
+
+  const roadTex = makeAppleRoadTexture(T);
+  const roadMat = new T.MeshStandardMaterial({ map: roadTex, color: 0xbcc5d4, roughness: 0.72, metalness: 0.08 });
+  const crossMat = new T.MeshStandardMaterial({ color: 0xb2bccb, roughness: 0.74, metalness: 0.08 });
+  const sidewalkTex = makeSidewalkTileTexture(T);
+  const sidewalkMat = new T.MeshStandardMaterial({ map: sidewalkTex, color: 0xf0ede6, roughness: 0.86, metalness: 0.02 });
+  const parkGrassMat = new T.MeshStandardMaterial({ map: makeParkGrassTexture(T), color: 0xffffff, roughness: 0.92 });
+  ark3d.cityMaterials = { baseGroundMat, roadMat, crossMat, sidewalkMat, parkGrassMat };
+
+  const roadCoords = [-9.5, 9.5, -30.5, 30.5];
+  roadCoords.forEach((coord) => {
+    const rZ = new T.Mesh(new T.PlaneGeometry(5.6, 240), roadMat);
+    rZ.rotation.x = -Math.PI / 2; rZ.position.set(coord, 0.04, 0); rZ.receiveShadow = true; scene.add(rZ);
+    const rX = new T.Mesh(new T.PlaneGeometry(240, 5.6), roadMat);
+    rX.rotation.x = -Math.PI / 2; rX.position.set(0, 0.05, coord); rX.receiveShadow = true; scene.add(rX);
+  });
+
+  const stripeMat = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.82 });
+  [[-9.5, -9.5], [9.5, -9.5], [-9.5, 9.5], [9.5, 9.5]].forEach(([ix, iz]) => {
+    const patch = new T.Mesh(new T.PlaneGeometry(6.0, 6.0), crossMat);
+    patch.rotation.x = -Math.PI / 2; patch.position.set(ix, 0.06, iz); patch.receiveShadow = true; scene.add(patch);
+    for (let s = -2.0; s <= 2.01; s += 0.8) {
+      const nS = new T.Mesh(new T.PlaneGeometry(0.38, 1.35), stripeMat);
+      nS.rotation.x = -Math.PI / 2; nS.position.set(ix + s, 0.075, iz - 3.6); scene.add(nS);
+      const sS = nS.clone(); sS.position.set(ix + s, 0.075, iz + 3.6); scene.add(sS);
+      const wS = new T.Mesh(new T.PlaneGeometry(1.35, 0.38), stripeMat);
+      wS.rotation.x = -Math.PI / 2; wS.position.set(ix - 3.6, 0.075, iz + s); scene.add(wS);
+      const eS = wS.clone(); eS.position.set(ix + 3.6, 0.075, iz + s); scene.add(eS);
+    }
+  });
+
+  // Real Street Name Labels Engraved on Roads (Apple Maps / Anywhere signature!)
+  const mainStreetName = (empObj.end || `Rua ${empObj.bairro || 'Central'}`).split(',')[0].trim();
+  const secondStreetName = `Av. ${empObj.bairro || empObj.cidade || 'Brasil'}`;
+  const lbl1 = new T.Mesh(
+    new T.PlaneGeometry(12.5, 1.55),
+    new T.MeshBasicMaterial({ map: makeStreetLabelTexture(T, mainStreetName), transparent: true, depthWrite: false })
   );
-  ground.rotation.x = -Math.PI / 2;
-  ground.receiveShadow = true;
-  scene.add(ground);
+  lbl1.rotation.x = -Math.PI / 2; lbl1.position.set(0, 0.09, 9.5); scene.add(lbl1);
 
-  // Avenue Roads & Crosswalks
-  const roadTex = makeAsphaltTexture(T);
-  const roadMat = new T.MeshStandardMaterial({ map: roadTex, roughness: 0.78, metalness: 0.06 });
-  const sidewalkTex = makeSidewalkTexture(T);
-  const sidewalkMat = new T.MeshStandardMaterial({ map: sidewalkTex, color: 0xb7bdc7, roughness: 0.86 });
+  const lbl2 = new T.Mesh(
+    new T.PlaneGeometry(12.5, 1.55),
+    new T.MeshBasicMaterial({ map: makeStreetLabelTexture(T, secondStreetName), transparent: true, depthWrite: false })
+  );
+  lbl2.rotation.x = -Math.PI / 2; lbl2.rotation.z = Math.PI / 2; lbl2.position.set(9.5, 0.09, 0); scene.add(lbl2);
 
-  const roadZ = new T.Mesh(new T.PlaneGeometry(6.2, 220), roadMat);
-  roadZ.rotation.x = -Math.PI / 2; roadZ.position.set(9.4, 0.04, 0); roadZ.receiveShadow = true;
-  scene.add(roadZ);
+  // Raised Sidewalk Urban City Blocks (3×3 core blocks)
+  const blockCenters = [-20, 0, 20];
+  blockCenters.forEach(bx => {
+    blockCenters.forEach(bz => {
+      const bw = bx === 0 ? 13.4 : 15.2;
+      const bd = bz === 0 ? 13.4 : 15.2;
+      const pad = new T.Mesh(new T.BoxGeometry(bw, 0.22, bd), sidewalkMat);
+      pad.position.set(bx, 0.11, bz);
+      pad.receiveShadow = true;
+      scene.add(pad);
+    });
+  });
 
-  const roadX = new T.Mesh(new T.PlaneGeometry(220, 6.2), roadMat);
-  roadX.rotation.x = -Math.PI / 2; roadX.position.set(0, 0.05, 9.2); roadX.receiveShadow = true;
-  scene.add(roadX);
-
-  // Intersection Asphalt Patch + Painted Crosswalks (4 sides)
-  const crossPatch = new T.Mesh(new T.PlaneGeometry(6.6, 6.6), new T.MeshStandardMaterial({ color: 0x242933, roughness: 0.82 }));
-  crossPatch.rotation.x = -Math.PI / 2; crossPatch.position.set(9.4, 0.06, 9.2); crossPatch.receiveShadow = true;
-  scene.add(crossPatch);
-
-  const stripeMat = new T.MeshBasicMaterial({ color: 0xdde3ec, transparent: true, opacity: 0.65 });
-  for (let s = -2.2; s <= 2.21; s += 0.88) {
-    // North & South crosswalks across roadZ
-    const nS = new T.Mesh(new T.PlaneGeometry(0.42, 1.5), stripeMat);
-    nS.rotation.x = -Math.PI / 2; nS.position.set(9.4 + s, 0.075, 5.2); scene.add(nS);
-    const sS = nS.clone(); sS.position.set(9.4 + s, 0.075, 13.2); scene.add(sS);
-    // West & East crosswalks across roadX
-    const wS = new T.Mesh(new T.PlaneGeometry(1.5, 0.42), stripeMat);
-    wS.rotation.x = -Math.PI / 2; wS.position.set(5.4, 0.075, 9.2 + s); scene.add(wS);
-    const eS = wS.clone(); eS.position.set(13.4, 0.075, 9.2 + s); scene.add(eS);
-  }
-
-  // Hero Urban Lot Raised Sidewalk Plinth + Architectural Courtyard
-  const lotPad = new T.Mesh(new T.BoxGeometry(12.6, 0.24, 12.6), sidewalkMat);
-  lotPad.position.set(0, 0.12, 0); lotPad.receiveShadow = true;
-  scene.add(lotPad);
-
-  // Porte-cochère Driveway Apron
-  const drive = new T.Mesh(new T.BoxGeometry(4.4, 0.14, 4.4), new T.MeshStandardMaterial({ color: 0x5c6472, roughness: 0.85 }));
-  drive.position.set(2.2, 0.08, 6.4); drive.receiveShadow = true;
-  scene.add(drive);
-
-  // Shared Studio Architectural Materials
   const woodTex = makeWoodDeckTexture(T);
   const woodMat = new T.MeshStandardMaterial({ map: woodTex, roughness: 0.72 });
-  const warmConcrete = new T.MeshStandardMaterial({ color: 0xe6e2da, roughness: 0.68 });
-  const darkMetal = new T.MeshStandardMaterial({ color: 0x1b202b, roughness: 0.35, metalness: 0.68 });
+  const heroStone = new T.MeshStandardMaterial({ color: 0xf4f0e8, roughness: 0.62 });
+  const darkMetal = new T.MeshStandardMaterial({ color: 0x222836, roughness: 0.35, metalness: 0.65 });
   const glassRailMat = new T.MeshStandardMaterial({
-    color: 0x7dd4ff,
-    roughness: 0.08,
-    metalness: 0.55,
-    transparent: true,
-    opacity: 0.44
+    color: 0x7fd6ff, roughness: 0.10, metalness: 0.55, transparent: true, opacity: 0.46
   });
   const poolTex = makeWaterCausticsTexture(T);
   ark3d.waterTextures.push(poolTex);
   const poolMat = new T.MeshStandardMaterial({
-    map: poolTex,
-    color: 0x45d6ff,
-    emissive: 0x1e8ec6,
-    emissiveIntensity: 0.65,
-    roughness: 0.12,
-    metalness: 0.35
+    map: poolTex, color: 0x50d0ff, emissive: 0x1a8ac2, emissiveIntensity: 0.25, roughness: 0.12, metalness: 0.32
   });
-  ark3d.emissiveMats.push({ mat: poolMat, day: 0.22, sunset: 0.68, night: 1.35 });
+  ark3d.emissiveMats.push({ mat: poolMat, day: 0.20, sunset: 0.68, night: 1.35, rain: 0.90 });
 
-  // === HERO PROPERTY ARCHITECTURE ===
+  // === HERO PROPERTY MONUMENT ARCHITECTURE ===
   const heroGroup = new T.Group();
   const seed = (empObj.nome || 'ark') + (empObj.bairro || '');
 
+  const heroAO = new T.Mesh(new T.PlaneGeometry(11.4, 10.6), rectAOMat);
+  heroAO.rotation.x = -Math.PI / 2; heroAO.position.y = 0.23;
+  heroGroup.add(heroAO);
+
   if (meta.isHouse) {
-    // Luxury Modernist L-Shaped House with Cantilevered Wood Volume & Pool Deck
-    const plinth = new T.Mesh(new T.BoxGeometry(9.6, 0.36, 7.6), warmConcrete);
+    const plinth = new T.Mesh(new T.BoxGeometry(9.6, 0.32, 7.6), heroStone);
     plinth.position.set(0.4, 0.38, 0.2); plinth.receiveShadow = true; heroGroup.add(plinth);
-
-    const gf = new T.Mesh(new T.BoxGeometry(7.2, 2.5, 5.2), warmConcrete);
+    const gf = new T.Mesh(new T.BoxGeometry(7.2, 2.5, 5.2), heroStone);
     gf.position.set(0.6, 1.8, 0.6); gf.castShadow = true; gf.receiveShadow = true; heroGroup.add(gf);
-
-    // Panoramic glowing living room glass wall
-    const livingGlass = new T.MeshStandardMaterial({
-      color: 0xffe4b4, emissive: 0xffc674, emissiveIntensity: 0.9, roughness: 0.12, metalness: 0.4
-    });
-    ark3d.emissiveMats.push({ mat: livingGlass, day: 0.12, sunset: 0.95, night: 1.75 });
+    const livingGlass = new T.MeshStandardMaterial({ color: 0x5c7c9e, emissive: 0xffc674, emissiveIntensity: 0.1, roughness: 0.14, metalness: 0.45 });
+    ark3d.emissiveMats.push({ mat: livingGlass, day: 0.08, sunset: 0.95, night: 1.75, rain: 1.35 });
     const gPane = new T.Mesh(new T.BoxGeometry(5.8, 2.05, 5.34), livingGlass);
     gPane.position.set(0.4, 1.7, 0.6); heroGroup.add(gPane);
-
-    // Cantilevered upper floor in warm wood slats & concrete frame
     const uf = new T.Mesh(new T.BoxGeometry(7.8, 2.35, 4.6), woodMat);
     uf.position.set(-0.2, 4.2, 0.1); uf.castShadow = true; uf.receiveShadow = true; heroGroup.add(uf);
-
-    const uFrame = new T.Mesh(new T.BoxGeometry(8.2, 0.26, 5.0), warmConcrete);
+    const uFrame = new T.Mesh(new T.BoxGeometry(8.2, 0.26, 5.0), heroStone);
     uFrame.position.set(-0.2, 5.45, 0.1); uFrame.castShadow = true; heroGroup.add(uFrame);
-
-    const uGlass = new T.Mesh(new T.BoxGeometry(4.8, 1.55, 4.72), livingGlass);
-    uGlass.position.set(0.2, 4.2, 0.1); heroGroup.add(uGlass);
-
-    // Backyard Wood Deck + Glowing Pool
     const deck = new T.Mesh(new T.BoxGeometry(6.8, 0.22, 4.8), woodMat);
     deck.position.set(-4.2, 0.34, -2.6); deck.receiveShadow = true; heroGroup.add(deck);
     const pool = new T.Mesh(new T.BoxGeometry(4.2, 0.18, 2.4), poolMat);
     pool.position.set(-4.4, 0.44, -2.7); heroGroup.add(pool);
   } else {
-    // Signature Contemporary High-Rise Condo Tower (Layered Podium + Balconies + Wood Brise + Infinity Pool Rooftop)
     const podH = 2.85;
     const pod = new T.Mesh(
       new T.BoxGeometry(8.8, podH, 8.2),
-      new T.MeshStandardMaterial({ color: 0x202530, roughness: 0.62, metalness: 0.18 })
+      new T.MeshStandardMaterial({ color: 0x384152, roughness: 0.58, metalness: 0.18 })
     );
-    pod.position.y = podH / 2 + 0.24; pod.castShadow = true; pod.receiveShadow = true;
+    pod.position.y = podH / 2 + 0.22; pod.castShadow = true; pod.receiveShadow = true;
     heroGroup.add(pod);
 
-    // Double-height glowing lobby glass + architectural columns
     const lobbyMat = new T.MeshStandardMaterial({
-      color: 0xffebc4, emissive: 0xffc778, emissiveIntensity: 0.95, roughness: 0.12, metalness: 0.42
+      color: 0xffecc8, emissive: 0xffc670, emissiveIntensity: 0.18, roughness: 0.14, metalness: 0.40
     });
-    ark3d.emissiveMats.push({ mat: lobbyMat, day: 0.14, sunset: 0.95, night: 1.85 });
+    ark3d.emissiveMats.push({ mat: lobbyMat, day: 0.14, sunset: 1.05, night: 1.95, rain: 1.50 });
     const lobby = new T.Mesh(new T.BoxGeometry(5.6, 2.25, 0.24), lobbyMat);
-    lobby.position.set(0, 1.48, 4.08);
+    lobby.position.set(0, 1.46, 4.08);
     heroGroup.add(lobby);
 
-    // Sleek cantilevered wood-lined entrance canopy (Marquise)
-    const canopy = new T.Mesh(new T.BoxGeometry(6.2, 0.24, 2.1), darkMetal);
-    canopy.position.set(0, 2.68, 4.75); canopy.castShadow = true;
-    heroGroup.add(canopy);
-    const canopyUnder = new T.Mesh(new T.BoxGeometry(5.8, 0.08, 1.8), woodMat);
-    canopyUnder.position.set(0, 2.53, 4.72);
-    heroGroup.add(canopyUnder);
+    const lobGlowMat = new T.MeshBasicMaterial({ map: warmPoolTex, transparent: true, opacity: 0.0, blending: T.AdditiveBlending, depthWrite: false });
+    const lobGlow = new T.Mesh(new T.PlaneGeometry(8.5, 6.2), lobGlowMat);
+    lobGlow.rotation.x = -Math.PI / 2; lobGlow.position.set(0, 0.26, 5.2);
+    heroGroup.add(lobGlow);
+    ark3d.warmGlowPlanes.push({ mat: lobGlowMat, day: 0.0, sunset: 0.35, night: 0.72, rain: 0.58 });
 
-    // Lobby columns + front reflecting pool
+    const canopy = new T.Mesh(new T.BoxGeometry(6.2, 0.24, 2.1), darkMetal);
+    canopy.position.set(0, 2.66, 4.75); canopy.castShadow = true; heroGroup.add(canopy);
+    const canopyUnder = new T.Mesh(new T.BoxGeometry(5.8, 0.08, 1.8), woodMat);
+    canopyUnder.position.set(0, 2.51, 4.72); heroGroup.add(canopyUnder);
     [-2.5, -0.85, 0.85, 2.5].forEach(cx => {
-      const col = new T.Mesh(new T.BoxGeometry(0.20, 2.45, 0.28), warmConcrete);
-      col.position.set(cx, 1.45, 4.22); col.castShadow = true; heroGroup.add(col);
+      const col = new T.Mesh(new T.BoxGeometry(0.20, 2.45, 0.28), heroStone);
+      col.position.set(cx, 1.43, 4.22); col.castShadow = true; heroGroup.add(col);
     });
     const frontPool = new T.Mesh(new T.BoxGeometry(3.2, 0.12, 1.4), poolMat);
-    frontPool.position.set(-2.9, 0.28, 4.95);
-    heroGroup.add(frontPool);
+    frontPool.position.set(-2.9, 0.28, 4.95); heroGroup.add(frontPool);
 
-    // Main Tower Shaft with High-Def Multi-Tone Windows
     const shaftH = meta.heroH - podH;
     const tW = 6.5, tD = 5.9;
-    const fac = makeArchFacadeTextures(T, 6, Math.max(6, Math.round(meta.floors * 0.85)), seed, 'hero');
+    const fac = makeAppleMapsFacadeTextures(T, 6, Math.max(6, Math.round(meta.floors * 0.85)), seed, 'hero');
     const shaftMat = new T.MeshStandardMaterial({
       map: fac.map,
       emissive: 0xffd596,
       emissiveMap: fac.emissiveMap,
-      emissiveIntensity: 0.85,
-      roughness: 0.36,
-      metalness: 0.28
+      emissiveIntensity: 0.0,
+      roughness: 0.42,
+      metalness: 0.22
     });
-    ark3d.emissiveMats.push({ mat: shaftMat, day: 0.06, sunset: 0.88, night: 1.65 });
-    const shaftTopMat = new T.MeshStandardMaterial({ color: 0x262d38, roughness: 0.8 });
+    ark3d.emissiveMats.push({ mat: shaftMat, day: 0.0, sunset: 0.88, night: 1.65, rain: 1.30 });
+    const shaftTopMat = new T.MeshStandardMaterial({ color: 0x9aa4b4, roughness: 0.78 });
     const shaft = new T.Mesh(new T.BoxGeometry(tW, shaftH, tD), [shaftMat, shaftMat, shaftTopMat, shaftTopMat, shaftMat, shaftMat]);
-    shaft.position.y = podH + shaftH / 2 + 0.24;
+    shaft.position.y = podH + shaftH / 2 + 0.22;
     shaft.castShadow = true; shaft.receiveShadow = true;
     heroGroup.add(shaft);
 
-    // Articulated Corner Concrete Pilasters + Vertical Wood Brise Accent
     [[-tW / 2, -tD / 2], [tW / 2, -tD / 2], [-tW / 2, tD / 2], [tW / 2, tD / 2]].forEach(([px, pz]) => {
-      const pil = new T.Mesh(new T.BoxGeometry(0.42, shaftH + 0.2, 0.42), warmConcrete);
-      pil.position.set(px, podH + shaftH / 2 + 0.24, pz); pil.castShadow = true; heroGroup.add(pil);
+      const pil = new T.Mesh(new T.BoxGeometry(0.42, shaftH + 0.2, 0.42), heroStone);
+      pil.position.set(px, podH + shaftH / 2 + 0.22, pz); pil.castShadow = true; heroGroup.add(pil);
     });
-    // Vertical Cumaru Wood Brise Slats on right facade strip
     for (let s = 0; s < 5; s++) {
       const slat = new T.Mesh(new T.BoxGeometry(0.08, shaftH - 0.6, 0.24), woodMat);
-      slat.position.set(tW / 2 + 0.14, podH + shaftH / 2 + 0.24, -1.6 + s * 0.72);
-      slat.castShadow = true;
-      heroGroup.add(slat);
+      slat.position.set(tW / 2 + 0.14, podH + shaftH / 2 + 0.22, -1.6 + s * 0.72);
+      slat.castShadow = true; heroGroup.add(slat);
     }
 
-    // Real 3D Gourmet Balconies (White Slab + Translucent Blue-Green Glass Railing)
     const bandCount = Math.min(8, Math.max(4, Math.floor(meta.floors / 2)));
     for (let i = 1; i <= bandCount; i++) {
-      const fy = podH + 0.24 + (shaftH / (bandCount + 0.4)) * i;
-      const slab = new T.Mesh(new T.BoxGeometry(tW + 0.85, 0.18, tD + 0.85), warmConcrete);
-      slab.position.y = fy; slab.castShadow = true; slab.receiveShadow = true;
-      heroGroup.add(slab);
+      const fy = podH + 0.22 + (shaftH / (bandCount + 0.4)) * i;
+      const slab = new T.Mesh(new T.BoxGeometry(tW + 0.85, 0.18, tD + 0.85), heroStone);
+      slab.position.y = fy; slab.castShadow = true; slab.receiveShadow = true; heroGroup.add(slab);
 
-      // Front & Side glass balcony balustrades
       const railF = new T.Mesh(new T.BoxGeometry(tW + 0.72, 0.46, 0.06), glassRailMat);
-      railF.position.set(0, fy + 0.30, (tD + 0.76) / 2);
-      heroGroup.add(railF);
+      railF.position.set(0, fy + 0.30, (tD + 0.76) / 2); heroGroup.add(railF);
       const railB = railF.clone(); railB.position.z = -(tD + 0.76) / 2; heroGroup.add(railB);
       const railL = new T.Mesh(new T.BoxGeometry(0.06, 0.46, tD + 0.72), glassRailMat);
       railL.position.set(-(tW + 0.76) / 2, fy + 0.30, 0); heroGroup.add(railL);
       const railR = railL.clone(); railR.position.x = (tW + 0.76) / 2; heroGroup.add(railR);
     }
 
-    // Magazine-Quality Rooftop Leisure Deck + Infinity Pool + Wood Pergola + Loungers
-    const roofY = meta.heroH + 0.34;
-    const rSlab = new T.Mesh(new T.BoxGeometry(tW + 0.9, 0.28, tD + 0.9), warmConcrete);
+    const roofY = meta.heroH + 0.32;
+    const rSlab = new T.Mesh(new T.BoxGeometry(tW + 0.9, 0.28, tD + 0.9), heroStone);
     rSlab.position.y = roofY - 0.12; rSlab.castShadow = true; heroGroup.add(rSlab);
-
     const rDeck = new T.Mesh(new T.BoxGeometry(tW + 0.3, 0.14, tD + 0.3), woodMat);
     rDeck.position.y = roofY + 0.08; rDeck.receiveShadow = true; heroGroup.add(rDeck);
 
-    // Rooftop Infinity Pool
-    const rPoolRim = new T.Mesh(new T.BoxGeometry(3.9, 0.24, 2.35), warmConcrete);
+    const rPoolRim = new T.Mesh(new T.BoxGeometry(3.9, 0.24, 2.35), heroStone);
     rPoolRim.position.set(-1.1, roofY + 0.18, -0.8); heroGroup.add(rPoolRim);
     const rPool = new T.Mesh(new T.BoxGeometry(3.6, 0.22, 2.05), poolMat);
     rPool.position.set(-1.1, roofY + 0.24, -0.8); heroGroup.add(rPool);
 
-    // Rooftop Sky Lounge + Wood Pergola Beams
     const loungeGlass = new T.Mesh(new T.BoxGeometry(2.1, 1.35, 2.2), lobbyMat);
     loungeGlass.position.set(1.75, roofY + 0.80, -0.8); heroGroup.add(loungeGlass);
     const loungeRoof = new T.Mesh(new T.BoxGeometry(2.5, 0.16, 2.6), darkMetal);
     loungeRoof.position.set(1.75, roofY + 1.52, -0.8); loungeRoof.castShadow = true; heroGroup.add(loungeRoof);
 
-    // Pergola over front rooftop terrace
     for (let b = 0; b < 5; b++) {
       const beam = new T.Mesh(new T.BoxGeometry(0.10, 0.12, 1.9), woodMat);
       beam.position.set(-1.6 + b * 0.65, roofY + 1.32, 1.55);
       beam.castShadow = true; heroGroup.add(beam);
     }
-    // Minimalist white sun loungers
     [-1.8, -1.0, -0.2].forEach(lx => {
-      const ch = new T.Mesh(new T.BoxGeometry(0.42, 0.14, 1.05), warmConcrete);
+      const ch = new T.Mesh(new T.BoxGeometry(0.42, 0.14, 1.05), heroStone);
       ch.position.set(lx, roofY + 0.22, 1.5); heroGroup.add(ch);
     });
 
-    // Panoramic Rooftop Glass Parapet
     const pF = new T.Mesh(new T.BoxGeometry(tW + 0.78, 0.68, 0.06), glassRailMat);
     pF.position.set(0, roofY + 0.36, (tD + 0.78) / 2); heroGroup.add(pF);
     const pB = pF.clone(); pB.position.z = -(tD + 0.78) / 2; heroGroup.add(pB);
@@ -1030,38 +1070,20 @@ function buildArk3DScene(T, empObj, meta) {
     pL.position.set(-(tW + 0.78) / 2, roofY + 0.36, 0); heroGroup.add(pL);
     const pR = pL.clone(); pR.position.x = (tW + 0.78) / 2; heroGroup.add(pR);
 
-    // Subtle Sapphire Crown Accent Line (Ark signature!)
-    const crownGlow = new T.MeshStandardMaterial({ color: 0x74ceff, emissive: 0x52b2ff, emissiveIntensity: 1.4 });
-    ark3d.emissiveMats.push({ mat: crownGlow, day: 0.3, sunset: 1.4, night: 2.3 });
+    const crownGlow = new T.MeshStandardMaterial({ color: 0x52b2ff, emissive: 0x52b2ff, emissiveIntensity: 0.4 });
+    ark3d.emissiveMats.push({ mat: crownGlow, day: 0.25, sunset: 1.4, night: 2.3, rain: 1.9 });
     const cStrip = new T.Mesh(new T.BoxGeometry(2.54, 0.07, 2.64), crownGlow);
-    cStrip.position.set(1.75, roofY + 1.62, -0.8);
-    heroGroup.add(cStrip);
+    cStrip.position.set(1.75, roofY + 1.62, -0.8); heroGroup.add(cStrip);
   }
   scene.add(heroGroup);
 
-  // Sculpted Front Landscaping & Palms around Hero Lot
-  addSculptedTree(T, scene, -5.2, 4.9, 0.92, 'palm');
-  addSculptedTree(T, scene, 5.2, 4.8, 0.88, 'palm');
-  addSculptedTree(T, scene, -5.2, -4.6, 0.95, 'canopy');
-  addBushRow(T, scene, [
-    [-4.2, 5.2, 0.38], [-3.4, 5.2, 0.34], [3.6, 5.2, 0.38], [4.4, 5.2, 0.34],
-    [-5.4, 1.5, 0.42], [-5.4, 0.2, 0.38], [-5.4, -1.2, 0.40]
-  ]);
+  addAppleMapsTree(T, scene, -5.4, 5.1, 0.95, circleAOMat, 'palm');
+  addAppleMapsTree(T, scene, 5.4, 5.0, 0.90, circleAOMat, 'palm');
+  addAppleMapsTree(T, scene, -5.5, -4.8, 1.0, circleAOMat, 'apple');
+  addAppleMapsTree(T, scene, 5.3, -4.6, 0.92, circleAOMat, 'apple');
+  addCityCar(T, scene, 2.4, 5.6, 0.12, 0xf8fafc, null);
 
-  // Parked Resident Car in Porte-Cochère
-  addSleekCar(T, scene, 2.2, 5.8, 0.14, 0xf2f4f8, ark3d.emissiveMats);
-
-  // Subtle Moving Avenue Traffic (3 sleek vehicles gliding smoothly)
-  const car1 = addSleekCar(T, scene, 8.0, -32, 0, 0x3b82f6, ark3d.emissiveMats);
-  const car2 = addSleekCar(T, scene, 10.8, 34, Math.PI, 0xe2e8f0, ark3d.emissiveMats);
-  const car3 = addSleekCar(T, scene, -38, 10.6, Math.PI / 2, 0x94a3b8, ark3d.emissiveMats);
-  ark3d.movingCars.push(
-    { mesh: car1, axis: 'z', dir: 1, min: -46, max: 46, speed: 0.075 },
-    { mesh: car2, axis: 'z', dir: -1, min: -46, max: 46, speed: 0.068 },
-    { mesh: car3, axis: 'x', dir: 1, min: -46, max: 46, speed: 0.062 }
-  );
-
-  // === SURROUNDING REAL PLACES FROM empObj.near & COMPARABLE NEIGHBOR ===
+  // === SURROUNDING REAL PLACES ===
   meta.places.forEach((pl) => {
     if (pl.kind === 'hero' || pl.kind === 'amenity') return;
     const gx = pl.slotX || 0, gz = pl.slotZ || 0;
@@ -1069,155 +1091,228 @@ function buildArk3DScene(T, empObj, meta) {
     if (pl.kind === 'park') {
       const pg = new T.Group();
       pg.position.set(gx, 0, gz);
-      // Raised manicured park lawn island + stone walkway ring
-      const lawn = new T.Mesh(
-        new T.CylinderGeometry(6.8, 7.1, 0.22, 32),
-        new T.MeshStandardMaterial({ color: 0x4b7444, roughness: 0.92 })
-      );
-      lawn.position.y = 0.11; lawn.receiveShadow = true; pg.add(lawn);
 
-      const walkRing = new T.Mesh(
-        new T.RingGeometry(2.6, 3.65, 32),
-        new T.MeshStandardMaterial({ color: 0xc9c4b8, roughness: 0.88 })
-      );
-      walkRing.rotation.x = -Math.PI / 2; walkRing.position.y = 0.24; walkRing.receiveShadow = true;
-      pg.add(walkRing);
+      const lawn = new T.Mesh(new T.BoxGeometry(14.0, 0.14, 14.0), parkGrassMat);
+      lawn.position.y = 0.28; lawn.receiveShadow = true; pg.add(lawn);
 
-      // Reflecting pond with animated caustics
+      const pathMat = new T.MeshStandardMaterial({ color: 0xe9e3d8, roughness: 0.88 });
+      const p1 = new T.Mesh(new T.BoxGeometry(13.8, 0.04, 1.6), pathMat);
+      p1.position.y = 0.36; p1.receiveShadow = true; pg.add(p1);
+      const p2 = new T.Mesh(new T.BoxGeometry(1.6, 0.04, 13.8), pathMat);
+      p2.position.y = 0.36; p2.receiveShadow = true; pg.add(p2);
+      const plazaRing = new T.Mesh(new T.CylinderGeometry(3.7, 3.7, 0.05, 32), pathMat);
+      plazaRing.position.y = 0.36; plazaRing.receiveShadow = true; pg.add(plazaRing);
+
       const pondTex = makeWaterCausticsTexture(T);
       ark3d.waterTextures.push(pondTex);
       const pondMat = new T.MeshStandardMaterial({
-        map: pondTex, color: 0x48c9f0, emissive: 0x166494, emissiveIntensity: 0.42, roughness: 0.15, metalness: 0.4
+        map: pondTex, color: 0x52c2f6, emissive: 0x166494, emissiveIntensity: 0.15, roughness: 0.14, metalness: 0.35
       });
-      ark3d.emissiveMats.push({ mat: pondMat, day: 0.18, sunset: 0.45, night: 0.85 });
-      const pond = new T.Mesh(new T.CylinderGeometry(2.55, 2.55, 0.16, 28), pondMat);
-      pond.position.y = 0.19; pg.add(pond);
+      ark3d.emissiveMats.push({ mat: pondMat, day: 0.15, sunset: 0.45, night: 0.88, rain: 0.62 });
+      const pond = new T.Mesh(new T.CylinderGeometry(2.65, 2.65, 0.08, 28), pondMat);
+      pond.position.y = 0.38; pg.add(pond);
 
-      // Park Wooden Viewing Deck + Warm Bollard Lamps
-      const pDeck = new T.Mesh(new T.BoxGeometry(2.2, 0.16, 1.4), woodMat);
-      pDeck.position.set(2.4, 0.28, 0.2); pg.add(pDeck);
+      const pDeck = new T.Mesh(new T.BoxGeometry(2.0, 0.14, 1.3), woodMat);
+      pDeck.position.set(2.4, 0.42, 0.2); pg.add(pDeck);
 
-      [[-3.8, -3.2, 1.15, 'canopy'], [-4.6, 1.6, 1.0, 'cypress'], [3.9, -3.5, 1.2, 'cypress'],
-       [4.4, 2.2, 1.05, 'canopy'], [0.4, -4.8, 1.0, 'canopy'], [-2.4, 4.4, 0.95, 'palm'], [2.9, 4.1, 0.92, 'canopy']
-      ].forEach(([tx, tz, sc, kind]) => addSculptedTree(T, pg, tx, tz, sc, kind));
+      [[-4.4, -4.2, 1.15, 'apple'], [-4.8, 3.6, 1.05, 'apple'], [4.2, -4.4, 1.15, 'apple'],
+       [4.6, 3.8, 1.10, 'apple'], [-2.4, -4.8, 0.92, 'apple'], [2.5, 4.9, 0.95, 'apple'],
+       [-5.1, -1.6, 0.88, 'apple'], [5.0, 1.5, 0.90, 'palm']
+      ].forEach(([tx, tz, sc, kind]) => addAppleMapsTree(T, pg, tx, tz, sc, circleAOMat, kind));
 
-      addStreetLamp(T, pg, 3.3, 1.5, ark3d.lampLights, ark3d.emissiveMats, true);
-      addStreetLamp(T, pg, -3.2, -1.4, ark3d.lampLights, ark3d.emissiveMats, true);
-      addStreetLamp(T, pg, 0.5, 3.6, ark3d.lampLights, ark3d.emissiveMats, false);
+      addCityLamp(T, pg, 3.6, 2.2, warmPoolTex);
+      addCityLamp(T, pg, -3.6, -2.2, warmPoolTex);
       scene.add(pg);
     } else if (pl.kind === 'transit') {
       const sg = new T.Group();
       sg.position.set(gx, 0, gz);
-      const plat = new T.Mesh(new T.BoxGeometry(9.6, 0.34, 4.4), sidewalkMat);
-      plat.position.y = 0.17; plat.receiveShadow = true; sg.add(plat);
-
-      const canopyRoof = new T.Mesh(
-        new T.BoxGeometry(8.8, 0.26, 3.6),
-        new T.MeshStandardMaterial({ color: 0xe6ecf4, roughness: 0.42, metalness: 0.35 })
-      );
-      canopyRoof.position.y = 2.95; canopyRoof.castShadow = true; sg.add(canopyRoof);
-
-      const glassBack = new T.Mesh(new T.BoxGeometry(7.6, 2.2, 0.08), glassRailMat);
-      glassBack.position.set(0, 1.5, -1.4); sg.add(glassBack);
-
-      const stripMat = new T.MeshStandardMaterial({ color: 0x74ceff, emissive: 0x52b2ff, emissiveIntensity: 1.6 });
-      ark3d.emissiveMats.push({ mat: stripMat, day: 0.4, sunset: 1.5, night: 2.5 });
-      const strip = new T.Mesh(new T.BoxGeometry(8.6, 0.12, 0.14), stripMat);
-      strip.position.set(0, 2.95, 1.82); sg.add(strip);
-
-      [-3.4, 0, 3.4].forEach(px => {
+      const plat = new T.Mesh(new T.BoxGeometry(10.6, 0.34, 4.8), sidewalkMat);
+      plat.position.y = 0.30; plat.receiveShadow = true; sg.add(plat);
+      const canopyRoof = new T.Mesh(new T.BoxGeometry(9.6, 0.26, 3.8), new T.MeshStandardMaterial({ color: 0xf0f4f8, roughness: 0.4, metalness: 0.3 }));
+      canopyRoof.position.y = 3.0; canopyRoof.castShadow = true; sg.add(canopyRoof);
+      const stripMat = new T.MeshStandardMaterial({ color: 0x52b2ff, emissive: 0x52b2ff, emissiveIntensity: 0.6 });
+      ark3d.emissiveMats.push({ mat: stripMat, day: 0.35, sunset: 1.5, night: 2.5, rain: 2.1 });
+      const strip = new T.Mesh(new T.BoxGeometry(9.4, 0.14, 0.14), stripMat);
+      strip.position.set(0, 3.0, 1.92); sg.add(strip);
+      [-3.8, 0, 3.8].forEach(px => {
         const col = new T.Mesh(new T.CylinderGeometry(0.11, 0.13, 2.75, 10), darkMetal);
-        col.position.set(px, 1.5, 0); col.castShadow = true; sg.add(col);
+        col.position.set(px, 1.55, 0); col.castShadow = true; sg.add(col);
       });
+      addCityLamp(T, sg, 0, 2.8, warmPoolTex);
       scene.add(sg);
     } else if (pl.kind === 'comp') {
-      const compH = pl.compH || 10;
+      const compH = pl.compH || 10.5;
       const cg = new T.Group();
       cg.position.set(gx, 0, gz);
+      const cAO = new T.Mesh(new T.PlaneGeometry(8.8, 8.2), rectAOMat);
+      cAO.rotation.x = -Math.PI / 2; cAO.position.y = 0.23; cg.add(cAO);
 
-      const cPad = new T.Mesh(new T.BoxGeometry(9.2, 0.22, 8.6), sidewalkMat);
-      cPad.position.y = 0.11; cPad.receiveShadow = true; cg.add(cPad);
-
-      const cPod = new T.Mesh(new T.BoxGeometry(7.2, 2.2, 6.6), new T.MeshStandardMaterial({ color: 0x1c2230, roughness: 0.65 }));
+      const cPod = new T.Mesh(new T.BoxGeometry(7.4, 2.2, 6.8), new T.MeshStandardMaterial({ color: 0x3b4659, roughness: 0.62 }));
       cPod.position.y = 1.32; cPod.castShadow = true; cg.add(cPod);
 
-      const cFac = makeArchFacadeTextures(T, 5, Math.max(5, Math.round(compH * 0.72)), pl.name, 'comp');
+      const cFac = makeAppleMapsFacadeTextures(T, 5, Math.max(5, Math.round(compH * 0.72)), pl.name, 'comp');
       const cMat = new T.MeshStandardMaterial({
-        map: cFac.map,
-        emissive: 0x8cc8ff,
-        emissiveMap: cFac.emissiveMap,
-        emissiveIntensity: 0.75,
-        roughness: 0.28,
-        metalness: 0.45
+        map: cFac.map, emissive: 0x8cc8ff, emissiveMap: cFac.emissiveMap, emissiveIntensity: 0.0, roughness: 0.36, metalness: 0.32
       });
-      ark3d.emissiveMats.push({ mat: cMat, day: 0.08, sunset: 0.78, night: 1.55 });
+      ark3d.emissiveMats.push({ mat: cMat, day: 0.0, sunset: 0.78, night: 1.55, rain: 1.25 });
 
-      const cRoof = new T.MeshStandardMaterial({ color: 0x263144, roughness: 0.78 });
-      const cTower = new T.Mesh(new T.BoxGeometry(5.6, compH - 2.0, 5.2), [cMat, cMat, cRoof, cRoof, cMat, cMat]);
-      cTower.position.y = 2.4 + (compH - 2.0) / 2;
-      cTower.castShadow = true; cTower.receiveShadow = true;
-      cg.add(cTower);
+      const cRoof = new T.MeshStandardMaterial({ color: 0x7a8ea8, roughness: 0.74 });
+      const cTower = new T.Mesh(new T.BoxGeometry(5.8, compH - 2.0, 5.4), [cMat, cMat, cRoof, cRoof, cMat, cMat]);
+      cTower.position.y = 2.4 + (compH - 2.0) / 2; cTower.castShadow = true; cTower.receiveShadow = true; cg.add(cTower);
 
-      // Dark architectural parapet + penthouse + slim violet accent crown strip
-      const cParapet = new T.Mesh(new T.BoxGeometry(5.85, 0.36, 5.45), new T.MeshStandardMaterial({ color: 0x262e3d, roughness: 0.72 }));
-      cParapet.position.y = compH + 0.48; cParapet.castShadow = true; cg.add(cParapet);
-      const cDeck = new T.Mesh(new T.BoxGeometry(5.3, 0.08, 4.9), new T.MeshStandardMaterial({ color: 0x1b212d, roughness: 0.85 }));
-      cDeck.position.y = compH + 0.67; cg.add(cDeck);
-      const cMech = new T.Mesh(new T.BoxGeometry(2.2, 0.95, 1.9), new T.MeshStandardMaterial({ color: 0x2f3849, roughness: 0.78 }));
-      cMech.position.set(-0.6, compH + 1.12, -0.5); cMech.castShadow = true; cg.add(cMech);
-      const cHalo = new T.MeshStandardMaterial({ color: 0xc084fc, emissive: 0xa855f7, emissiveIntensity: 1.15 });
-      ark3d.emissiveMats.push({ mat: cHalo, day: 0.25, sunset: 1.15, night: 2.0 });
+      const cParapet = new T.Mesh(new T.BoxGeometry(6.05, 0.32, 5.65), new T.MeshStandardMaterial({ color: 0xcbd5e4, roughness: 0.72 }));
+      cParapet.position.y = compH + 0.45; cg.add(cParapet);
+      const cMech = new T.Mesh(new T.BoxGeometry(2.2, 0.90, 1.9), new T.MeshStandardMaterial({ color: 0x8b9ab0, roughness: 0.78 }));
+      cMech.position.set(-0.6, compH + 1.05, -0.5); cMech.castShadow = true; cg.add(cMech);
+      const cHalo = new T.MeshStandardMaterial({ color: 0xc084fc, emissive: 0xa855f7, emissiveIntensity: 0.4 });
+      ark3d.emissiveMats.push({ mat: cHalo, day: 0.25, sunset: 1.2, night: 2.0, rain: 1.6 });
       const cTrim = new T.Mesh(new T.BoxGeometry(2.26, 0.07, 1.96), cHalo);
-      cTrim.position.set(-0.6, compH + 1.62, -0.5);
-      cg.add(cTrim);
+      cTrim.position.set(-0.6, compH + 1.54, -0.5); cg.add(cTrim);
 
-      addSculptedTree(T, cg, -4.1, 3.6, 0.85, 'palm');
-      addSculptedTree(T, cg, 4.1, -3.4, 0.9, 'canopy');
+      addAppleMapsTree(T, cg, -4.6, 4.2, 0.90, circleAOMat, 'apple');
+      addAppleMapsTree(T, cg, 4.6, -4.0, 0.95, circleAOMat, 'apple');
+      addAppleCityBuilding(T, scene, { x: gx - 4.2, z: gz - 4.4, w: 4.6, h: 5.2, d: 4.2, palette: 'warm', roofStyle: 'hip', seed: 'comp-sub-' + seed, cornerShop: true }, rectAOMat, warmPoolTex);
       scene.add(cg);
     } else {
-      // Urban Commercial / Service Anchor
-      addContextBuilding(T, scene, gx, gz, 6.2, 6.4, 5.4, 'sand', pl.name, ark3d.emissiveMats);
+      addAppleCityBuilding(T, scene, { x: gx, z: gz, w: 7.4, h: 6.8, d: 6.2, palette: 'warm', roofStyle: 'slate', seed: pl.name, cornerShop: true }, rectAOMat, warmPoolTex);
+      addAppleCityBuilding(T, scene, { x: gx + 4.4, z: gz - 4.2, w: 4.4, h: 4.8, d: 4.4, palette: 'cool', roofStyle: 'hip', seed: pl.name + '-2', cornerShop: false }, rectAOMat, warmPoolTex);
     }
   });
 
-  // === ARCHITECTURAL CITY CONTEXT BLOCKS (REAL WINDOWED TOWERS, ZERO PLAIN BOXES) ===
-  const ctxTowers = [
-    [-28, -4, 6.4, 9.5, 5.4, 'slate'],
-    [-27, 24, 7.2, 7.2, 6.0, 'sand'],
-    [29, -22, 6.2, 12.2, 5.4, 'slate'],
-    [31, 4, 7.0, 8.2, 5.8, 'sand'],
-    [1, -26, 7.8, 10.4, 5.6, 'slate'],
-    [-5, 26, 6.6, 7.6, 5.4, 'sand'],
-    [18, -28, 6.4, 8.8, 5.8, 'slate'],
-    [-28, -23, 7.0, 7.4, 5.4, 'sand'],
-    [29, 25, 6.8, 9.6, 5.8, 'slate'],
-    [-16, -29, 6.2, 11.0, 5.2, 'slate']
-  ];
-  ctxTowers.forEach(([bx, bz, bw, bh, bd, theme], idx) => {
-    addContextBuilding(T, scene, bx, bz, bw, bh, bd, theme, `ctx-${idx}-${seed}`, ark3d.emissiveMats);
+  // === SHARED MATERIAL POOL FOR 75+ APPLE MAPS CITY BUILDINGS (95% LESS VRAM, 60 FPS!) ===
+  const palettes = ['warm', 'cool', 'clay', 'terracotta'];
+  const roofStyles = ['slate', 'warm', 'hip', 'flat'];
+  const cityPool = {
+    facades: {},
+    roofs: {
+      slate: new T.MeshStandardMaterial({ color: 0x6f84a3, roughness: 0.76, metalness: 0.08 }),
+      warm: new T.MeshStandardMaterial({ color: 0xcac2b6, roughness: 0.76, metalness: 0.06 }),
+      flat: new T.MeshStandardMaterial({ color: 0xbac4d2, roughness: 0.76, metalness: 0.08 }),
+      hip: new T.MeshStandardMaterial({ color: 0x667b9a, roughness: 0.72, metalness: 0.08 })
+    },
+    rimWarm: new T.MeshStandardMaterial({ color: 0xdcd4c8, roughness: 0.78 }),
+    rimCool: new T.MeshStandardMaterial({ color: 0xcbd2de, roughness: 0.78 }),
+    mech: new T.MeshStandardMaterial({ color: 0x9aa4b4, roughness: 0.8 }),
+    ac: new T.MeshStandardMaterial({ color: 0xc8ced8, roughness: 0.75 }),
+    shop: new T.MeshStandardMaterial({ color: 0xfff0cc, emissive: 0xffbf66, emissiveIntensity: 0.1, roughness: 0.18 })
+  };
+  ark3d.emissiveMats.push({ mat: cityPool.shop, day: 0.05, sunset: 1.1, night: 2.1, rain: 1.7 });
+  palettes.forEach((pal) => {
+    const f = makeAppleMapsFacadeTextures(T, 5, 6, `${pal}-${seed}`, pal);
+    const m = new T.MeshStandardMaterial({
+      map: f.map, emissive: 0xffd18c, emissiveMap: f.emissiveMap, emissiveIntensity: 0.0, roughness: 0.72, metalness: 0.08
+    });
+    ark3d.emissiveMats.push({ mat: m, day: 0.0, sunset: 0.72, night: 1.55, rain: 1.15 });
+    cityPool.facades[pal] = m;
   });
 
-  // Avenue Streetlamps & Boulevard Palms / Sculpted Trees
-  [[5.8, 5.6], [13.0, 5.6], [5.8, -8.5], [-8.5, 5.6], [13.0, -14.5], [-10.5, 13.0]].forEach(([lx, lz]) => {
-    addStreetLamp(T, scene, lx, lz, ark3d.lampLights, ark3d.emissiveMats, false);
+  const innerFillBlocks = [
+    [0, -20], [0, 20], [-20, 0], [20, 0]
+  ];
+  innerFillBlocks.forEach(([bx, bz], bi) => {
+    const subOffsets = [[-3.4, -3.4], [3.4, -3.2], [-3.2, 3.4], [3.5, 3.5]];
+    subOffsets.forEach(([ox, oz], si) => {
+      const sKey = `in-${bi}-${si}-${seed}`;
+      const r = ark3dHash(sKey);
+      const r2 = ark3dHash(sKey + 'h');
+      const bw = 4.6 + r * 1.8;
+      const bd = 4.4 + r2 * 1.8;
+      const bh = 4.2 + r * 6.8 + (bi === 0 ? 2.2 : 0);
+      addAppleCityBuilding(T, scene, {
+        x: bx + ox, z: bz + oz, w: bw, h: bh, d: bd,
+        palette: palettes[(bi + si) % palettes.length],
+        roofStyle: roofStyles[(bi * 3 + si) % roofStyles.length],
+        seed: sKey,
+        cornerShop: (si === 2 || si === 3) && r > 0.32,
+        castShadow: true
+      }, rectAOMat, warmPoolTex, cityPool);
+    });
   });
 
-  const treeCoords = [
-    [-7.8, -5.2, 1.0, 'cypress'], [-8.2, 2.2, 0.92, 'canopy'], [-6.6, 5.4, 0.88, 'palm'],
-    [5.8, -5.6, 0.95, 'palm'], [4.2, -10.2, 1.08, 'canopy'], [-2.6, -11.0, 0.96, 'cypress'],
-    [13.6, -3.5, 0.92, 'palm'], [13.4, 2.4, 0.90, 'palm'], [-12.2, 3.6, 1.02, 'cypress'],
-    [22.8, 2.2, 1.12, 'canopy'], [-22.5, -6.5, 1.15, 'cypress'], [8.6, 18.2, 1.0, 'palm'],
-    [-10.2, 20.4, 1.08, 'canopy'], [22.4, -4.6, 0.98, 'cypress']
+  const outerCoords = [
+    [-42, -40], [-20, -42], [0, -42], [20, -42], [42, -40],
+    [-42, -20], [42, -20],
+    [-42, 0], [42, 0],
+    [-42, 20], [42, 20],
+    [-42, 40], [-20, 42], [0, 42], [20, 42], [42, 40]
   ];
-  treeCoords.forEach(([tx, tz, sc, kind]) => addSculptedTree(T, scene, tx, tz, sc, kind));
+  outerCoords.forEach(([ox, oz], oi) => {
+    const oPad = new T.Mesh(new T.BoxGeometry(15.5, 0.22, 15.5), sidewalkMat);
+    oPad.position.set(ox, 0.11, oz); oPad.receiveShadow = true; scene.add(oPad);
+
+    const subs = [[-3.5, -3.2], [3.6, -3.0], [-3.3, 3.4], [3.4, 3.5]];
+    subs.forEach(([dx, dz], si) => {
+      const sKey = `out-${oi}-${si}-${seed}`;
+      const r = ark3dHash(sKey);
+      const bh = 3.8 + r * 9.5;
+      addAppleCityBuilding(T, scene, {
+        x: ox + dx, z: oz + dz,
+        w: 4.8 + r * 1.9, h: bh, d: 4.6 + (1 - r) * 1.8,
+        palette: palettes[(oi + si) % palettes.length],
+        roofStyle: roofStyles[(oi + si) % roofStyles.length],
+        seed: sKey,
+        cornerShop: false,
+        castShadow: false
+      }, rectAOMat, null, cityPool);
+    });
+  });
+
+  // Streetlamps with Warm Light Pools at Key Intersections
+  [
+    [6.4, 6.4], [-6.4, 6.4], [12.8, 6.4], [6.4, -6.4], [-6.4, -6.4],
+    [12.8, -6.4], [6.4, 12.8], [-6.4, 12.8], [12.8, 12.8], [12.8, -14.5], [-12.8, 6.4]
+  ].forEach(([lx, lz]) => addCityLamp(T, scene, lx, lz, warmPoolTex));
+
+  // Boulevard Trees Lining Sidewalks
+  const streetTrees = [
+    [-6.6, 2.2, 0.82], [-6.6, -2.0, 0.86], [6.6, 2.4, 0.80], [6.6, -2.4, 0.84],
+    [-2.5, 6.6, 0.78], [-2.5, -6.6, 0.85], [2.5, -6.6, 0.82],
+    [12.6, 2.0, 0.86], [12.6, -2.5, 0.82], [-12.6, 2.4, 0.88], [-12.6, -2.8, 0.84],
+    [2.6, 12.6, 0.85], [-2.8, 12.6, 0.88], [2.4, -12.6, 0.86], [-2.6, -12.6, 0.84],
+    [12.6, 12.6, 0.85], [-12.6, 12.6, 0.90], [26.8, -6.4, 0.92], [-26.8, 6.4, 0.90]
+  ];
+  streetTrees.forEach(([tx, tz, sc]) => addAppleMapsTree(T, scene, tx, tz, sc, circleAOMat, 'apple'));
+
+  // Living Traffic with Dynamic Headlight Cones
+  const carColors = [0x3b82f6, 0xf8fafc, 0xef4444, 0x64748b, 0xf59e0b];
+  const carConfigs = [
+    { x: 8.2, z: -34, rot: 0, axis: 'z', dir: 1, speed: 0.082 },
+    { x: 10.8, z: 36, rot: Math.PI, axis: 'z', dir: -1, speed: 0.074 },
+    { x: -10.8, z: 22, rot: 0, axis: 'z', dir: 1, speed: 0.068 },
+    { x: -38, z: 10.8, rot: Math.PI / 2, axis: 'x', dir: 1, speed: 0.072 },
+    { x: 36, z: -8.2, rot: -Math.PI / 2, axis: 'x', dir: -1, speed: 0.078 }
+  ];
+  carConfigs.forEach((cc, i) => {
+    const mesh = addCityCar(T, scene, cc.x, cc.z, cc.rot, carColors[i % carColors.length], coneTex);
+    ark3d.movingCars.push({ mesh, axis: cc.axis, dir: cc.dir, min: -48, max: 48, speed: cc.speed });
+  });
+
+  // === CINEMATIC 3D RAIN SYSTEM (BIG BEN IN ANYWHERE EFFECT!) ===
+  const rainCount = 950;
+  const rainPos = new Float32Array(rainCount * 6);
+  for (let i = 0; i < rainCount; i++) {
+    const rx = (ark3dHash(`rx-${i}`) - 0.5) * 92;
+    const ry = ark3dHash(`ry-${i}`) * 46;
+    const rz = (ark3dHash(`rz-${i}`) - 0.5) * 92;
+    const idx = i * 6;
+    rainPos[idx] = rx; rainPos[idx + 1] = ry; rainPos[idx + 2] = rz;
+    rainPos[idx + 3] = rx - 0.14; rainPos[idx + 4] = ry - 1.35; rainPos[idx + 5] = rz - 0.08;
+  }
+  const rainGeo = new T.BufferGeometry();
+  rainGeo.setAttribute('position', new T.BufferAttribute(rainPos, 3));
+  const rainMat = new T.LineBasicMaterial({ color: 0xcbe4ff, transparent: true, opacity: 0.42, depthWrite: false });
+  const rainLines = new T.LineSegments(rainGeo, rainMat);
+  rainLines.visible = false;
+  scene.add(rainLines);
+  ark3d.rainSystem = { mesh: rainLines, geo: rainGeo, count: rainCount };
 
   return scene;
 }
 
-/* --- APPLY DAY / SUNSET / NIGHT ATMOSPHERE --- */
+/* --- APPLY DAY / SUNSET / NIGHT / RAIN ATMOSPHERE --- */
 function setArk3DSkyMode(mode) {
-  ark3d.skyMode = (mode === 'day' || mode === 'night') ? mode : 'sunset';
-  ['day', 'sunset', 'night'].forEach(k => {
+  ark3d.skyMode = (mode === 'sunset' || mode === 'night' || mode === 'rain') ? mode : 'day';
+  ['day', 'sunset', 'night', 'rain'].forEach(k => {
     const btn = document.getElementById('ark3d-time-' + k);
     if (btn) {
       btn.classList.toggle('is-active', ark3d.skyMode === k);
@@ -1231,27 +1326,47 @@ function setArk3DSkyMode(mode) {
   const T = window.THREE;
   const presets = {
     day: {
-      bg: 0xc2d8ea, fog: 0xd4e6f5, fogDens: 0.0046,
-      hemiSky: 0xe6f3ff, hemiGnd: 0x56694f, hemiInt: 1.08,
-      sunCol: 0xfff6e5, sunInt: 1.95, sunPos: [28, 44, 22],
-      rimCol: 0x8cc8ff, rimInt: 0.36, lampInt: 0.0, cloudOp: 0.24
+      bg: 0xdce8f4, fog: 0xe3eef8, fogDens: 0.0040,
+      hemiSky: 0xf2f8ff, hemiGnd: 0x9aa4b2, hemiInt: 1.18,
+      sunCol: 0xfff8ea, sunInt: 1.72, sunPos: [36, 50, 26],
+      rimCol: 0x98ccff, rimInt: 0.36, cloudOp: 0.28,
+      roadCol: 0xbcc6d4, roadRough: 0.74, roadMetal: 0.06,
+      sidewalkCol: 0xf2efe8, groundCol: 0xdbe0e8, grassCol: 0xffffff,
+      exposure: 1.08
     },
     sunset: {
-      bg: 0x453147, fog: 0x5c3e4f, fogDens: 0.0058,
-      hemiSky: 0xffcda0, hemiGnd: 0x2b3244, hemiInt: 0.94,
-      sunCol: 0xffa65c, sunInt: 1.92, sunPos: [36, 16, 18],
-      rimCol: 0x52b2ff, rimInt: 0.62, lampInt: 1.25, cloudOp: 0.14
+      bg: 0x523c52, fog: 0x6c4c5c, fogDens: 0.0052,
+      hemiSky: 0xffd0a4, hemiGnd: 0x3b3d52, hemiInt: 0.96,
+      sunCol: 0xffa660, sunInt: 1.85, sunPos: [42, 16, 20],
+      rimCol: 0x62b8ff, rimInt: 0.56, cloudOp: 0.18,
+      roadCol: 0x454a5c, roadRough: 0.65, roadMetal: 0.14,
+      sidewalkCol: 0xa89f9a, groundCol: 0x46485a, grassCol: 0x9bb878,
+      exposure: 1.06
     },
     night: {
-      bg: 0x070d1a, fog: 0x0b152a, fogDens: 0.0074,
-      hemiSky: 0x284170, hemiGnd: 0x0c121e, hemiInt: 0.60,
-      sunCol: 0x7cb6ff, sunInt: 0.72, sunPos: [-22, 32, -18],
-      rimCol: 0x52b2ff, rimInt: 0.92, lampInt: 2.35, cloudOp: 0.03
+      bg: 0x131930, fog: 0x1b2342, fogDens: 0.0062,
+      hemiSky: 0x495f9c, hemiGnd: 0x1b223b, hemiInt: 0.82,
+      sunCol: 0x86a8ff, sunInt: 0.85, sunPos: [-26, 36, -20],
+      rimCol: 0x6b8cff, rimInt: 0.72, cloudOp: 0.05,
+      roadCol: 0x262e46, roadRough: 0.42, roadMetal: 0.28,
+      sidewalkCol: 0x4d5673, groundCol: 0x20273d, grassCol: 0x567458,
+      exposure: 1.14
+    },
+    rain: {
+      bg: 0x36455c, fog: 0x4a5b73, fogDens: 0.0074,
+      hemiSky: 0x8ea7c4, hemiGnd: 0x2d3748, hemiInt: 0.92,
+      sunCol: 0xb6cce6, sunInt: 0.95, sunPos: [22, 38, 18],
+      rimCol: 0x76b8f2, rimInt: 0.60, cloudOp: 0.34,
+      roadCol: 0x2d384a, roadRough: 0.16, roadMetal: 0.58,
+      sidewalkCol: 0x768294, groundCol: 0x384354, grassCol: 0x789c6c,
+      exposure: 1.06
     }
   };
+
   const pr = presets[ark3d.skyMode];
   ark3d.scene.background = new T.Color(pr.bg);
   ark3d.scene.fog = new T.FogExp2(pr.fog, pr.fogDens);
+  if (ark3d.renderer) ark3d.renderer.toneMappingExposure = pr.exposure;
   if (ark3d.skyDomeMat) {
     if (ark3d.skyDomeMat.map) ark3d.skyDomeMat.map.dispose();
     ark3d.skyDomeMat.map = makeSkyDomeTexture(T, ark3d.skyMode);
@@ -1266,10 +1381,30 @@ function setArk3DSkyMode(mode) {
   ark3d.lights.sun.position.set(...pr.sunPos);
   ark3d.lights.rim.color.setHex(pr.rimCol);
   ark3d.lights.rim.intensity = pr.rimInt;
-  ark3d.lampLights.forEach(pl => { pl.intensity = pr.lampInt; });
+
+  if (ark3d.cityMaterials.roadMat) {
+    ark3d.cityMaterials.roadMat.color.setHex(pr.roadCol);
+    ark3d.cityMaterials.roadMat.roughness = pr.roadRough;
+    ark3d.cityMaterials.roadMat.metalness = pr.roadMetal;
+    ark3d.cityMaterials.crossMat.color.setHex(pr.roadCol);
+    ark3d.cityMaterials.crossMat.roughness = pr.roadRough;
+    ark3d.cityMaterials.crossMat.metalness = pr.roadMetal;
+    ark3d.cityMaterials.sidewalkMat.color.setHex(pr.sidewalkCol);
+    ark3d.cityMaterials.baseGroundMat.color.setHex(pr.groundCol);
+    ark3d.cityMaterials.parkGrassMat.color.setHex(pr.grassCol);
+  }
   ark3d.emissiveMats.forEach(item => {
-    item.mat.emissiveIntensity = item[ark3d.skyMode] ?? 1.0;
+    item.mat.emissiveIntensity = item[ark3d.skyMode] ?? 0.5;
   });
+  ark3d.warmGlowPlanes.forEach(item => {
+    item.mat.opacity = item[ark3d.skyMode] ?? 0.0;
+  });
+  ark3d.headlightCones.forEach(item => {
+    item.mat.opacity = item[ark3d.skyMode] ?? 0.0;
+  });
+  if (ark3d.rainSystem) {
+    ark3d.rainSystem.mesh.visible = ark3d.skyMode === 'rain';
+  }
 }
 
 /* --- SMOOTH CAMERA FLY-TO, GUIDED TOUR, FLYOVER & PLACE CARDS --- */
@@ -1368,8 +1503,8 @@ function toggleArk3DFlyover() {
   ark3d.flyover = true;
   flyArk3DCameraTo({
     yaw: ark3d.yaw + 0.35,
-    pitch: 0.32,
-    dist: Math.max(28, ark3d.overview.dist * 0.76),
+    pitch: 0.38,
+    dist: Math.max(32, ark3d.overview.dist * 0.78),
     target: { x: 0, y: ark3d.overview.target.y * 1.15, z: 0 }
   }, 950);
   syncArk3DControlsUI();
@@ -1377,7 +1512,7 @@ function toggleArk3DFlyover() {
 
 function zoomArk3D(factor) {
   ark3d.anim = null;
-  ark3d.dist = Math.max(11, Math.min(68, ark3d.dist * factor));
+  ark3d.dist = Math.max(13, Math.min(78, ark3d.dist * factor));
 }
 
 function toggleArk3DFullscreen() {
@@ -1479,7 +1614,7 @@ function updateArk3DMarkers(W, H) {
     const minTop = isFocused ? 12 : 58;
     const inView = sx > 14 && sx < W - 14 && sy > minTop && sy < bottomLimit;
     const inTopLeftHud = hasFocus && !isFocused && sx < 96 && sy < 88;
-    const inTopRightHud = !isFocused && sx > W - 270 && sy < 88;
+    const inTopRightHud = !isFocused && sx > W - 320 && sy < 88;
     const inRightAside = !isFocused && sx > W - 78 && sy > H * 0.28 && sy < H * 0.72;
     if (!inView || inTopLeftHud || inTopRightHud || inRightAside) {
       el.style.opacity = '0';
@@ -1544,9 +1679,12 @@ function stopArk3DExperience() {
   ark3d.waterTextures = [];
   ark3d.movingCars = [];
   ark3d.clouds = [];
+  ark3d.warmGlowPlanes = [];
+  ark3d.headlightCones = [];
+  ark3d.rainSystem = null;
 }
 
-/* --- MOUNT STUDIO 3D DIORAMA INTO ANY CONTAINER (FIRST THING ON RESULT PAGE!) --- */
+/* --- MOUNT APPLE MAPS 3D CITY DIRECTLY AT TOP OF RESULT PAGE --- */
 function mountArk3DExperienceInto(targetEl, empObj) {
   if (!targetEl || !empObj) return;
   stopArk3DExperience();
@@ -1559,10 +1697,10 @@ function mountArk3DExperienceInto(targetEl, empObj) {
   ark3d.places = meta.places;
   ark3d.activePlaceId = null;
   ark3d.overview = {
-    yaw: 0.66,
-    pitch: 0.44,
-    dist: meta.isHouse ? 29 : Math.max(46, meta.heroH * 3.05),
-    target: { x: 0, y: meta.heroH * 0.30, z: 0 }
+    yaw: 0.64,
+    pitch: 0.56,
+    dist: meta.isHouse ? 38 : Math.max(54, meta.heroH * 3.55),
+    target: { x: 0, y: meta.heroH * 0.28, z: 0 }
   };
   ark3d.yaw = ark3d.overview.yaw;
   ark3d.pitch = ark3d.overview.pitch;
@@ -1592,14 +1730,12 @@ function mountArk3DExperienceInto(targetEl, empObj) {
           }).join('')}
         </div>
 
-        <!-- Top-Left Back to Overview Glass Button -->
         <button type="button" id="ark3d-back-btn" onclick="resetArk3DOverview()" class="ark3d-glass ark3d-back hidden" title="Voltar à visão geral" aria-label="Voltar à visão geral">
           ←
         </button>
 
-        <!-- Top-Right Day / Sunset / Night Pill + Fullscreen -->
         <div class="ark3d-top-tools">
-          <div class="ark3d-glass ark3d-time-pill" role="group" aria-label="Horário do dia">
+          <div class="ark3d-glass ark3d-time-pill" role="group" aria-label="Clima e horário">
             <button type="button" id="ark3d-time-day" onclick="setArk3DSkyMode('day')" class="ark3d-time-btn ${ark3d.skyMode === 'day' ? 'is-active' : ''}" title="Dia">
               ☀ <span class="hidden sm:inline">Dia</span>
             </button>
@@ -1609,13 +1745,15 @@ function mountArk3DExperienceInto(targetEl, empObj) {
             <button type="button" id="ark3d-time-night" onclick="setArk3DSkyMode('night')" class="ark3d-time-btn ${ark3d.skyMode === 'night' ? 'is-active' : ''}" title="Noite">
               ☾ <span class="hidden sm:inline">Noite</span>
             </button>
+            <button type="button" id="ark3d-time-rain" onclick="setArk3DSkyMode('rain')" class="ark3d-time-btn ${ark3d.skyMode === 'rain' ? 'is-active' : ''}" title="Chuva">
+              ☂ <span class="hidden md:inline">Chuva</span>
+            </button>
           </div>
           <button type="button" id="ark3d-full-btn" onclick="toggleArk3DFullscreen()" class="ark3d-glass ark3d-circle-btn" title="Tela cheia" aria-label="Tela cheia">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg>
           </button>
         </div>
 
-        <!-- Right Floating Live Compass + Vertical Zoom Pill -->
         <aside class="ark3d-aside" aria-label="Controles de câmera 3D">
           <button type="button" id="ark3d-compass" onclick="resetArk3DOverview()" class="ark3d-glass ark3d-circle-btn" title="Alinhar ao Norte / Visão geral" aria-label="Resetar câmera">
             <svg class="w-6 h-6" viewBox="0 0 32 32">
@@ -1635,10 +1773,8 @@ function mountArk3DExperienceInto(targetEl, empObj) {
           </div>
         </aside>
 
-        <!-- Bottom-Left Floating Frosted-Glass Place Detail Card -->
         <aside id="ark3d-detail-card" class="ark3d-glass ark3d-detail hidden" aria-live="polite"></aside>
 
-        <!-- Bottom In-Stage Tour & Destinations Bar -->
         <footer id="ark3d-footer-hud" class="ark3d-footer-hud">
           <div class="ark3d-footer-caption">
             <div class="ark3d-footer-loc">
@@ -1664,10 +1800,9 @@ function mountArk3DExperienceInto(targetEl, empObj) {
           </nav>
         </footer>
 
-        <div id="ark3d-loading" class="ark3d-loading">Carregando maquete 3D interativa...</div>
+        <div id="ark3d-loading" class="ark3d-loading">Carregando cidade 3D detalhada...</div>
       </div>
 
-      <!-- Full Quick-Jump Places Bar below 3D Canvas -->
       <div class="flex items-center justify-between gap-3 flex-wrap">
         <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
           ${meta.places.map(pl => `
@@ -1677,7 +1812,7 @@ function mountArk3DExperienceInto(targetEl, empObj) {
             </button>
           `).join('')}
         </div>
-        <span class="text-[12px] text-[#7A7A82] hidden md:inline">Arraste para girar · Scroll ou +/− para zoom · Clique nos pins ou inicie o Tour</span>
+        <span class="text-[12px] text-[#7A7A82] hidden md:inline">Arraste para girar · +/− para zoom · Alterne Dia, Pôr do sol, Noite ou Chuva</span>
       </div>
     </div>
   `;
@@ -1701,7 +1836,7 @@ function mountArk3DExperienceInto(targetEl, empObj) {
     renderer.shadowMap.type = T.PCFSoftShadowMap;
     if (T.ACESFilmicToneMapping) {
       renderer.toneMapping = T.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.12;
+      renderer.toneMappingExposure = 1.08;
     }
     host.innerHTML = '';
     host.appendChild(renderer.domElement);
@@ -1710,7 +1845,7 @@ function mountArk3DExperienceInto(targetEl, empObj) {
     const H = host.clientHeight || 540;
     renderer.setSize(W, H, false);
 
-    const camera = new T.PerspectiveCamera(40, W / Math.max(1, H), 0.4, 280);
+    const camera = new T.PerspectiveCamera(34, W / Math.max(1, H), 0.5, 320);
     const scene = buildArk3DScene(T, empObj, meta);
     ark3d.renderer = renderer;
     ark3d.scene = scene;
@@ -1718,7 +1853,6 @@ function mountArk3DExperienceInto(targetEl, empObj) {
     ark3d.container = host;
     setArk3DSkyMode(ark3d.skyMode);
 
-    // Orbit + Zoom + Double-click Reset Pointer Controls
     const dom = renderer.domElement;
     dom.addEventListener('pointerdown', (ev) => {
       stopArk3DTour(false);
@@ -1735,21 +1869,20 @@ function mountArk3DExperienceInto(targetEl, empObj) {
       const dy = ev.clientY - ark3d.lastY;
       if (Math.hypot(dx, dy) > 2) ark3d.moved = true;
       ark3d.yaw -= dx * 0.0065;
-      ark3d.pitch = Math.max(0.14, Math.min(1.22, ark3d.pitch + dy * 0.0055));
+      ark3d.pitch = Math.max(0.18, Math.min(1.25, ark3d.pitch + dy * 0.0055));
       ark3d.lastX = ev.clientX;
       ark3d.lastY = ev.clientY;
     });
     dom.addEventListener('pointerup', () => { ark3d.dragging = false; });
     dom.addEventListener('pointercancel', () => { ark3d.dragging = false; });
     dom.addEventListener('wheel', (ev) => {
-      if (!ev.ctrlKey && !document.fullscreenElement) return; // allow natural page scroll unless pinch/ctrl/fullscreen!
+      if (!ev.ctrlKey && !document.fullscreenElement) return;
       ev.preventDefault();
       ark3d.anim = null;
-      ark3d.dist = Math.max(10, Math.min(68, ark3d.dist * (1 + ev.deltaY * 0.0014)));
+      ark3d.dist = Math.max(13, Math.min(78, ark3d.dist * (1 + ev.deltaY * 0.0014)));
     }, { passive: false });
     dom.addEventListener('dblclick', () => resetArk3DOverview());
 
-    // Keyboard Escape / Arrow cycling inside 3D
     ark3d.keyHandler = (ev) => {
       if (state.activeView !== 'stage' || (state.stageTab !== 'dots' && state.stageTab !== 'explore3d')) return;
       const tag = (document.activeElement?.tagName || '').toUpperCase();
@@ -1793,13 +1926,12 @@ function mountArk3DExperienceInto(targetEl, empObj) {
         ark3d.target.z = f.tz + (to.tz - f.tz) * e;
         if (raw >= 1) ark3d.anim = null;
       } else if (ark3d.flyover && !ark3d.dragging) {
-        ark3d.yaw += 0.0048;
-        ark3d.pitch = 0.32 + Math.sin(ts * 0.00055) * 0.05;
+        ark3d.yaw += 0.0046;
+        ark3d.pitch = 0.38 + Math.sin(ts * 0.00055) * 0.05;
       } else if (!ark3d.dragging && !ark3d.activePlaceId) {
-        ark3d.yaw += 0.00075;
+        ark3d.yaw += 0.00065;
       }
 
-      // Live Subtle Scene Motion (water caustics shimmer, gliding traffic, drifting clouds)
       ark3d.waterTextures.forEach((wt, i) => {
         wt.offset.x = (ts * (0.000045 + i * 0.000012)) % 1;
         wt.offset.y = (ts * 0.000032) % 1;
@@ -1811,8 +1943,22 @@ function mountArk3DExperienceInto(targetEl, empObj) {
       });
       ark3d.clouds.forEach(cl => {
         cl.group.position.x += cl.speed;
-        if (cl.group.position.x > 85) cl.group.position.x = -85;
+        if (cl.group.position.x > 90) cl.group.position.x = -90;
       });
+      if (ark3d.rainSystem && ark3d.rainSystem.mesh.visible) {
+        const pos = ark3d.rainSystem.geo.attributes.position.array;
+        for (let i = 0; i < ark3d.rainSystem.count; i++) {
+          const idx = i * 6;
+          pos[idx + 1] -= 0.72;
+          pos[idx + 4] -= 0.72;
+          if (pos[idx + 1] < 0.2) {
+            const ny = 42 + (i % 8);
+            pos[idx + 1] = ny;
+            pos[idx + 4] = ny - 1.35;
+          }
+        }
+        ark3d.rainSystem.geo.attributes.position.needsUpdate = true;
+      }
 
       const cp = Math.cos(ark3d.pitch), sp = Math.sin(ark3d.pitch);
       ark3d.camera.position.set(
