@@ -3365,7 +3365,7 @@
       #print-dossier-sheet { display: block !important; padding: 18px 24px; color: #141517; background: #FFFFFF; }
     }
   </style>
-  <link rel="stylesheet" href="assets/ark-v8.css?v=20.0" />
+  <link rel="stylesheet" href="assets/ark-v8.css?v=21.0" />
 </head>
 <body class="bg-white text-[#222222]">
   <!-- MOBILE SIDEBAR SHEET -->
@@ -3431,70 +3431,45 @@
 
   <!-- ============ TELA INICIAL — AIRBNB MODERN WHITE ============ -->
   <section id="url-home-view" class="relative w-full text-[#222222]">
-    <!-- Airbnb-Style Top Bar -->
+    <!-- Minimal Logo-Only Top Bar -->
     <header class="bfcm-nav">
       <div class="bfcm-nav-inner">
-        <div class="flex items-center gap-6 min-w-0">
-          <button type="button" onclick="resetBfcmHomeView()" class="inline-flex items-center gap-2 cursor-pointer group shrink-0" title="Ark · Início">
-            <svg class="w-5 h-5 text-[#111111] shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M12 2L22 20H2L12 2Z" />
-            </svg>
-            <span class="text-[18px] font-bold tracking-[-0.03em] leading-none text-[#111111]">ark</span>
-          </button>
-          <nav class="flex items-center gap-1.5 sm:gap-2">
-            <button type="button" onclick="enterDashboard()" class="hidden sm:inline-block ark-nav-link">Mapa GIS</button>
-          </nav>
-        </div>
-
-        <div class="flex items-center gap-3 shrink-0">
-          <span class="hidden md:inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[#6A6A6A]">
-            <span class="w-2 h-2 rounded-full bg-[#008A05]"></span>
-            ITBI &amp; comparáveis reais
-          </span>
-          <button type="button" onclick="document.getElementById('url-intake-input')?.focus()" class="ark-pill-white px-4 py-2 text-[13px]">
-            Analisar link
-          </button>
-        </div>
+        <button type="button" onclick="resetBfcmHomeView()" class="inline-flex items-center gap-2 cursor-pointer group shrink-0" title="Ark · Início">
+          <svg class="w-5 h-5 text-[#111111] shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 2L22 20H2L12 2Z" />
+          </svg>
+          <span class="text-[19px] font-bold tracking-[-0.03em] leading-none text-[#111111]">ark</span>
+        </button>
       </div>
     </header>
 
-    <!-- Clean White Editorial Hero + Airbnb Search Pill Bar + Property Cards -->
+    <!-- Clean White Editorial Hero + Centered Search Pill Bar + Enlarged Property Cards -->
     <div class="bfcm-hero-stage">
-      <h1 id="home-hero-title" class="bfcm-title">
-        <span>Audite qualquer imóvel.</span>
-        <span class="ark-title-muted">Decida com dados antes da proposta.</span>
-      </h1>
+      <div class="ark-home-hero-center">
+        <h1 id="home-hero-title" class="bfcm-title">
+          <span>Audite qualquer imóvel.</span>
+          <span class="ark-title-muted">Decida com dados antes da proposta.</span>
+        </h1>
 
-      <!-- Signature Airbnb Search / URL Pill Bar -->
-      <div id="intake-mode-url" class="bfcm-search-wrap">
-        <div class="bfcm-pill-bar">
-          <span class="text-[#717171] shrink-0 inline-flex" data-reicon="search" data-reicon-size="18"></span>
-          <input id="url-intake-input" type="text" autocomplete="off"
-            placeholder="Cole o link do anúncio (QuintoAndar, ZAP, VivaReal...)"
-            oninput="onBfcmSearchInput(this.value)"
-            onfocus="onBfcmSearchInput(this.value)"
-            onkeydown="onBfcmSearchKeydown(event)"
-            class="bfcm-search-input" />
-          <kbd class="ark-kbd-slash hidden sm:inline-flex" title="Pressione / para buscar">/</kbd>
-          <button type="button" onclick="handleBfcmOmniSubmit()" title="Analisar imóvel" aria-label="Analisar imóvel" class="bfcm-circle-submit">
-            <span class="inline-flex" data-reicon="arrow-right" data-reicon-size="18"></span>
-          </button>
+        <!-- Signature Search / URL Pill Bar -->
+        <div id="intake-mode-url" class="bfcm-search-wrap">
+          <div class="bfcm-pill-bar">
+            <span class="text-[#717171] shrink-0 inline-flex" data-reicon="search" data-reicon-size="18"></span>
+            <input id="url-intake-input" type="text" autocomplete="off"
+              placeholder="Cole o link do anúncio (QuintoAndar, ZAP, VivaReal...)"
+              oninput="onBfcmSearchInput(this.value)"
+              onfocus="onBfcmSearchInput(this.value)"
+              onkeydown="onBfcmSearchKeydown(event)"
+              class="bfcm-search-input" />
+            <kbd class="ark-kbd-slash hidden sm:inline-flex" title="Pressione / para buscar">/</kbd>
+            <button type="button" onclick="handleBfcmOmniSubmit()" title="Analisar imóvel" aria-label="Analisar imóvel" class="bfcm-circle-submit">
+              <span class="inline-flex" data-reicon="arrow-right" data-reicon-size="18"></span>
+            </button>
+          </div>
+
+          <!-- Live Autocomplete Dropdown -->
+          <div id="ark-search-dropdown" class="hidden" role="listbox"></div>
         </div>
-
-        <!-- Live Autocomplete Dropdown -->
-        <div id="ark-search-dropdown" class="hidden" role="listbox"></div>
-      </div>
-
-      <!-- Home Collection Switcher (Destaques · Recentes · Salvos) -->
-      <div class="ark-home-tabs-bar" aria-label="Coleções de imóveis">
-        <div class="flex items-center gap-5">
-          <button type="button" id="ark-htab-destaques" onclick="setArkHomeTab('destaques')" class="ark-home-tab is-active">Destaques</button>
-          <button type="button" id="ark-htab-recentes" onclick="setArkHomeTab('recentes')" class="ark-home-tab">Recentes <span id="ark-htab-recentes-cnt" class="ark-home-tab-cnt"></span></button>
-          <button type="button" id="ark-htab-salvos" onclick="setArkHomeTab('salvos')" class="ark-home-tab">Salvos <span id="ark-htab-salvos-cnt" class="ark-home-tab-cnt"></span></button>
-        </div>
-        <button type="button" id="ark-home-compare-saved-btn" onclick="compareSavedProperties()" class="hidden text-[13px] font-semibold text-[#111111] hover:underline cursor-pointer">
-          Comparar salvos →
-        </button>
       </div>
 
       <!-- City Filter Chip -->
@@ -4229,10 +4204,10 @@
 
   <div id="toast" class="toast">Copiado!</div>
 
-  <script src="assets/ark-reicons.js?v=20.0"></script>
+  <script src="assets/ark-reicons.js?v=21.0"></script>
   <script src="assets/ark-world-map.js?v=12.0"></script>
-  <script src="assets/ark-ui-minimal.js?v=20.0"></script>
-  <script src="assets/ark-3d-experience.js?v=20.0"></script>
+  <script src="assets/ark-ui-minimal.js?v=21.0"></script>
+  <script src="assets/ark-3d-experience.js?v=21.0"></script>
   <script>
     let DATA = null; // Loaded dynamically from assets/ark-data.json (v12.0)
 

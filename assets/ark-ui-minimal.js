@@ -146,25 +146,163 @@ function filterBfcmHomeCardsByCity(cityName) {
   renderBfcmQuickPicks();
 }
 
+/* --- NETFLIX × ODDFELLOWS INSPIRED LUMINOUS JEWEL CALLOUT ICONS (DESIGNED FOR 18px) --- */
+let _arkNfUid = 0;
+
+function arkNetflixCalloutSvg(kind, size = 18) {
+  const uid = ++_arkNfUid;
+  const s = Number(size) || 18;
+  switch (kind) {
+    case 'oportunidade':
+      // Faceted Emerald Gem Jewel (Abaixo do mercado / Oportunidade)
+      return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="nfg${uid}a" x1="3" y1="2" x2="21" y2="22" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#6EE7B7"/>
+            <stop offset="52%" stop-color="#10B981"/>
+            <stop offset="100%" stop-color="#047857"/>
+          </linearGradient>
+          <linearGradient id="nfg${uid}b" x1="6" y1="3" x2="15" y2="14" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.72"/>
+            <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.06"/>
+          </linearGradient>
+        </defs>
+        <path d="M6.8 3.5h10.4l4.3 5.7-9.5 11.6L2.5 9.2l4.3-5.7Z" fill="url(#nfg${uid}a)"/>
+        <path d="M6.8 3.5h10.4l-2.6 5.7H9.4L6.8 3.5Z" fill="url(#nfg${uid}b)"/>
+        <path d="M9.4 9.2h5.2L12 20.8 9.4 9.2Z" fill="#A7F3D0" fill-opacity="0.34"/>
+        <path d="M2.5 9.2h6.9L12 20.8 2.5 9.2Z" fill="#064E3B" fill-opacity="0.22"/>
+        <path d="M6.8 3.5h10.4l4.3 5.7-9.5 11.6L2.5 9.2l4.3-5.7Z" stroke="#A7F3D0" stroke-opacity="0.65" stroke-width="0.9" stroke-linejoin="round"/>
+      </svg>`;
+
+    case 'alto_padrao':
+      // Luminous Sapphire / Indigo Crown-Star Jewel (Alto padrão)
+      return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="nfg${uid}a" x1="3" y1="2" x2="21" y2="22" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#C7D2FE"/>
+            <stop offset="48%" stop-color="#6366F1"/>
+            <stop offset="100%" stop-color="#312E81"/>
+          </linearGradient>
+          <radialGradient id="nfg${uid}b" cx="40%" cy="32%" r="60%">
+            <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.88"/>
+            <stop offset="100%" stop-color="#818CF8" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <path d="M12 2.2 14.9 8.7 21.8 12l-6.9 3.3L12 21.8l-2.9-6.5L2.2 12l6.9-3.3L12 2.2Z" fill="url(#nfg${uid}a)"/>
+        <path d="M12 2.2 14.9 8.7 21.8 12 12 12V2.2Z" fill="url(#nfg${uid}b)"/>
+        <circle cx="12" cy="12" r="2.7" fill="#FFFFFF" fill-opacity="0.85"/>
+        <path d="M12 2.2 14.9 8.7 21.8 12l-6.9 3.3L12 21.8l-2.9-6.5L2.2 12l6.9-3.3L12 2.2Z" stroke="#E0E7FF" stroke-opacity="0.7" stroke-width="0.85" stroke-linejoin="round"/>
+      </svg>`;
+
+    case 'lancamento':
+      // Netflix Crimson-Coral Flame / Spark Jewel (Lançamento / Em obras)
+      return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="nfg${uid}a" x1="12" y1="2" x2="12" y2="22" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#FDA4AF"/>
+            <stop offset="42%" stop-color="#F43F5E"/>
+            <stop offset="100%" stop-color="#9F1239"/>
+          </linearGradient>
+          <linearGradient id="nfg${uid}b" x1="12" y1="9" x2="12" y2="20" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#FEF08A"/>
+            <stop offset="100%" stop-color="#FB923C" stop-opacity="0.25"/>
+          </linearGradient>
+        </defs>
+        <path d="M12.9 2.3c.4 3.4-1.5 5.1-2.8 6.5-1.4 1.5-2.1 2.8-2.1 4.4 0 2.5 1.8 4.4 4.1 4.4 2.4 0 4.2-1.9 4.2-4.4 0-1.4-.5-2.6-1.2-3.7 2.8 1.2 4.9 4 4.9 7.3 0 3.7-3.4 5.9-8 5.9S4 20.5 4 16.5c0-4 2.7-7.1 5.4-9.8 1.5-1.5 2.7-2.8 3.5-4.4Z" fill="url(#nfg${uid}a)"/>
+        <path d="M12.1 10.6c1.5 1.3 2.5 2.9 2.5 4.7 0 2-1.3 3.4-2.8 3.4-1.6 0-2.7-1.2-2.7-2.9 0-1.8 1.1-3.4 3-5.2Z" fill="url(#nfg${uid}b)"/>
+        <path d="M12.9 2.3c.4 3.4-1.5 5.1-2.8 6.5-1.4 1.5-2.1 2.8-2.1 4.4 0 2.5 1.8 4.4 4.1 4.4 2.4 0 4.2-1.9 4.2-4.4 0-1.4-.5-2.6-1.2-3.7 2.8 1.2 4.9 4 4.9 7.3 0 3.7-3.4 5.9-8 5.9S4 20.5 4 16.5c0-4 2.7-7.1 5.4-9.8 1.5-1.5 2.7-2.8 3.5-4.4Z" stroke="#FECDD3" stroke-opacity="0.55" stroke-width="0.8"/>
+      </svg>`;
+
+    case 'alto_yield':
+      // Warm Amber-Gold Radiant Yield Orb (Alto retorno)
+      return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="nfg${uid}a" x1="4" y1="3" x2="20" y2="21" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#FDE68A"/>
+            <stop offset="50%" stop-color="#F59E0B"/>
+            <stop offset="100%" stop-color="#B45309"/>
+          </linearGradient>
+        </defs>
+        <circle cx="12" cy="12" r="9.5" fill="url(#nfg${uid}a)"/>
+        <path d="M5.5 9.2A7.6 7.6 0 0 1 17 5.8" stroke="#FFFFFF" stroke-opacity="0.58" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M8.5 14.8 11.4 11.9l2 2 3.3-4.1m0 0h-2.8m2.8 0v2.8" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="12" cy="12" r="9.5" stroke="#FEF3C7" stroke-opacity="0.65" stroke-width="0.85"/>
+      </svg>`;
+
+    case 'alta_liquidez':
+      // Amethyst-Violet Luminous Pulse-Bolt Jewel (Alta liquidez / Procura)
+      return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="nfg${uid}a" x1="4" y1="2" x2="19" y2="22" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#F0ABFC"/>
+            <stop offset="50%" stop-color="#A855F7"/>
+            <stop offset="100%" stop-color="#6B21A8"/>
+          </linearGradient>
+        </defs>
+        <path d="M13.5 2.4 5.2 13.1h6.1l-1 8.5 8.5-10.7h-6l.7-8.5Z" fill="url(#nfg${uid}a)" stroke="#F5D0FE" stroke-opacity="0.7" stroke-width="0.85" stroke-linejoin="round"/>
+        <path d="M13.1 4.6 7.4 12.1h4.4L13.1 4.6Z" fill="#FFFFFF" fill-opacity="0.38"/>
+      </svg>`;
+
+    case 'pronto':
+    default:
+      // Sky-Cyan Glass Home Jewel (Pronto para morar)
+      return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="nfg${uid}a" x1="3" y1="3" x2="21" y2="21" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#BAE6FD"/>
+            <stop offset="50%" stop-color="#0EA5E9"/>
+            <stop offset="100%" stop-color="#0369A1"/>
+          </linearGradient>
+        </defs>
+        <path d="M3.4 11.2 11.2 4a1.2 1.2 0 0 1 1.6 0l7.8 7.2c.6.6.2 1.6-.7 1.6H19v6.4c0 .8-.7 1.5-1.5 1.5h-11c-.8 0-1.5-.7-1.5-1.5v-6.4h-.9c-.9 0-1.3-1-.7-1.6Z" fill="url(#nfg${uid}a)" stroke="#E0F2FE" stroke-opacity="0.68" stroke-width="0.85" stroke-linejoin="round"/>
+        <path d="M12 4.7 5.8 10.6h12.4L12 4.7Z" fill="#FFFFFF" fill-opacity="0.34"/>
+        <rect x="10.2" y="13.8" width="3.6" height="5.4" rx="1.2" fill="#FFFFFF" fill-opacity="0.82"/>
+      </svg>`;
+  }
+}
+
+function getArkPropertyCallouts(emp) {
+  if (!emp) return { primary: { kind: 'pronto', label: 'Pronto p/ morar' }, secondary: null };
+  const pad = String(emp.pad || '').toLowerCase();
+  const est = String(emp.est || '').toLowerCase();
+  const delta = Number(emp.delta) || 0;
+  const preco = Number(emp.preco) || 0;
+  const area = Math.max(18, Number(emp.m2Min) || 60);
+  const alugM2 = Number(emp.alug) || 0;
+  const estYield = (preco > 0 && alugM2 > 0) ? ((alugM2 * area * 12) / preco) * 100 : 0;
+
+  const candidates = [];
+  if (delta <= -4 || emp.status === 'oportunidade' || emp.status === 'bom_preco') {
+    candidates.push({ kind: 'oportunidade', label: delta <= -8 ? 'Oportunidade' : 'Abaixo da média' });
+  }
+  if (/alto|alt[ií]ssimo|luxo/i.test(pad) || preco >= 1050000) {
+    candidates.push({ kind: 'alto_padrao', label: 'Alto padrão' });
+  }
+  if (est === 'lancamento' || est === 'em_obras') {
+    candidates.push({ kind: 'lancamento', label: est === 'lancamento' ? 'Lançamento' : 'Em obras' });
+  }
+  if (estYield >= 5.7) {
+    candidates.push({ kind: 'alto_yield', label: 'Alto retorno' });
+  }
+  if (est === 'pronto') {
+    candidates.push({ kind: 'pronto', label: 'Pronto p/ morar' });
+  }
+  if ((Number(emp.comps) || 0) >= 16 || area <= 65) {
+    candidates.push({ kind: 'alta_liquidez', label: 'Alta liquidez' });
+  }
+
+  const primary = candidates[0] || { kind: 'pronto', label: 'Verificado' };
+  const secondary = candidates.find(c => c.kind !== primary.kind) || null;
+  return { primary, secondary };
+}
+
 function renderBfcmQuickPicks() {
   const track = document.getElementById('ark-home-cards-track');
   if (!track || !DATA || !Array.isArray(DATA.emps)) return;
   updateArkHomeTabCounts();
 
   let resolved = [];
-  if (arkHomeActiveTab === 'recentes') {
-    resolved = resolveEmpEntriesByIds(typeof sessionAnalyzedIds !== 'undefined' ? sessionAnalyzedIds : []);
-    if (!resolved.length) {
-      track.innerHTML = `<div class="ark-home-empty">Nenhum imóvel analisado ainda nesta sessão. Cole uma URL acima ou clique em um destaque.</div>`;
-      return;
-    }
-  } else if (arkHomeActiveTab === 'salvos') {
-    resolved = resolveEmpEntriesByIds(loadSavedPropIds());
-    if (!resolved.length) {
-      track.innerHTML = `<div class="ark-home-empty">Sua shortlist está vazia. Abra qualquer imóvel e clique em <strong class="text-[#222222]">☆ Salvar</strong> para acompanhar aqui.</div>`;
-      return;
-    }
-  } else if (arkHomeCityFilter) {
+  if (arkHomeCityFilter) {
     const needle = arkHomeCityFilter.toLowerCase();
     resolved = DATA.emps
       .map((emp, idx) => ({ emp, idx }))
@@ -178,7 +316,7 @@ function renderBfcmQuickPicks() {
       .slice(0, 10);
   }
 
-  if (!resolved.length && arkHomeActiveTab === 'destaques') {
+  if (!resolved.length) {
     resolved = DATA.emps.slice(0, 8).map((emp, idx) => ({ emp, idx }));
   }
 
@@ -190,6 +328,7 @@ function renderBfcmQuickPicks() {
     const areaTxt = emp.m2Min ? `${emp.m2Min} m²` : '';
     const pm2Txt = emp.pm2 ? `${fmtK(emp.pm2)}/m²` : '';
     const isSav = savedSet.has(getArkStableEmpId(emp));
+    const { primary, secondary } = getArkPropertyCallouts(emp);
     return `
       <button type="button" class="bfcm-prop-card"
         onmouseenter="highlightBfcmBeacon(${idx})"
@@ -197,8 +336,23 @@ function renderBfcmQuickPicks() {
         onclick="openFeaturedProperty(${idx})">
         ${cover ? `<img src="${cover.src}" data-orig-src="${cover.origSrc || cover.src}" onerror="arkImgFallback(this)" alt="${cleanName}" loading="lazy" />` : ''}
         <div class="bfcm-prop-card-grad"></div>
+        <span class="ark-nf-callout" title="${primary.label}">
+          <span class="ark-nf-callout-ico">${arkNetflixCalloutSvg(primary.kind, 18)}</span>
+          <span class="ark-nf-callout-lbl">${primary.label}</span>
+        </span>
         ${pm2Txt ? `<span class="bfcm-prop-card-badge">${isSav ? '★ ' : ''}${pm2Txt}</span>` : ''}
         <div class="bfcm-prop-card-body">
+          ${(secondary || emp.bairro) ? `
+            <div class="ark-nf-subrow">
+              ${secondary ? `
+                <span class="ark-nf-subtag">
+                  ${arkNetflixCalloutSvg(secondary.kind, 13)}
+                  <span>${secondary.label}</span>
+                </span>
+              ` : ''}
+              ${emp.bairro ? `<span class="text-[11.5px] text-white/80 truncate font-medium">${emp.bairro}</span>` : ''}
+            </div>
+          ` : ''}
           <span class="bfcm-prop-card-name">${cleanName}</span>
           <div class="bfcm-prop-card-specs">
             <span>${areaTxt}</span>
