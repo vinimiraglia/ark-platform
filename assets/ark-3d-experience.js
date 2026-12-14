@@ -1,11 +1,11 @@
-/* ============ ARK v15.0 — REGIONAL 3D CITY ENGINE (WIDER VIEW + ESCOLAS, ACADEMIAS, SUPERMERCADOS, SHOPPINGS & HOSPITAIS) ============ */
+/* ============ ARK v18.0 — APPLE MAPS iOS 27 LIQUID GLASS & DETAILED CITY EXPERIENCE + REGIONAL ANALYSIS ============ */
 
 const ARK3D_POI_CATS = {
-  school:      { label: 'Escolas',       singular: 'Escola',       color: '#F59E0B', hex: 0xf59e0b },
-  gym:         { label: 'Academias',     singular: 'Academia',     color: '#0EA5E9', hex: 0x0ea5e9 },
-  supermarket: { label: 'Supermercados', singular: 'Supermercado', color: '#10B981', hex: 0x10b981 },
-  mall:        { label: 'Shoppings',     singular: 'Shopping',     color: '#A855F7', hex: 0xa855f7 },
-  hospital:    { label: 'Hospitais',     singular: 'Hospital',     color: '#EF4444', hex: 0xef4444 }
+  school:      { label: 'Escolas',       singular: 'Escola',       color: '#FF9500', hex: 0xff9500, cp: '1f3eb', fb: '🏫' },
+  gym:         { label: 'Academias',     singular: 'Academia',     color: '#007AFF', hex: 0x007aff, cp: '1f4aa', fb: '💪' },
+  supermarket: { label: 'Supermercados', singular: 'Supermercado', color: '#34C759', hex: 0x34c759, cp: '1f6d2', fb: '🛒' },
+  mall:        { label: 'Shoppings',     singular: 'Shopping',     color: '#AF52DE', hex: 0xaf52de, cp: '1f6cd', fb: '🛍️' },
+  hospital:    { label: 'Hospitais',     singular: 'Hospital',     color: '#FF3B30', hex: 0xff3b30, cp: '1f3e5', fb: '🏥' }
 };
 const ARK3D_POI_CAT_ORDER = ['school', 'gym', 'supermarket', 'mall', 'hospital'];
 
@@ -18,13 +18,14 @@ const ark3d = {
   container: null,
   emp: null,
   places: [],
+  regionalCatalogStats: null,
   activePlaceId: null,
   activeCategory: 'all',
-  skyMode: 'day', // 'day' | 'sunset' | 'night' | 'rain' — Apple Maps crisp daylight default!
+  skyMode: 'day', // 'day' | 'sunset' | 'night' | 'rain' — Apple Maps iOS 27 sunlit daylight default
   // Camera orbit state (wider regional Apple Maps 3D framing)
   yaw: 0.64,
-  pitch: 0.62,
-  dist: 78,
+  pitch: 0.60,
+  dist: 76,
   target: { x: 0, y: 2.6, z: 0 },
   anim: null,
   dragging: false,
@@ -64,7 +65,7 @@ const ark3d = {
   poiAbort: null,
   osmRealCount: 0,
   sharedCityAssets: null,
-  overview: { yaw: 0.64, pitch: 0.62, dist: 78, target: { x: 0, y: 2.6, z: 0 } }
+  overview: { yaw: 0.64, pitch: 0.60, dist: 76, target: { x: 0, y: 2.6, z: 0 } }
 };
 
 function ensureThreeLoaded() {
@@ -161,14 +162,14 @@ function makeStreetLabelTexture(T, labelText) {
   c.width = 512; c.height = 64;
   const ctx = c.getContext('2d');
   ctx.clearRect(0, 0, 512, 64);
-  ctx.font = '700 28px Inter, -apple-system, BlinkMacSystemFont, sans-serif';
+  ctx.font = '600 24px "Inter Tight", -apple-system, BlinkMacSystemFont, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  const txt = (labelText || 'AV. PRINCIPAL').toUpperCase().slice(0, 26);
-  ctx.lineWidth = 6;
-  ctx.strokeStyle = 'rgba(25, 32, 48, 0.55)';
+  const txt = (labelText || 'AV. PRINCIPAL').slice(0, 28);
+  ctx.lineWidth = 7;
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
   ctx.strokeText(txt, 256, 32);
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+  ctx.fillStyle = 'rgba(54, 64, 80, 0.90)';
   ctx.fillText(txt, 256, 32);
   const tex = new T.CanvasTexture(c);
   tex.anisotropy = 4;
@@ -186,15 +187,23 @@ function makeAppleMapsFacadeTextures(T, cols, rows, seedStr, palette = 'clay') {
   emC.width = w; emC.height = h;
   const ectx = emC.getContext('2d');
 
-  // Authentic Apple Maps soft architectural ceramic/stone palettes
-  const wallBg = palette === 'hero' ? '#f1ede6'
-    : palette === 'comp' ? '#d4deec'
-    : palette === 'warm' ? '#e7dfd3'
-    : palette === 'cool' ? '#d8dee8'
-    : palette === 'terracotta' ? '#e2d2c6'
-    : '#e2e0db';
+  // Authentic Apple Maps iOS 27 DCE sunlit alabaster / warm limestone / soft architectural clay palettes
+  const wallBg = palette === 'hero' ? '#faf8f3'
+    : palette === 'comp' ? '#ebf1f7'
+    : palette === 'warm' ? '#f5efe6'
+    : palette === 'cool' ? '#edf1f6'
+    : palette === 'terracotta' ? '#f3e9df'
+    : '#f4f2ed';
 
   ctx.fillStyle = wallBg;
+  ctx.fillRect(0, 0, w, h);
+
+  // Subtle top-to-bottom sunlit architectural ambient gradient (Apple Maps DCE clay feel)
+  const ambGrad = ctx.createLinearGradient(0, 0, 0, h);
+  ambGrad.addColorStop(0, 'rgba(255, 255, 255, 0.24)');
+  ambGrad.addColorStop(0.65, 'rgba(255, 255, 255, 0.0)');
+  ambGrad.addColorStop(1, 'rgba(130, 142, 160, 0.14)');
+  ctx.fillStyle = ambGrad;
   ctx.fillRect(0, 0, w, h);
 
   ectx.fillStyle = '#000000';
@@ -204,43 +213,46 @@ function makeAppleMapsFacadeTextures(T, cols, rows, seedStr, palette = 'clay') {
   const cellH = h / rows;
 
   for (let r = 0; r < rows; r++) {
-    ctx.fillStyle = palette === 'hero' ? 'rgba(130, 122, 112, 0.22)' : 'rgba(90, 98, 116, 0.16)';
-    ctx.fillRect(0, r * cellH, w, Math.max(2, cellH * 0.10));
+    // Crisp architectural floor slab reveal line
+    ctx.fillStyle = palette === 'hero' ? 'rgba(160, 152, 140, 0.22)' : 'rgba(148, 158, 174, 0.16)';
+    ctx.fillRect(0, r * cellH, w, Math.max(2, cellH * 0.09));
 
     for (let c = 0; c < cols; c++) {
       const rnd = ark3dHash(`${seedStr}-w-${r}-${c}`);
       const rnd2 = ark3dHash(`${seedStr}-c-${r}-${c}`);
-      const padX = cellW * (palette === 'hero' ? 0.11 : 0.17);
-      const padY = cellH * (palette === 'hero' ? 0.16 : 0.21);
+      const padX = cellW * (palette === 'hero' ? 0.09 : 0.14);
+      const padY = cellH * (palette === 'hero' ? 0.14 : 0.20);
       const wx = c * cellW + padX;
       const wy = r * cellH + padY;
       const ww = cellW - padX * 2;
       const wh = cellH - padY * 1.55;
 
-      ctx.fillStyle = 'rgba(52, 62, 82, 0.28)';
-      ctx.fillRect(wx - 1.5, wy - 1.5, ww + 3, wh + 3);
+      // Delicate recessed window reveal
+      ctx.fillStyle = palette === 'hero' ? 'rgba(42, 56, 78, 0.22)' : 'rgba(128, 142, 164, 0.14)';
+      ctx.fillRect(wx - 1, wy - 1, ww + 2, wh + 2);
 
-      // Day glass color: crisp Apple Maps sky-tinted architectural glazing
+      // Apple Maps iOS 27 architectural glazing: deep reflective glass on hero, luminous soft sky-slate on context
       const dg = ctx.createLinearGradient(wx, wy, wx, wy + wh);
       if (palette === 'hero') {
-        dg.addColorStop(0, '#5a7899');
-        dg.addColorStop(0.55, '#3b526d');
-        dg.addColorStop(1, '#26374b');
+        dg.addColorStop(0, '#5a83ad');
+        dg.addColorStop(0.50, '#36587b');
+        dg.addColorStop(1, '#20364f');
       } else if (palette === 'comp') {
-        dg.addColorStop(0, '#6a90ba');
-        dg.addColorStop(1, '#3d5878');
+        dg.addColorStop(0, '#8fb2d6');
+        dg.addColorStop(1, '#6489b0');
       } else {
-        dg.addColorStop(0, '#8ea4bd');
-        dg.addColorStop(1, '#64778f');
+        dg.addColorStop(0, '#c8d6e6');
+        dg.addColorStop(1, '#a9bccf');
       }
       ctx.fillStyle = dg;
       ctx.fillRect(wx, wy, ww, wh);
 
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.24)';
+      // Glossy diagonal sky reflection (iOS 27 Enhanced Flyover glass sheen)
+      ctx.fillStyle = palette === 'hero' ? 'rgba(255, 255, 255, 0.30)' : 'rgba(255, 255, 255, 0.38)';
       ctx.beginPath();
       ctx.moveTo(wx, wy);
-      ctx.lineTo(wx + ww * 0.52, wy);
-      ctx.lineTo(wx + ww * 0.18, wy + wh);
+      ctx.lineTo(wx + ww * 0.58, wy);
+      ctx.lineTo(wx + ww * 0.20, wy + wh);
       ctx.lineTo(wx, wy + wh);
       ctx.closePath();
       ctx.fill();
@@ -283,13 +295,13 @@ function makeWoodDeckTexture(T) {
   const c = document.createElement('canvas');
   c.width = 256; c.height = 256;
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#b9895b';
+  ctx.fillStyle = '#c4976b';
   ctx.fillRect(0, 0, 256, 256);
   for (let y = 0; y < 256; y += 16) {
-    const shade = 0.90 + ((y * 13) % 10) * 0.02;
-    ctx.fillStyle = `rgb(${Math.round(186 * shade)}, ${Math.round(138 * shade)}, ${Math.round(92 * shade)})`;
+    const shade = 0.92 + ((y * 13) % 10) * 0.018;
+    ctx.fillStyle = `rgb(${Math.round(196 * shade)}, ${Math.round(150 * shade)}, ${Math.round(106 * shade)})`;
     ctx.fillRect(0, y, 256, 14);
-    ctx.fillStyle = 'rgba(65, 38, 18, 0.25)';
+    ctx.fillStyle = 'rgba(72, 44, 22, 0.20)';
     ctx.fillRect(0, y + 14, 256, 2);
   }
   const tex = new T.CanvasTexture(c);
@@ -304,12 +316,12 @@ function makeWaterCausticsTexture(T) {
   c.width = 256; c.height = 256;
   const ctx = c.getContext('2d');
   const g = ctx.createLinearGradient(0, 0, 256, 256);
-  g.addColorStop(0, '#44b6f0');
-  g.addColorStop(0.5, '#68d4fa');
-  g.addColorStop(1, '#39a3e2');
+  g.addColorStop(0, '#49c6fa');
+  g.addColorStop(0.5, '#7de0ff');
+  g.addColorStop(1, '#39b2f0');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 256, 256);
-  ctx.strokeStyle = 'rgba(235, 252, 255, 0.34)';
+  ctx.strokeStyle = 'rgba(240, 253, 255, 0.42)';
   ctx.lineWidth = 2;
   for (let i = 0; i < 22; i++) {
     const rx = (i * 47) % 256;
@@ -329,18 +341,21 @@ function makeAppleRoadTexture(T) {
   const c = document.createElement('canvas');
   c.width = 256; c.height = 512;
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#d4dae4';
+  // Apple Maps iOS 27 crisp clean cool-silver road surface
+  ctx.fillStyle = '#dfe4ec';
   ctx.fillRect(0, 0, 256, 512);
-  for (let i = 0; i < 500; i++) {
-    ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.035)';
+  for (let i = 0; i < 360; i++) {
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.05)' : 'rgba(15,23,42,0.025)';
     ctx.fillRect((i * 71) % 256, (i * 113) % 512, 2, 2);
   }
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
-  ctx.fillRect(10, 0, 4, 512);
-  ctx.fillRect(242, 0, 4, 512);
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.82)';
-  for (let y = 18; y < 512; y += 68) {
-    ctx.fillRect(125, y, 6, 30);
+  // Crisp white curb/lane borders
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+  ctx.fillRect(8, 0, 5, 512);
+  ctx.fillRect(243, 0, 5, 512);
+  // Subtle Apple Maps dashed white lane dividers
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+  for (let y = 16; y < 512; y += 64) {
+    ctx.fillRect(125, y, 6, 28);
   }
   const tex = new T.CanvasTexture(c);
   tex.wrapS = tex.wrapT = T.RepeatWrapping;
@@ -354,10 +369,10 @@ function makeSidewalkTileTexture(T) {
   const c = document.createElement('canvas');
   c.width = 256; c.height = 256;
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#f2efe9';
+  ctx.fillStyle = '#f6f4ef';
   ctx.fillRect(0, 0, 256, 256);
-  ctx.strokeStyle = 'rgba(120, 126, 138, 0.14)';
-  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = 'rgba(148, 154, 166, 0.11)';
+  ctx.lineWidth = 1.25;
   for (let i = 0; i <= 256; i += 32) {
     ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 256); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(256, i); ctx.stroke();
@@ -373,12 +388,13 @@ function makeParkGrassTexture(T) {
   const c = document.createElement('canvas');
   c.width = 256; c.height = 256;
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#92d26d';
+  // Iconic Apple Maps DCE luminous pastel meadow green
+  ctx.fillStyle = '#a8e08a';
   ctx.fillRect(0, 0, 256, 256);
   for (let i = 0; i < 180; i++) {
-    ctx.fillStyle = i % 2 === 0 ? 'rgba(176, 232, 128, 0.18)' : 'rgba(98, 166, 74, 0.14)';
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(206, 245, 168, 0.22)' : 'rgba(110, 186, 84, 0.12)';
     ctx.beginPath();
-    ctx.arc((i * 73) % 256, (i * 41) % 256, 12 + (i % 16), 0, Math.PI * 2);
+    ctx.arc((i * 73) % 256, (i * 41) % 256, 14 + (i % 18), 0, Math.PI * 2);
     ctx.fill();
   }
   const tex = new T.CanvasTexture(c);
@@ -394,11 +410,11 @@ function makeSkyDomeTexture(T, mode) {
   const ctx = c.getContext('2d');
   const g = ctx.createLinearGradient(0, 0, 0, c.height);
   if (mode === 'day') {
-    g.addColorStop(0.00, '#5a9be6');
-    g.addColorStop(0.28, '#95c6f4');
-    g.addColorStop(0.47, '#d9ecfc');
-    g.addColorStop(0.56, '#eef5fb');
-    g.addColorStop(1.00, '#dde6ee');
+    g.addColorStop(0.00, '#78b4f4');
+    g.addColorStop(0.28, '#b5d9fb');
+    g.addColorStop(0.47, '#e6f2fe');
+    g.addColorStop(0.56, '#f4f8fd');
+    g.addColorStop(1.00, '#eaeff5');
   } else if (mode === 'night') {
     g.addColorStop(0.00, '#090e20');
     g.addColorStop(0.32, '#141c38');
@@ -616,14 +632,14 @@ function addAppleMapsTree(T, group, x, z, scale = 1, aoMat, variant = 'apple') {
   tg.add(trunk);
 
   const palettes = [
-    [0x65a84c, 0x7ec05a],
-    [0x569644, 0x71b353],
-    [0x76b456, 0x90cc69],
-    [0x4f8a42, 0x67a44f]
+    [0x6ec352, 0x8fdd69],
+    [0x5eb348, 0x7fd25e],
+    [0x80ce5e, 0xa2e67c],
+    [0x54a644, 0x72c258]
   ];
   const pal = palettes[Math.floor(seed * palettes.length) % palettes.length];
-  const mBase = new T.MeshStandardMaterial({ color: pal[0], roughness: 0.88, metalness: 0.0 });
-  const mTop = new T.MeshStandardMaterial({ color: pal[1], roughness: 0.84, metalness: 0.0 });
+  const mBase = new T.MeshStandardMaterial({ color: pal[0], roughness: 0.84, metalness: 0.0 });
+  const mTop = new T.MeshStandardMaterial({ color: pal[1], roughness: 0.80, metalness: 0.0 });
 
   const clusters = [
     [0, 1.95, 0, 0.92, mBase],
@@ -861,43 +877,43 @@ function buildArk3DScene(T, empObj, meta) {
     ark3d.clouds.push({ group: cg, speed: 0.006 + (i % 3) * 0.002 });
   }
 
-  const hemi = new T.HemisphereLight(0xf0f7ff, 0x8f98a6, 1.15);
+  const hemi = new T.HemisphereLight(0xf7fbff, 0xb8c2d0, 1.24);
   scene.add(hemi);
 
-  const sun = new T.DirectionalLight(0xfff9ec, 1.65);
-  sun.position.set(34, 48, 26);
+  const sun = new T.DirectionalLight(0xfffcf4, 1.56);
+  sun.position.set(36, 52, 28);
   sun.castShadow = true;
-  sun.shadow.mapSize.width = 1024;
-  sun.shadow.mapSize.height = 1024;
+  sun.shadow.mapSize.width = 2048;
+  sun.shadow.mapSize.height = 2048;
   sun.shadow.camera.near = 6;
-  sun.shadow.camera.far = 210;
-  sun.shadow.camera.left = -72;
-  sun.shadow.camera.right = 72;
-  sun.shadow.camera.top = 72;
-  sun.shadow.camera.bottom = -72;
-  sun.shadow.bias = -0.00045;
-  sun.shadow.radius = 2.6;
+  sun.shadow.camera.far = 220;
+  sun.shadow.camera.left = -74;
+  sun.shadow.camera.right = 74;
+  sun.shadow.camera.top = 74;
+  sun.shadow.camera.bottom = -74;
+  sun.shadow.bias = -0.00038;
+  sun.shadow.radius = 3.2;
   scene.add(sun);
 
-  const rim = new T.DirectionalLight(0x90c8ff, 0.38);
-  rim.position.set(-30, 18, -28);
+  const rim = new T.DirectionalLight(0xa8d6ff, 0.34);
+  rim.position.set(-30, 20, -28);
   scene.add(rim);
 
   ark3d.lights = { hemi, sun, rim, cloudMat };
 
-  // Continuous urban ground + road & sidewalk materials (expanded for wider regional zoom-out)
-  const baseGroundMat = new T.MeshStandardMaterial({ color: 0xdce1e8, roughness: 0.92, metalness: 0.02 });
+  // Continuous urban ground + road & sidewalk materials (Apple Maps iOS 27 sunlit palette)
+  const baseGroundMat = new T.MeshStandardMaterial({ color: 0xe9edf2, roughness: 0.90, metalness: 0.01 });
   const baseGround = new T.Mesh(new T.PlaneGeometry(640, 640), baseGroundMat);
   baseGround.rotation.x = -Math.PI / 2;
   baseGround.receiveShadow = true;
   scene.add(baseGround);
 
   const roadTex = makeAppleRoadTexture(T);
-  const roadMat = new T.MeshStandardMaterial({ map: roadTex, color: 0xbcc5d4, roughness: 0.72, metalness: 0.08 });
-  const crossMat = new T.MeshStandardMaterial({ color: 0xb2bccb, roughness: 0.74, metalness: 0.08 });
+  const roadMat = new T.MeshStandardMaterial({ map: roadTex, color: 0xd4dbe6, roughness: 0.78, metalness: 0.04 });
+  const crossMat = new T.MeshStandardMaterial({ color: 0xd0d8e4, roughness: 0.78, metalness: 0.04 });
   const sidewalkTex = makeSidewalkTileTexture(T);
-  const sidewalkMat = new T.MeshStandardMaterial({ map: sidewalkTex, color: 0xf0ede6, roughness: 0.86, metalness: 0.02 });
-  const parkGrassMat = new T.MeshStandardMaterial({ map: makeParkGrassTexture(T), color: 0xffffff, roughness: 0.92 });
+  const sidewalkMat = new T.MeshStandardMaterial({ map: sidewalkTex, color: 0xf7f5ef, roughness: 0.86, metalness: 0.01 });
+  const parkGrassMat = new T.MeshStandardMaterial({ map: makeParkGrassTexture(T), color: 0xffffff, roughness: 0.88 });
   ark3d.cityMaterials = { baseGroundMat, roadMat, crossMat, sidewalkMat, parkGrassMat };
 
   const syntheticCityGroup = new T.Group();
@@ -1215,22 +1231,22 @@ function buildArk3DScene(T, empObj, meta) {
   const cityPool = {
     facades: {},
     roofs: {
-      slate: new T.MeshStandardMaterial({ color: 0x6f84a3, roughness: 0.76, metalness: 0.08 }),
-      warm: new T.MeshStandardMaterial({ color: 0xcac2b6, roughness: 0.76, metalness: 0.06 }),
-      flat: new T.MeshStandardMaterial({ color: 0xbac4d2, roughness: 0.76, metalness: 0.08 }),
-      hip: new T.MeshStandardMaterial({ color: 0x667b9a, roughness: 0.72, metalness: 0.08 })
+      slate: new T.MeshStandardMaterial({ color: 0xb6c3d4, roughness: 0.72, metalness: 0.04 }),
+      warm: new T.MeshStandardMaterial({ color: 0xe6dfd4, roughness: 0.74, metalness: 0.02 }),
+      flat: new T.MeshStandardMaterial({ color: 0xdce2ea, roughness: 0.74, metalness: 0.04 }),
+      hip: new T.MeshStandardMaterial({ color: 0xa6b7cc, roughness: 0.70, metalness: 0.05 })
     },
-    rimWarm: new T.MeshStandardMaterial({ color: 0xdcd4c8, roughness: 0.78 }),
-    rimCool: new T.MeshStandardMaterial({ color: 0xcbd2de, roughness: 0.78 }),
-    mech: new T.MeshStandardMaterial({ color: 0x9aa4b4, roughness: 0.8 }),
-    ac: new T.MeshStandardMaterial({ color: 0xc8ced8, roughness: 0.75 }),
-    shop: new T.MeshStandardMaterial({ color: 0xfff0cc, emissive: 0xffbf66, emissiveIntensity: 0.1, roughness: 0.18 })
+    rimWarm: new T.MeshStandardMaterial({ color: 0xf0ebe2, roughness: 0.76 }),
+    rimCool: new T.MeshStandardMaterial({ color: 0xe4e9f0, roughness: 0.76 }),
+    mech: new T.MeshStandardMaterial({ color: 0xc2cbd6, roughness: 0.78 }),
+    ac: new T.MeshStandardMaterial({ color: 0xd9dfe8, roughness: 0.74 }),
+    shop: new T.MeshStandardMaterial({ color: 0xfff5db, emissive: 0xffbf66, emissiveIntensity: 0.08, roughness: 0.18 })
   };
   ark3d.emissiveMats.push({ mat: cityPool.shop, day: 0.05, sunset: 1.1, night: 2.1, rain: 1.7 });
   palettes.forEach((pal) => {
     const f = makeAppleMapsFacadeTextures(T, 5, 6, `${pal}-${seed}`, pal);
     const m = new T.MeshStandardMaterial({
-      map: f.map, emissive: 0xffd18c, emissiveMap: f.emissiveMap, emissiveIntensity: 0.0, roughness: 0.72, metalness: 0.08
+      map: f.map, emissive: 0xffd18c, emissiveMap: f.emissiveMap, emissiveIntensity: 0.0, roughness: 0.66, metalness: 0.06
     });
     ark3d.emissiveMats.push({ mat: m, day: 0.0, sunset: 0.72, night: 1.55, rain: 1.15 });
     cityPool.facades[pal] = m;
@@ -1270,6 +1286,17 @@ function buildArk3DScene(T, empObj, meta) {
     const oPad = new T.Mesh(new T.BoxGeometry(15.5, 0.22, 15.5), sidewalkMat);
     oPad.position.set(ox, 0.11, oz); oPad.receiveShadow = true; syntheticCityGroup.add(oPad);
 
+    // Apple Maps DCE signature: intersperse landscaped pocket parks & green courtyards across surrounding blocks
+    const isGreenBlock = (oi === 1 || oi === 6 || oi === 11 || oi === 14);
+    if (isGreenBlock) {
+      const gLawn = new T.Mesh(new T.BoxGeometry(13.2, 0.14, 13.2), parkGrassMat);
+      gLawn.position.set(ox, 0.26, oz); gLawn.receiveShadow = true; syntheticCityGroup.add(gLawn);
+      [[-3.6, -3.2, 1.05], [3.4, -2.8, 0.96], [-2.8, 3.6, 1.0], [3.6, 3.2, 1.1], [0.2, 0.2, 1.15]].forEach(([tx, tz, sc]) => {
+        addAppleMapsTree(T, syntheticCityGroup, ox + tx, oz + tz, sc, circleAOMat, 'apple');
+      });
+      return;
+    }
+
     const subs = [[-3.5, -3.2], [3.6, -3.0], [-3.3, 3.4], [3.4, 3.5]];
     subs.forEach(([dx, dz], si) => {
       const sKey = `out-${oi}-${si}-${seed}`;
@@ -1297,6 +1324,13 @@ function buildArk3DScene(T, empObj, meta) {
   farRingCoords.forEach(([fx, fz], fi) => {
     const fPad = new T.Mesh(new T.BoxGeometry(16.2, 0.18, 16.2), sidewalkMat);
     fPad.position.set(fx, 0.09, fz); syntheticCityGroup.add(fPad);
+    if (fi % 5 === 2) {
+      const fLawn = new T.Mesh(new T.BoxGeometry(14.0, 0.12, 14.0), parkGrassMat);
+      fLawn.position.set(fx, 0.22, fz); syntheticCityGroup.add(fLawn);
+      addAppleMapsTree(T, syntheticCityGroup, fx - 3.2, fz - 2.4, 1.1, null, 'apple');
+      addAppleMapsTree(T, syntheticCityGroup, fx + 3.0, fz + 2.6, 1.0, null, 'apple');
+      return;
+    }
     [[-3.6, -3.2], [3.6, 3.4]].forEach(([dx, dz], si) => {
       const sKey = `far-${fi}-${si}-${seed}`;
       const r = ark3dHash(sKey);
@@ -1394,13 +1428,13 @@ function setArk3DSkyMode(mode) {
   const T = window.THREE;
   const presets = {
     day: {
-      bg: 0xdce8f4, fog: 0xe3eef8, fogDens: 0.0022,
-      hemiSky: 0xf2f8ff, hemiGnd: 0x9aa4b2, hemiInt: 1.18,
-      sunCol: 0xfff8ea, sunInt: 1.72, sunPos: [36, 50, 26],
-      rimCol: 0x98ccff, rimInt: 0.36, cloudOp: 0.28,
-      roadCol: 0xbcc6d4, roadRough: 0.74, roadMetal: 0.06,
-      sidewalkCol: 0xf2efe8, groundCol: 0xdbe0e8, grassCol: 0xffffff,
-      exposure: 1.08
+      bg: 0xe8f1fa, fog: 0xedf4fb, fogDens: 0.00175,
+      hemiSky: 0xf7fbff, hemiGnd: 0xbac4d0, hemiInt: 1.24,
+      sunCol: 0xfffcf4, sunInt: 1.56, sunPos: [36, 52, 28],
+      rimCol: 0xa8d6ff, rimInt: 0.34, cloudOp: 0.22,
+      roadCol: 0xd4dbe6, roadRough: 0.78, roadMetal: 0.04,
+      sidewalkCol: 0xf7f5ef, groundCol: 0xe9edf2, grassCol: 0xffffff,
+      exposure: 1.10
     },
     sunset: {
       bg: 0x523c52, fog: 0x6c4c5c, fogDens: 0.0030,
@@ -1491,17 +1525,19 @@ function ark3dIsRegionalCat(kind) {
 
 function ark3dKindColor(kind) {
   if (ARK3D_POI_CATS[kind]) return ARK3D_POI_CATS[kind].color;
-  if (kind === 'park') return '#34D399';
-  if (kind === 'transit') return '#38BDF8';
-  if (kind === 'comp') return '#C084FC';
-  return '#52B2FF';
+  if (kind === 'hero') return '#111111';
+  if (kind === 'park') return '#30D158';
+  if (kind === 'transit') return '#0A84FF';
+  if (kind === 'comp') return '#5856D6';
+  return '#007AFF';
 }
 
 function ark3dKindHex(kind) {
   if (ARK3D_POI_CATS[kind]) return ARK3D_POI_CATS[kind].hex;
-  if (kind === 'park') return 0x34d399;
-  if (kind === 'transit') return 0x38bdf8;
-  if (kind === 'comp') return 0xc084fc;
+  if (kind === 'hero') return 0x111111;
+  if (kind === 'park') return 0x30d158;
+  if (kind === 'transit') return 0x0a84ff;
+  if (kind === 'comp') return 0x5856d6;
   return 0x007aff;
 }
 
@@ -2203,52 +2239,59 @@ function addRegionalPOIBeacon(T, pl) {
   const g = new T.Group();
   g.position.set(pl.slotX, 0, pl.slotZ);
 
-  // Soft glowing ground radar halo ring
+  // Soft Apple Maps ground halo ring + translucent radar disc
   const ring = new T.Mesh(
-    new T.TorusGeometry(2.3, 0.22, 10, 32),
-    new T.MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.92, depthWrite: false })
+    new T.TorusGeometry(2.15, 0.16, 12, 36),
+    new T.MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.78, depthWrite: false })
   );
   ring.rotation.x = Math.PI / 2;
-  ring.position.y = 0.48;
+  ring.position.y = 0.44;
   ring.renderOrder = 10;
   g.add(ring);
 
   const disc = new T.Mesh(
-    new T.CircleGeometry(2.3, 28),
-    new T.MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.24, depthWrite: false })
+    new T.CircleGeometry(2.15, 32),
+    new T.MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.16, depthWrite: false })
   );
   disc.rotation.x = -Math.PI / 2;
   disc.position.y = 0.34;
   disc.renderOrder = 9;
   g.add(disc);
 
-  // Sleek translucent vertical pillar rising cleanly above surrounding blocks
-  const beamH = 7.4;
+  // Delicate Apple Maps glass-like vertical stem
+  const beamH = 6.8;
   const beam = new T.Mesh(
-    new T.CylinderGeometry(0.16, 0.42, beamH, 12, 1, true),
-    new T.MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.42, side: T.DoubleSide, depthWrite: false })
+    new T.CylinderGeometry(0.11, 0.24, beamH, 12, 1, true),
+    new T.MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.32, side: T.DoubleSide, depthWrite: false })
   );
   beam.position.y = beamH / 2 + 0.4;
   beam.renderOrder = 11;
   g.add(beam);
 
-  // Floating glowing diamond crystal above rooftop height
-  const gem = new T.Mesh(
-    new T.OctahedronGeometry(1.15, 0),
+  // Glossy Apple Maps iOS 27 floating pearl pin + crisp white equatorial halo
+  const gem = new T.Group();
+  const pearl = new T.Mesh(
+    new T.SphereGeometry(0.92, 18, 14),
     new T.MeshStandardMaterial({
       color: hex,
       emissive: hex,
-      emissiveIntensity: 0.65,
-      roughness: 0.22,
-      metalness: 0.28
+      emissiveIntensity: 0.28,
+      roughness: 0.16,
+      metalness: 0.18
     })
   );
-  gem.position.y = beamH + 1.5;
-  gem.castShadow = false;
+  gem.add(pearl);
+  const halo = new T.Mesh(
+    new T.TorusGeometry(1.16, 0.10, 10, 28),
+    new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.92 })
+  );
+  halo.rotation.x = Math.PI / 2.2;
+  gem.add(halo);
+  gem.position.y = beamH + 1.3;
   g.add(gem);
 
   ark3d.regionalPOIGroup.add(g);
-  const entry = { placeId: pl.id, kind: pl.kind, group: g, gem, baseY: beamH + 1.5, phase: ark3dHash(pl.id) * Math.PI * 2 };
+  const entry = { placeId: pl.id, kind: pl.kind, group: g, gem, baseY: beamH + 1.3, phase: ark3dHash(pl.id) * Math.PI * 2 };
   ark3d.regionalBeacons.push(entry);
   return entry;
 }
@@ -2256,12 +2299,13 @@ function addRegionalPOIBeacon(T, pl) {
 function buildArk3DMarkerHtml(pl) {
   const dotColor = ark3dKindColor(pl.kind);
   const isCat = ark3dIsRegionalCat(pl.kind);
+  const isHero = pl.kind === 'hero';
   const shortDist = pl.shortDist || '';
   const isAct = ark3d.activePlaceId === pl.id;
   return `
-    <button type="button" class="ark3d-marker ${isCat ? 'is-poi-cat' : ''} ${isAct ? 'is-active' : ''}" data-place-id="${pl.id}" data-kind="${pl.kind}" style="--pin-accent:${dotColor};" onclick="focusArk3DPlace('${pl.id}')">
+    <button type="button" class="ark3d-marker ${isHero ? 'is-hero' : ''} ${isCat ? 'is-poi-cat' : ''} ${isAct ? 'is-active' : ''}" data-place-id="${pl.id}" data-kind="${pl.kind}" style="--pin-accent:${dotColor};" onclick="focusArk3DPlace('${pl.id}')">
       <span class="ark3d-pin-pill">
-        <span class="ark3d-pin-ico" style="color:${dotColor};">${ark3dKindIcon(pl.kind)}</span>
+        <span class="ark3d-pin-ico">${ark3dKindIcon(pl.kind)}</span>
         <span class="ark3d-marker-name">${pl.name.slice(0, isCat ? 22 : 26)}</span>
         ${shortDist ? `<span class="ark3d-pin-dist">${shortDist}</span>` : ''}
       </span>
@@ -2281,13 +2325,19 @@ function rebuildArk3DMarkersAndFilters() {
   if (filterHost) {
     const counts = {};
     ARK3D_POI_CAT_ORDER.forEach(c => { counts[c] = 0; });
-    ark3d.places.forEach(pl => {
-      if (counts[pl.kind] !== undefined) counts[pl.kind]++;
-    });
+    if (ark3d.regionalCatalogStats) {
+      ARK3D_POI_CAT_ORDER.forEach(c => {
+        counts[c] = ark3d.regionalCatalogStats.byCat[c]?.count || 0;
+      });
+    } else {
+      ark3d.places.forEach(pl => {
+        if (counts[pl.kind] !== undefined) counts[pl.kind]++;
+      });
+    }
     const totalReg = ARK3D_POI_CAT_ORDER.reduce((s, c) => s + counts[c], 0);
     const activeCat = ark3d.activeCategory || 'all';
     const allChip = `
-      <button type="button" class="ark3d-cat-chip ${activeCat === 'all' ? 'is-active' : ''}" style="--cat-accent:#222222;" onclick="setArk3DCategoryFilter('all')">
+      <button type="button" class="ark3d-cat-chip ${activeCat === 'all' ? 'is-active' : ''}" style="--cat-accent:#111111;" onclick="setArk3DCategoryFilter('all')">
         <span class="ark3d-cat-dot"></span>
         <span>Região completa</span>
         ${totalReg > 0 ? `<span class="ark3d-cat-cnt">${totalReg}</span>` : ''}
@@ -2325,6 +2375,10 @@ function rebuildArk3DMarkersAndFilters() {
       `;
     }).join('');
   }
+
+  if (typeof renderArkRegionAnalysisPanel === 'function' && ark3d.emp) {
+    renderArkRegionAnalysisPanel(ark3d.emp);
+  }
 }
 
 function setArk3DCategoryFilter(cat) {
@@ -2350,8 +2404,8 @@ function setArk3DCategoryFilter(cat) {
   if (!ark3d.activePlaceId && ark3d.overview) {
     flyArk3DCameraTo({
       yaw: ark3d.yaw,
-      pitch: next === 'all' ? ark3d.overview.pitch : Math.max(ark3d.pitch, 0.68),
-      dist: next === 'all' ? ark3d.overview.dist : Math.max(ark3d.dist, 92),
+      pitch: next === 'all' ? ark3d.overview.pitch : Math.max(ark3d.pitch, 0.66),
+      dist: next === 'all' ? ark3d.overview.dist : Math.max(ark3d.dist, 90),
       target: { x: 0, y: 1.8, z: 0 }
     }, 620);
   }
@@ -2377,7 +2431,7 @@ async function loadRegionalPOIsAsync(T, empObj, meta) {
     const pushCand = (kind, name, addr, la, lo, opts = {}) => {
       if (!ARK3D_POI_CATS[kind] || !name || !Number.isFinite(la) || !Number.isFinite(lo)) return;
       const distM = Math.round(ark3dHaversineM(lat, lng, la, lo));
-      const maxR = (kind === 'mall' || kind === 'hospital') ? 3800 : 2400;
+      const maxR = 3800; // Full 3.8 km regional radius across all 5 categories
       if (distM > maxR || distM < 15) return;
       const key = `${kind}:${name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '').slice(0, 14)}`;
       if (seenKeys.has(key)) return;
@@ -2470,7 +2524,21 @@ async function loadRegionalPOIsAsync(T, empObj, meta) {
 
     if (ctrl.signal.aborted || !ark3d.scene || !candidates.length) return;
 
-    // Pick top 2 per category (balancing real proximity + major regional landmark recognition)
+    // Record complete regional catalog counts & nearest highlights per category for the Regional Analysis panel
+    const byCat = {};
+    let totalCount = 0;
+    ARK3D_POI_CAT_ORDER.forEach(cat => {
+      const sorted = candidates.filter(c => c.kind === cat).sort((a, b) => a.distM - b.distM);
+      totalCount += sorted.length;
+      byCat[cat] = {
+        count: sorted.length,
+        nearest: sorted[0] || null,
+        top: sorted.slice(0, 3)
+      };
+    });
+    ark3d.regionalCatalogStats = { total: totalCount, radiusKm: 3.8, byCat };
+
+    // Pick top 2 per category for 3D map beacons (keeps 3D canvas clean & uncluttered)
     const selected = [];
     ARK3D_POI_CAT_ORDER.forEach(cat => {
       const list = candidates
@@ -2540,7 +2608,7 @@ async function loadRegionalPOIsAsync(T, empObj, meta) {
         secondary: item.addr || `${empObj.bairro || ''}, ${empObj.cidade || 'Santo André'}`,
         slotX: sx,
         slotZ: sz,
-        anchor: [sx, 10.6, sz],
+        anchor: [sx, 10.2, sz],
         cam: {
           yaw: Math.atan2(sx, sz) + 0.52,
           pitch: 0.44,
@@ -2756,9 +2824,237 @@ function stopArk3DExperience() {
   ark3d.syntheticCityGroup = null;
   ark3d.realOSMGroup = null;
   ark3d.sharedCityAssets = null;
+  ark3d.regionalCatalogStats = null;
 }
 
-/* --- MOUNT APPLE MAPS 3D CITY IN RIGHT SPLIT PANEL + FULLSCREEN EXPAND (BUILD v16.0) --- */
+/* --- ANÁLISE COMPLETA DA REGIÃO ABAIXO DO MAPA (POIs, CRIMINALIDADE/SEGURANÇA, DESENVOLVIMENTO, RENDA & MOBILIDADE) --- */
+function arkRegionNotoIcon(cp, fb, size = 26) {
+  if (typeof arkNoto3D === 'function') return arkNoto3D(cp, fb, size);
+  const url = `https://fonts.gstatic.com/s/e/noto3demoji/latest/${cp}/128.png`;
+  return `<img src="${url}" width="${size}" height="${size}" class="ark-3d-ico" style="width:${size}px;height:${size}px;" alt="" loading="lazy" />`;
+}
+
+function renderArkRegionAnalysisPanel(empObj) {
+  const host = document.getElementById('ark-region-analysis-panel');
+  if (!host || !empObj) return;
+
+  const b = (typeof getBairro === 'function' ? getBairro(empObj.slug) : null) || {};
+  const a = (typeof computeDotsAnalysis === 'function' ? computeDotsAnalysis(empObj, b) : null);
+  const bairroName = empObj.bairro || b.name || 'Região';
+  const cidade = empObj.cidade || 'Santo André';
+  const macro = b.macro || cidade;
+  const tag = b.tag || 'Bairro consolidado com serviços e comércio no entorno';
+
+  // City-wide averages from DATA.bairros for real benchmark comparison
+  const allBairros = (typeof DATA !== 'undefined' && Array.isArray(DATA?.bairros) && DATA.bairros.length) ? DATA.bairros : [];
+  const avgSeg = allBairros.length
+    ? Math.round(allBairros.reduce((s, x) => s + (Number(x.seg) || 70), 0) / allBairros.length)
+    : 72;
+  const avgVerts = allBairros.length
+    ? Math.round(allBairros.reduce((s, x) => s + (Number(x.verts) || 40), 0) / allBairros.length)
+    : 70;
+  const avgRenda = allBairros.length
+    ? Math.round(allBairros.reduce((s, x) => s + (Number(x.renda) || 4800), 0) / allBairros.length)
+    : 4800;
+
+  // Real neighborhood metrics
+  const segScore = Math.max(25, Math.min(99, Math.round(Number(b.seg) || 74)));
+  const segDiff = segScore - avgSeg;
+  const segCompareTxt = segDiff === 0
+    ? `Na média da cidade (${avgSeg})`
+    : `${segDiff > 0 ? '+' : ''}${segDiff} pts vs média (${avgSeg})`;
+  const crimeLabel = segScore >= 80
+    ? 'Baixa criminalidade'
+    : segScore >= 70
+      ? 'Segurança boa'
+      : segScore >= 60
+        ? 'Incidência moderada'
+        : 'Atenção redobrada';
+  const crimeTone = segScore >= 78 ? 'text-[#008A05]' : segScore >= 65 ? 'text-[#111111]' : 'text-[#B45309]';
+
+  const urbScore = Math.max(30, Math.min(99, Math.round(Number(b.score) || 72)));
+  const verts = Number(b.verts) || 0;
+  const devStage = verts >= 220
+    ? 'Alta verticalização & polo consolidado'
+    : verts >= 80
+      ? 'Em expansão urbana ativa'
+      : 'Perfil residencial de baixa densidade';
+  const vacPct = typeof b.vac === 'number' ? b.vac : 1.2;
+  const vacLabel = vacPct <= 1.0 ? 'Demanda muito alta' : vacPct <= 3.5 ? 'Demanda equilibrada' : 'Oferta elevada';
+  const luos = b.luos || 'Zona mista / residencial consolidada';
+
+  const renda = Number(b.renda) || avgRenda;
+  const mediana = Number(b.mediana) || Math.round(renda * 0.76);
+  const pop = Number(b.pop) || 0;
+  const areaKm2 = Number(b.area) || 1.2;
+  const dens = pop > 0 ? Math.round(pop / Math.max(0.2, areaKm2)) : 0;
+
+  const stName = b.st || 'Transporte estrutural';
+  const stMin = Number(b.st_min) || 12;
+  const stKm = b.st_m ? `${(Number(b.st_m) / 1000).toFixed(1).replace('.', ',')} km` : '';
+  const walkScore = a?.walk?.score ?? Math.min(94, Math.max(48, Math.round((Number(b.pois) || 24) * 1.4 + 34)));
+  const walkLabel = a?.walk?.label || (walkScore >= 80 ? 'Muito caminhável' : walkScore >= 65 ? 'Caminhável' : 'Acesso motorizado');
+
+  const floodCode = Number(b.flood) || 0;
+  const floodLabel = floodCode === 0 ? 'Baixo risco de alagamento' : floodCode === 1 ? 'Atenção em pontos baixos' : 'Zona de alerta em chuvas fortes';
+  const floodBadgeCls = floodCode === 0 ? 'bg-[#ECFDF5] text-[#008A05]' : floodCode === 1 ? 'bg-[#FFFBEB] text-[#B45309]' : 'bg-[#FEF2F2] text-[#B91C1C]';
+
+  const bPm2 = Number(b.pm2) || Number(empObj.regMed) || Number(empObj.pm2) || 8000;
+  const bAlug = Number(b.alug) || Math.round((bPm2 * 0.0052) * 10) / 10;
+  const bYield = ((bAlug * 12) / Math.max(1, bPm2)) * 100;
+
+  // Live nearby POI counts synchronized with the 3D map
+  const stats = ark3d.regionalCatalogStats;
+  const activeCat = ark3d.activeCategory || 'all';
+  const catCards = ARK3D_POI_CAT_ORDER.map(cat => {
+    const cfg = ARK3D_POI_CATS[cat];
+    const shortCatLabel = cat === 'supermarket' ? 'Mercados' : cfg.label;
+    const entry = stats?.byCat?.[cat];
+    const fallbackPlaces = ark3d.places.filter(p => p.kind === cat);
+    const count = entry ? entry.count : fallbackPlaces.length;
+    const nearest = entry?.nearest || fallbackPlaces[0] || null;
+    const nearDist = nearest
+      ? (nearest.shortDist || (nearest.distM >= 1000 ? `${(nearest.distM / 1000).toFixed(1).replace('.', ',')} km` : `${nearest.distM} m`))
+      : '';
+    const nearName = nearest ? nearest.name.slice(0, 18) : 'Sem registro no raio';
+    const isAct = activeCat === cat;
+    return `
+      <button type="button" onclick="setArk3DCategoryFilter('${cat}')" class="ark-reg-cat-tile ${isAct ? 'is-active' : ''}" title="Filtrar ${cfg.label} no mapa 3D">
+        <div class="flex items-center justify-between gap-2 w-full">
+          ${arkRegionNotoIcon(cfg.cp, cfg.fb, 26)}
+          <span class="ark-reg-cat-num tabular">${count}</span>
+        </div>
+        <div class="text-left w-full mt-2">
+          <div class="text-[12px] font-semibold leading-tight truncate">${shortCatLabel}</div>
+          <div class="ark-reg-cat-near truncate mt-0.5">${nearest ? `${nearName}${nearDist ? ' · ' + nearDist : ''}` : 'Ver no mapa'}</div>
+        </div>
+      </button>
+    `;
+  }).join('');
+
+  const totalNearby = stats ? stats.total : ARK3D_POI_CAT_ORDER.reduce((s, c) => s + ark3d.places.filter(p => p.kind === c).length, 0);
+  const fBRL = (v) => (typeof fmtBRL === 'function' ? fmtBRL(v) : `R$ ${Math.round(v).toLocaleString('pt-BR')}`);
+
+  host.innerHTML = `
+    <div class="ark-bento p-5 sm:p-6 space-y-5">
+      <!-- Header -->
+      <div class="flex items-start justify-between gap-3 flex-wrap">
+        <div class="flex items-center gap-3 min-w-0">
+          ${arkRegionNotoIcon('1f5fa', '🗺️', 32)}
+          <div class="min-w-0">
+            <h3 class="text-[17px] sm:text-[18px] font-semibold tracking-[-0.02em] text-[#111111] leading-tight truncate">
+              Análise da região · ${bairroName}
+            </h3>
+            <p class="text-[12.5px] text-[#6A6A6A] mt-0.5 truncate">${macro} · ${tag}</p>
+          </div>
+        </div>
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#F5F5F5] border border-[#EBEBEB] text-[11.5px] font-semibold text-[#111111] tabular shrink-0">
+          <span>${totalNearby > 0 ? `${totalNearby} locais em ${stats?.radiusKm || 3.8} km` : 'Carregando entorno...'}</span>
+        </span>
+      </div>
+
+      <!-- Locais próximos por categoria (sincronizado com o mapa 3D) -->
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[12px] font-semibold uppercase tracking-wider text-[#6A6A6A]">Locais próximos ao redor</span>
+          <span class="text-[11.5px] text-[#717171]">Clique para destacar no mapa</span>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-2">
+          ${catCards}
+        </div>
+      </div>
+
+      <!-- Indicadores da Região: Criminalidade/Segurança, Desenvolvimento, Renda & Mobilidade -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+        <!-- 1. Segurança & Criminalidade -->
+        <div class="ark-bento-inner p-4 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="inline-flex items-center gap-2 min-w-0">
+              ${arkRegionNotoIcon('1f6e1', '🛡️', 24)}
+              <span class="text-[13px] font-semibold text-[#111111]">Segurança</span>
+            </div>
+            <span class="text-[14px] font-bold text-[#111111] tabular shrink-0">${segScore}<span class="text-[11px] font-normal text-[#717171]">/100</span></span>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-[#E5E5E5] overflow-hidden">
+            <div class="h-full rounded-full bg-[#111111]" style="width:${segScore}%"></div>
+          </div>
+          <div class="flex items-center justify-between gap-2 text-[11.5px] flex-wrap">
+            <span class="${crimeTone} font-semibold">${crimeLabel}</span>
+            <span class="text-[#6A6A6A] tabular">${segCompareTxt}</span>
+          </div>
+        </div>
+
+        <!-- 2. Desenvolvimento Urbano & Verticalização -->
+        <div class="ark-bento-inner p-4 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div class="inline-flex items-center gap-2 min-w-0">
+              ${arkRegionNotoIcon('1f3d9', '🏙️', 24)}
+              <span class="text-[13px] font-semibold text-[#111111]">Desenvolvimento</span>
+            </div>
+            <span class="text-[14px] font-bold text-[#111111] tabular shrink-0">${urbScore}<span class="text-[11px] font-normal text-[#717171]">/100</span></span>
+          </div>
+          <div class="text-[12.5px] font-medium text-[#222222] leading-snug">${devStage}</div>
+          <div class="text-[11.5px] text-[#6A6A6A] tabular">
+            <strong class="text-[#111111]">${verts}</strong> torres · vacância <strong class="text-[#111111]">${String(vacPct).replace('.', ',')}%</strong> (${vacLabel})
+          </div>
+          <div class="text-[11px] text-[#717171] truncate" title="${luos}">Zoneamento: ${luos}</div>
+        </div>
+
+        <!-- 3. Perfil Socioeconômico (IBGE) -->
+        <div class="ark-bento-inner p-4 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div class="inline-flex items-center gap-2 min-w-0">
+              ${arkRegionNotoIcon('1f465', '👥', 24)}
+              <span class="text-[13px] font-semibold text-[#111111]">Renda &amp; perfil</span>
+            </div>
+            <span class="text-[11.5px] font-semibold ${renda >= avgRenda ? 'text-[#008A05]' : 'text-[#6A6A6A]'} tabular shrink-0">${renda >= avgRenda ? '+' : ''}${Math.round(((renda - avgRenda) / Math.max(1, avgRenda)) * 100)}% vs cidade</span>
+          </div>
+          <div class="flex items-baseline justify-between gap-2 text-[12.5px]">
+            <span class="text-[#6A6A6A]">Renda média</span>
+            <strong class="text-[#111111] font-semibold tabular whitespace-nowrap">${fBRL(renda)}/mês</strong>
+          </div>
+          <div class="flex items-baseline justify-between gap-2 text-[11.5px] text-[#6A6A6A] flex-wrap">
+            <span class="whitespace-nowrap">Mediana <strong class="text-[#222222] font-medium tabular">${fBRL(mediana)}</strong></span>
+            ${pop > 0 ? `<span class="tabular whitespace-nowrap">${pop.toLocaleString('pt-BR')} hab.</span>` : `<span>${cidade}</span>`}
+          </div>
+        </div>
+
+        <!-- 4. Mobilidade & Risco Climático -->
+        <div class="ark-bento-inner p-4 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div class="inline-flex items-center gap-2 min-w-0">
+              ${arkRegionNotoIcon('1f686', '🚆', 24)}
+              <span class="text-[13px] font-semibold text-[#111111]">Mobilidade</span>
+            </div>
+            <span class="text-[12px] font-semibold text-[#111111] tabular whitespace-nowrap shrink-0">Walk ${walkScore}/100</span>
+          </div>
+          <div class="text-[12.5px] text-[#222222] truncate">
+            <strong class="font-semibold">${stName}</strong> <span class="text-[#6A6A6A] tabular">· ${stMin} min${stKm ? ' (' + stKm + ')' : ''}</span>
+          </div>
+          <div class="flex items-center justify-between gap-2 pt-0.5 flex-wrap">
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold ${floodBadgeCls}">${floodLabel}</span>
+            <span class="text-[11px] text-[#6A6A6A]">${walkLabel}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Termômetro do Mercado no Bairro -->
+      <div class="pt-3.5 border-t border-[#EBEBEB] flex items-center justify-between gap-3 flex-wrap text-[12.5px]">
+        <div class="inline-flex items-center gap-2 text-[#111111] font-semibold">
+          ${arkRegionNotoIcon('1f4c8', '📈', 20)}
+          <span>Mercado em ${bairroName}</span>
+        </div>
+        <div class="flex items-center gap-4 text-[#484848] tabular flex-wrap">
+          <span>Venda <strong class="text-[#111111]">${fBRL(bPm2)}/m²</strong></span>
+          <span>Aluguel <strong class="text-[#111111]">R$ ${String(bAlug.toFixed(1)).replace('.', ',')}/m²</strong></span>
+          <span>Yield médio <strong class="text-[#008A05]">${bYield.toFixed(1).replace('.', ',')}% a.a.</strong></span>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+/* --- MOUNT APPLE MAPS iOS 27 3D CITY IN RIGHT SPLIT PANEL + FULLSCREEN EXPAND + REGIONAL ANALYSIS (BUILD v18.0) --- */
 function mountArk3DExperienceInto(targetEl, empObj) {
   if (!targetEl || !empObj) return;
   stopArk3DExperience();
@@ -2769,6 +3065,7 @@ function mountArk3DExperienceInto(targetEl, empObj) {
   const cleanName = (empObj.nome || 'Imóvel').replace(/\s*\(QA\s*#\d+\)/i, '').trim();
   ark3d.emp = empObj;
   ark3d.places = meta.places;
+  ark3d.regionalCatalogStats = null;
   ark3d.activePlaceId = null;
   ark3d.activeCategory = 'all';
   ark3d.solarOpen = false;
@@ -2776,8 +3073,8 @@ function mountArk3DExperienceInto(targetEl, empObj) {
   ark3d.osmRealCount = 0;
   ark3d.overview = {
     yaw: 0.64,
-    pitch: 0.62,
-    dist: meta.isHouse ? 58 : Math.max(78, meta.heroH * 4.55),
+    pitch: 0.60,
+    dist: meta.isHouse ? 56 : Math.max(76, meta.heroH * 4.45),
     target: { x: 0, y: meta.heroH * 0.22, z: 0 }
   };
   ark3d.yaw = ark3d.overview.yaw;
@@ -2813,6 +3110,9 @@ function mountArk3DExperienceInto(targetEl, empObj) {
         <div id="ark3d-bottom-chips" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5"></div>
       </div>
     </div>
+
+    <!-- Análise da Região abaixo do mapa -->
+    <section id="ark-region-analysis-panel" class="ark-region-panel" aria-label="Análise da região"></section>
   `;
   rebuildArk3DMarkersAndFilters();
 

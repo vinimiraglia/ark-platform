@@ -428,21 +428,22 @@ body.ark-map-expanded-lock #stage-map-col {
   border-radius: 0 !important;
 }
 
-/* Right Sticky Map Column */
+/* Right Split Column: Interactive Apple Maps iOS 27 3D Map + Regional Analysis Below */
 #stage-map-col {
-  position: sticky;
-  top: 84px;
-  height: calc(100vh - 104px);
-  min-height: 540px;
+  position: relative;
+  top: auto;
+  height: auto;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   min-width: 0;
 }
 #stage-hero-3d-slot {
   padding: 0 !important;
-  height: 100%;
+  height: auto;
   display: flex;
   flex-direction: column;
+  gap: 18px;
 }
 #stage-hero-3d-slot.hidden {
   display: none !important;
@@ -1005,16 +1006,16 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .ark-pdf-table tr:last-child td { border-bottom: 0; }
 }
 
-/* ============ ARK v16.0 — INTERACTIVE 3D MAP (RIGHT SPLIT + FULLSCREEN EXPAND + AIRBNB LIGHT CONTROLS) ============ */
+/* ============ ARK v18.0 — APPLE MAPS iOS 27 LIQUID GLASS 3D MAP + FULLSCREEN EXPAND ============ */
 .ark3d-wrapper {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  height: 100%;
+  height: auto;
   min-height: 0;
 }
 
-/* Fullscreen Expanded Map Mode (Fixed Viewport Overlay — works in every browser & keeps POI filters accessible!) */
+/* Fullscreen Expanded Map Mode (Fixed Viewport Overlay — keeps POI filters accessible) */
 .ark3d-wrapper.is-expanded {
   position: fixed !important;
   inset: 0 !important;
@@ -1031,7 +1032,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   flex: 1 1 auto !important;
   height: auto !important;
   min-height: 0 !important;
-  border-radius: 18px !important;
+  border-radius: 22px !important;
 }
 .ark3d-wrapper.is-expanded .ark3d-nav-dock {
   display: flex !important;
@@ -1043,14 +1044,14 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .ark3d-stage {
   position: relative;
   width: 100%;
-  flex: 1 1 auto;
+  height: clamp(460px, 60vh, 580px);
   min-height: 440px;
-  border-radius: 20px;
+  border-radius: 26px;
   overflow: hidden;
-  border: 1px solid #EBEBEB;
-  background: #DCE8F5;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  background: #E8F1FA;
   user-select: none;
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.09);
+  box-shadow: 0 12px 34px rgba(15, 23, 42, 0.09), 0 2px 6px rgba(15, 23, 42, 0.04);
 }
 .ark3d-stage:fullscreen {
   border-radius: 0;
@@ -1069,12 +1070,16 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   height: 100% !important;
   display: block;
 }
+/* Apple Maps iOS 27 soft optical horizon/edge atmospheric sheen */
 .ark3d-shade {
   position: absolute;
   inset: 0;
   pointer-events: none;
   z-index: 5;
-  background: linear-gradient(180deg, rgba(15, 23, 42, 0.08) 0%, transparent 18%, transparent 76%, rgba(15, 23, 42, 0.22) 100%);
+  background:
+    linear-gradient(180deg, rgba(232, 241, 250, 0.36) 0%, rgba(232, 241, 250, 0.0) 14%, transparent 82%, rgba(15, 23, 42, 0.12) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  border-radius: inherit;
 }
 .ark3d-markers {
   position: absolute;
@@ -1084,17 +1089,21 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   z-index: 12;
 }
 
-/* Airbnb-style crisp white frosted floating map controls */
+/* Apple Maps iOS 27 Authentic Liquid Glass Material */
 .ark3d-glass {
-  background: rgba(255, 255, 255, 0.94);
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  backdrop-filter: blur(14px) saturate(1.2);
-  -webkit-backdrop-filter: blur(14px) saturate(1.2);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
-  color: #222222;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.84) 0%, rgba(255, 255, 255, 0.62) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(22px) saturate(1.9);
+  -webkit-backdrop-filter: blur(22px) saturate(1.9);
+  box-shadow:
+    0 8px 24px rgba(15, 23, 42, 0.14),
+    0 1px 2px rgba(15, 23, 42, 0.06),
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.96),
+    inset 0 -1px 0 rgba(15, 23, 42, 0.05);
+  color: #111111;
 }
 
-/* Airbnb Map Stem Pins (crisp white pill + accent dot + dark active inversion) */
+/* Apple Maps iOS 27 Liquid Glass Floating POI Badges (Circular Colored Glyph + Specular Glass Capsule) */
 .ark3d-marker {
   position: absolute;
   top: 0;
@@ -1109,37 +1118,58 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   padding: 0;
   cursor: pointer;
   white-space: nowrap;
-  filter: drop-shadow(0 3px 10px rgba(0, 0, 0, 0.20));
+  filter: drop-shadow(0 5px 14px rgba(15, 23, 42, 0.16));
   transition: opacity 200ms ease;
   will-change: transform;
 }
 .ark3d-pin-pill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 11px;
+  gap: 7px;
+  padding: 4px 11px 4px 4px;
   border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.96);
-  border: 1px solid rgba(0, 0, 0, 0.10);
-  color: #222222;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0.70) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(18px) saturate(1.85);
+  -webkit-backdrop-filter: blur(18px) saturate(1.85);
+  box-shadow:
+    0 4px 14px rgba(15, 23, 42, 0.11),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    inset 0 -1px 0 rgba(15, 23, 42, 0.05);
+  color: #111111;
   font-size: 11.5px;
   font-weight: 600;
-  letter-spacing: -0.005em;
+  letter-spacing: -0.01em;
   transition: transform 160ms ease, background 150ms ease, border-color 150ms ease, color 150ms ease;
 }
 .ark3d-pin-ico {
-  width: 14px;
-  height: 14px;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: var(--pin-accent, #111111);
+  color: #FFFFFF;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--pin-accent, #111111) 42%, transparent);
 }
-.ark3d-pin-ico svg { width: 14px; height: 14px; }
+.ark3d-pin-ico svg { width: 12px; height: 12px; }
+.ark3d-marker.is-hero .ark3d-pin-pill {
+  padding: 5px 13px 5px 5px;
+  font-size: 12px;
+  font-weight: 700;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.96) 0%, rgba(248, 250, 252, 0.86) 100%);
+}
+.ark3d-marker.is-hero .ark3d-pin-ico {
+  width: 24px;
+  height: 24px;
+  background: #111111;
+}
 .ark3d-pin-stem {
   width: 1.5px;
-  height: 20px;
-  background: linear-gradient(180deg, rgba(34, 34, 34, 0.65), rgba(34, 34, 34, 0.15));
+  height: 16px;
+  background: linear-gradient(180deg, rgba(17, 17, 17, 0.45), rgba(17, 17, 17, 0.08));
 }
 .ark3d-pin-anchor {
   width: 8px;
@@ -1147,35 +1177,39 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   border-radius: 9999px;
   background: var(--pin-accent, #111111);
   border: 2px solid #FFFFFF;
-  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.45), 0 2px 8px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.55), 0 2px 8px rgba(0, 0, 0, 0.22);
   margin-bottom: -4px;
   animation: ark3d-pulse 2.8s ease-in-out infinite;
 }
 @keyframes ark3d-pulse {
-  50% { box-shadow: 0 0 0 7px rgba(255, 255, 255, 0.18), 0 2px 12px var(--pin-accent, #111111); }
+  50% { box-shadow: 0 0 0 7px rgba(255, 255, 255, 0.22), 0 2px 12px var(--pin-accent, #111111); }
 }
 .ark3d-marker:hover .ark3d-pin-pill {
   transform: translateY(-2px) scale(1.03);
-  background: #FFFFFF;
-  border-color: #222222;
+  background: rgba(255, 255, 255, 0.96);
+  border-color: rgba(17, 17, 17, 0.28);
 }
 .ark3d-marker.is-active { z-index: 20; }
 .ark3d-marker.is-active .ark3d-pin-pill {
-  background: #222222;
+  background: rgba(17, 17, 17, 0.90);
   color: #FFFFFF;
-  border-color: #222222;
+  border-color: rgba(255, 255, 255, 0.25);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.22);
   font-weight: 600;
 }
 .ark3d-marker.is-active .ark3d-pin-ico { color: #FFFFFF !important; }
 .ark3d-marker.is-poi-cat .ark3d-pin-pill {
-  padding: 5px 9px;
-  gap: 5px;
+  padding: 3.5px 10px 3.5px 3.5px;
+  gap: 6px;
   font-size: 11px;
-  border-color: color-mix(in srgb, var(--pin-accent, #007AFF) 45%, rgba(0, 0, 0, 0.10));
-  background: rgba(255, 255, 255, 0.96);
 }
+.ark3d-marker.is-poi-cat .ark3d-pin-ico {
+  width: 20px;
+  height: 20px;
+}
+.ark3d-marker.is-poi-cat .ark3d-pin-ico svg { width: 11px; height: 11px; }
 .ark3d-marker.is-poi-cat .ark3d-pin-stem {
-  height: 16px;
+  height: 14px;
   background: linear-gradient(180deg, var(--pin-accent, #007AFF), rgba(255, 255, 255, 0.35));
 }
 .ark3d-marker.is-poi-cat .ark3d-pin-anchor {
@@ -1183,11 +1217,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 .ark3d-pin-dist {
   font-size: 10.5px;
-  color: #6A6A6A;
+  color: #555C68;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
-  padding-left: 5px;
-  border-left: 1px solid #E5E5E5;
+  padding-left: 6px;
+  border-left: 1px solid rgba(15, 23, 42, 0.12);
 }
 .ark3d-marker.is-active .ark3d-pin-dist {
   color: rgba(255, 255, 255, 0.78);
@@ -1426,15 +1460,21 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
 }
 
-/* Dedicated Single Icon-Only Fullscreen Button (Airbnb-style) */
+/* Dedicated Single Icon-Only Fullscreen Button (Apple Maps iOS 27 Liquid Glass) */
 .ark3d-full-icon-btn {
-  width: 40px;
-  height: 40px;
+  width: 42px;
+  height: 42px;
   border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.96);
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  color: #222222;
-  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.16);
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0.58) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(22px) saturate(1.9);
+  -webkit-backdrop-filter: blur(22px) saturate(1.9);
+  color: #111111;
+  box-shadow:
+    0 8px 24px rgba(15, 23, 42, 0.16),
+    0 1px 2px rgba(15, 23, 42, 0.06),
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.96),
+    inset 0 -1px 0 rgba(15, 23, 42, 0.06);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1442,14 +1482,17 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   transition: transform 140ms ease, background 140ms ease, color 140ms ease, box-shadow 140ms ease;
 }
 .ark3d-full-icon-btn:hover {
-  background: #FFFFFF;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0.78) 100%);
   transform: scale(1.05);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.20);
+  box-shadow:
+    0 10px 28px rgba(15, 23, 42, 0.20),
+    inset 0 1px 0.5px rgba(255, 255, 255, 1);
 }
 .ark3d-full-icon-btn.is-expanded {
-  background: #222222 !important;
-  border-color: #222222 !important;
+  background: rgba(17, 17, 17, 0.88) !important;
+  border-color: rgba(255, 255, 255, 0.22) !important;
   color: #FFFFFF !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
 }
 
 /* Right Floating Compass + Zoom Pill */
@@ -1608,7 +1651,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   font-weight: 600;
 }
 
-/* Floating Place Detail Card (Airbnb White Map Popover Card) */
+/* Floating Place Detail Card (Apple Maps iOS 27 Liquid Glass Sheet) */
 .ark3d-detail {
   position: absolute;
   left: 16px;
@@ -1617,16 +1660,18 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   width: min(420px, calc(100% - 32px));
   max-height: calc(100% - 86px);
   overflow-y: auto;
-  border-radius: 20px;
+  border-radius: 22px;
   padding: 16px 18px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   align-items: center;
-  background: rgba(255, 255, 255, 0.97) !important;
-  color: #222222 !important;
-  border: 1px solid #EBEBEB !important;
-  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.20) !important;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.90) 0%, rgba(255, 255, 255, 0.76) 100%) !important;
+  backdrop-filter: blur(24px) saturate(1.95) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(1.95) !important;
+  color: #111111 !important;
+  border: 1px solid rgba(255, 255, 255, 0.85) !important;
+  box-shadow: 0 18px 44px rgba(15, 23, 42, 0.22), inset 0 1px 0.5px rgba(255, 255, 255, 0.96) !important;
 }
 .ark3d-detail.has-photo {
   grid-template-columns: 110px minmax(0, 1fr);
@@ -1635,7 +1680,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .ark3d-detail-photo {
   width: 100%;
   aspect-ratio: 3 / 4;
-  border-radius: 12px;
+  border-radius: 14px;
   overflow: hidden;
   background: #F7F7F7;
 }
@@ -1652,8 +1697,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   width: 28px;
   height: 28px;
   border-radius: 9999px;
-  background: #F2F2F2;
-  color: #222222;
+  background: rgba(15, 23, 42, 0.08);
+  color: #111111;
   font-size: 12px;
   font-weight: 600;
   display: inline-flex;
@@ -1662,7 +1707,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   cursor: pointer;
   transition: background 140ms ease;
 }
-.ark3d-detail-close:hover { background: #E5E5E5; }
+.ark3d-detail-close:hover { background: rgba(15, 23, 42, 0.14); }
 .ark3d-loading {
   position: absolute;
   inset: 0;
@@ -1676,12 +1721,61 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   pointer-events: none;
 }
 .ark3d-dock-chip.is-active {
-  background: #222222 !important;
-  border-color: #222222 !important;
+  background: #111111 !important;
+  border-color: #111111 !important;
   color: #FFFFFF !important;
 }
 .ark3d-dock-chip.is-active span:last-child {
   color: rgba(255, 255, 255, 0.78) !important;
+}
+
+/* ============ ARK v18.0 — REGIONAL ANALYSIS PANEL BELOW MAP ============ */
+.ark-region-panel {
+  width: 100%;
+}
+.ark-reg-cat-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 10px 11px;
+  border-radius: 14px;
+  background: #F7F7F7;
+  border: 1px solid #EBEBEB;
+  color: #111111;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease, transform 140ms ease, color 140ms ease, box-shadow 140ms ease;
+  min-width: 0;
+}
+.ark-reg-cat-tile:hover {
+  background: #FFFFFF;
+  border-color: #111111;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+}
+.ark-reg-cat-tile.is-active {
+  background: #111111;
+  border-color: #111111;
+  color: #FFFFFF;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.16);
+}
+.ark-reg-cat-num {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  color: #111111;
+}
+.ark-reg-cat-tile.is-active .ark-reg-cat-num {
+  color: #FFFFFF;
+}
+.ark-reg-cat-near {
+  font-size: 10.5px;
+  color: #6A6A6A;
+  line-height: 1.3;
+}
+.ark-reg-cat-tile.is-active .ark-reg-cat-near {
+  color: rgba(255, 255, 255, 0.74);
 }
 
 /* ============ ARK v17.0 — AIRBNB EDITORIAL TOPICS & GOOGLE NOTO 3D EMOJI ICONS ============ */
@@ -1738,7 +1832,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 
 @media (max-width: 640px) {
-  .ark3d-stage { min-height: 400px; height: 420px; border-radius: 16px; }
+  .ark3d-stage { min-height: 400px; height: 420px; border-radius: 20px; }
   .ark3d-top-left { top: 10px; left: 10px; }
   .ark3d-top-left-row { gap: 6px; }
   .ark3d-top-tools { top: 10px; right: 10px; gap: 5px; }
@@ -1747,8 +1841,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .ark3d-expand-btn { height: 34px; min-width: 34px; padding: 0 9px; font-size: 11px; }
   .ark3d-time-pill { padding: 2px; gap: 1px; }
   .ark3d-time-btn { padding: 5px 6px; font-size: 11.5px; }
-  .ark3d-pin-pill { padding: 5px 9px; font-size: 10.5px; gap: 4px; }
-  .ark3d-pin-stem { height: 14px; }
+  .ark3d-pin-pill { padding: 3.5px 9px 3.5px 3.5px; font-size: 10.5px; gap: 5px; }
+  .ark3d-pin-stem { height: 12px; }
   .ark3d-aside { right: 10px; top: auto; bottom: 72px; transform: none; gap: 6px; }
   .ark3d-circle-btn { width: 34px; height: 34px; }
   .ark3d-zoom-pill { width: 34px; }
