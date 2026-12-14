@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Ark · Inteligência Imobiliária 3D</title>
-  <!-- Ark Build v18.0: apple-maps-ios27-liquid-glass · regional-analysis · inter-tight · monochrome-black · noto-3d -->
+  <!-- Ark Build v19.0: reicon-svg · apple-maps-ios27-liquid-glass · regional-analysis · inter-tight · monochrome-black -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,300..800;1,400..700&display=swap" rel="stylesheet" />
@@ -3365,7 +3365,7 @@
       #print-dossier-sheet { display: block !important; padding: 18px 24px; color: #141517; background: #FFFFFF; }
     }
   </style>
-  <link rel="stylesheet" href="assets/ark-v8.css?v=18.0" />
+  <link rel="stylesheet" href="assets/ark-v8.css?v=19.0" />
 </head>
 <body class="bg-white text-[#222222]">
   <!-- MOBILE SIDEBAR SHEET -->
@@ -3375,7 +3375,7 @@
         <div class="w-7 h-7 rounded-full bg-[#111111] text-white flex items-center justify-center font-bold text-[11px] shadow-sm">A</div>
         <span class="text-sm font-bold text-[#222222]">Ark · 53 Bairros</span>
       </div>
-      <button onclick="closeMobileSheet()" class="w-8 h-8 rounded-lg bg-black/[0.06] text-[#222222] flex items-center justify-center text-sm">✕</button>
+      <button onclick="closeMobileSheet()" class="w-8 h-8 rounded-lg bg-black/[0.06] text-[#222222] flex items-center justify-center text-sm" aria-label="Fechar"><span data-reicon="close" data-reicon-size="16"></span></button>
     </div>
     <div class="space-y-1 mb-3">
       <div class="sidebar-item" onclick="selectScope('city'); closeMobileSheet();">Visão Cidade (Santo André)</div>
@@ -3470,9 +3470,7 @@
       <!-- Signature Airbnb Search / URL Pill Bar -->
       <div id="intake-mode-url" class="bfcm-search-wrap">
         <div class="bfcm-pill-bar">
-          <svg class="w-4 h-4 text-[#717171] shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M10.5 18a7.5 7.5 0 100-15 7.5 7.5 0 000 15z"/>
-          </svg>
+          <span class="text-[#717171] shrink-0 inline-flex" data-reicon="search" data-reicon-size="18"></span>
           <input id="url-intake-input" type="text" autocomplete="off"
             placeholder="Cole o link do anúncio (QuintoAndar, ZAP, VivaReal...)"
             oninput="onBfcmSearchInput(this.value)"
@@ -3481,9 +3479,7 @@
             class="bfcm-search-input" />
           <kbd class="ark-kbd-slash hidden sm:inline-flex" title="Pressione / para buscar">/</kbd>
           <button type="button" onclick="handleBfcmOmniSubmit()" title="Analisar imóvel" aria-label="Analisar imóvel" class="bfcm-circle-submit">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
-            </svg>
+            <span class="inline-flex" data-reicon="arrow-right" data-reicon-size="18"></span>
           </button>
         </div>
 
@@ -3515,11 +3511,11 @@
       <!-- Featured Property Cards Strip Right Below URL Bar -->
       <div id="ark-home-cards-wrap" aria-label="Imóveis em destaque">
         <button type="button" class="bfcm-cards-arrow prev" onclick="scrollBfcmHomeCards(-1)" aria-label="Anterior">
-          <svg style="width:15px;height:15px;" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+          <span class="inline-flex" data-reicon="chevron-left" data-reicon-size="16"></span>
         </button>
         <div id="ark-home-cards-track" class="no-scrollbar"></div>
         <button type="button" class="bfcm-cards-arrow next" onclick="scrollBfcmHomeCards(1)" aria-label="Próximo">
-          <svg style="width:15px;height:15px;" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+          <span class="inline-flex" data-reicon="chevron-right" data-reicon-size="16"></span>
         </button>
       </div>
 
@@ -3565,7 +3561,8 @@
             <span class="text-[18px] font-bold tracking-[-0.03em] text-[#111111]">ark</span>
           </button>
           <button type="button" onclick="showUrlHome()" class="ark-pill-dark px-3.5 py-1.5 text-[12.5px] shrink-0">
-            ← Voltar
+            <span class="inline-flex" data-reicon="arrow-left" data-reicon-size="14"></span>
+            <span>Voltar</span>
           </button>
 
           <!-- Clean Airbnb Underlined Nav Tabs (Desktop) -->
@@ -3588,34 +3585,36 @@
           <button id="stage-cmp-btn" onclick="openCinemaCompareModal()" class="hidden" aria-hidden="true"></button>
 
           <button type="button" id="stage-save-btn" onclick="toggleSaveCurrentProperty()" title="Salvar na shortlist" aria-label="Salvar imóvel" class="ark-pill-dark px-3.5 py-1.5 text-[12.5px]">
-            <span id="stage-save-ico">☆</span>
+            <span id="stage-save-ico" class="inline-flex" data-reicon="bookmark" data-reicon-size="15"></span>
             <span id="stage-save-lbl" class="hidden sm:inline">Salvar</span>
           </button>
           <button type="button" onclick="shareDossierLink()" title="Compartilhar análise" aria-label="Compartilhar" class="hidden sm:inline-flex ark-pill-dark px-3.5 py-1.5 text-[12.5px]">
-            Compartilhar
+            <span class="inline-flex" data-reicon="share" data-reicon-size="14"></span>
+            <span>Compartilhar</span>
           </button>
           <button type="button" onclick="exportCleanDossierPDF()" title="Exportar dossiê PDF" class="hidden md:inline-flex ark-pill-dark px-3.5 py-1.5 text-[12.5px]">
-            PDF
+            <span class="inline-flex" data-reicon="document-text" data-reicon-size="14"></span>
+            <span>PDF</span>
           </button>
 
           <button id="stage-more-menu-btn" type="button" onclick="toggleStageMoreMenu(event)" aria-label="Mais ações" title="Mais ações" class="ark-pill-dark w-9 h-9 text-[14px] leading-none">
-            ···
+            <span class="inline-flex" data-reicon="more" data-reicon-size="17"></span>
           </button>
           <div id="stage-more-menu" class="hidden">
             <button type="button" class="stage-more-item" onclick="closeStageMoreMenu(); if(state.drawerEmp && typeof openConfirmListingModal==='function') openConfirmListingModal(state.drawerEmp, { editing: true });">
-              <span>Ajustar valor ou m²</span><span class="text-[#717171] text-[11px]">✎</span>
+              <span>Ajustar valor ou m²</span><span class="text-[#717171] inline-flex" data-reicon="edit" data-reicon-size="15"></span>
             </button>
             <button type="button" class="stage-more-item" onclick="closeStageMoreMenu(); shareDossierLink();">
-              <span>Copiar link da análise</span><span class="text-[#717171] text-[11px]">↗</span>
+              <span>Copiar link da análise</span><span class="text-[#717171] inline-flex" data-reicon="share" data-reicon-size="15"></span>
             </button>
             <button type="button" class="stage-more-item" onclick="closeStageMoreMenu(); exportCleanDossierPDF();">
-              <span>Exportar dossiê PDF</span><span class="text-[#717171] text-[11px]">PDF</span>
+              <span>Exportar dossiê PDF</span><span class="text-[#717171] inline-flex" data-reicon="document-text" data-reicon-size="15"></span>
             </button>
             <button type="button" class="stage-more-item" onclick="closeStageMoreMenu(); openArkPhotoGallery(0);">
-              <span>Galeria de fotos</span><span class="text-[#717171] text-[11px]">↗</span>
+              <span>Galeria de fotos</span><span class="text-[#717171] inline-flex" data-reicon="arrow-up-right" data-reicon-size="15"></span>
             </button>
             <button type="button" class="stage-more-item" onclick="closeStageMoreMenu(); openStagePropertyInDashboard();">
-              <span>Abrir no Mapa GIS</span><span class="text-[#717171] text-[11px]">GIS</span>
+              <span>Abrir no Mapa GIS</span><span class="text-[#717171] inline-flex" data-reicon="map" data-reicon-size="15"></span>
             </button>
           </div>
 
@@ -3646,7 +3645,7 @@
           <div id="stage-hero-meta-block" class="space-y-4">
             <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[12.5px] text-[#6A6A6A]">
               <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#ECFDF5] text-[#008A05] font-semibold shrink-0">
-                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.4 2.1 3.2-.3 1 3 2.8 1.5-.8 3.1.8 3.1-2.8 1.5-1 3-3.2-.3L12 22l-2.4-2.1-3.2.3-1-3-2.8-1.5.8-3.1-.8-3.1 2.8-1.5 1-3 3.2.3L12 2zm-1.2 12.6l5-5-1.1-1.1-3.9 3.9-1.8-1.8-1.1 1.1 2.9 2.9z"/></svg>
+                <span class="inline-flex" data-reicon="verified" data-reicon-size="14" data-reicon-weight="Filled"></span>
                 <span id="stage-audit-badge-text">Auditado · dados reais &amp; ITBI</span>
               </span>
               <span class="text-[#CCCCCC]">·</span>
@@ -3654,7 +3653,7 @@
               <span class="text-[#CCCCCC]">·</span>
               <div id="stage-prop-meta" class="truncate text-[#6A6A6A]">Parque das Nações · 49 m² · Pronto</div>
               <span class="text-[#CCCCCC]">·</span>
-              <a id="stage-ext-link" href="#" target="_blank" rel="noopener" class="text-[#222222] hover:text-[#000000] font-medium underline underline-offset-4 decoration-[#CCCCCC] hover:decoration-[#222222] shrink-0 transition">Anúncio ↗</a>
+              <a id="stage-ext-link" href="#" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-[#222222] hover:text-[#000000] font-medium underline underline-offset-4 decoration-[#CCCCCC] hover:decoration-[#222222] shrink-0 transition"><span>Anúncio</span><span class="inline-flex" data-reicon="arrow-up-right" data-reicon-size="13"></span></a>
             </div>
 
             <div class="space-y-1.5">
@@ -3666,7 +3665,7 @@
             <!-- Inline Quick URL Switcher + Compact Photo Strip -->
             <div class="pt-1 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div class="flex items-center gap-2.5 px-4 py-2 rounded-full bg-white border border-[#DDDDDD] shadow-[0_1px_4px_rgba(0,0,0,0.05)] focus-within:border-[#222222] transition w-full sm:max-w-[340px]">
-                <svg class="w-3.5 h-3.5 text-[#717171] shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M10.5 18a7.5 7.5 0 100-15 7.5 7.5 0 000 15z"/></svg>
+                <span class="text-[#717171] shrink-0 inline-flex" data-reicon="search" data-reicon-size="15"></span>
                 <input id="stage-quick-url-input" type="text" placeholder="Colar outra URL para analisar..."
                   onkeydown="if(event.key==='Enter'){ event.preventDefault(); handleStageQuickUrlSubmit(this); }"
                   class="bg-transparent outline-none text-[13px] text-[#222222] placeholder:text-[#717171] flex-1 min-w-0" />
@@ -4217,9 +4216,10 @@
 
   <div id="toast" class="toast">Copiado!</div>
 
+  <script src="assets/ark-reicons.js?v=19.0"></script>
   <script src="assets/ark-world-map.js?v=12.0"></script>
-  <script src="assets/ark-ui-minimal.js?v=18.0"></script>
-  <script src="assets/ark-3d-experience.js?v=18.0"></script>
+  <script src="assets/ark-ui-minimal.js?v=19.0"></script>
+  <script src="assets/ark-3d-experience.js?v=19.0"></script>
   <script>
     let DATA = null; // Loaded dynamically from assets/ark-data.json (v12.0)
 

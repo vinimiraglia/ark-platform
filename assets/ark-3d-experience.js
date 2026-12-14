@@ -1542,16 +1542,22 @@ function ark3dKindHex(kind) {
 }
 
 function ark3dKindIcon(kind) {
-  if (kind === 'school') return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M2 10l10-5 10 5-10 5-10-5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M6 12v5c0 1.6 2.7 3 6 3s6-1.4 6-3v-5M22 10v6"/></svg>';
-  if (kind === 'gym') return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>';
-  if (kind === 'supermarket') return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M3 4h2l2.4 10.5a1.5 1.5 0 001.46 1.15h8.74a1.5 1.5 0 001.45-1.13L21 7H6.2"/><circle cx="9.5" cy="19.5" r="1.4"/><circle cx="17.5" cy="19.5" r="1.4"/></svg>';
-  if (kind === 'mall') return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M6 8h12l1 12H5L6 8z"/><path stroke-linecap="round" stroke-linejoin="round" d="M9 8V6a3 3 0 016 0v2"/></svg>';
-  if (kind === 'hospital') return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="3.5"/><path stroke-linecap="round" d="M12 8v8M8 12h8"/></svg>';
-  if (kind === 'park') return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3l5 7h-3l4 6H6l4-6H7l5-7zM12 16v5"/></svg>';
-  if (kind === 'transit') return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="5" y="4" width="14" height="13" rx="3"/><path stroke-linecap="round" d="M5 12h14M9 17l-2 3m8-3l2 3"/></svg>';
-  if (kind === 'amenity') return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M2 8q2.5-2.5 5 0t5 0 5 0 5 0M2 14q2.5-2.5 5 0t5 0 5 0 5 0M2 19q2.5-2.5 5 0t5 0 5 0 5 0"/></svg>';
-  if (kind === 'comp') return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M6 21V6h7v15m0-10h5v10"/></svg>';
-  if (kind === 'anchor') return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21s7-5.5 7-11a7 7 0 10-14 0c0 5.5 7 11 7 11z"/><circle cx="12" cy="10" r="2.2"/></svg>';
+  if (typeof arkIcon === 'function') {
+    const map = {
+      school: 'school',
+      gym: 'gym',
+      supermarket: 'cart',
+      mall: 'bag',
+      hospital: 'hospital',
+      park: 'tree',
+      transit: 'tram',
+      amenity: 'droplet',
+      comp: 'buildings',
+      anchor: 'location',
+      hero: 'building'
+    };
+    return arkIcon(map[kind] || 'building', { size: 12, weight: 'Filled' });
+  }
   return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V4h10v17m0-12h4v12M9 8h2m-2 4h2m-2 4h2"/></svg>';
 }
 
@@ -1662,9 +1668,13 @@ function syncArk3DFullscreenBtn() {
   btn.setAttribute('aria-pressed', exp ? 'true' : 'false');
   btn.title = exp ? 'Sair da tela cheia (Esc)' : 'Expandir mapa em tela cheia';
   btn.setAttribute('aria-label', exp ? 'Sair da tela cheia' : 'Expandir mapa em tela cheia');
-  btn.innerHTML = exp
-    ? '<svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 4v5H4m11-5v5h5M4 15h5v5m11-5h-5v5"/></svg>'
-    : '<svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>';
+  if (typeof arkIcon === 'function') {
+    btn.innerHTML = arkIcon(exp ? 'minimize' : 'maximize', { size: 18, weight: 'Outline' });
+  } else {
+    btn.innerHTML = exp
+      ? '<svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 4v5H4m11-5v5h5M4 15h5v5m11-5h-5v5"/></svg>'
+      : '<svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>';
+  }
 }
 
 function exitArk3DFullscreen() {
@@ -3095,7 +3105,7 @@ function mountArk3DExperienceInto(targetEl, empObj) {
 
         <div class="ark3d-top-tools">
           <button type="button" id="ark3d-full-btn" onclick="toggleArk3DFullscreen()" class="ark3d-glass ark3d-circle-btn ark3d-full-icon-btn" title="Expandir mapa em tela cheia" aria-label="Expandir mapa em tela cheia" aria-pressed="false">
-            <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+            ${typeof arkIcon === 'function' ? arkIcon('maximize', { size: 18, weight: 'Outline' }) : '<svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>'}
           </button>
         </div>
 

@@ -1778,14 +1778,50 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   color: rgba(255, 255, 255, 0.74);
 }
 
-/* ============ ARK v17.0 — AIRBNB EDITORIAL TOPICS & GOOGLE NOTO 3D EMOJI ICONS ============ */
+/* ============ ARK v19.0 — REICON SVG SYSTEM & EDITORIAL TOPICS ============ */
+.ark-reicon {
+  display: inline-block;
+  flex-shrink: 0;
+  vertical-align: middle;
+  color: currentColor;
+}
+.ark-reicon-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 12px;
+  color: #111111;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+.ark-reicon-badge.is-soft {
+  background: #F5F5F5;
+  border: 1px solid #EBEBEB;
+}
+.ark-reicon-badge.is-dark {
+  background: #111111;
+  border: 1px solid #111111;
+  color: #FFFFFF;
+}
+.ark-reicon-badge.is-plain {
+  background: transparent;
+  border: 0;
+}
+.ark-rail-item.is-active .ark-reicon {
+  color: #FFFFFF;
+}
+.ark-reg-cat-tile .ark-reicon {
+  color: #111111;
+}
+.ark-reg-cat-tile.is-active .ark-reicon {
+  color: #FFFFFF;
+}
 .ark-3d-ico {
   display: inline-block;
   flex-shrink: 0;
   object-fit: contain;
   user-select: none;
   pointer-events: none;
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.10));
 }
 .ark-highlights-list {
   display: flex;

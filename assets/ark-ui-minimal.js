@@ -1,15 +1,23 @@
-/* ============ ARK v17.0 MODULAR UI — AIRBNB EDITORIAL TOPICS, MONOCHROME BLACK & GOOGLE NOTO 3D EMOJI ============ */
+/* ============ ARK v19.0 MODULAR UI — AIRBNB EDITORIAL TOPICS, MONOCHROME BLACK & REICON SVG ICONS ============ */
 
 let arkHomeCityFilter = '';
 let arkHomeActiveTab = 'destaques'; // 'destaques' | 'recentes' | 'salvos'
 let arkSelectedCriterionId = 'preco';
 
-/* --- GOOGLE NOTO 3D EMOJI ICON HELPER (fonts.gstatic.com/s/e/noto3demoji) --- */
+/* --- OFFICIAL REICON ICON RENDERER (reicon.dev) --- */
 function arkNoto3D(codepoint, fallbackEmoji, size = 32) {
   const s = Number(size) || 32;
-  const url = `https://fonts.gstatic.com/s/e/noto3demoji/latest/${codepoint}/128.png`;
-  const fb = String(fallbackEmoji || '').replace(/'/g, '');
-  return `<img src="${url}" width="${s}" height="${s}" class="ark-3d-ico" style="width:${s}px;height:${s}px;" alt="" loading="lazy" decoding="async" onerror="const sp=document.createElement('span');sp.textContent='${fb}';sp.style.fontSize='${Math.round(s * 0.78)}px';sp.style.lineHeight='1';this.replaceWith(sp);" />`;
+  if (typeof arkIcon === 'function') {
+    const iconName = (typeof ARK_CP_TO_REICON !== 'undefined' && ARK_CP_TO_REICON[codepoint]) || codepoint || 'location';
+    if (s >= 30 && typeof arkIconBadge === 'function') {
+      return arkIconBadge(iconName, { boxSize: Math.max(36, Math.round(s * 1.12)), size: Math.round(s * 0.62), weight: 'Outline', variant: 'soft' });
+    }
+    const px = Math.max(16, Math.min(24, Math.round(s * 0.82)));
+    const weight = (iconName === 'check-circle' || iconName === 'warning') ? 'Filled' : 'Outline';
+    const color = iconName === 'check-circle' ? '#008A05' : iconName === 'warning' ? '#D97706' : '';
+    return arkIcon(iconName, { size: px, weight, color });
+  }
+  return `<span>${fallbackEmoji || ''}</span>`;
 }
 
 /* --- PERSISTENT SHORTLIST (SALVOS) & HOME COLLECTIONS --- */
@@ -46,7 +54,11 @@ function syncStageSaveBtn() {
   if (!btn || !state?.drawerEmp) return;
   const saved = isEmpSaved(state.drawerEmp);
   btn.classList.toggle('is-saved', saved);
-  if (ico) ico.textContent = saved ? '★' : '☆';
+  if (ico) {
+    ico.innerHTML = typeof arkIcon === 'function'
+      ? arkIcon('bookmark', { size: 15, weight: saved ? 'Filled' : 'Outline' })
+      : (saved ? '★' : '☆');
+  }
   if (lbl) lbl.textContent = saved ? 'Salvo' : 'Salvar';
 }
 
