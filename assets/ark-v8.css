@@ -1,44 +1,7 @@
-/* ============ ARK v16.2 DESIGN SYSTEM — ALLO TYPOGRAPHY + AIRBNB MODERN WHITE ============ */
-
-/* Allo 1.2.5 (SIL Open Font License 1.1) — https://allo.joshpuckett.me */
-@font-face {
-  font-family: "Allo";
-  src: url("./fonts/allo/AlloVariableFriendly.woff2") format("woff2");
-  font-weight: 100 900;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Allo";
-  src: url("./fonts/allo/Allo-Oblique.woff2") format("woff2");
-  font-weight: 400;
-  font-style: italic;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Allo";
-  src: url("./fonts/allo/Allo-MediumOblique.woff2") format("woff2");
-  font-weight: 500;
-  font-style: italic;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Allo";
-  src: url("./fonts/allo/Allo-SemiBoldOblique.woff2") format("woff2");
-  font-weight: 600;
-  font-style: italic;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Allo";
-  src: url("./fonts/allo/Allo-BoldOblique.woff2") format("woff2");
-  font-weight: 700;
-  font-style: italic;
-  font-display: swap;
-}
+/* ============ ARK v16.3 DESIGN SYSTEM — INTER TIGHT + AIRBNB MODERN WHITE ============ */
 
 :root {
-  --ark-font-sans: "Allo", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --ark-font-sans: "Inter Tight", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
   --ark-bg: #FFFFFF !important;
   --ark-surface: #F7F7F7;
   --ark-card: #FFFFFF;
@@ -66,8 +29,7 @@ html.home-dark-mode, html.home-dark-mode body,
 html.stage-dark-mode, html.stage-dark-mode body {
   background: #FFFFFF !important;
   color: #222222 !important;
-  font-family: "Allo", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif !important;
-  font-optical-sizing: auto;
+  font-family: "Inter Tight", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif !important;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -108,7 +70,6 @@ body.ark-map-expanded-lock #stage-map-col {
 .tabular {
   font-family: inherit !important;
   font-variant-numeric: tabular-nums !important;
-  font-feature-settings: "tnum" 1;
 }
 
 /* ============ AIRBNB HOME SCREEN (#url-home-view) ============ */
@@ -148,8 +109,7 @@ body.ark-map-expanded-lock #stage-map-col {
   padding: clamp(48px, 9vh, 88px) 24px 64px !important;
 }
 .bfcm-title {
-  font-family: "Allo", -apple-system, BlinkMacSystemFont, sans-serif !important;
-  font-optical-sizing: auto;
+  font-family: "Inter Tight", "Inter", -apple-system, BlinkMacSystemFont, sans-serif !important;
   font-size: clamp(32px, 4vw, 48px) !important;
   font-weight: 600 !important;
   letter-spacing: -0.025em !important;
@@ -997,7 +957,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     background: #FFFFFF !important;
     color: #111111 !important;
     padding: 0 !important;
-    font-family: "Allo", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+    font-family: "Inter Tight", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
     font-size: 11px !important;
     line-height: 1.45 !important;
   }
