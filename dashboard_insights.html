@@ -4204,10 +4204,11 @@
 
   <div id="toast" class="toast">Copiado!</div>
 
-  <script src="assets/ark-reicons.js?v=21.0"></script>
+  <script src="assets/ark-reicons.js?v=22.0"></script>
+  <script src="assets/ark-url-extractor.js?v=22.0"></script>
   <script src="assets/ark-world-map.js?v=12.0"></script>
-  <script src="assets/ark-ui-minimal.js?v=21.0"></script>
-  <script src="assets/ark-3d-experience.js?v=21.0"></script>
+  <script src="assets/ark-ui-minimal.js?v=22.0"></script>
+  <script src="assets/ark-3d-experience.js?v=22.0"></script>
   <script>
     let DATA = null; // Loaded dynamically from assets/ark-data.json (v12.0)
 
@@ -5542,47 +5543,15 @@
         return;
       }
       const normalized = /^https?:\/\//i.test(rawUrl) ? rawUrl : 'https://' + rawUrl;
+      showToast('Extraindo dados reais do anúncio para comparação...');
       let resolved = null;
-      let apiFailed = false;
-      const apiBase = getArkApiBase();
-      if (apiBase !== null) {
-        try {
-          showToast('Extraindo dados reais do anúncio para comparação...');
-          const resp = await fetch(apiBase + '/api/analyze-url', {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ url: normalized, goal: intakeGoal })
-          });
-          if (resp.ok) {
-            const data = await resp.json();
-            if (data && data.ok && data.property) {
-              resolved = data.property;
-              if (data.verified !== false && isPropertyCoreVerified(resolved)) {
-                resolved._dataOrigin = 'live_extracted';
-                resolved._needsConfirmation = false;
-              } else {
-                resolved._dataOrigin = 'partial_extracted';
-                resolved._needsConfirmation = true;
-              }
-            } else {
-              apiFailed = true;
-            }
-          } else {
-            apiFailed = true;
-          }
-        } catch (_) {
-          apiFailed = true;
-        }
+      if (typeof extractLiveListingForArk === 'function') {
+        const res = await extractLiveListingForArk(normalized);
+        resolved = res && res.prop;
       }
       if (!resolved) resolved = resolveUrlInBrowser(normalized);
-      if (!isPropertyCoreVerified(resolved)) {
-        const reason = resolved._dataOrigin === 'partial_extracted' ? 'partial_extract' : (apiFailed ? 'api_error' : 'static_cors');
-        openConfirmListingModal(resolved, {
-          reason,
-          onConfirmed: (confirmedProp) => {
-            addCompareEmpObject(confirmedProp);
-            if (inp) inp.value = '';
-          }
-        });
+      if (!resolved) {
+        showToast('Não foi possível ler este link.');
         return;
       }
       addCompareEmpObject(resolved);
@@ -6346,61 +6315,54 @@
       }
 
       const normalizedUrl = /^https?:\/\//i.test(rawUrl) ? rawUrl : 'https://' + rawUrl;
-      const apiBase = getArkApiBase();
-      let apiFailed = false;
+      const orch = document.getElementById('dots-orchestrator');
+      const setOrchProgress = (pct, title) => {
+        if (!orch) return;
+        orch.classList.remove('hidden');
+        const tEl = document.getElementById('orch-title');
+        const bEl = document.getElementById('orch-bar');
+        const pEl = document.getElementById('orch-pct');
+        if (tEl && title) tEl.textContent = title;
+        if (bEl) bEl.style.width = `${Math.max(12, Math.min(100, pct))}%`;
+        if (pEl) pEl.textContent = `${Math.max(12, Math.min(100, pct))}%`;
+      };
 
-      if (apiBase !== null) {
-        const orch = document.getElementById('dots-orchestrator');
-        if (orch) {
-          orch.classList.remove('hidden');
-          document.getElementById('orch-title').textContent = 'Extraindo dados reais do anúncio, fotos e GIS...';
-          document.getElementById('orch-bar').style.width = '45%';
-          document.getElementById('orch-pct').textContent = '45%';
-        }
-        try {
-          const resp = await fetch(apiBase + '/api/analyze-url', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ url: normalizedUrl, goal: intakeGoal })
-          });
-          if (resp.ok) {
-            const data = await resp.json();
-            if (orch) orch.classList.add('hidden');
-            if (data && data.ok && data.property) {
-              if (data.verified !== false && isPropertyCoreVerified(data.property)) {
-                data.property._dataOrigin = 'live_extracted';
-                data.property._needsConfirmation = false;
-                if (data.cached) showToast('Análise verificada recuperada do cache!');
-                runOrchestrationAndOpen(data.property);
-                return;
-              }
-              // Extração parcial (portal bloqueou preço/m²): nunca analisar com dados inventados!
-              data.property._dataOrigin = 'partial_extracted';
-              data.property._needsConfirmation = true;
-              openConfirmListingModal(data.property, { reason: 'partial_extract' });
-              return;
-            }
-          }
-          apiFailed = true;
-          if (orch) orch.classList.add('hidden');
-        } catch (_) {
-          apiFailed = true;
-          if (orch) orch.classList.add('hidden');
-        }
-      }
+      setOrchProgress(24, 'Conectando ao anúncio e extraindo dados reais...');
 
-      const resolved = resolveUrlInBrowser(normalizedUrl);
+      let resolved = null;
+      let extractSource = 'url_fallback';
+      try {
+        if (typeof extractLiveListingForArk === 'function') {
+          const res = await extractLiveListingForArk(normalizedUrl, setOrchProgress);
+          resolved = res && res.prop;
+          extractSource = (res && res.source) || 'url_fallback';
+        }
+      } catch (_) {}
+
+      if (!resolved) resolved = resolveUrlInBrowser(normalizedUrl);
+      if (orch) orch.classList.add('hidden');
       if (!resolved) return;
 
-      // ZERO HALLUCINATION: só abre direto se o imóvel já tiver dados reais verificados!
-      if (!isPropertyCoreVerified(resolved)) {
-        openConfirmListingModal(resolved, { reason: apiFailed ? 'api_error' : 'static_cors' });
-        return;
-      }
+      // Garante abertura direta do diagnóstico sem modal bloqueante intermediário
+      resolved._needsConfirmation = false;
+      if (resolved.qa) resolved.qa.needsConfirmation = false;
 
-      if (!DATA.emps.includes(resolved)) {
+      const existIdx = DATA.emps.findIndex(x =>
+        (resolved.qa?.id && x.qa?.id && String(x.qa.id) === String(resolved.qa.id)) ||
+        (x.url && resolved.url && x.url.split('?')[0] === resolved.url.split('?')[0])
+      );
+      if (existIdx >= 0) {
+        DATA.emps[existIdx] = resolved;
+        enrichDerived();
+      } else {
         DATA.emps.unshift(resolved);
         enrichDerived();
+      }
+
+      if (extractSource === 'microlink_ssr' || extractSource === 'microlink_prerender' || extractSource === 'cors_proxy' || extractSource === 'ark_api') {
+        showToast('Dados reais extraídos diretamente do anúncio!');
+      } else if (extractSource === 'browser_cache') {
+        showToast('Análise verificada recuperada do cache!');
       }
       runOrchestrationAndOpen(resolved);
     }
@@ -9379,37 +9341,15 @@
       }
       const normalized = /^https?:\/\//i.test(rawUrl) ? rawUrl : 'https://' + rawUrl;
       let prop = null;
-      let apiFailed = false;
-      const apiBase = getArkApiBase();
-      if (apiBase !== null) {
-        try {
-          const resp = await fetch(apiBase + '/api/analyze-url', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ url: normalized, goal: intakeGoal })
-          });
-          if (resp.ok) {
-            const data = await resp.json();
-            if (data && data.ok && data.property) {
-              prop = data.property;
-              if (data.verified !== false && isPropertyCoreVerified(prop)) {
-                prop._dataOrigin = 'live_extracted';
-                prop._needsConfirmation = false;
-              } else {
-                prop._dataOrigin = 'partial_extracted';
-                prop._needsConfirmation = true;
-              }
-            } else {
-              apiFailed = true;
-            }
-          } else {
-            apiFailed = true;
-          }
-        } catch (_) {
-          apiFailed = true;
-        }
+      if (typeof extractLiveListingForArk === 'function') {
+        const res = await extractLiveListingForArk(normalized);
+        prop = res && res.prop;
       }
       if (!prop) prop = resolveUrlInBrowser(normalized);
+      if (!prop) {
+        showToast('Não foi possível ler este link.');
+        return;
+      }
       const applyToCinema = (verifiedProp) => {
         let idx = DATA.emps.findIndex(x =>
           (verifiedProp.qa?.id && x.qa?.id && String(x.qa.id) === String(verifiedProp.qa.id)) ||
@@ -9427,11 +9367,6 @@
         showToast(`Adicionado ao duelo: ${verifiedProp.nome}`);
         renderCinemaCompareModal();
       };
-      if (!isPropertyCoreVerified(prop)) {
-        const reason = prop._dataOrigin === 'partial_extracted' ? 'partial_extract' : (apiFailed ? 'api_error' : 'static_cors');
-        openConfirmListingModal(prop, { reason, onConfirmed: applyToCinema });
-        return;
-      }
       applyToCinema(prop);
     }
 

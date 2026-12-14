@@ -858,8 +858,9 @@ def _extract_quintoandar_house(url: str) -> Optional[Dict[str, Any]]:
             data = json.loads(m.group(1))
             pp = data.get("props", {}).get("pageProps", {})
 
-            # 1. Caminho canônico do Next.js do QuintoAndar: pageProps.initialState.house
-            direct_house = (pp.get("initialState") or {}).get("house") if isinstance(pp, dict) else None
+            # 1. Caminho canônico do Next.js do QuintoAndar: pageProps.initialState.house(.houseInfo)
+            raw_house = (pp.get("initialState") or {}).get("house") if isinstance(pp, dict) else None
+            direct_house = (raw_house.get("houseInfo") or raw_house) if isinstance(raw_house, dict) else None
             if isinstance(direct_house, dict):
                 dh_id = str(direct_house.get("id") or "")
                 if (not expected_id or not dh_id or dh_id == expected_id) and (
