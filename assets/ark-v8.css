@@ -1,4 +1,4 @@
-/* ============ ARK v16.3 DESIGN SYSTEM — INTER TIGHT + AIRBNB MODERN WHITE ============ */
+/* ============ ARK v17.0 DESIGN SYSTEM — INTER TIGHT + AIRBNB WHITE + BLACK ACCENTS + NOTO 3D ============ */
 
 :root {
   --ark-font-sans: "Inter Tight", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
@@ -13,9 +13,9 @@
   --ark-ink-soft: #484848;
   --ark-muted: #6A6A6A;
   --ark-subtle: #717171;
-  --ark-accent: #FF385C;
-  --ark-accent-hover: #E00B41;
-  --ark-accent-soft: #FFF1F3;
+  --ark-accent: #222222;
+  --ark-accent-hover: #000000;
+  --ark-accent-soft: #F5F5F5;
   --ark-blue: #007AFF;
   --ark-green: #008A05;
   --ark-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.06);
@@ -173,13 +173,13 @@ body.ark-map-expanded-lock #stage-map-col {
 .bfcm-circle-submit {
   width: 44px !important;
   height: 44px !important;
-  background: linear-gradient(135deg, #FF385C 0%, #E31C5F 100%) !important;
+  background: #111111 !important;
   color: #FFFFFF !important;
-  box-shadow: 0 3px 10px rgba(255, 56, 92, 0.30) !important;
-  transition: transform 140ms ease, filter 140ms ease !important;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18) !important;
+  transition: transform 140ms ease, background 140ms ease !important;
 }
 .bfcm-circle-submit:hover {
-  filter: brightness(0.95) !important;
+  background: #000000 !important;
   transform: scale(1.03) !important;
 }
 
@@ -338,7 +338,8 @@ body.ark-map-expanded-lock #stage-map-col {
 }
 .ark-home-tab-cnt {
   font-size: 11.5px;
-  color: #FF385C;
+  color: #111111;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 .ark-home-empty {
@@ -594,24 +595,24 @@ body.ark-map-expanded-lock #stage-map-col {
   border-radius: 14px;
 }
 
-/* Primary Coral/Rose CTA Pill (Airbnb Signature) */
+/* Primary Monochrome Black CTA Pill */
 .ark-pill-white {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  background: linear-gradient(135deg, #FF385C 0%, #E31C5F 100%);
+  background: #111111;
   color: #FFFFFF;
-  border: 1px solid transparent;
+  border: 1px solid #111111;
   border-radius: 9999px;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 2px 8px rgba(255, 56, 92, 0.24);
-  transition: filter 140ms ease, transform 120ms ease, box-shadow 140ms ease;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+  transition: background 140ms ease, transform 120ms ease, box-shadow 140ms ease;
 }
 .ark-pill-white:hover {
-  filter: brightness(0.95);
-  box-shadow: 0 4px 14px rgba(255, 56, 92, 0.30);
+  background: #000000;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
 }
 .ark-pill-white:active { transform: scale(0.98); }
 
@@ -637,9 +638,9 @@ body.ark-map-expanded-lock #stage-map-col {
 
 /* Save Shortlist Pill */
 #stage-save-btn.is-saved {
-  border-color: #FF385C;
-  background: #FFF1F3;
-  color: #E00B41;
+  border-color: #111111;
+  background: #111111;
+  color: #FFFFFF;
 }
 
 /* Master-Detail Criteria Rail */
@@ -902,14 +903,14 @@ body.ark-map-expanded-lock #stage-map-col {
   box-shadow: 0 0 0 2px rgba(34, 34, 34, 0.12) !important;
 }
 #ark-confirm-listing-modal .ark-confirm-btn-primary {
-  background: linear-gradient(135deg, #FF385C 0%, #E31C5F 100%) !important;
+  background: #111111 !important;
   color: #FFFFFF !important;
   border-radius: 9999px !important;
   font-weight: 600 !important;
-  box-shadow: 0 4px 14px rgba(255, 56, 92, 0.28) !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.20) !important;
 }
 #ark-confirm-listing-modal .ark-confirm-btn-primary:hover {
-  filter: brightness(0.95) !important;
+  background: #000000 !important;
 }
 #ark-confirm-listing-modal .ark-confirm-btn-ghost {
   background: #FFFFFF !important;
@@ -922,8 +923,8 @@ body.ark-map-expanded-lock #stage-map-col {
   border-color: #222222 !important;
 }
 #ark-confirm-listing-modal .ark-confirm-paste-box {
-  background: #FFF7F8 !important;
-  border: 1px dashed rgba(255, 56, 92, 0.45) !important;
+  background: #F7F7F7 !important;
+  border: 1px dashed rgba(34, 34, 34, 0.30) !important;
   border-radius: 14px !important;
 }
 #ark-confirm-listing-modal .ark-confirm-badge-ok {
@@ -1144,14 +1145,14 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   width: 8px;
   height: 8px;
   border-radius: 9999px;
-  background: var(--pin-accent, #FF385C);
+  background: var(--pin-accent, #111111);
   border: 2px solid #FFFFFF;
   box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.45), 0 2px 8px rgba(0, 0, 0, 0.25);
   margin-bottom: -4px;
   animation: ark3d-pulse 2.8s ease-in-out infinite;
 }
 @keyframes ark3d-pulse {
-  50% { box-shadow: 0 0 0 7px rgba(255, 255, 255, 0.18), 0 2px 12px var(--pin-accent, #FF385C); }
+  50% { box-shadow: 0 0 0 7px rgba(255, 255, 255, 0.18), 0 2px 12px var(--pin-accent, #111111); }
 }
 .ark3d-marker:hover .ark3d-pin-pill {
   transform: translateY(-2px) scale(1.03);
@@ -1577,8 +1578,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 .ark3d-fly-pill:hover { background: #FFFFFF !important; }
 .ark3d-fly-pill.is-active {
-  background: #FF385C !important;
-  border-color: #FF385C !important;
+  background: #111111 !important;
+  border-color: #111111 !important;
   color: #FFFFFF !important;
 }
 .ark3d-nav-dock {
@@ -1681,6 +1682,59 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 .ark3d-dock-chip.is-active span:last-child {
   color: rgba(255, 255, 255, 0.78) !important;
+}
+
+/* ============ ARK v17.0 — AIRBNB EDITORIAL TOPICS & GOOGLE NOTO 3D EMOJI ICONS ============ */
+.ark-3d-ico {
+  display: inline-block;
+  flex-shrink: 0;
+  object-fit: contain;
+  user-select: none;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.10));
+}
+.ark-highlights-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 4px 0 8px;
+}
+.ark-highlight-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+.ark-highlight-ico-wrap {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.ark-topic-section {
+  border-top: 1px solid #EBEBEB;
+  padding-top: 28px;
+}
+.ark-topic-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.ark-topic-title {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: #111111;
+}
+.ark-topic-sub {
+  font-size: 13.5px;
+  color: #6A6A6A;
+  margin-top: 2px;
+  line-height: 1.4;
 }
 
 @media (max-width: 640px) {

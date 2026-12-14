@@ -1,8 +1,16 @@
-/* ============ ARK v10.0 MODULAR UI — MARKED.DEV DATA SYSTEM, SHORTLIST, INTERACTIVE FINANCING/REFORMA & EDITORIAL PDF ============ */
+/* ============ ARK v17.0 MODULAR UI — AIRBNB EDITORIAL TOPICS, MONOCHROME BLACK & GOOGLE NOTO 3D EMOJI ============ */
 
 let arkHomeCityFilter = '';
 let arkHomeActiveTab = 'destaques'; // 'destaques' | 'recentes' | 'salvos'
 let arkSelectedCriterionId = 'preco';
+
+/* --- GOOGLE NOTO 3D EMOJI ICON HELPER (fonts.gstatic.com/s/e/noto3demoji) --- */
+function arkNoto3D(codepoint, fallbackEmoji, size = 32) {
+  const s = Number(size) || 32;
+  const url = `https://fonts.gstatic.com/s/e/noto3demoji/latest/${codepoint}/128.png`;
+  const fb = String(fallbackEmoji || '').replace(/'/g, '');
+  return `<img src="${url}" width="${s}" height="${s}" class="ark-3d-ico" style="width:${s}px;height:${s}px;" alt="" loading="lazy" decoding="async" onerror="const sp=document.createElement('span');sp.textContent='${fb}';sp.style.fontSize='${Math.round(s * 0.78)}px';sp.style.lineHeight='1';this.replaceWith(sp);" />`;
+}
 
 /* --- PERSISTENT SHORTLIST (SALVOS) & HOME COLLECTIONS --- */
 function getArkStableEmpId(emp) {
@@ -377,6 +385,8 @@ function renderVercelBfcmInsights(container, empObj) {
   const criteria = [
     {
       id: 'preco',
+      cp: '1f4b0',
+      fb: '💰',
       label: 'Preço & Valor Justo',
       score: a.fin.score,
       headline: targetSavePct > 0
@@ -391,6 +401,8 @@ function renderVercelBfcmInsights(container, empObj) {
     },
     {
       id: 'loc',
+      cp: '1f4cd',
+      fb: '📍',
       label: 'Localização & Walk Score',
       score: a.geo.score,
       headline: a.walk.score >= 75 ? 'Entorno consolidado com boa oferta de serviços a pé.' : 'Localização residencial com acesso estruturado.',
@@ -403,6 +415,8 @@ function renderVercelBfcmInsights(container, empObj) {
     },
     {
       id: 'obra',
+      cp: '1f6e0',
+      fb: '🛠️',
       label: 'Arquitetura & Obra',
       score: a.arq.score,
       headline: a.arq.reformaTotal > 0 ? `Reserve ~${fmtK(a.arq.reformaTotal)} para acabamento ou adequação.` : 'Unidade sem capex imediato relevante.',
@@ -415,6 +429,8 @@ function renderVercelBfcmInsights(container, empObj) {
     },
     {
       id: 'cond',
+      cp: '1f3e2',
+      fb: '🏢',
       label: 'Condomínio & IPTU',
       score: a.cnd.score,
       headline: `Custo fixo mensal estimado em ${fmtBRL(a.cnd.condMes + a.cnd.iptuMes)}.`,
@@ -427,6 +443,8 @@ function renderVercelBfcmInsights(container, empObj) {
     },
     {
       id: 'liq',
+      cp: '1f4c8',
+      fb: '📈',
       label: 'Liquidez de Mercado',
       score: a.liq.score,
       headline: `Velocidade de mercado: ${a.liq.speed}.`,
@@ -439,6 +457,8 @@ function renderVercelBfcmInsights(container, empObj) {
     },
     {
       id: 'neg',
+      cp: '1f91d',
+      fb: '🤝',
       label: 'Poder de Negociação',
       score: a.neg.score,
       headline: a.neg.args[0] || 'Ancoragem objetiva com comparáveis do bairro.',
@@ -447,6 +467,8 @@ function renderVercelBfcmInsights(container, empObj) {
     },
     {
       id: 'jur',
+      cp: '1f6e1',
+      fb: '🛡️',
       label: 'Segurança Jurídica',
       score: a.jur.score,
       headline: `${empObj.const || 'Imóvel'} · validação documental padrão.`,
@@ -459,6 +481,8 @@ function renderVercelBfcmInsights(container, empObj) {
     },
     {
       id: 'short',
+      cp: '1f3e0',
+      fb: '🏠',
       label: 'Potencial Short-Stay',
       score: a.abnb.score,
       headline: `Diária estimada de ${fmtBRL(a.abnb.diariaEst)} (${a.abnb.ocupPct}% ocup.) · ${a.abnb.verdictShort}.`,
@@ -482,26 +506,73 @@ function renderVercelBfcmInsights(container, empObj) {
           Os números abaixo são apenas uma <strong style="color:#222222;">simulação pela mediana de ${empObj.bairro}</strong> — o preço, metragem, condomínio e IPTU reais do anúncio não foram lidos.
         </p>
       </div>
-      <button type="button" onclick="if(typeof openConfirmListingModal==='function') openConfirmListingModal(state.drawerEmp, { editing: true });" style="padding:9px 16px;border-radius:999px;background:#222222;color:#FFFFFF;font-size:12.5px;font-weight:600;cursor:pointer;border:none;white-space:nowrap;">
+      <button type="button" onclick="if(typeof openConfirmListingModal==='function') openConfirmListingModal(state.drawerEmp, { editing: true });" style="padding:9px 16px;border-radius:999px;background:#111111;color:#FFFFFF;font-size:12.5px;font-weight:600;cursor:pointer;border:none;white-space:nowrap;">
         Colar anúncio / Confirmar dados reais
       </button>
     </div>
   ` : '';
 
   container.innerHTML = `
-    <div class="space-y-10">
+    <div class="space-y-8">
       ${unverifiedBannerHtml}
-      <!-- BENTO GRID 2 + 3 -->
-      <section class="space-y-4">
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
 
-          <!-- Bento 1: Preço & Faixa Justa -->
+      <!-- AIRBNB-STYLE EDITORIAL HIGHLIGHTS (3 TOPICOS RAPIDOS COM ICONES 3D NOTO) -->
+      <section class="ark-highlights-list" aria-label="Destaques da auditoria">
+        <div class="ark-highlight-row">
+          <div class="ark-highlight-ico-wrap">${arkNoto3D('1f4b0', '💰', 36)}</div>
+          <div class="min-w-0">
+            <div class="text-[15.5px] font-semibold text-[#111111] leading-snug">
+              ${targetSavePct > 0 ? `Alvo justo em ${fmtBRL(a.neg.anchorOffer)} (−${targetSavePct}% sobre o pedido)` : `Preço pedido dentro da faixa justa (${fmtBRL(empObj.preco)})`}
+            </div>
+            <p class="text-[13.5px] text-[#6A6A6A] mt-0.5 leading-relaxed">
+              Anunciado a <span class="text-[#222222] font-medium tabular">${fmtBRL(empObj.pm2)}/m²</span> (${dSign}${dPct.toFixed(1).replace('.', ',')}% vs média de ${empObj.bairro}) · faixa justa entre ${fmtK(a.fairValue.fairMin)} e ${fmtK(a.fairValue.fairMax)}.
+            </p>
+          </div>
+        </div>
+
+        <div class="ark-highlight-row">
+          <div class="ark-highlight-ico-wrap">${arkNoto3D('1f4cd', '📍', 36)}</div>
+          <div class="min-w-0">
+            <div class="text-[15.5px] font-semibold text-[#111111] leading-snug">
+              Walk Score ${a.walk.score}/100 · ${a.walk.label} em ${empObj.bairro}
+            </div>
+            <p class="text-[13.5px] text-[#6A6A6A] mt-0.5 leading-relaxed">
+              Liquidez ${a.liq.speed.toLowerCase()} com ${a.liq.compsBairro} comparáveis reais na região — explore escolas, academias, mercados, shoppings e hospitais no mapa ao lado.
+            </p>
+          </div>
+        </div>
+
+        <div class="ark-highlight-row">
+          <div class="ark-highlight-ico-wrap">${arkNoto3D('1f3c6', '🏆', 36)}</div>
+          <div class="min-w-0">
+            <div class="text-[15.5px] font-semibold text-[#111111] leading-snug">
+              Nota Ark ${scoreTxt}/10 · ${a.lead.verdict}
+            </div>
+            <p class="text-[13.5px] text-[#6A6A6A] mt-0.5 leading-relaxed">
+              Sobe para <span class="text-[#008A05] font-semibold tabular">${projScoreTxt}/10</span> fechando no alvo · Yield bruto estimado de ${yieldTxt}% a.a. (${fmtBRL(aluguelMesEst)}/mês).
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- TOPICO 1: PRECO JUSTO & CONTA REAL DE COMPRA -->
+      <section class="ark-topic-section space-y-5">
+        <div class="ark-topic-header">
+          ${arkNoto3D('1f511', '🔑', 34)}
+          <div>
+            <h2 class="ark-topic-title">Preço justo &amp; conta real de compra</h2>
+            <p class="ark-topic-sub">Faixa auditada por comparáveis de ${empObj.bairro} e desembolso real no fechamento.</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Card 1: Preço & Faixa Justa -->
           <div class="ark-bento p-5 sm:p-6 flex flex-col justify-between gap-5">
             <div class="ark-bento-inner p-4 sm:p-5 space-y-4">
               <div class="flex items-baseline justify-between gap-3 flex-wrap">
                 <div>
                   <div class="text-[12px] font-medium text-[#6A6A6A]">Alvo Ark</div>
-                  <div class="text-[28px] font-semibold tracking-[-0.03em] text-[#222222] tabular mt-0.5">${fmtBRL(a.neg.anchorOffer)}</div>
+                  <div class="text-[28px] font-semibold tracking-[-0.03em] text-[#111111] tabular mt-0.5">${fmtBRL(a.neg.anchorOffer)}</div>
                 </div>
                 <div class="text-right">
                   <div class="text-[12px] text-[#6A6A6A]">Pedido</div>
@@ -511,27 +582,27 @@ function renderVercelBfcmInsights(container, empObj) {
 
               <div class="space-y-2">
                 <div class="relative h-2 rounded-full bg-[#E5E5E5]">
-                  <div class="absolute inset-y-0 rounded-full bg-[#FF385C]/25" style="left:${posFairMin}%; right:${Math.max(4, 100 - posFairMax)}%;"></div>
-                  <div class="absolute top-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full bg-[#FF385C] border-2 border-white shadow-sm" style="left:calc(${posTarget}% - 7px);" title="Alvo Ark: ${fmtBRL(a.neg.anchorOffer)}"></div>
-                  <div class="absolute top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-[#222222]/55" style="left:calc(${posAsk}% - 5px);" title="Pedido: ${fmtBRL(empObj.preco)}"></div>
+                  <div class="absolute inset-y-0 rounded-full bg-[#111111]/20" style="left:${posFairMin}%; right:${Math.max(4, 100 - posFairMax)}%;"></div>
+                  <div class="absolute top-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full bg-[#111111] border-2 border-white shadow-sm" style="left:calc(${posTarget}% - 7px);" title="Alvo Ark: ${fmtBRL(a.neg.anchorOffer)}"></div>
+                  <div class="absolute top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-[#6A6A6A]" style="left:calc(${posAsk}% - 5px);" title="Pedido: ${fmtBRL(empObj.preco)}"></div>
                 </div>
                 <div class="flex justify-between text-[11.5px] text-[#6A6A6A] tabular">
                   <span>Abrir ${fmtK(a.neg.openOffer)}</span>
-                  <span class="text-[#FF385C] font-semibold">Alvo ${fmtK(a.neg.anchorOffer)}</span>
+                  <span class="text-[#111111] font-semibold">Alvo ${fmtK(a.neg.anchorOffer)}</span>
                   <span>Pedido ${fmtK(empObj.preco)}</span>
                 </div>
               </div>
 
               <div class="flex items-center justify-between pt-3 border-t border-[#E5E5E5] text-[12px] gap-2 flex-wrap">
                 <span class="text-[#6A6A6A]">Preço por m²</span>
-                <span class="text-[#222222] font-medium tabular">${fmtBRL(empObj.pm2)}/m² <span class="${dPct <= 0 ? 'text-[#008A05] font-semibold' : 'text-[#6A6A6A]'}">(${dSign}${dPct.toFixed(1).replace('.', ',')}% vs bairro)</span></span>
+                <span class="text-[#111111] font-medium tabular">${fmtBRL(empObj.pm2)}/m² <span class="${dPct <= 0 ? 'text-[#008A05] font-semibold' : 'text-[#6A6A6A]'}">(${dSign}${dPct.toFixed(1).replace('.', ',')}% vs bairro)</span></span>
               </div>
             </div>
 
             <div>
               <div class="flex items-center justify-between gap-2">
-                <div class="text-[14.5px] font-semibold text-[#222222]">${a.lead.verdict}</div>
-                <button type="button" onclick="if(typeof openConfirmListingModal==='function') openConfirmListingModal(state.drawerEmp, { editing: true });" class="text-[12.5px] font-semibold text-[#FF385C] hover:underline cursor-pointer shrink-0">Ajustar valor/m²</button>
+                <div class="text-[14.5px] font-semibold text-[#111111]">${a.lead.verdict}</div>
+                <button type="button" onclick="if(typeof openConfirmListingModal==='function') openConfirmListingModal(state.drawerEmp, { editing: true });" class="text-[12.5px] font-semibold text-[#111111] underline underline-offset-4 hover:text-[#000000] cursor-pointer shrink-0">Ajustar valor/m²</button>
               </div>
               <p class="text-[13px] text-[#6A6A6A] mt-1 leading-relaxed">
                 ${a.neg.args[0] || `Faixa justa estimada entre ${fmtK(a.fairValue.fairMin)} e ${fmtK(a.fairValue.fairMax)} frente à média da região.`}
@@ -539,33 +610,33 @@ function renderVercelBfcmInsights(container, empObj) {
             </div>
           </div>
 
-          <!-- Bento 2: Conta Real de Compra & Caixa -->
+          <!-- Card 2: Conta Real de Compra & Caixa -->
           <div class="ark-bento p-5 sm:p-6 flex flex-col justify-between gap-5">
             <div class="ark-bento-inner p-4 sm:p-5 divide-y divide-[#E5E5E5]">
               <div class="pb-3 flex items-baseline justify-between gap-2">
                 <span class="text-[13px] font-medium text-[#6A6A6A]">Caixa necessário hoje</span>
-                <span id="ark-kpi-caixa-hoje" class="text-[21px] font-semibold text-[#222222] tabular">${fmtBRL(a.cash.totalCaixaHoje)}</span>
+                <span id="ark-kpi-caixa-hoje" class="text-[21px] font-semibold text-[#111111] tabular">${fmtBRL(a.cash.totalCaixaHoje)}</span>
               </div>
               <div class="py-2.5 flex justify-between text-[13px]">
                 <span class="text-[#6A6A6A]">Entrada líquida (${state.simEntradaPct || 20}%${a.cash.fgts > 0 ? ' − FGTS ' + fmtK(a.cash.fgts) : ''})</span>
-                <span class="text-[#222222] font-medium tabular">${fmtBRL(a.cash.entradaLiquida)}</span>
+                <span class="text-[#111111] font-medium tabular">${fmtBRL(a.cash.entradaLiquida)}</span>
               </div>
               <div class="py-2.5 flex justify-between text-[13px]">
                 <span class="text-[#6A6A6A]">ITBI (${(a.cash.itbiRate * 100).toFixed(1).replace('.0', '')}%) + cartório</span>
-                <span class="text-[#222222] font-medium tabular">${fmtBRL(a.cash.cartorioTotal)}</span>
+                <span class="text-[#111111] font-medium tabular">${fmtBRL(a.cash.cartorioTotal)}</span>
               </div>
               <div class="py-2.5 flex justify-between text-[13px]">
                 <span class="text-[#6A6A6A]">Obra / acabamento (${activeRefCnt} ${activeRefCnt === 1 ? 'item' : 'itens'})</span>
-                <span class="text-[#222222] font-medium tabular">${fmtBRL(a.arq.reformaTotal)}</span>
+                <span class="text-[#111111] font-medium tabular">${fmtBRL(a.arq.reformaTotal)}</span>
               </div>
               <div class="pt-3 flex justify-between text-[13px]">
                 <span class="text-[#6A6A6A]">Condomínio + IPTU mensal</span>
-                <span class="text-[#FF385C] font-semibold tabular">${fmtBRL(a.cnd.condMes + a.cnd.iptuMes)}/mês</span>
+                <span class="text-[#111111] font-semibold tabular">${fmtBRL(a.cnd.condMes + a.cnd.iptuMes)}/mês</span>
               </div>
             </div>
 
             <div>
-              <div class="text-[14.5px] font-semibold text-[#222222]">Conta real de compra</div>
+              <div class="text-[14.5px] font-semibold text-[#111111]">Conta real de compra</div>
               <p class="text-[13px] text-[#6A6A6A] mt-1 leading-relaxed">
                 Desembolso inicial completo somando entrada, custos cartorários e reserva de reforma — ajuste os parâmetros abaixo ao vivo.
               </p>
@@ -573,41 +644,50 @@ function renderVercelBfcmInsights(container, empObj) {
           </div>
         </div>
 
-        <!-- Bottom 3 compact Bento Cards -->
+        <!-- Compact 3-Metric Strip with Noto 3D Icons -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div class="ark-bento p-5 space-y-4">
-            <div class="flex items-center justify-between">
-              <div class="px-2.5 py-1 rounded-lg bg-[#FFF1F3] text-[#FF385C] text-[15px] font-bold tabular">${scoreTxt}</div>
+          <div class="ark-bento p-5 space-y-3.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="inline-flex items-center gap-2">
+                ${arkNoto3D('1f3c6', '🏆', 26)}
+                <span class="px-2.5 py-0.5 rounded-lg bg-[#111111] text-[#FFFFFF] text-[14.5px] font-bold tabular">${scoreTxt}</span>
+              </div>
               <span class="text-[12px] text-[#717171]">de 10</span>
             </div>
             <div>
-              <div class="text-[14px] font-semibold text-[#222222]">Nota Ark consolidada</div>
+              <div class="text-[14px] font-semibold text-[#111111]">Nota Ark consolidada</div>
               <p class="text-[12.5px] text-[#6A6A6A] mt-1 leading-relaxed">
                 Sobe para <span class="text-[#008A05] font-semibold tabular">${projScoreTxt}/10</span> se fechado próximo ao alvo de ${fmtK(a.neg.anchorOffer)}.
               </p>
             </div>
           </div>
 
-          <div class="ark-bento p-5 space-y-4">
+          <div class="ark-bento p-5 space-y-3.5">
             <div class="flex items-center justify-between gap-2">
-              <div class="text-[21px] font-semibold tracking-[-0.02em] text-[#222222] tabular">${yieldTxt}% <span class="text-[12.5px] text-[#717171] font-normal">a.a.</span></div>
+              <div class="inline-flex items-center gap-2">
+                ${arkNoto3D('1f4c8', '📈', 26)}
+                <span class="text-[20px] font-semibold tracking-[-0.02em] text-[#111111] tabular">${yieldTxt}% <span class="text-[12px] text-[#717171] font-normal">a.a.</span></span>
+              </div>
               <span class="text-[12px] font-semibold text-[#008A05] tabular">${fmtBRL(aluguelMesEst)}/mês</span>
             </div>
             <div>
-              <div class="text-[14px] font-semibold text-[#222222]">Yield bruto (${yieldLiqTxt}% líq.)</div>
+              <div class="text-[14px] font-semibold text-[#111111]">Yield bruto (${yieldLiqTxt}% líq.)</div>
               <p class="text-[12.5px] text-[#6A6A6A] mt-1 leading-relaxed">
                 Aluguel líquido est. ${fmtBRL(a.cashflow.alugLiquido)}/mês já descontando vacância, adm e IR.
               </p>
             </div>
           </div>
 
-          <div class="ark-bento p-5 space-y-4">
+          <div class="ark-bento p-5 space-y-3.5">
             <div class="flex items-center justify-between gap-2">
-              <div class="text-[21px] font-semibold tracking-[-0.02em] text-[#222222] tabular">${a.walk.score} <span class="text-[12.5px] text-[#717171] font-normal">/ 100</span></div>
+              <div class="inline-flex items-center gap-2">
+                ${arkNoto3D('1f4cd', '📍', 26)}
+                <span class="text-[20px] font-semibold tracking-[-0.02em] text-[#111111] tabular">${a.walk.score} <span class="text-[12px] text-[#717171] font-normal">/ 100</span></span>
+              </div>
               <span class="text-[11.5px] font-medium text-[#6A6A6A] truncate">${a.liq.speed}</span>
             </div>
             <div>
-              <div class="text-[14px] font-semibold text-[#222222]">Walk Score &amp; liquidez</div>
+              <div class="text-[14px] font-semibold text-[#111111]">Walk Score &amp; liquidez</div>
               <p class="text-[12.5px] text-[#6A6A6A] mt-1 leading-relaxed">
                 ${empObj.end || empObj.bairro} — serviços essenciais e demanda ativa para ${empObj.m2Min} m².
               </p>
@@ -616,20 +696,78 @@ function renderVercelBfcmInsights(container, empObj) {
         </div>
       </section>
 
-      <!-- SIMULADOR INTERATIVO: FINANCIAMENTO (PRICE vs SAC + COMPRAR vs ALUGAR) & REFORMA ITEMIZADA -->
-      <section class="space-y-4 pt-2 border-t border-[#EBEBEB]">
-        <h2 class="text-[21px] sm:text-[24px] font-semibold tracking-[-0.02em] leading-[1.2] pt-4">
-          <span class="block text-[#222222]">Financiamento, obra e retorno</span>
-          <span class="block text-[#6A6A6A] text-[15px] font-normal mt-1">Simule Price vs SAC, FGTS e reforma itemizada em tempo real.</span>
-        </h2>
+      <!-- TOPICO 2: AUDITORIA DIVIDIDA POR TOPICOS COM ICONES 3D -->
+      <section class="ark-topic-section space-y-5">
+        <div class="ark-topic-header">
+          ${arkNoto3D('1f4ca', '📊', 34)}
+          <div>
+            <h2 class="ark-topic-title">Auditoria detalhada por tópico</h2>
+            <p class="ark-topic-sub">Selecione cada pilar abaixo para inspecionar preço, localização, obra, custos e risco.</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+          <div class="md:col-span-5 space-y-1">
+            ${criteria.map(c => `
+              <button type="button" class="ark-rail-item ${c.id === activeCrit.id ? 'is-active' : ''}" onclick="selectArkCriterion('${c.id}')">
+                <span class="inline-flex items-center gap-2.5 min-w-0">
+                  ${arkNoto3D(c.cp, c.fb, 22)}
+                  <span class="truncate">${c.label}</span>
+                </span>
+                <span class="tabular text-[12px] font-semibold shrink-0 ${c.id === activeCrit.id ? 'text-[#FFFFFF]' : 'text-[#717171]'}">${c.score.toFixed(1).replace('.', ',')}</span>
+              </button>
+            `).join('')}
+          </div>
+
+          <div class="md:col-span-7 ark-bento p-5 sm:p-6 min-h-[296px] flex flex-col justify-between gap-5">
+            <div class="space-y-3.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="inline-flex items-center gap-2.5 text-[12px] text-[#111111] font-semibold uppercase tracking-wider">
+                  ${arkNoto3D(activeCrit.cp, activeCrit.fb, 28)}
+                  <span>${activeCrit.label}</span>
+                </span>
+                <span class="text-[13px] text-[#6A6A6A] tabular">Nota <strong class="text-[#111111] font-semibold">${activeCrit.score.toFixed(1).replace('.', ',')}</strong> / 10</span>
+              </div>
+              <div class="text-[18px] sm:text-[20px] font-semibold text-[#111111] tracking-[-0.02em] leading-snug">${activeCrit.headline}</div>
+              <p class="text-[13.5px] text-[#484848] leading-relaxed">${activeCrit.summary}</p>
+              <div class="pt-3 border-t border-[#EBEBEB] space-y-2">
+                ${activeCrit.bullets.map(bt => `
+                  <div class="flex items-start gap-2.5 text-[13px] text-[#222222]">
+                    <span class="w-1.5 h-1.5 rounded-full bg-[#111111] mt-1.5 shrink-0"></span>
+                    <span>${bt}</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-3 pt-4 border-t border-[#EBEBEB] text-[12px] text-[#6A6A6A] flex-wrap">
+              <span>Baseado em ${a.confidence.pct}% de dados reais e escritura ITBI</span>
+              <button type="button" onclick="setStageTab('proposta')" class="text-[#111111] hover:text-[#000000] transition cursor-pointer font-semibold underline underline-offset-4">Usar na proposta →</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TOPICO 3: FINANCIAMENTO, OBRA E RETORNO -->
+      <section class="ark-topic-section space-y-5">
+        <div class="ark-topic-header">
+          ${arkNoto3D('1f4c8', '📈', 34)}
+          <div>
+            <h2 class="ark-topic-title">Financiamento, obra e retorno</h2>
+            <p class="ark-topic-sub">Simule Price vs SAC, uso de FGTS e reforma itemizada em tempo real.</p>
+          </div>
+        </div>
 
         <div class="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">
           <!-- Card A: Financiamento Price vs SAC + Comprar vs Alugar 5a -->
           <div class="ark-bento p-5 sm:p-6 space-y-5">
             <div class="flex items-center justify-between gap-2 flex-wrap">
-              <div>
-                <div class="text-[14.5px] font-semibold text-[#222222]">Simulador Price vs SAC</div>
-                <div class="text-[12px] text-[#6A6A6A] mt-0.5">Financiado: ${fmtBRL(a.financing.fin)}</div>
+              <div class="flex items-center gap-2.5">
+                ${arkNoto3D('1f4b0', '💰', 26)}
+                <div>
+                  <div class="text-[14.5px] font-semibold text-[#111111]">Simulador Price vs SAC</div>
+                  <div class="text-[12px] text-[#6A6A6A] mt-0.5">Financiado: ${fmtBRL(a.financing.fin)}</div>
+                </div>
               </div>
               <div class="ark-seg-group" role="group" aria-label="Sistema de amortização">
                 <button type="button" id="ark-sys-price" onclick="setArkSimSistema('price')" class="ark-seg-btn ${finSys === 'price' ? 'is-active' : ''}">Price</button>
@@ -659,7 +797,7 @@ function renderVercelBfcmInsights(container, empObj) {
             <div class="ark-bento-inner p-4 space-y-3">
               <div class="flex items-baseline justify-between gap-2">
                 <span class="text-[12.5px] font-medium text-[#6A6A6A]">${parcLabel}</span>
-                <span id="ark-sim-parcela" class="text-[20px] font-semibold text-[#222222] tabular">${fmtBRL(Math.round(a.financing.parcAtiva))}/mês</span>
+                <span id="ark-sim-parcela" class="text-[20px] font-semibold text-[#111111] tabular">${fmtBRL(Math.round(a.financing.parcAtiva))}/mês</span>
               </div>
               <div class="flex justify-between text-[12px] text-[#6A6A6A] pt-2 border-t border-[#E5E5E5] gap-2 flex-wrap">
                 <span>${finSys === 'sac' ? `Última parcela: ${fmtBRL(Math.round(a.financing.sacUlt))}` : `1ª parcela no SAC: ${fmtBRL(Math.round(a.financing.sacPrim))}`}</span>
@@ -670,13 +808,13 @@ function renderVercelBfcmInsights(container, empObj) {
             <!-- Comprar vs Alugar 5 anos vs CDI -->
             <div class="ark-bento-inner p-4 space-y-2.5">
               <div class="flex items-center justify-between gap-2 flex-wrap">
-                <span class="text-[12px] text-[#FF385C] font-semibold">Comprar vs Alugar (5 anos · CDI 10,5% líq.)</span>
+                <span class="text-[12px] text-[#111111] font-semibold">Comprar vs Alugar (5 anos · CDI 10,5% líq.)</span>
                 <span class="text-[11.5px] text-[#6A6A6A] tabular">Break-even: ano ${a.rentVsBuy.breakEvenYears}</span>
               </div>
-              <div class="text-[13.5px] font-semibold text-[#222222]">${a.rentVsBuy.verdict}</div>
+              <div class="text-[13.5px] font-semibold text-[#111111]">${a.rentVsBuy.verdict}</div>
               <div class="grid grid-cols-2 gap-3 pt-1.5 text-[12px] text-[#6A6A6A] tabular">
-                <div>Patrimônio comprando: <strong class="text-[#222222] font-semibold">${fmtK(a.rentVsBuy.equity5y)}</strong></div>
-                <div>Alugar + investir caixa: <strong class="text-[#222222] font-semibold">${fmtK(a.rentVsBuy.rentInv5y)}</strong></div>
+                <div>Patrimônio comprando: <strong class="text-[#111111] font-semibold">${fmtK(a.rentVsBuy.equity5y)}</strong></div>
+                <div>Alugar + investir caixa: <strong class="text-[#111111] font-semibold">${fmtK(a.rentVsBuy.rentInv5y)}</strong></div>
               </div>
             </div>
           </div>
@@ -684,9 +822,12 @@ function renderVercelBfcmInsights(container, empObj) {
           <!-- Card B: Reforma Itemizada (6 itens clicáveis) -->
           <div class="ark-bento p-5 sm:p-6 space-y-4">
             <div class="flex items-center justify-between gap-2 flex-wrap">
-              <div>
-                <div class="text-[14.5px] font-semibold text-[#222222]">Reforma &amp; adequação itemizada</div>
-                <div class="text-[12px] text-[#6A6A6A] mt-0.5">Total selecionado: <strong id="ark-reforma-total" class="text-[#222222] font-semibold tabular">${fmtBRL(a.reforma.total)}</strong> (${fmtBRL(a.reforma.perM2)}/m²)</div>
+              <div class="flex items-center gap-2.5">
+                ${arkNoto3D('1f6e0', '🛠️', 26)}
+                <div>
+                  <div class="text-[14.5px] font-semibold text-[#111111]">Reforma &amp; adequação itemizada</div>
+                  <div class="text-[12px] text-[#6A6A6A] mt-0.5">Total selecionado: <strong id="ark-reforma-total" class="text-[#111111] font-semibold tabular">${fmtBRL(a.reforma.total)}</strong> (${fmtBRL(a.reforma.perM2)}/m²)</div>
+                </div>
               </div>
               <div class="ark-seg-group" role="group" aria-label="Preset de obra">
                 <button type="button" onclick="setArkReformaPreset('nenhuma')" class="ark-seg-btn ${refPreset === 'nenhuma' ? 'is-active' : ''}">Sem obra</button>
@@ -703,11 +844,11 @@ function renderVercelBfcmInsights(container, empObj) {
                     <div class="flex items-center gap-2.5 min-w-0">
                       <span class="ark-visit-check ${on ? 'is-checked' : ''}" aria-hidden="true">${on ? '✓' : ''}</span>
                       <div class="min-w-0">
-                        <div class="text-[13px] ${on ? 'text-[#222222] font-semibold' : 'text-[#484848]'} truncate">${it.lbl}</div>
+                        <div class="text-[13px] ${on ? 'text-[#111111] font-semibold' : 'text-[#484848]'} truncate">${it.lbl}</div>
                         <div class="text-[11px] text-[#717171]">${it.note}</div>
                       </div>
                     </div>
-                    <span class="text-[12.5px] tabular shrink-0 ${on ? 'text-[#222222] font-semibold' : 'text-[#717171]'}">${fmtBRL(it.cost)}</span>
+                    <span class="text-[12.5px] tabular shrink-0 ${on ? 'text-[#111111] font-semibold' : 'text-[#717171]'}">${fmtBRL(it.cost)}</span>
                   </button>
                 `;
               }).join('')}
@@ -716,77 +857,51 @@ function renderVercelBfcmInsights(container, empObj) {
         </div>
       </section>
 
-      <!-- MASTER-DETAIL CRITERIA RAIL -->
-      <section class="space-y-4 pt-2 border-t border-[#EBEBEB]">
-        <h2 class="text-[21px] sm:text-[24px] font-semibold tracking-[-0.02em] leading-[1.2] pt-4">
-          <span class="block text-[#222222]">Auditoria por critério</span>
-          <span class="block text-[#6A6A6A] text-[15px] font-normal mt-1">Preço, localização, obra, custos e risco — sem ruído.</span>
-        </h2>
-
-        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
-          <div class="md:col-span-5 space-y-1">
-            ${criteria.map(c => `
-              <button type="button" class="ark-rail-item ${c.id === activeCrit.id ? 'is-active' : ''}" onclick="selectArkCriterion('${c.id}')">
-                <span class="truncate">${c.label}</span>
-                <span class="tabular text-[12px] font-semibold shrink-0 ${c.id === activeCrit.id ? 'text-[#FFFFFF]' : 'text-[#717171]'}">${c.score.toFixed(1).replace('.', ',')}</span>
-              </button>
-            `).join('')}
-          </div>
-
-          <div class="md:col-span-7 ark-bento p-5 sm:p-6 min-h-[280px] flex flex-col justify-between gap-5">
-            <div class="space-y-3.5">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-[12px] text-[#FF385C] font-semibold uppercase tracking-wider">${activeCrit.label}</span>
-                <span class="text-[13px] text-[#6A6A6A] tabular">Nota <strong class="text-[#222222] font-semibold">${activeCrit.score.toFixed(1).replace('.', ',')}</strong> / 10</span>
-              </div>
-              <div class="text-[18px] sm:text-[20px] font-semibold text-[#222222] tracking-[-0.02em] leading-snug">${activeCrit.headline}</div>
-              <p class="text-[13.5px] text-[#484848] leading-relaxed">${activeCrit.summary}</p>
-              <div class="pt-3 border-t border-[#EBEBEB] space-y-2">
-                ${activeCrit.bullets.map(bt => `
-                  <div class="flex items-start gap-2.5 text-[13px] text-[#222222]">
-                    <span class="w-1.5 h-1.5 rounded-full bg-[#FF385C] mt-1.5 shrink-0"></span>
-                    <span>${bt}</span>
-                  </div>
-                `).join('')}
-              </div>
-            </div>
-
-            <div class="flex items-center justify-between gap-3 pt-4 border-t border-[#EBEBEB] text-[12px] text-[#6A6A6A] flex-wrap">
-              <span>Baseado em ${a.confidence.pct}% de dados reais e escritura ITBI</span>
-              <button type="button" onclick="setStageTab('proposta')" class="text-[#222222] hover:text-[#FF385C] transition cursor-pointer font-semibold underline underline-offset-4">Usar na proposta →</button>
-            </div>
-          </div>
-        </div>
-      </section>
-
       ${(alerts.length || positives.length) ? `
-        <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          ${alerts.length ? `
-            <div class="ark-bento p-5 sm:p-6 space-y-3">
-              <div class="text-[12px] font-semibold uppercase tracking-wider text-[#B45309]">Pontos de atenção</div>
-              <div class="space-y-2.5">
-                ${alerts.map(al => `
-                  <div class="flex items-start gap-2.5 text-[13px]">
-                    <span class="w-2 h-2 rounded-full ${al.type === 'red' ? 'bg-rose-500' : 'bg-amber-500'} mt-1.5 shrink-0"></span>
-                    <div><span class="text-[#222222] font-semibold">${al.tag}:</span> <span class="text-[#484848]">${al.detail}</span></div>
-                  </div>
-                `).join('')}
-              </div>
+        <!-- TOPICO 4: PONTOS DE ATENCAO & SINAIS FAVORAVEIS -->
+        <section class="ark-topic-section space-y-5">
+          <div class="ark-topic-header">
+            ${arkNoto3D('1f6e1', '🛡️', 34)}
+            <div>
+              <h2 class="ark-topic-title">Riscos e diferenciais identificados</h2>
+              <p class="ark-topic-sub">Pontos críticos para verificar antes da assinatura e vantagens competitivas do imóvel.</p>
             </div>
-          ` : ''}
-          ${positives.length ? `
-            <div class="ark-bento p-5 sm:p-6 space-y-3">
-              <div class="text-[12px] font-semibold uppercase tracking-wider text-[#008A05]">Sinais favoráveis</div>
-              <div class="space-y-2.5">
-                ${positives.map(po => `
-                  <div class="flex items-start gap-2.5 text-[13px]">
-                    <span class="w-2 h-2 rounded-full bg-[#008A05] mt-1.5 shrink-0"></span>
-                    <div><span class="text-[#222222] font-semibold">${po.tag}:</span> <span class="text-[#484848]">${po.detail}</span></div>
-                  </div>
-                `).join('')}
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${alerts.length ? `
+              <div class="ark-bento p-5 sm:p-6 space-y-3.5">
+                <div class="flex items-center gap-2 text-[13px] font-semibold text-[#111111]">
+                  ${arkNoto3D('26a0', '⚠️', 22)}
+                  <span>Pontos de atenção</span>
+                </div>
+                <div class="space-y-2.5">
+                  ${alerts.map(al => `
+                    <div class="flex items-start gap-2.5 text-[13px]">
+                      <span class="w-2 h-2 rounded-full ${al.type === 'red' ? 'bg-[#111111]' : 'bg-[#D97706]'} mt-1.5 shrink-0"></span>
+                      <div><span class="text-[#111111] font-semibold">${al.tag}:</span> <span class="text-[#484848]">${al.detail}</span></div>
+                    </div>
+                  `).join('')}
+                </div>
               </div>
-            </div>
-          ` : ''}
+            ` : ''}
+            ${positives.length ? `
+              <div class="ark-bento p-5 sm:p-6 space-y-3.5">
+                <div class="flex items-center gap-2 text-[13px] font-semibold text-[#111111]">
+                  ${arkNoto3D('2705', '✅', 22)}
+                  <span>Sinais favoráveis</span>
+                </div>
+                <div class="space-y-2.5">
+                  ${positives.map(po => `
+                    <div class="flex items-start gap-2.5 text-[13px]">
+                      <span class="w-2 h-2 rounded-full bg-[#008A05] mt-1.5 shrink-0"></span>
+                      <div><span class="text-[#111111] font-semibold">${po.tag}:</span> <span class="text-[#484848]">${po.detail}</span></div>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            ` : ''}
+          </div>
         </section>
       ` : ''}
     </div>
@@ -809,79 +924,89 @@ function renderStagePropostaTab(body) {
   stayline.offerDiscountPct = state.offerDiscountPct;
 
   body.innerHTML = `
-    <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
-      <div class="xl:col-span-7 ark-bento p-5 sm:p-6 space-y-6">
-        <div class="flex items-baseline justify-between gap-3 flex-wrap">
-          <div>
-            <div class="text-[12px] font-medium text-[#6A6A6A]">Valor da proposta</div>
-            <div id="prop-offer-val" class="text-[32px] font-semibold tracking-[-0.03em] text-[#222222] tabular mt-0.5">${fmtBRL(a.neg.anchorOffer)}</div>
-            <div id="prop-save-direct" class="text-[13px] font-semibold text-[#008A05] mt-1"></div>
-          </div>
-          <div class="text-right">
-            <div class="text-[12px] text-[#6A6A6A]">Nova nota Ark</div>
-            <div class="flex items-baseline justify-end gap-2 mt-1">
-              <span id="prop-new-score" class="text-[22px] font-semibold text-[#222222] tabular"></span>
-              <span id="prop-score-diff" class="text-[11.5px] font-semibold px-2.5 py-0.5 rounded-full bg-[#ECFDF5] text-[#008A05] tabular"></span>
-            </div>
-          </div>
-        </div>
-
-        <div class="space-y-3 pt-2">
-          <div class="flex items-center justify-between text-[13px]">
-            <span class="text-[#6A6A6A]">Desconto sobre o anunciado</span>
-            <strong id="prop-disc-badge" class="text-[#222222] font-semibold tabular"></strong>
-          </div>
-          <input id="offer-disc-slider" type="range" min="-2" max="20" step="1" value="${state.offerDiscountPct}"
-            oninput="onOfferSliderChange(this.value); syncPropostaPresetPills(this.value);" class="ark-clean-slider" />
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
-            <button type="button" data-offer-preset="${openPct}" onclick="setOfferPreset(${openPct}); syncPropostaPresetPills(${openPct});" class="ark-preset-pill">Abrir -${openPct}%</button>
-            <button type="button" data-offer-preset="${alvoPct}" onclick="setOfferPreset(${alvoPct}); syncPropostaPresetPills(${alvoPct});" class="ark-preset-pill">Alvo -${alvoPct}%</button>
-            <button type="button" data-offer-preset="${tetoPct}" onclick="setOfferPreset(${tetoPct}); syncPropostaPresetPills(${tetoPct});" class="ark-preset-pill">Teto -${tetoPct}%</button>
-            <button type="button" data-offer-preset="0" onclick="setOfferPreset(0); syncPropostaPresetPills(0);" class="ark-preset-pill">Pedido 0%</button>
-          </div>
-        </div>
-
-        <div class="ark-bento-inner p-4 grid grid-cols-1 sm:grid-cols-3 gap-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E5E5E5]">
-          <div class="sm:pr-3">
-            <div class="text-[12px] text-[#6A6A6A]">Novo preço / m²</div>
-            <div id="prop-new-pm2" class="text-[15px] font-semibold text-[#222222] mt-0.5 tabular"></div>
-            <div id="prop-new-delta" class="text-[11.5px] font-medium text-[#008A05] tabular mt-0.5"></div>
-          </div>
-          <div class="pt-3 sm:pt-0 sm:px-3">
-            <div class="text-[12px] text-[#6A6A6A]">Custo mensal</div>
-            <div id="prop-total-mes" class="text-[15px] font-semibold text-[#222222] mt-0.5 tabular"></div>
-            <div class="text-[11.5px] text-[#6A6A6A] mt-0.5">Parc. <span id="prop-new-parc" class="text-[#222222] font-medium tabular"></span></div>
-          </div>
-          <div class="pt-3 sm:pt-0 sm:pl-3">
-            <div class="text-[12px] text-[#6A6A6A]">Juros poupados (${state.simPrazoAnos}a)</div>
-            <div id="prop-int-saved" class="text-[15px] font-semibold text-[#008A05] mt-0.5 tabular"></div>
-            <div id="prop-new-verdict" class="text-[11.5px] text-[#6A6A6A] mt-0.5 truncate"></div>
-          </div>
-        </div>
-
-        <div class="pt-4 border-t border-[#EBEBEB] space-y-2.5">
-          <div class="text-[12px] font-semibold uppercase tracking-wider text-[#6A6A6A]">Argumentos para a negociação</div>
-          <ul class="space-y-2 text-[13px] text-[#484848]">
-            ${a.neg.args.slice(0, 3).map((arg, i) => `
-              <li class="flex items-start gap-2.5">
-                <span class="w-5 h-5 rounded-full bg-[#F7F7F7] border border-[#E5E5E5] text-[#222222] text-[11px] font-semibold flex items-center justify-center shrink-0 mt-0.5 tabular">${i + 1}</span>
-                <span class="leading-relaxed">${arg}</span>
-              </li>`).join('')}
-          </ul>
+    <div class="space-y-6">
+      <div class="ark-topic-header" style="margin-bottom:4px;">
+        ${arkNoto3D('1f91d', '🤝', 34)}
+        <div>
+          <h2 class="ark-topic-title">Estratégia de proposta &amp; negociação</h2>
+          <p class="ark-topic-sub">Calibre o desconto ideal e gere uma mensagem objetiva ancorada em dados reais.</p>
         </div>
       </div>
 
-      <div class="xl:col-span-5 ark-bento p-5 sm:p-6 flex flex-col justify-between gap-4">
-        <div class="space-y-3">
-          <div class="flex items-center justify-between">
-            <span class="text-[14.5px] font-semibold text-[#222222]">Mensagem para WhatsApp</span>
-            <span class="text-[12px] text-[#6A6A6A]">Editável</span>
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+        <div class="xl:col-span-7 ark-bento p-5 sm:p-6 space-y-6">
+          <div class="flex items-baseline justify-between gap-3 flex-wrap">
+            <div>
+              <div class="text-[12px] font-medium text-[#6A6A6A]">Valor da proposta</div>
+              <div id="prop-offer-val" class="text-[32px] font-semibold tracking-[-0.03em] text-[#111111] tabular mt-0.5">${fmtBRL(a.neg.anchorOffer)}</div>
+              <div id="prop-save-direct" class="text-[13px] font-semibold text-[#008A05] mt-1"></div>
+            </div>
+            <div class="text-right">
+              <div class="text-[12px] text-[#6A6A6A]">Nova nota Ark</div>
+              <div class="flex items-baseline justify-end gap-2 mt-1">
+                <span id="prop-new-score" class="text-[22px] font-semibold text-[#111111] tabular"></span>
+                <span id="prop-score-diff" class="text-[11.5px] font-semibold px-2.5 py-0.5 rounded-full bg-[#ECFDF5] text-[#008A05] tabular"></span>
+              </div>
+            </div>
           </div>
-          <textarea id="prop-wa-preview" rows="8" class="w-full bg-[#F7F7F7] border border-[#DDDDDD] focus:border-[#222222] focus:bg-white rounded-xl p-3.5 text-[13px] text-[#222222] leading-relaxed outline-none transition"></textarea>
+
+          <div class="space-y-3 pt-2">
+            <div class="flex items-center justify-between text-[13px]">
+              <span class="text-[#6A6A6A]">Desconto sobre o anunciado</span>
+              <strong id="prop-disc-badge" class="text-[#111111] font-semibold tabular"></strong>
+            </div>
+            <input id="offer-disc-slider" type="range" min="-2" max="20" step="1" value="${state.offerDiscountPct}"
+              oninput="onOfferSliderChange(this.value); syncPropostaPresetPills(this.value);" class="ark-clean-slider" />
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+              <button type="button" data-offer-preset="${openPct}" onclick="setOfferPreset(${openPct}); syncPropostaPresetPills(${openPct});" class="ark-preset-pill">Abrir -${openPct}%</button>
+              <button type="button" data-offer-preset="${alvoPct}" onclick="setOfferPreset(${alvoPct}); syncPropostaPresetPills(${alvoPct});" class="ark-preset-pill">Alvo -${alvoPct}%</button>
+              <button type="button" data-offer-preset="${tetoPct}" onclick="setOfferPreset(${tetoPct}); syncPropostaPresetPills(${tetoPct});" class="ark-preset-pill">Teto -${tetoPct}%</button>
+              <button type="button" data-offer-preset="0" onclick="setOfferPreset(0); syncPropostaPresetPills(0);" class="ark-preset-pill">Pedido 0%</button>
+            </div>
+          </div>
+
+          <div class="ark-bento-inner p-4 grid grid-cols-1 sm:grid-cols-3 gap-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E5E5E5]">
+            <div class="sm:pr-3">
+              <div class="text-[12px] text-[#6A6A6A]">Novo preço / m²</div>
+              <div id="prop-new-pm2" class="text-[15px] font-semibold text-[#111111] mt-0.5 tabular"></div>
+              <div id="prop-new-delta" class="text-[11.5px] font-medium text-[#008A05] tabular mt-0.5"></div>
+            </div>
+            <div class="pt-3 sm:pt-0 sm:px-3">
+              <div class="text-[12px] text-[#6A6A6A]">Custo mensal</div>
+              <div id="prop-total-mes" class="text-[15px] font-semibold text-[#111111] mt-0.5 tabular"></div>
+              <div class="text-[11.5px] text-[#6A6A6A] mt-0.5">Parc. <span id="prop-new-parc" class="text-[#111111] font-medium tabular"></span></div>
+            </div>
+            <div class="pt-3 sm:pt-0 sm:pl-3">
+              <div class="text-[12px] text-[#6A6A6A]">Juros poupados (${state.simPrazoAnos}a)</div>
+              <div id="prop-int-saved" class="text-[15px] font-semibold text-[#008A05] mt-0.5 tabular"></div>
+              <div id="prop-new-verdict" class="text-[11.5px] text-[#6A6A6A] mt-0.5 truncate"></div>
+            </div>
+          </div>
+
+          <div class="pt-4 border-t border-[#EBEBEB] space-y-2.5">
+            <div class="text-[12px] font-semibold uppercase tracking-wider text-[#6A6A6A]">Argumentos para a negociação</div>
+            <ul class="space-y-2 text-[13px] text-[#484848]">
+              ${a.neg.args.slice(0, 3).map((arg, i) => `
+                <li class="flex items-start gap-2.5">
+                  <span class="w-5 h-5 rounded-full bg-[#F7F7F7] border border-[#E5E5E5] text-[#111111] text-[11px] font-semibold flex items-center justify-center shrink-0 mt-0.5 tabular">${i + 1}</span>
+                  <span class="leading-relaxed">${arg}</span>
+                </li>`).join('')}
+            </ul>
+          </div>
         </div>
-        <button type="button" onclick="copyDynamicProposal()" class="ark-pill-white w-full py-2.5 text-[13px]">
-          Copiar proposta para WhatsApp
-        </button>
+
+        <div class="xl:col-span-5 ark-bento p-5 sm:p-6 flex flex-col justify-between gap-4">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-[14.5px] font-semibold text-[#111111]">Mensagem para WhatsApp</span>
+              <span class="text-[12px] text-[#6A6A6A]">Editável</span>
+            </div>
+            <textarea id="prop-wa-preview" rows="8" class="w-full bg-[#F7F7F7] border border-[#DDDDDD] focus:border-[#111111] focus:bg-white rounded-xl p-3.5 text-[13px] text-[#222222] leading-relaxed outline-none transition"></textarea>
+          </div>
+          <button type="button" onclick="copyDynamicProposal()" class="ark-pill-white w-full py-2.5 text-[13px]">
+            Copiar proposta para WhatsApp
+          </button>
+        </div>
       </div>
     </div>
   `;
@@ -922,13 +1047,21 @@ function renderStageCompareTab(body) {
         <td class="py-3.5 px-5 text-[#6A6A6A] font-medium whitespace-nowrap">${label}</td>
         ${vals.map(v => {
           const isWin = bestNum !== null && list.length >= 2 && v.num === bestNum;
-          return `<td class="py-3.5 px-5 text-right tabular ${isWin ? 'font-semibold text-[#008A05]' : 'text-[#222222]'}">${v.txt}</td>`;
+          return `<td class="py-3.5 px-5 text-right tabular ${isWin ? 'font-semibold text-[#008A05]' : 'text-[#111111]'}">${v.txt}</td>`;
         }).join('')}
       </tr>`;
   };
 
   body.innerHTML = `
     <div class="space-y-5">
+      <div class="ark-topic-header" style="margin-bottom:4px;">
+        ${arkNoto3D('1f4ca', '📊', 34)}
+        <div>
+          <h2 class="ark-topic-title">Comparativo lado a lado</h2>
+          <p class="ark-topic-sub">Compare preço/m², caixa inicial, custo mensal e nota Ark entre até 3 imóveis.</p>
+        </div>
+      </div>
+
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div class="ark-cmp-input-wrap flex-1 max-w-lg">
           <input id="stage-cmp-url-input" type="url" placeholder="Cole outra URL para comparar lado a lado..."
@@ -952,9 +1085,12 @@ function renderStageCompareTab(body) {
 
       ${winner ? `
         <div class="ark-bento p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#F7F7F7]">
-          <div>
-            <div class="text-[12px] text-[#008A05] font-semibold uppercase tracking-wider">Melhor relação valor × preço</div>
-            <div class="text-[17px] font-semibold text-[#222222] mt-0.5">${(winner.e.nome || '').replace(/\s*\(QA\s*#\d+\)/i, '').trim()} (${winner.a.lead.score.toFixed(1).replace('.', ',')}/10)</div>
+          <div class="flex items-center gap-3">
+            ${arkNoto3D('1f3c6', '🏆', 28)}
+            <div>
+              <div class="text-[12px] text-[#008A05] font-semibold uppercase tracking-wider">Melhor relação valor × preço</div>
+              <div class="text-[17px] font-semibold text-[#111111] mt-0.5">${(winner.e.nome || '').replace(/\s*\(QA\s*#\d+\)/i, '').trim()} (${winner.a.lead.score.toFixed(1).replace('.', ',')}/10)</div>
+            </div>
           </div>
           <div class="text-[13px] text-[#484848] tabular">${fmtBRL(winner.e.pm2)}/m² · custo real ${fmtBRL(winner.custoMesTotal)}/mês · yield ${winner.a.yieldEst.toFixed(1).replace('.', ',')}%</div>
         </div>` : `
@@ -968,10 +1104,10 @@ function renderStageCompareTab(body) {
             <tr class="border-b border-[#EBEBEB] bg-[#FAFAFA]">
               <th class="py-4 px-5 font-semibold text-[#6A6A6A]">Métrica</th>
               ${analyzed.map((it, idx) => `
-                <th class="py-4 px-5 text-right font-semibold text-[#222222] min-w-[160px]">
+                <th class="py-4 px-5 text-right font-semibold text-[#111111] min-w-[160px]">
                   <div class="inline-flex items-center justify-end gap-2">
                     <span class="truncate max-w-[180px]">${(it.e.nome || '').replace(/\s*\(QA\s*#\d+\)/i, '').trim()}</span>
-                    ${idx > 0 ? `<button type="button" onclick="removeCompareAt(${idx})" class="text-[11px] text-[#717171] hover:text-[#222222] cursor-pointer" title="Remover">✕</button>` : ''}
+                    ${idx > 0 ? `<button type="button" onclick="removeCompareAt(${idx})" class="text-[11px] text-[#717171] hover:text-[#111111] cursor-pointer" title="Remover">✕</button>` : ''}
                   </div>
                   <div class="text-[11.5px] font-normal text-[#6A6A6A] mt-0.5 tabular">${it.e.m2Min} m² · ${it.e.bairro}</div>
                 </th>
@@ -1008,48 +1144,58 @@ function renderStageVisitaTab(body) {
   const savedNote = store['note:' + propKey] || '';
 
   body.innerHTML = `
-    <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
-      <div class="xl:col-span-7 ark-bento p-5 sm:p-6 space-y-4">
-        <div class="flex items-center justify-between gap-2">
-          <div>
-            <div class="text-[12px] font-medium text-[#6A6A6A]">Checklist presencial</div>
-            <div class="text-[18px] font-semibold text-[#222222] mt-0.5 tabular">${doneCnt} de ${checks.length} itens verificados</div>
-          </div>
-          <span class="text-[12.5px] font-semibold text-[#FF385C] tabular">${pct}%</span>
-        </div>
-        <div class="w-full h-1.5 rounded-full bg-[#EBEBEB] overflow-hidden">
-          <div class="h-full bg-[#FF385C] transition-all duration-200" style="width:${pct}%"></div>
-        </div>
-
-        <div class="space-y-2 pt-1">
-          ${checks.map(it => {
-            const ck = propKey + ':' + it.k;
-            const done = !!store[ck];
-            return `
-              <label class="ark-visit-row ${done ? 'is-done' : ''}">
-                <input type="checkbox" ${done ? 'checked' : ''} onchange="toggleVisitCheck('${ck.replace(/'/g, "\\'")}')" class="sr-only" />
-                <span class="ark-visit-check ${done ? 'is-checked' : ''}" aria-hidden="true">${done ? '✓' : ''}</span>
-                <div class="min-w-0">
-                  <div class="text-[11px] font-semibold uppercase tracking-wider text-[#717171]">${it.cat}</div>
-                  <div class="text-[13px] ${done ? 'line-through text-[#717171]' : 'text-[#222222]'} leading-snug mt-0.5">${it.lbl}</div>
-                </div>
-              </label>
-            `;
-          }).join('')}
+    <div class="space-y-6">
+      <div class="ark-topic-header" style="margin-bottom:4px;">
+        ${arkNoto3D('1f4dd', '📝', 34)}
+        <div>
+          <h2 class="ark-topic-title">Checklist presencial &amp; notas de visita</h2>
+          <p class="ark-topic-sub">Itens técnicos gerados para este imóvel — suas marcações e notas entram no PDF.</p>
         </div>
       </div>
 
-      <div class="xl:col-span-5 ark-bento p-5 sm:p-6 space-y-4">
-        <div class="space-y-2">
-          <div class="text-[14.5px] font-semibold text-[#222222]">Anotações da visita</div>
-          <p class="text-[12.5px] text-[#6A6A6A]">Ficam salvas automaticamente neste navegador e entram no PDF.</p>
-          <textarea rows="6" placeholder="Ex.: andar silencioso, sol da manhã na sala, garagem livre..."
-            oninput="saveVisitNote('${propKey.replace(/'/g, "\\'")}', this.value)"
-            class="w-full bg-[#F7F7F7] border border-[#DDDDDD] focus:border-[#222222] focus:bg-white rounded-xl p-3.5 text-[13px] text-[#222222] outline-none transition">${savedNote.replace(/</g, '&lt;')}</textarea>
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+        <div class="xl:col-span-7 ark-bento p-5 sm:p-6 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="text-[12px] font-medium text-[#6A6A6A]">Progresso da vistoria</div>
+              <div class="text-[18px] font-semibold text-[#111111] mt-0.5 tabular">${doneCnt} de ${checks.length} itens verificados</div>
+            </div>
+            <span class="text-[12.5px] font-semibold text-[#111111] tabular">${pct}%</span>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-[#EBEBEB] overflow-hidden">
+            <div class="h-full bg-[#111111] transition-all duration-200" style="width:${pct}%"></div>
+          </div>
+
+          <div class="space-y-2 pt-1">
+            ${checks.map(it => {
+              const ck = propKey + ':' + it.k;
+              const done = !!store[ck];
+              return `
+                <label class="ark-visit-row ${done ? 'is-done' : ''}">
+                  <input type="checkbox" ${done ? 'checked' : ''} onchange="toggleVisitCheck('${ck.replace(/'/g, "\\'")}')" class="sr-only" />
+                  <span class="ark-visit-check ${done ? 'is-checked' : ''}" aria-hidden="true">${done ? '✓' : ''}</span>
+                  <div class="min-w-0">
+                    <div class="text-[11px] font-semibold uppercase tracking-wider text-[#717171]">${it.cat}</div>
+                    <div class="text-[13px] ${done ? 'line-through text-[#717171]' : 'text-[#222222]'} leading-snug mt-0.5">${it.lbl}</div>
+                  </div>
+                </label>
+              `;
+            }).join('')}
+          </div>
         </div>
-        <button type="button" onclick="exportCleanDossierPDF()" class="ark-pill-white w-full py-2.5 text-[13px]">
-          Exportar dossiê PDF
-        </button>
+
+        <div class="xl:col-span-5 ark-bento p-5 sm:p-6 space-y-4">
+          <div class="space-y-2">
+            <div class="text-[14.5px] font-semibold text-[#111111]">Anotações da visita</div>
+            <p class="text-[12.5px] text-[#6A6A6A]">Ficam salvas automaticamente neste navegador e entram no PDF.</p>
+            <textarea rows="6" placeholder="Ex.: andar silencioso, sol da manhã na sala, garagem livre..."
+              oninput="saveVisitNote('${propKey.replace(/'/g, "\\'")}', this.value)"
+              class="w-full bg-[#F7F7F7] border border-[#DDDDDD] focus:border-[#111111] focus:bg-white rounded-xl p-3.5 text-[13px] text-[#222222] outline-none transition">${savedNote.replace(/</g, '&lt;')}</textarea>
+          </div>
+          <button type="button" onclick="exportCleanDossierPDF()" class="ark-pill-white w-full py-2.5 text-[13px]">
+            Exportar dossiê PDF
+          </button>
+        </div>
       </div>
     </div>
   `;

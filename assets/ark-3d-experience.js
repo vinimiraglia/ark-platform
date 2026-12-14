@@ -2,7 +2,7 @@
 
 const ARK3D_POI_CATS = {
   school:      { label: 'Escolas',       singular: 'Escola',       color: '#F59E0B', hex: 0xf59e0b },
-  gym:         { label: 'Academias',     singular: 'Academia',     color: '#EC4899', hex: 0xec4899 },
+  gym:         { label: 'Academias',     singular: 'Academia',     color: '#0EA5E9', hex: 0x0ea5e9 },
   supermarket: { label: 'Supermercados', singular: 'Supermercado', color: '#10B981', hex: 0x10b981 },
   mall:        { label: 'Shoppings',     singular: 'Shopping',     color: '#A855F7', hex: 0xa855f7 },
   hospital:    { label: 'Hospitais',     singular: 'Hospital',     color: '#EF4444', hex: 0xef4444 }
@@ -734,10 +734,12 @@ function addAppleCityBuilding(T, scene, cfg, rectAOMat, warmPoolTex, pool) {
   const g = new T.Group();
   g.position.set(x, 0, z);
 
-  const ao = new T.Mesh(new T.PlaneGeometry(w + 2.0, d + 2.0), rectAOMat);
-  ao.rotation.x = -Math.PI / 2;
-  ao.position.y = 0.23;
-  g.add(ao);
+  if (rectAOMat) {
+    const ao = new T.Mesh(new T.PlaneGeometry(w + 2.0, d + 2.0), rectAOMat);
+    ao.rotation.x = -Math.PI / 2;
+    ao.position.y = 0.23;
+    g.add(ao);
+  }
 
   let bodyMat = pool?.facades?.[palette];
   if (!bodyMat) {
@@ -2285,7 +2287,7 @@ function rebuildArk3DMarkersAndFilters() {
     const totalReg = ARK3D_POI_CAT_ORDER.reduce((s, c) => s + counts[c], 0);
     const activeCat = ark3d.activeCategory || 'all';
     const allChip = `
-      <button type="button" class="ark3d-cat-chip ${activeCat === 'all' ? 'is-active' : ''}" style="--cat-accent:#FF385C;" onclick="setArk3DCategoryFilter('all')">
+      <button type="button" class="ark3d-cat-chip ${activeCat === 'all' ? 'is-active' : ''}" style="--cat-accent:#222222;" onclick="setArk3DCategoryFilter('all')">
         <span class="ark3d-cat-dot"></span>
         <span>Região completa</span>
         ${totalReg > 0 ? `<span class="ark3d-cat-cnt">${totalReg}</span>` : ''}

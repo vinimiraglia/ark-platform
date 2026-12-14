@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Ark · Inteligência Imobiliária 3D</title>
-  <!-- Ark Build v16.3: inter-tight · airbnb-white · split-map-fullscreen -->
+  <!-- Ark Build v17.0: inter-tight · airbnb-white · monochrome-black · noto-3d-topics · split-map-fullscreen -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,300..800;1,400..700&display=swap" rel="stylesheet" />
@@ -3365,14 +3365,14 @@
       #print-dossier-sheet { display: block !important; padding: 18px 24px; color: #141517; background: #FFFFFF; }
     }
   </style>
-  <link rel="stylesheet" href="assets/ark-v8.css?v=16.3" />
+  <link rel="stylesheet" href="assets/ark-v8.css?v=17.0" />
 </head>
 <body class="bg-white text-[#222222]">
   <!-- MOBILE SIDEBAR SHEET -->
   <div id="mobile-sheet" class="mobile-sheet lg:hidden">
     <div class="flex items-center justify-between mb-4">
       <div class="flex items-center gap-2">
-        <div class="w-7 h-7 rounded-full bg-gradient-to-br from-[#FF385C] to-[#D70466] text-white flex items-center justify-center font-bold text-[11px] shadow-sm">A</div>
+        <div class="w-7 h-7 rounded-full bg-[#111111] text-white flex items-center justify-center font-bold text-[11px] shadow-sm">A</div>
         <span class="text-sm font-bold text-[#222222]">Ark · 53 Bairros</span>
       </div>
       <button onclick="closeMobileSheet()" class="w-8 h-8 rounded-lg bg-black/[0.06] text-[#222222] flex items-center justify-center text-sm">✕</button>
@@ -3413,8 +3413,8 @@
     </div>
 
     <div id="bfcm-zoom-hud" class="hidden">
-      <div class="flex items-center gap-2 text-[#FF385C] text-[10px] tracking-wider uppercase mb-1">
-        <span class="w-1.5 h-1.5 rounded-full bg-[#FF385C] animate-pulse"></span>
+      <div class="flex items-center gap-2 text-[#222222] text-[10px] tracking-wider uppercase mb-1">
+        <span class="w-1.5 h-1.5 rounded-full bg-[#222222] animate-pulse"></span>
         <span id="bfcm-zh-status">FOCANDO COORDENADA</span>
       </div>
       <div id="bfcm-zh-title" class="text-[12.5px] font-sans font-medium text-[#222222]">Residencial América</div>
@@ -3423,7 +3423,7 @@
 
     <div id="bfcm-map-footer-bar">
       <div class="flex items-center gap-2 truncate">
-        <span class="w-1.5 h-1.5 rounded-full bg-[#FF385C] shrink-0"></span>
+        <span class="w-1.5 h-1.5 rounded-full bg-[#222222] shrink-0"></span>
         <span class="truncate">126 IMÓVEIS AUDITADOS</span>
       </div>
     </div>
@@ -3436,10 +3436,10 @@
       <div class="bfcm-nav-inner">
         <div class="flex items-center gap-6 min-w-0">
           <button type="button" onclick="resetBfcmHomeView()" class="inline-flex items-center gap-2 cursor-pointer group shrink-0" title="Ark · Início">
-            <svg class="w-5 h-5 text-[#FF385C] shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <svg class="w-5 h-5 text-[#111111] shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d="M12 2L22 20H2L12 2Z" />
             </svg>
-            <span class="text-[18px] font-bold tracking-[-0.03em] leading-none text-[#FF385C]">ark</span>
+            <span class="text-[18px] font-bold tracking-[-0.03em] leading-none text-[#111111]">ark</span>
           </button>
           <nav class="flex items-center gap-1.5 sm:gap-2">
             <button type="button" id="bfcm-goal-moradia" onclick="setBfcmGoal('moradia')" class="ark-nav-link is-active">Moradia</button>
@@ -3498,7 +3498,7 @@
           <button type="button" id="ark-htab-recentes" onclick="setArkHomeTab('recentes')" class="ark-home-tab">Recentes <span id="ark-htab-recentes-cnt" class="ark-home-tab-cnt"></span></button>
           <button type="button" id="ark-htab-salvos" onclick="setArkHomeTab('salvos')" class="ark-home-tab">Salvos <span id="ark-htab-salvos-cnt" class="ark-home-tab-cnt"></span></button>
         </div>
-        <button type="button" id="ark-home-compare-saved-btn" onclick="compareSavedProperties()" class="hidden text-[13px] font-semibold text-[#FF385C] hover:underline cursor-pointer">
+        <button type="button" id="ark-home-compare-saved-btn" onclick="compareSavedProperties()" class="hidden text-[13px] font-semibold text-[#111111] hover:underline cursor-pointer">
           Comparar salvos →
         </button>
       </div>
@@ -3506,7 +3506,7 @@
       <!-- City Filter Chip -->
       <div id="ark-home-filter-bar" aria-live="polite">
         <span class="ark-home-filter-chip">
-          <span class="w-1.5 h-1.5 rounded-full bg-[#FF385C]"></span>
+          <span class="w-1.5 h-1.5 rounded-full bg-[#111111]"></span>
           <span id="ark-home-filter-label"></span>
           <button type="button" class="ark-home-filter-clear" onclick="filterBfcmHomeCardsByCity('')" title="Limpar filtro" aria-label="Limpar filtro">✕</button>
         </span>
@@ -3527,15 +3527,15 @@
       <div id="dots-orchestrator" class="hidden w-full max-w-[600px] mt-5 rounded-2xl bg-white border border-[#EBEBEB] text-[#222222] px-5 py-4 space-y-3 shadow-[0_8px_28px_rgba(0,0,0,0.08)]">
         <div class="flex items-center justify-between gap-2 text-[12px]">
           <span class="inline-flex items-center gap-2 text-[#222222] font-medium truncate">
-            <span class="w-2 h-2 rounded-full bg-[#FF385C] animate-pulse shrink-0"></span>
+            <span class="w-2 h-2 rounded-full bg-[#111111] animate-pulse shrink-0"></span>
             <span id="orch-title" class="truncate">Extraindo dados do anúncio...</span>
           </span>
           <span class="inline-flex items-center gap-1.5 shrink-0">
-            <span id="orch-pct" class="font-semibold tabular text-[#FF385C]">25%</span>
+            <span id="orch-pct" class="font-semibold tabular text-[#111111]">25%</span>
           </span>
         </div>
         <div class="w-full h-1.5 bg-[#F2F2F2] rounded-full overflow-hidden">
-          <div id="orch-bar" class="h-full bg-[#FF385C] rounded-full transition-all duration-300" style="width:25%"></div>
+          <div id="orch-bar" class="h-full bg-[#111111] rounded-full transition-all duration-300" style="width:25%"></div>
         </div>
         <div id="orch-steps" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 font-mono text-[10px] text-[#6A6A6A]">
           <div class="px-2.5 py-1.5 rounded-lg bg-[#F7F7F7] border border-[#EBEBEB] truncate"><span class="text-[#222222] font-semibold">01</span> PARSE</div>
@@ -3546,7 +3546,7 @@
       </div>
 
       <!-- Inline validation notice -->
-      <div id="url-intake-msg" class="hidden w-full max-w-[600px] mt-3 rounded-xl bg-[#FFF7F8] border border-[#FF385C]/25 px-4 py-2.5 text-xs text-[#222222] font-medium text-center"></div>
+      <div id="url-intake-msg" class="hidden w-full max-w-[600px] mt-3 rounded-xl bg-[#F7F7F7] border border-[#222222]/20 px-4 py-2.5 text-xs text-[#222222] font-medium text-center"></div>
     </div>
 
     <!-- Kept as hidden compatibility mounts -->
@@ -3561,8 +3561,8 @@
       <div class="max-w-[1520px] mx-auto px-5 lg:px-7 h-[68px] flex items-center justify-between gap-3">
         <div class="flex items-center gap-4 sm:gap-6 min-w-0">
           <button type="button" onclick="showUrlHome()" class="inline-flex items-center gap-2 cursor-pointer group shrink-0" title="Voltar ao início">
-            <svg class="w-5 h-5 text-[#FF385C] shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2L22 20H2L12 2Z"/></svg>
-            <span class="text-[18px] font-bold tracking-[-0.03em] text-[#FF385C]">ark</span>
+            <svg class="w-5 h-5 text-[#111111] shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2L22 20H2L12 2Z"/></svg>
+            <span class="text-[18px] font-bold tracking-[-0.03em] text-[#111111]">ark</span>
           </button>
           <button type="button" onclick="showUrlHome()" class="ark-pill-dark px-3.5 py-1.5 text-[12.5px] shrink-0">
             ← Voltar
@@ -3654,7 +3654,7 @@
               <span class="text-[#CCCCCC]">·</span>
               <div id="stage-prop-meta" class="truncate text-[#6A6A6A]">Parque das Nações · 49 m² · Pronto</div>
               <span class="text-[#CCCCCC]">·</span>
-              <a id="stage-ext-link" href="#" target="_blank" rel="noopener" class="text-[#222222] hover:text-[#FF385C] font-medium underline underline-offset-4 decoration-[#CCCCCC] shrink-0 transition">Anúncio ↗</a>
+              <a id="stage-ext-link" href="#" target="_blank" rel="noopener" class="text-[#222222] hover:text-[#000000] font-medium underline underline-offset-4 decoration-[#CCCCCC] hover:decoration-[#222222] shrink-0 transition">Anúncio ↗</a>
             </div>
 
             <div class="space-y-1.5">
@@ -4218,8 +4218,8 @@
   <div id="toast" class="toast">Copiado!</div>
 
   <script src="assets/ark-world-map.js?v=12.0"></script>
-  <script src="assets/ark-ui-minimal.js?v=16.0"></script>
-  <script src="assets/ark-3d-experience.js?v=16.1"></script>
+  <script src="assets/ark-ui-minimal.js?v=17.0"></script>
+  <script src="assets/ark-3d-experience.js?v=17.0"></script>
   <script>
     let DATA = null; // Loaded dynamically from assets/ark-data.json (v12.0)
 
@@ -5095,6 +5095,9 @@
         const confirmOpen = document.querySelector('#ark-confirm-listing-modal:not(.hidden)');
         if (confirmOpen) { closeConfirmListingModal(); return; }
         if (state.activeView === 'stage') {
+          if (document.body.classList.contains('ark-map-expanded-lock') || (typeof ark3d !== 'undefined' && (ark3d.isExpanded || ark3d.activePlaceId))) {
+            return;
+          }
           const modalOpen = document.querySelector('#ark-gallery-modal:not(.hidden), #ark-compare-cinema-modal:not(.hidden)');
           if (!modalOpen) showUrlHome();
         }
@@ -9207,7 +9210,13 @@
       }
     });
     window.addEventListener('resize', () => { if (DATA && DATA.bairros) renderAreaChart(); });
-    window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDrawer(); });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (document.body.classList.contains('ark-map-expanded-lock')) return;
+        if (typeof ark3d !== 'undefined' && (ark3d.isExpanded || ark3d.activePlaceId)) return;
+        closeDrawer();
+      }
+    });
     async function bootstrapArkApp() {
       try {
         const res = await fetch('assets/ark-data.json?v=12.0');
@@ -10056,7 +10065,7 @@
     <div class="ark-confirm-card" role="dialog" aria-modal="true" aria-labelledby="ark-cf-title">
       <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;">
         <div>
-          <span style="display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#FF385C;">
+          <span style="display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#111111;">
             ● Verificação de Precisão · Ark
           </span>
           <h3 id="ark-cf-title" style="font-size:21px;font-weight:600;letter-spacing:-0.02em;color:#222222;margin:4px 0 0;">
@@ -10073,7 +10082,7 @@
           <label for="ark-cf-paste" style="font-size:12.5px;font-weight:600;color:#222222;">
             Jeito mais rápido (1 segundo): cole o texto da página do anúncio
           </label>
-          <a id="ark-cf-open-url" href="#" target="_blank" rel="noopener noreferrer" class="hidden" style="font-size:12px;font-weight:600;color:#FF385C;text-decoration:none;">
+          <a id="ark-cf-open-url" href="#" target="_blank" rel="noopener noreferrer" class="hidden" style="font-size:12px;font-weight:600;color:#111111;text-decoration:underline;text-underline-offset:3px;">
             Abrir anúncio ↗
           </a>
         </div>
