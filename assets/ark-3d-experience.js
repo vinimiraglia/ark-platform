@@ -1625,8 +1625,8 @@ function syncArk3DFullscreenBtn() {
   btn.title = exp ? 'Sair da tela cheia (Esc)' : 'Expandir mapa em tela cheia';
   btn.setAttribute('aria-label', exp ? 'Sair da tela cheia' : 'Expandir mapa em tela cheia');
   btn.innerHTML = exp
-    ? '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 4v5H4m11-5v5h5M4 15h5v5m11-5h-5v5"/></svg><span>Fechar</span>'
-    : '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg><span class="hidden sm:inline">Expandir</span>';
+    ? '<svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 4v5H4m11-5v5h5M4 15h5v5m11-5h-5v5"/></svg>'
+    : '<svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>';
 }
 
 function exitArk3DFullscreen() {
@@ -2670,14 +2670,12 @@ function updateArk3DMarkers(W, H) {
     }
     const sx = (v.x * 0.5 + 0.5) * W;
     const sy = (-v.y * 0.5 + 0.5) * H;
-    const padX = Math.min(66, W * 0.14);
-    const bottomLimit = hasFocus ? H - 24 : H - 82;
-    const minTop = isFocused ? 12 : 56;
+    const padX = Math.min(62, W * 0.12);
+    const bottomLimit = H - 16;
+    const minTop = isFocused ? 12 : 24;
     const inView = sx > 12 && sx < W - 12 && sy > minTop && sy < bottomLimit;
-    const inTopLeftHud = !isFocused && sx < 240 && sy < 72;
-    const inTopRightHud = !isFocused && sx > W - 310 && sy < 82;
-    const inRightAside = !isFocused && sx > W - 74 && sy > H * 0.28 && sy < H * 0.72;
-    if (!inView || inTopLeftHud || inTopRightHud || inRightAside) {
+    const inTopRightBtn = !isFocused && sx > W - 68 && sy < 68;
+    if (!inView || inTopRightBtn) {
       el.style.opacity = '0';
       el.style.pointerEvents = 'none';
       return;
@@ -2688,7 +2686,7 @@ function updateArk3DMarkers(W, H) {
       isFocused,
       prio: isFocused ? 0 : pl.kind === 'hero' ? 1 : ark3dIsRegionalCat(pl.kind) ? 2 : 3,
       x: Math.max(padX, Math.min(W - padX, sx)),
-      y: Math.max(isFocused ? 64 : 72, Math.min(bottomLimit, sy)),
+      y: Math.max(46, Math.min(bottomLimit, sy)),
       w: el.offsetWidth || 150,
       h: el.offsetHeight || 48
     });
@@ -2796,108 +2794,13 @@ function mountArk3DExperienceInto(targetEl, empObj) {
           ${meta.places.map(pl => buildArk3DMarkerHtml(pl)).join('')}
         </div>
 
-        <!-- Top-Left Back + Real Solar Study Popover + Live OSM Badge -->
-        <div class="ark3d-top-left">
-          <div class="ark3d-top-left-row">
-            <button type="button" id="ark3d-back-btn" onclick="resetArk3DOverview()" class="ark3d-glass ark3d-back hidden" title="Voltar à visão geral" aria-label="Voltar à visão geral">
-              ←
-            </button>
-            <button type="button" id="ark3d-solar-toggle" onclick="toggleArk3DSolarPanel()" class="ark3d-glass ark3d-solar-btn" title="Simular Sol da Manhã × Sol da Tarde e sombra dos vizinhos">
-              <span>☀</span>
-              <span id="ark3d-solar-pill-lbl">Solar · ${formatArk3DHour(ark3d.solarHour)}</span>
-            </button>
-            <span id="ark3d-osm-badge" class="ark3d-glass ark3d-osm-badge hidden 2xl:inline-flex" title="Malha urbana 3D do entorno">
-              <span class="ark3d-osm-dot"></span>
-              <span id="ark3d-osm-badge-txt">Cidade 3D</span>
-            </span>
-          </div>
-
-          <div id="ark3d-solar-panel" class="ark3d-glass ark3d-solar-panel hidden" role="dialog" aria-label="Simulador Solar">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6A6A6A]">Estudo Solar · Brasil</span>
-              <span id="ark3d-solar-readout" class="text-[12.5px] font-semibold text-[#222222] tabular">${formatArk3DHour(ark3d.solarHour)}</span>
-            </div>
-            <input id="ark3d-solar-slider" type="range" min="6.5" max="18.5" step="0.25" value="${ark3d.solarHour}"
-              oninput="setArk3DSolarHour(parseFloat(this.value))" class="ark3d-solar-slider" aria-label="Horário do sol" />
-            <div class="ark3d-solar-presets">
-              <button type="button" id="ark3d-sp-morning" onclick="setArk3DSolarHour(8.5)" class="ark3d-solar-preset">Manhã 8h30</button>
-              <button type="button" id="ark3d-sp-noon" onclick="setArk3DSolarHour(12)" class="ark3d-solar-preset">Meio-dia</button>
-              <button type="button" id="ark3d-sp-afternoon" onclick="setArk3DSolarHour(16.25)" class="ark3d-solar-preset">Tarde 16h</button>
-            </div>
-            <div id="ark3d-solar-insight" class="text-[11.5px] text-[#484848] leading-snug"></div>
-          </div>
-        </div>
-
         <div class="ark3d-top-tools">
-          <div class="ark3d-glass ark3d-time-pill" role="group" aria-label="Clima e horário">
-            <button type="button" id="ark3d-time-day" onclick="setArk3DSkyMode('day')" class="ark3d-time-btn ${ark3d.skyMode === 'day' ? 'is-active' : ''}" title="Dia" aria-label="Dia">
-              ☀
-            </button>
-            <button type="button" id="ark3d-time-sunset" onclick="setArk3DSkyMode('sunset')" class="ark3d-time-btn ${ark3d.skyMode === 'sunset' ? 'is-active' : ''}" title="Pôr do sol" aria-label="Pôr do sol">
-              ◐
-            </button>
-            <button type="button" id="ark3d-time-night" onclick="setArk3DSkyMode('night')" class="ark3d-time-btn ${ark3d.skyMode === 'night' ? 'is-active' : ''}" title="Noite" aria-label="Noite">
-              ☾
-            </button>
-            <button type="button" id="ark3d-time-rain" onclick="setArk3DSkyMode('rain')" class="ark3d-time-btn ${ark3d.skyMode === 'rain' ? 'is-active' : ''}" title="Chuva" aria-label="Chuva">
-              ☂
-            </button>
-          </div>
-          <button type="button" id="ark3d-full-btn" onclick="toggleArk3DFullscreen()" class="ark3d-glass ark3d-expand-btn" title="Expandir mapa em tela cheia" aria-label="Expandir mapa em tela cheia" aria-pressed="false">
-            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
-            <span class="hidden sm:inline">Expandir</span>
+          <button type="button" id="ark3d-full-btn" onclick="toggleArk3DFullscreen()" class="ark3d-glass ark3d-circle-btn ark3d-full-icon-btn" title="Expandir mapa em tela cheia" aria-label="Expandir mapa em tela cheia" aria-pressed="false">
+            <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
           </button>
         </div>
-
-        <aside class="ark3d-aside" aria-label="Controles de câmera 3D">
-          <button type="button" id="ark3d-compass" onclick="resetArk3DOverview()" class="ark3d-glass ark3d-circle-btn" title="Alinhar ao Norte / Visão geral" aria-label="Resetar câmera">
-            <svg class="w-6 h-6" viewBox="0 0 32 32">
-              <g id="ark3d-compass-needle" style="transform-origin:16px 16px;">
-                <path fill="#FF385C" d="M16 4l4.5 12L16 14.5 11.5 16z"/>
-                <path fill="#B0B0B0" d="M16 28l4.5-10L16 19.5 11.5 18z"/>
-              </g>
-            </svg>
-          </button>
-          <div class="ark3d-glass ark3d-zoom-pill">
-            <button type="button" id="ark3d-zoom-in" onclick="zoomArk3D(0.84)" title="Aproximar" aria-label="Aproximar">
-              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>
-            </button>
-            <button type="button" id="ark3d-zoom-out" onclick="zoomArk3D(1.18)" title="Afastar" aria-label="Afastar">
-              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="M5 12h14"/></svg>
-            </button>
-          </div>
-        </aside>
 
         <aside id="ark3d-detail-card" class="ark3d-glass ark3d-detail hidden" aria-live="polite"></aside>
-
-        <footer id="ark3d-footer-hud" class="ark3d-footer-hud">
-          <div class="ark3d-footer-caption">
-            <div class="ark3d-footer-loc">
-              <svg class="w-3.5 h-3.5 text-[#FF385C]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21s7-5.5 7-11a7 7 0 10-14 0c0 5.5 7 11 7 11z"/><circle cx="12" cy="10" r="2.2"/></svg>
-              <span>${empObj.bairro || 'Entorno'}, ${empObj.cidade || 'Santo André'}</span>
-            </div>
-            <div class="ark3d-footer-actions">
-              <button type="button" id="ark3d-tour-btn" onclick="toggleArk3DTour()" class="ark3d-tour-primary">
-                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4v16l14-8z"/></svg>
-                <span>Tour guiado</span>
-              </button>
-              <button type="button" id="ark3d-fly-btn" onclick="toggleArk3DFlyover()" class="ark3d-glass ark3d-fly-pill">
-                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M21 3L3 10l8 3 3 8 7-18z"/></svg>
-                <span>Sobrevoar</span>
-              </button>
-              <button type="button" id="ark3d-rings-btn" onclick="toggleArk3DWalkRings()" class="ark3d-glass ark3d-fly-pill ${ark3d.showWalkRings ? 'is-active' : ''}" title="Mostrar anéis de 5 min e 10 min a pé">
-                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/></svg>
-                <span class="hidden sm:inline">Raio a pé</span>
-              </button>
-            </div>
-          </div>
-          <nav class="ark3d-glass ark3d-nav-dock hidden 2xl:flex" aria-label="Destinos 3D">
-            <button type="button" class="ark3d-nav-chip is-active" data-place-id="__overview__" onclick="resetArk3DOverview()">Visão geral</button>
-            ${meta.places.slice(0, 4).map(pl => `
-              <button type="button" class="ark3d-nav-chip" data-place-id="${pl.id}" onclick="focusArk3DPlace('${pl.id}')">${pl.kind === 'hero' ? cleanName.slice(0, 14) : pl.kind === 'amenity' ? 'Lazer' : pl.name.slice(0, 15)}</button>
-            `).join('')}
-          </nav>
-        </footer>
 
         <div id="ark3d-loading" class="ark3d-loading">Carregando mapa 3D da região...</div>
       </div>
@@ -2975,7 +2878,6 @@ function mountArk3DExperienceInto(targetEl, empObj) {
     dom.addEventListener('pointerup', () => { ark3d.dragging = false; });
     dom.addEventListener('pointercancel', () => { ark3d.dragging = false; });
     dom.addEventListener('wheel', (ev) => {
-      if (!ev.ctrlKey && !ark3d.isExpanded && !document.fullscreenElement) return;
       ev.preventDefault();
       ark3d.anim = null;
       ark3d.dist = Math.max(13, Math.min(138, ark3d.dist * (1 + ev.deltaY * 0.0014)));
@@ -3095,9 +2997,13 @@ function mountArk3DExperienceInto(targetEl, empObj) {
       ark3d.raf = requestAnimationFrame(tick);
     };
     ark3d.raf = requestAnimationFrame(tick);
-  }).catch(() => {
+  }).catch((err) => {
+    console.warn('[Ark3D]', err);
     const ld = document.getElementById('ark3d-loading');
-    if (ld) ld.textContent = 'Não foi possível carregar o motor 3D.';
+    if (ld) {
+      ld.classList.remove('hidden');
+      ld.textContent = 'Não foi possível carregar o motor 3D.';
+    }
   });
 }
 

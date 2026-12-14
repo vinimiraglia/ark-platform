@@ -1423,28 +1423,27 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
 }
 
-/* Dedicated Expand / Fullscreen Button (Airbnb-prominent) */
-.ark3d-expand-btn {
-  height: 38px;
-  min-width: 38px;
-  padding: 0 12px;
+/* Dedicated Single Icon-Only Fullscreen Button (Airbnb-style) */
+.ark3d-full-icon-btn {
+  width: 40px;
+  height: 40px;
   border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid rgba(0, 0, 0, 0.08);
   color: #222222;
-  font-size: 12px;
-  font-weight: 600;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.16);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
   cursor: pointer;
-  transition: background 150ms ease, transform 150ms ease, color 150ms ease, box-shadow 150ms ease;
+  transition: transform 140ms ease, background 140ms ease, color 140ms ease, box-shadow 140ms ease;
 }
-.ark3d-expand-btn:hover {
+.ark3d-full-icon-btn:hover {
   background: #FFFFFF;
-  transform: scale(1.03);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+  transform: scale(1.05);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.20);
 }
-.ark3d-expand-btn.is-expanded {
+.ark3d-full-icon-btn.is-expanded {
   background: #222222 !important;
   border-color: #222222 !important;
   color: #FFFFFF !important;
