@@ -1,4 +1,4 @@
-/* ============ ARK v20.0 MODULAR UI — AUDIENCE-SPECIFIC DIAGNOSIS, COMPARABLES, TREND & STRESS TEST ============ */
+/* ============ ARK v23.0 MODULAR UI — FGTS 2Y AMORTIZATION, BANKS, VISIT COPILOT, ACCEPTANCE METER & DOSSIER ============ */
 
 let arkHomeCityFilter = '';
 let arkHomeActiveTab = 'destaques'; // 'destaques' | 'recentes' | 'salvos'
@@ -6,6 +6,235 @@ let arkSelectedCriterionId = 'preco';
 let arkTrendWindowMonths = 36; // 12 | 36 | 48
 let arkStressVacancyMonths = 1; // 0 | 1 | 2 | 3
 let arkStressRentDropPct = 0;   // 0 | -10 | -15 | +5
+let arkFgts2yAmount = 20000;    // Amortização extra com FGTS a cada 24 meses (R$)
+
+/* --- v23.0 BANK RATE BENCHMARKS (SFH + TR REF.) & FGTS 2-YEAR AMORTIZATION SIMULATOR --- */
+const ARK_BANK_BENCHMARKS = [
+  { id: 'caixa', name: 'Caixa', rate: 9.99, note: 'SFH/TR · menor taxa' },
+  { id: 'itau', name: 'Itaú', rate: 10.89, note: 'Aprovação digital rápida' },
+  { id: 'bradesco', name: 'Bradesco', rate: 10.99, note: 'Relacionamento Prime' },
+  { id: 'santander', name: 'Santander', rate: 11.19, note: 'Liberação ágil' }
+];
+
+function computeFgts2yAmortization(finVal, prazoAnos, jurosAa, sistema, fgtsCada2Anos) {
+  const P = Math.max(0, Number(finVal) || 0);
+  const nTotal = Math.max(12, Math.round((Number(prazoAnos) || 30) * 12));
+  const r = ((Number(jurosAa) || 10.5) / 100) / 12;
+  const extra = Math.max(0, Number(fgtsCada2Anos) || 0);
+  const isSac = sistema === 'sac';
+  if (P <= 0 || r <= 0) {
+    return { baseMonths: nTotal, newMonths: nTotal, monthsSaved: 0, yearsSaved: 0, baseInterest: 0, newInterest: 0, interestSaved: 0, newYears: prazoAnos, extra };
+  }
+
+  const runLoop = (extraAmt) => {
+    let bal = P;
+    let totInt = 0;
+    let m = 0;
+    const sacAmort = P / nTotal;
+    const pricePmt = P * (r * Math.pow(1 + r, nTotal)) / (Math.pow(1 + r, nTotal) - 1);
+    while (bal > 1 && m < nTotal) {
+      m++;
+      const interest = bal * r;
+      totInt += interest;
+      let amort = isSac ? sacAmort : Math.max(0, pricePmt - interest);
+      if (amort > bal) amort = bal;
+      bal -= amort;
+      // Abate prazo com FGTS a cada 24 meses (regra oficial da Caixa/SFH)
+      if (extraAmt > 0 && m % 24 === 0 && bal > 1) {
+        bal = Math.max(0, bal - extraAmt);
+      }
+    }
+    return { months: m, interest: Math.round(totInt) };
+  };
+
+  const base = runLoop(0);
+  const accel = runLoop(extra);
+  const monthsSaved = Math.max(0, base.months - accel.months);
+  return {
+    baseMonths: base.months,
+    newMonths: accel.months,
+    monthsSaved,
+    yearsSaved: Number((monthsSaved / 12).toFixed(1)),
+    newYears: Number((accel.months / 12).toFixed(1)),
+    baseInterest: base.interest,
+    newInterest: accel.interest,
+    interestSaved: Math.max(0, base.interest - accel.interest),
+    extra
+  };
+}
+
+function setArkBankRate(rate) {
+  const n = Number(rate);
+  if (!Number.isFinite(n)) return;
+  state.simJurosAa = n;
+  renderStageActiveTab();
+}
+
+function setArkFgts2yAmount(val) {
+  const n = Math.max(0, Math.min(250000, Number(val) || 0));
+  arkFgts2yAmount = n;
+  renderStageActiveTab();
+}
+
+/* --- v23.0 MODO VISITA PRESENCIAL (COPILOTO COM RECÁLCULO DE PREÇO JUSTO & NOTA) --- */
+const ARK_VISIT_COPILOT_KEY = 'ark_visit_copilot_v1';
+const ARK_VISIT_CRITERIA = [
+  {
+    id: 'sol',
+    label: 'Incidência de sol',
+    opts: [
+      { v: 'manha', lbl: 'Sol da manhã', pct: 2.0, sc: 0.3 },
+      { v: 'tarde', lbl: 'Sol da tarde', pct: 0.0, sc: 0.0 },
+      { v: 'pouco', lbl: 'Pouca luz direta', pct: -3.0, sc: -0.4 }
+    ]
+  },
+  {
+    id: 'ruido',
+    label: 'Ruído & acústica',
+    opts: [
+      { v: 'silencioso', lbl: 'Silencioso', pct: 1.5, sc: 0.3 },
+      { v: 'moderado', lbl: 'Moderado', pct: 0.0, sc: 0.0 },
+      { v: 'alto', lbl: 'Barulhento / via intensa', pct: -3.5, sc: -0.5 }
+    ]
+  },
+  {
+    id: 'vaga',
+    label: 'Vaga de garagem',
+    opts: [
+      { v: 'livre', lbl: 'Livre / fácil manobra', pct: 1.5, sc: 0.2 },
+      { v: 'presa', lbl: 'Presa / indiana', pct: -1.5, sc: -0.2 },
+      { v: 'estreita', lbl: 'Estreita / difícil', pct: -2.5, sc: -0.3 }
+    ]
+  },
+  {
+    id: 'conservacao',
+    label: 'Estado real interno',
+    opts: [
+      { v: 'impecavel', lbl: 'Impecável / reformado', pct: 2.0, sc: 0.3 },
+      { v: 'boa', lbl: 'Bom estado', pct: 0.0, sc: 0.0 },
+      { v: 'reforma', lbl: 'Pede reforma geral', pct: -4.5, sc: -0.6 }
+    ]
+  },
+  {
+    id: 'infiltracao',
+    label: 'Umidade / infiltração',
+    opts: [
+      { v: 'nao', lbl: 'Sem sinais', pct: 0.0, sc: 0.1 },
+      { v: 'sim', lbl: 'Sinais de infiltração', pct: -5.0, sc: -0.7 }
+    ]
+  }
+];
+
+function loadVisitCopilotAll() {
+  try {
+    const raw = localStorage.getItem(ARK_VISIT_COPILOT_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return (parsed && typeof parsed === 'object') ? parsed : {};
+  } catch (_) {
+    return {};
+  }
+}
+
+function getVisitCopilotForEmp(empObj) {
+  const key = getArkStableEmpId(empObj);
+  if (!key) return {};
+  const all = loadVisitCopilotAll();
+  return all[key] || {};
+}
+
+function setVisitCopilotRating(propKey, fieldId, val) {
+  if (!propKey || !fieldId) return;
+  const all = loadVisitCopilotAll();
+  if (!all[propKey]) all[propKey] = {};
+  all[propKey][fieldId] = (all[propKey][fieldId] === val) ? '' : val;
+  try { localStorage.setItem(ARK_VISIT_COPILOT_KEY, JSON.stringify(all)); } catch (_) {}
+  renderStageActiveTab();
+}
+
+function computeVisitAdjustment(empObj, a) {
+  const ratings = getVisitCopilotForEmp(empObj);
+  let pctAdj = 0;
+  let scoreAdj = 0;
+  let count = 0;
+  const bullets = [];
+
+  ARK_VISIT_CRITERIA.forEach(c => {
+    const picked = ratings[c.id];
+    if (!picked) return;
+    const opt = c.opts.find(o => o.v === picked);
+    if (!opt) return;
+    count++;
+    pctAdj += opt.pct;
+    scoreAdj += opt.sc;
+    bullets.push(`${c.label}: ${opt.lbl} (${opt.pct >= 0 ? '+' : ''}${opt.pct.toFixed(1).replace('.', ',')}%)`);
+  });
+
+  const baseAnchor = a?.neg?.anchorOffer || empObj?.preco || 0;
+  const baseFair = a?.fairValue?.fairMid || baseAnchor;
+  const baseScore = a?.lead?.score || 7.5;
+  const clampedPct = Math.max(-15, Math.min(8, pctAdj));
+  const adjustedFairVal = Math.round((baseFair * (1 + clampedPct / 100)) / 1000) * 1000;
+  const adjustedAnchor = Math.round((baseAnchor * (1 + clampedPct / 100)) / 1000) * 1000;
+  const adjustedScore = Math.max(3.5, Math.min(9.9, Number((baseScore + scoreAdj).toFixed(1))));
+  const recommendedDiscPct = empObj?.preco > 0
+    ? Math.max(0, Math.min(20, Math.round(((empObj.preco - adjustedAnchor) / empObj.preco) * 100)))
+    : 6;
+
+  return {
+    ratings,
+    hasRatings: count > 0,
+    count,
+    pctAdj: Number(clampedPct.toFixed(1)),
+    scoreAdj: Number(scoreAdj.toFixed(1)),
+    adjustedFairVal,
+    adjustedAnchor,
+    adjustedScore,
+    recommendedDiscPct,
+    bullets
+  };
+}
+
+function applyVisitAdjustmentToProposta() {
+  const e = state?.drawerEmp;
+  if (!e) return;
+  const b = getBairro(e.slug);
+  const a = computeDotsAnalysis(e, b);
+  const v = computeVisitAdjustment(e, a);
+  state.offerDiscountPct = v.recommendedDiscPct;
+  setStageTab('proposta');
+  if (typeof showToast === 'function') {
+    showToast(`Desconto pós-visita (−${v.recommendedDiscPct}%) aplicado na proposta!`);
+  }
+}
+
+/* --- v23.0 TERMÔMETRO DE CHANCE DE ACEITE DA PROPOSTA --- */
+function computeOfferAcceptanceMeter(empObj, a, discPct) {
+  const d = Number(discPct) || 0;
+  const deltaBairro = Number(empObj?.delta) || 0;
+  // Quanto mais acima do bairro está o anúncio, maior a chance do vendedor aceitar um desconto
+  const overpriceBonus = Math.max(-6, Math.min(18, deltaBairro * 0.9));
+  let prob = Math.round(92 - Math.max(0, d) * 4.1 + overpriceBonus);
+  if (d <= 0) prob = 96;
+  prob = Math.max(12, Math.min(96, prob));
+
+  let label = 'Alta chance · Fechamento ágil';
+  let tone = '#008A05';
+  let bg = '#ECFDF5';
+  if (prob < 35) {
+    label = 'Muito agressiva · Risco de recusa direta';
+    tone = '#B91C1C';
+    bg = '#FEF2F2';
+  } else if (prob < 58) {
+    label = 'Agressiva · Boa como âncora inicial';
+    tone = '#B45309';
+    bg = '#FFFBEB';
+  } else if (prob < 78) {
+    label = 'Zona ideal · Boa margem de negociação';
+    tone = '#111111';
+    bg = '#F4F4F5';
+  }
+  return { prob, label, tone, bg };
+}
 
 /* --- OFFICIAL REICON ICON RENDERER (reicon.dev) --- */
 function arkNoto3D(codepoint, fallbackEmoji, size = 32) {
@@ -103,9 +332,31 @@ function updateArkHomeTabCounts() {
   if (savCntEl) savCntEl.textContent = savEntries.length > 0 ? `(${savEntries.length})` : '';
   if (cmpSavedBtn) cmpSavedBtn.classList.toggle('hidden', savEntries.length < 2);
 
+  // Floating subtle shortlist pill on Home (hidden when empty so Home stays pure white)
+  const fab = document.getElementById('ark-home-shortlist-fab');
+  const fabLbl = document.getElementById('ark-home-shortlist-fab-lbl');
+  if (fab) {
+    fab.classList.toggle('hidden', savEntries.length === 0);
+    if (fabLbl) {
+      fabLbl.textContent = savEntries.length >= 2
+        ? `${savEntries.length} salvos · Comparar →`
+        : `1 imóvel salvo · Abrir →`;
+    }
+  }
+
   ['destaques', 'recentes', 'salvos'].forEach(t => {
     document.getElementById('ark-htab-' + t)?.classList.toggle('is-active', arkHomeActiveTab === t);
   });
+}
+
+function openSavedShortlistFromHome() {
+  const saved = resolveEmpEntriesByIds(loadSavedPropIds()).map(x => x.emp).slice(0, 3);
+  if (!saved.length) return;
+  if (saved.length >= 2) {
+    compareSavedProperties();
+  } else {
+    zoomBfcmMapToProperty(saved[0]);
+  }
 }
 
 function setArkHomeTab(tab) {
@@ -1756,6 +2007,65 @@ function renderVercelBfcmInsights(container, empObj) {
               </div>
             </div>
 
+            <!-- v23.0 Comparativo de Bancos (Caixa, Itaú, Bradesco, Santander) -->
+            <div class="ark-bento-inner p-4 space-y-2.5">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <span class="text-[12px] text-[#111111] font-semibold">Comparativo de bancos (taxa efetiva ref.)</span>
+                <span class="text-[11px] text-[#717171]">Clique para simular</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                ${ARK_BANK_BENCHMARKS.map(bk => {
+                  const isAct = Math.abs((Number(state.simJurosAa) || 0) - bk.rate) < 0.06;
+                  const bkParc = Math.round(calcFinancingMetrics(empObj.preco, state.simEntradaPct, state.simFgts, state.simPrazoAnos, bk.rate, finSys).parcAtiva);
+                  return `
+                    <button type="button" onclick="setArkBankRate(${bk.rate})" class="text-left px-3 py-2.5 rounded-xl border transition cursor-pointer ${isAct ? 'bg-[#111111] border-[#111111] text-white' : 'bg-white border-[#E5E5E5] hover:border-[#111111] text-[#111111]'}">
+                      <div class="flex items-center justify-between gap-1.5">
+                        <span class="text-[12.5px] font-semibold leading-tight">${bk.name}</span>
+                        <span class="text-[11px] tabular ${isAct ? 'text-white/80' : 'text-[#6A6A6A]'}">${bk.rate.toFixed(2).replace('.', ',')}%</span>
+                      </div>
+                      <div class="text-[12.5px] font-semibold mt-1 tabular ${isAct ? 'text-white' : 'text-[#111111]'}">${fmtBRL(bkParc)}<span class="text-[10.5px] font-normal ${isAct ? 'text-white/75' : 'text-[#6A6A6A]'}">/mês</span></div>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- v23.0 Amortização Inteligente com FGTS a cada 2 anos -->
+            ${(() => {
+              const fg = computeFgts2yAmortization(a.financing.fin, state.simPrazoAnos, state.simJurosAa, finSys, arkFgts2yAmount);
+              return `
+                <div id="ark-fgts-2y-box" class="ark-bento-inner p-4 space-y-3">
+                  <div class="flex items-center justify-between gap-2 flex-wrap">
+                    <div>
+                      <span class="text-[12px] text-[#111111] font-semibold">Amortização com FGTS a cada 2 anos</span>
+                      <div class="text-[11px] text-[#6A6A6A] mt-0.5">Abatendo o prazo a cada 24 meses (regra SFH)</div>
+                    </div>
+                    <div class="flex items-center gap-1">
+                      ${[0, 15000, 20000, 35000].map(v => `
+                        <button type="button" onclick="setArkFgts2yAmount(${v})" class="px-2 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition border ${arkFgts2yAmount === v ? 'bg-[#111111] border-[#111111] text-white' : 'bg-white border-[#E2E2E2] text-[#484848] hover:border-[#111111]'}">
+                          ${v === 0 ? 'Sem' : fmtK(v)}
+                        </button>
+                      `).join('')}
+                    </div>
+                  </div>
+                  ${fg.extra > 0 ? `
+                    <div class="grid grid-cols-2 gap-3 pt-2 border-t border-[#E5E5E5] tabular">
+                      <div>
+                        <div class="text-[11px] text-[#6A6A6A]">Economia em juros</div>
+                        <div class="text-[16px] font-semibold text-[#008A05] mt-0.5">${fmtK(fg.interestSaved)}</div>
+                      </div>
+                      <div>
+                        <div class="text-[11px] text-[#6A6A6A]">Tempo eliminado</div>
+                        <div class="text-[16px] font-semibold text-[#111111] mt-0.5">−${String(fg.yearsSaved).replace('.', ',')} anos <span class="text-[11px] font-normal text-[#717171]">(quita em ${String(fg.newYears).replace('.', ',')}a)</span></div>
+                      </div>
+                    </div>
+                  ` : `
+                    <div class="text-[12px] text-[#6A6A6A] pt-1">Selecione um valor de FGTS acima (ex.: R$ 20k a cada 2 anos) para ver quanto você economiza em juros e prazo.</div>
+                  `}
+                </div>
+              `;
+            })()}
+
             <!-- Comprar vs Alugar 5 anos vs CDI -->
             <div class="ark-bento-inner p-4 space-y-2.5">
               <div class="flex items-center justify-between gap-2 flex-wrap">
@@ -1859,19 +2169,31 @@ function renderVercelBfcmInsights(container, empObj) {
   `;
 }
 
-/* --- TAB 2: PROPOSTA (AIRBNB CLEAN SIMULATOR) --- */
+/* --- TAB 2: PROPOSTA (v23.0 — TERMÔMETRO DE CHANCE DE ACEITE + PÓS-VISITA + WHATSAPP) --- */
 function syncPropostaPresetPills(discPct) {
   document.querySelectorAll('[data-offer-preset]').forEach(btn => {
     btn.classList.toggle('is-active', Number(btn.getAttribute('data-offer-preset')) === Number(discPct));
   });
+  const e = state?.drawerEmp;
+  if (!e) return;
+  const b = getBairro(e.slug);
+  const a = computeDotsAnalysis(e, b);
+  const meter = computeOfferAcceptanceMeter(e, a, discPct);
+  const pctEl = document.getElementById('prop-accept-pct');
+  const lblEl = document.getElementById('prop-accept-lbl');
+  const barEl = document.getElementById('prop-accept-bar');
+  if (pctEl) { pctEl.textContent = `${meter.prob}%`; pctEl.style.color = meter.tone; }
+  if (lblEl) { lblEl.textContent = meter.label; lblEl.style.color = meter.tone; lblEl.style.background = meter.bg; }
+  if (barEl) { barEl.style.width = `${meter.prob}%`; barEl.style.background = meter.tone; }
 }
 
 function renderStagePropostaTab(body) {
   const e = state.drawerEmp, b = getBairro(e.slug), a = computeDotsAnalysis(e, b);
+  const visitAdj = computeVisitAdjustment(e, a);
   const openPct = Math.round((a.neg.openDisc || 0.09) * 100);
   const alvoPct = Math.max(3, Math.round(openPct * 0.6));
   const tetoPct = Math.max(2, Math.round(openPct * 0.35));
-  if (typeof state.offerDiscountPct !== 'number') state.offerDiscountPct = alvoPct;
+  if (typeof state.offerDiscountPct !== 'number') state.offerDiscountPct = visitAdj.hasRatings ? visitAdj.recommendedDiscPct : alvoPct;
   stayline.offerDiscountPct = state.offerDiscountPct;
 
   body.innerHTML = `
@@ -1880,9 +2202,21 @@ function renderStagePropostaTab(body) {
         ${arkNoto3D('1f91d', '🤝', 34)}
         <div>
           <h2 class="ark-topic-title">Estratégia de proposta &amp; negociação</h2>
-          <p class="ark-topic-sub">Calibre o desconto ideal e gere uma mensagem objetiva ancorada em dados reais.</p>
+          <p class="ark-topic-sub">Calibre o desconto ideal, acompanhe a chance estimada de aceite e gere o roteiro para WhatsApp.</p>
         </div>
       </div>
+
+      ${visitAdj.hasRatings ? `
+        <div class="ark-bento p-4 flex items-center justify-between gap-3 flex-wrap bg-[#FAFAFA]">
+          <div class="text-[13px] text-[#222222]">
+            <strong class="text-[#111111]">Ajuste pós-visita ativo (${visitAdj.count} critérios):</strong>
+            Alvo recalibrado para <strong class="tabular">${fmtBRL(visitAdj.adjustedAnchor)}</strong> (${visitAdj.pctAdj >= 0 ? '+' : ''}${visitAdj.pctAdj.toFixed(1).replace('.', ',')}% vs valor inicial).
+          </div>
+          <button type="button" onclick="setOfferPreset(${visitAdj.recommendedDiscPct}); syncPropostaPresetPills(${visitAdj.recommendedDiscPct});" class="ark-pill-dark px-3 py-1.5 text-[12px]">
+            Usar alvo pós-visita (−${visitAdj.recommendedDiscPct}%)
+          </button>
+        </div>
+      ` : ''}
 
       <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
         <div class="xl:col-span-7 ark-bento p-5 sm:p-6 space-y-6">
@@ -1913,6 +2247,21 @@ function renderStagePropostaTab(body) {
               <button type="button" data-offer-preset="${alvoPct}" onclick="setOfferPreset(${alvoPct}); syncPropostaPresetPills(${alvoPct});" class="ark-preset-pill">Alvo -${alvoPct}%</button>
               <button type="button" data-offer-preset="${tetoPct}" onclick="setOfferPreset(${tetoPct}); syncPropostaPresetPills(${tetoPct});" class="ark-preset-pill">Teto -${tetoPct}%</button>
               <button type="button" data-offer-preset="0" onclick="setOfferPreset(0); syncPropostaPresetPills(0);" class="ark-preset-pill">Pedido 0%</button>
+            </div>
+          </div>
+
+          <!-- v23.0 Termômetro de Chance de Aceite -->
+          <div id="prop-accept-meter" class="ark-bento-inner p-4 space-y-2.5">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span class="text-[12px] font-semibold text-[#111111]">Termômetro de chance de aceite</span>
+              <span id="prop-accept-pct" class="text-[15px] font-bold tabular text-[#111111]">—</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-[#E5E5E5] overflow-hidden">
+              <div id="prop-accept-bar" class="h-full rounded-full transition-all duration-200" style="width:65%;background:#111111;"></div>
+            </div>
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span id="prop-accept-lbl" class="px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold">Zona ideal</span>
+              <span class="text-[11px] text-[#717171]">Calibrado pelo sobrepreço vs. mediana do bairro</span>
             </div>
           </div>
 
@@ -1954,9 +2303,14 @@ function renderStagePropostaTab(body) {
             </div>
             <textarea id="prop-wa-preview" rows="8" class="w-full bg-[#F7F7F7] border border-[#DDDDDD] focus:border-[#111111] focus:bg-white rounded-xl p-3.5 text-[13px] text-[#222222] leading-relaxed outline-none transition"></textarea>
           </div>
-          <button type="button" onclick="copyDynamicProposal()" class="ark-pill-white w-full py-2.5 text-[13px]">
-            Copiar proposta para WhatsApp
-          </button>
+          <div class="space-y-2">
+            <button type="button" onclick="copyDynamicProposal()" class="ark-pill-white w-full py-2.5 text-[13px]">
+              Copiar proposta para WhatsApp
+            </button>
+            <button type="button" onclick="exportCleanDossierPDF()" class="ark-pill-dark w-full py-2 text-[12.5px]">
+              Exportar dossiê PDF de apoio
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -1967,7 +2321,7 @@ function renderStagePropostaTab(body) {
   syncStageSaveBtn();
 }
 
-/* --- TAB 3: COMPARAR (AIRBNB CLEAN COMPARISON TABLE) --- */
+/* --- TAB 3: COMPARAR (v23.0 — QUADRO VENCEDOR POR CRITÉRIO + TABELA LADO A LADO) --- */
 function renderStageCompareTab(body) {
   const e0 = state.drawerEmp;
   if (!state.stageCompareEmps || !state.stageCompareEmps.length || state.stageCompareEmps[0] !== e0) {
@@ -1977,12 +2331,19 @@ function renderStageCompareTab(body) {
   const analyzed = list.map(e => {
     const b = getBairro(e.slug);
     const a = computeDotsAnalysis(e, b);
+    const enr = computeArkEnrichedMetrics(e, b, a);
     const parc = calcPriceInstallment(e.preco, state.simEntradaPct, state.simPrazoAnos, state.simJurosAa);
     const custoMesTotal = Math.round(parc + a.cnd.custoFixoMes);
     const valorScore = a.lead.score * 0.65 + (10 - Math.max(-10, Math.min(20, e.delta)) * 0.15) * 0.35;
-    return { e, b, a, parc, custoMesTotal, valorScore };
+    const cleanNome = (e.nome || '').replace(/\s*\(QA\s*#\d+\)/i, '').trim();
+    return { e, b, a, enr, parc, custoMesTotal, valorScore, cleanNome };
   });
   const winner = analyzed.length >= 2 ? [...analyzed].sort((x, y) => y.valorScore - x.valorScore)[0] : null;
+  const bestPm2 = analyzed.length >= 2 ? [...analyzed].sort((x, y) => x.e.pm2 - y.e.pm2)[0] : null;
+  const bestMonthly = analyzed.length >= 2 ? [...analyzed].sort((x, y) => x.custoMesTotal - y.custoMesTotal)[0] : null;
+  const bestTir = analyzed.length >= 2 ? [...analyzed].sort((x, y) => y.enr.investor.bestStrat.tirAa - x.enr.investor.bestStrat.tirAa)[0] : null;
+  const bestLoc = analyzed.length >= 2 ? [...analyzed].sort((x, y) => y.a.walk.score - x.a.walk.score)[0] : null;
+
   const savedPeers = resolveEmpEntriesByIds(loadSavedPropIds()).map(x => x.emp);
   const quickPeers = [
     ...savedPeers,
@@ -2009,7 +2370,7 @@ function renderStageCompareTab(body) {
         ${arkNoto3D('1f4ca', '📊', 34)}
         <div>
           <h2 class="ark-topic-title">Comparativo lado a lado</h2>
-          <p class="ark-topic-sub">Compare preço/m², caixa inicial, custo mensal e nota Ark entre até 3 imóveis.</p>
+          <p class="ark-topic-sub">Compare preço/m², custo mensal, retorno TIR e localização entre até 3 finalistas.</p>
         </div>
       </div>
 
@@ -2035,18 +2396,44 @@ function renderStageCompareTab(body) {
       </div>
 
       ${winner ? `
-        <div class="ark-bento p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#F7F7F7]">
-          <div class="flex items-center gap-3">
-            ${arkNoto3D('1f3c6', '🏆', 28)}
-            <div>
-              <div class="text-[12px] text-[#008A05] font-semibold uppercase tracking-wider">Melhor relação valor × preço</div>
-              <div class="text-[17px] font-semibold text-[#111111] mt-0.5">${(winner.e.nome || '').replace(/\s*\(QA\s*#\d+\)/i, '').trim()} (${winner.a.lead.score.toFixed(1).replace('.', ',')}/10)</div>
+        <div class="space-y-3">
+          <div class="ark-bento p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#F7F7F7]">
+            <div class="flex items-center gap-3">
+              ${arkNoto3D('1f3c6', '🏆', 28)}
+              <div>
+                <div class="text-[12px] text-[#008A05] font-semibold uppercase tracking-wider">Veredito geral · Melhor custo-benefício</div>
+                <div class="text-[17px] font-semibold text-[#111111] mt-0.5">${winner.cleanNome} (${winner.a.lead.score.toFixed(1).replace('.', ',')}/10)</div>
+              </div>
+            </div>
+            <div class="text-[13px] text-[#484848] tabular">${fmtBRL(winner.e.pm2)}/m² · ${fmtBRL(winner.custoMesTotal)}/mês · TIR ${winner.enr.investor.bestStrat.tirAa.toFixed(1).replace('.', ',')}%</div>
+          </div>
+
+          <!-- v23.0 Quadro Vencedor por Critério -->
+          <div id="ark-compare-winners-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="ark-bento p-4 space-y-1">
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-[#6A6A6A]">Melhor R$/m²</div>
+              <div class="text-[14px] font-semibold text-[#111111] truncate">${bestPm2.cleanNome}</div>
+              <div class="text-[12.5px] font-semibold text-[#008A05] tabular">${fmtBRL(bestPm2.e.pm2)}/m²</div>
+            </div>
+            <div class="ark-bento p-4 space-y-1">
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-[#6A6A6A]">Menor custo mensal</div>
+              <div class="text-[14px] font-semibold text-[#111111] truncate">${bestMonthly.cleanNome}</div>
+              <div class="text-[12.5px] font-semibold text-[#008A05] tabular">${fmtBRL(bestMonthly.custoMesTotal)}/mês</div>
+            </div>
+            <div class="ark-bento p-4 space-y-1">
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-[#6A6A6A]">Maior retorno (TIR)</div>
+              <div class="text-[14px] font-semibold text-[#111111] truncate">${bestTir.cleanNome}</div>
+              <div class="text-[12.5px] font-semibold text-[#008A05] tabular">${bestTir.enr.investor.bestStrat.tirAa.toFixed(1).replace('.', ',')}% a.a.</div>
+            </div>
+            <div class="ark-bento p-4 space-y-1">
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-[#6A6A6A]">Melhor localização</div>
+              <div class="text-[14px] font-semibold text-[#111111] truncate">${bestLoc.cleanNome}</div>
+              <div class="text-[12.5px] font-semibold text-[#008A05] tabular">Walk Score ${bestLoc.a.walk.score}/100</div>
             </div>
           </div>
-          <div class="text-[13px] text-[#484848] tabular">${fmtBRL(winner.e.pm2)}/m² · custo real ${fmtBRL(winner.custoMesTotal)}/mês · yield ${winner.a.yieldEst.toFixed(1).replace('.', ',')}%</div>
         </div>` : `
         <div class="ark-bento p-5 text-[13.5px] text-[#484848]">
-          Adicione um 2º imóvel acima (por URL ou clicando em um sugerido) para comparar preço, custo mensal e nota Ark lado a lado.
+          Adicione um 2º imóvel acima (por URL ou clicando em um sugerido) para ver o vencedor automático por critério e comparar lado a lado.
         </div>`}
 
       <div class="ark-bento overflow-x-auto">
@@ -2057,7 +2444,7 @@ function renderStageCompareTab(body) {
               ${analyzed.map((it, idx) => `
                 <th class="py-4 px-5 text-right font-semibold text-[#111111] min-w-[160px]">
                   <div class="inline-flex items-center justify-end gap-2">
-                    <span class="truncate max-w-[180px]">${(it.e.nome || '').replace(/\s*\(QA\s*#\d+\)/i, '').trim()}</span>
+                    <span class="truncate max-w-[180px]">${it.cleanNome}</span>
                     ${idx > 0 ? `<button type="button" onclick="removeCompareAt(${idx})" class="text-[11px] text-[#717171] hover:text-[#111111] cursor-pointer" title="Remover">✕</button>` : ''}
                   </div>
                   <div class="text-[11.5px] font-normal text-[#6A6A6A] mt-0.5 tabular">${it.e.m2Min} m² · ${it.e.bairro}</div>
@@ -2072,7 +2459,8 @@ function renderStageCompareTab(body) {
             ${metricRow('Caixa inicial', analyzed.map(x => ({ num: x.a.cash.totalCaixaHoje, txt: fmtK(x.a.cash.totalCaixaHoje) })), 'min')}
             ${metricRow('Custo mensal*', analyzed.map(x => ({ num: x.custoMesTotal, txt: fmtBRL(x.custoMesTotal) })), 'min')}
             ${metricRow('Cond. + IPTU', analyzed.map(x => ({ num: x.a.cnd.custoFixoMes, txt: fmtBRL(x.a.cnd.custoFixoMes) })), 'min')}
-            ${metricRow('Yield bruto', analyzed.map(x => ({ num: x.a.yieldEst, txt: x.a.yieldEst.toFixed(1).replace('.', ',') + '%' })), 'max')}
+            ${metricRow('TIR 5a (melhor)', analyzed.map(x => ({ num: x.enr.investor.bestStrat.tirAa, txt: x.enr.investor.bestStrat.tirAa.toFixed(1).replace('.', ',') + '% a.a.' })), 'max')}
+            ${metricRow('Walk Score', analyzed.map(x => ({ num: x.a.walk.score, txt: x.a.walk.score + ' / 100' })), 'max')}
             ${metricRow('Nota Ark', analyzed.map(x => ({ num: x.a.lead.score, txt: x.a.lead.score.toFixed(1).replace('.', ',') + ' / 10' })), 'max')}
           </tbody>
         </table>
@@ -2084,23 +2472,80 @@ function renderStageCompareTab(body) {
   syncStageSaveBtn();
 }
 
-/* --- TAB 4: VISITA & CHECKLIST (AIRBNB CLEAN LIGHT) --- */
+/* --- TAB 4: MODO VISITA PRESENCIAL (v23.0 — COPILOTO COM RECÁLCULO DE PREÇO JUSTO & NOTA) --- */
 function renderStageVisitaTab(body) {
   const e = state.drawerEmp, b = getBairro(e.slug), a = computeDotsAnalysis(e, b);
-  const propKey = (e.qa && e.qa.id) || e.nome;
+  const propKey = getArkStableEmpId(e) || (e.qa && e.qa.id) || e.nome;
+  const safeKey = propKey.replace(/'/g, "\\'");
   const checks = getDynamicVisitChecklist(e, b, a);
   const store = loadVisitStorage();
   const doneCnt = checks.filter(it => store[propKey + ':' + it.k]).length;
   const pct = Math.round((doneCnt / Math.max(1, checks.length)) * 100);
   const savedNote = store['note:' + propKey] || '';
+  const visitAdj = computeVisitAdjustment(e, a);
 
   body.innerHTML = `
     <div class="space-y-6">
       <div class="ark-topic-header" style="margin-bottom:4px;">
         ${arkNoto3D('1f4dd', '📝', 34)}
         <div>
-          <h2 class="ark-topic-title">Checklist presencial &amp; notas de visita</h2>
-          <p class="ark-topic-sub">Itens técnicos gerados para este imóvel — suas marcações e notas entram no PDF.</p>
+          <h2 class="ark-topic-title">Modo visita presencial &amp; recálculo pós-visita</h2>
+          <p class="ark-topic-sub">Avalie sol, ruído, vaga e conservação durante a visita — a Ark recalcula o preço justo e a nota na hora.</p>
+        </div>
+      </div>
+
+      <!-- v23.0 Copiloto de Campo (5 Sensores Rápidos + Recálculo Live) -->
+      <div id="ark-visit-copilot-card" class="ark-bento p-5 sm:p-6 space-y-5">
+        <div class="flex items-start justify-between gap-3 flex-wrap">
+          <div>
+            <div class="text-[15px] font-semibold text-[#111111]">Copiloto de vistoria rápida</div>
+            <div class="text-[12.5px] text-[#6A6A6A] mt-0.5">Toque no que você observou presencialmente para calibrar o valor justo do imóvel.</div>
+          </div>
+          ${visitAdj.hasRatings ? `
+            <span class="px-2.5 py-1 rounded-full text-[11.5px] font-semibold tabular ${visitAdj.pctAdj >= 0 ? 'bg-[#ECFDF5] text-[#008A05]' : 'bg-[#FFFBEB] text-[#B45309]'}">
+              Ajuste pós-visita: ${visitAdj.pctAdj >= 0 ? '+' : ''}${visitAdj.pctAdj.toFixed(1).replace('.', ',')}%
+            </span>
+          ` : `<span class="text-[11.5px] text-[#717171]">Nenhum fator marcado ainda</span>`}
+        </div>
+
+        <div class="space-y-3.5">
+          ${ARK_VISIT_CRITERIA.map(c => {
+            const cur = visitAdj.ratings[c.id] || '';
+            return `
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#F0F0F0] last:border-0 last:pb-0">
+                <span class="text-[13px] font-semibold text-[#111111]">${c.label}</span>
+                <div class="flex flex-wrap gap-1.5">
+                  ${c.opts.map(opt => {
+                    const isAct = cur === opt.v;
+                    return `
+                      <button type="button" onclick="setVisitCopilotRating('${safeKey}', '${c.id}', '${opt.v}')" class="ark-stress-pill ${isAct ? 'is-active' : ''}">
+                        ${opt.lbl}
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        <!-- Resultado do Recálculo Pós-Visita -->
+        <div class="ark-bento-inner p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="grid grid-cols-2 gap-5 tabular">
+            <div>
+              <div class="text-[11px] text-[#6A6A6A]">Alvo Ark pós-visita</div>
+              <div id="ark-visit-adj-anchor" class="text-[20px] font-semibold text-[#111111] mt-0.5">${fmtBRL(visitAdj.adjustedAnchor)}</div>
+              <div class="text-[11px] text-[#717171]">Antes: ${fmtBRL(a.neg.anchorOffer)}</div>
+            </div>
+            <div>
+              <div class="text-[11px] text-[#6A6A6A]">Nota Ark pós-visita</div>
+              <div id="ark-visit-adj-score" class="text-[20px] font-semibold text-[#111111] mt-0.5">${visitAdj.adjustedScore.toFixed(1).replace('.', ',')}<span class="text-[12px] font-normal text-[#717171]"> / 10</span></div>
+              <div class="text-[11px] text-[#717171]">Antes: ${a.lead.score.toFixed(1).replace('.', ',')}/10</div>
+            </div>
+          </div>
+          <button type="button" onclick="applyVisitAdjustmentToProposta()" class="ark-pill-white px-4 py-2.5 text-[12.5px] shrink-0">
+            Aplicar na Proposta (−${visitAdj.recommendedDiscPct}%) →
+          </button>
         </div>
       </div>
 
@@ -2108,7 +2553,7 @@ function renderStageVisitaTab(body) {
         <div class="xl:col-span-7 ark-bento p-5 sm:p-6 space-y-4">
           <div class="flex items-center justify-between gap-2">
             <div>
-              <div class="text-[12px] font-medium text-[#6A6A6A]">Progresso da vistoria</div>
+              <div class="text-[12px] font-medium text-[#6A6A6A]">Checklist técnico</div>
               <div class="text-[18px] font-semibold text-[#111111] mt-0.5 tabular">${doneCnt} de ${checks.length} itens verificados</div>
             </div>
             <span class="text-[12.5px] font-semibold text-[#111111] tabular">${pct}%</span>
@@ -2138,13 +2583,13 @@ function renderStageVisitaTab(body) {
         <div class="xl:col-span-5 ark-bento p-5 sm:p-6 space-y-4">
           <div class="space-y-2">
             <div class="text-[14.5px] font-semibold text-[#111111]">Anotações da visita</div>
-            <p class="text-[12.5px] text-[#6A6A6A]">Ficam salvas automaticamente neste navegador e entram no PDF.</p>
+            <p class="text-[12.5px] text-[#6A6A6A]">Ficam salvas automaticamente neste navegador e entram no dossiê PDF.</p>
             <textarea rows="6" placeholder="Ex.: andar silencioso, sol da manhã na sala, garagem livre..."
-              oninput="saveVisitNote('${propKey.replace(/'/g, "\\'")}', this.value)"
+              oninput="saveVisitNote('${safeKey}', this.value)"
               class="w-full bg-[#F7F7F7] border border-[#DDDDDD] focus:border-[#111111] focus:bg-white rounded-xl p-3.5 text-[13px] text-[#222222] outline-none transition">${savedNote.replace(/</g, '&lt;')}</textarea>
           </div>
           <button type="button" onclick="exportCleanDossierPDF()" class="ark-pill-white w-full py-2.5 text-[13px]">
-            Exportar dossiê PDF
+            Exportar dossiê executivo PDF
           </button>
         </div>
       </div>
@@ -2154,89 +2599,88 @@ function renderStageVisitaTab(body) {
   syncStageSaveBtn();
 }
 
-/* --- EDITORIAL WHITE DOSSIER PDF (v10.0) --- */
+/* --- EDITORIAL MONOCHROME EXECUTIVE DOSSIER PDF (v23.0) --- */
 function renderArkEditorialDossierPDF(skipPrint) {
   const e = state?.drawerEmp;
   if (!e) return;
   const b = getBairro(e.slug);
   const a = computeDotsAnalysis(e, b);
+  const enr = computeArkEnrichedMetrics(e, b, a);
+  const visitAdj = computeVisitAdjustment(e, a);
+  const fg2y = computeFgts2yAmortization(a.financing.fin, state.simPrazoAnos, state.simJurosAa, state.simSistema, arkFgts2yAmount);
   const sheet = document.getElementById('print-dossier-sheet');
   if (!sheet) { if (!skipPrint) window.print(); return; }
 
   const checks = getDynamicVisitChecklist(e, b, a);
   const store = loadVisitStorage();
-  const propKey = (e.qa && e.qa.id) || e.nome;
+  const propKey = getArkStableEmpId(e) || (e.qa && e.qa.id) || e.nome;
   const note = store['note:' + propKey] || '';
   const cleanName = (e.nome || '').replace(/\s*\(QA\s*#\d+\)/i, '').trim();
   const today = new Date().toLocaleDateString('pt-BR');
   const dSign = (e.delta || 0) > 0 ? '+' : '';
-  const dotsRows = [
-    ['Preço & Valor Justo', a.fin.score, `${fmtBRL(e.pm2)}/m² · faixa ${fmtK(a.fairValue.fairMin)}–${fmtK(a.fairValue.fairMax)}`],
-    ['Localização & Walk Score', a.geo.score, `Walk Score ${a.walk.score}/100 · ${e.bairro}`],
-    ['Arquitetura & Obra', a.arq.score, a.arq.reformaTotal > 0 ? `Capex est. ${fmtBRL(a.arq.reformaTotal)}` : 'Sem capex imediato'],
-    ['Condomínio & IPTU', a.cnd.score, `${fmtBRL(a.cnd.condMes)}/mês + IPTU ${fmtBRL(a.cnd.iptuMes)}`],
-    ['Liquidez de Mercado', a.liq.score, `${a.liq.speed} · ${a.liq.compsBairro} comparáveis`],
-    ['Poder de Negociação', a.neg.score, `Abrir ${fmtK(a.neg.openOffer)} · Alvo ${fmtK(a.neg.anchorOffer)}`],
-    ['Segurança Jurídica', a.jur.score, `${e.const || 'Incorporadora'} · ${estLabel(e.est)}`],
-    ['Potencial Short-Stay', a.abnb.score, `Diária ${fmtBRL(a.abnb.diariaEst)} · ${a.abnb.verdictShort}`]
-  ];
+  const isInv = state.buyerGoal === 'investimento';
+  const finalAnchor = visitAdj.hasRatings ? visitAdj.adjustedAnchor : a.neg.anchorOffer;
+  const finalScore = visitAdj.hasRatings ? visitAdj.adjustedScore : a.lead.score;
+  const comps = (a.nearbyComps || []).slice(0, 4);
   const sigs = Array.isArray(a.signals) ? a.signals : [];
 
   sheet.innerHTML = `
-    <div class="ark-pdf-header">
+    <div class="ark-pdf-header" style="border-bottom:2px solid #111111;padding-bottom:10px;margin-bottom:12px;">
       <div>
-        <div style="font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#0B63CE;">ARK · DOSSIÊ DE AUDITORIA IMOBILIÁRIA · ${a.confidence.pct}% DADOS REAIS &amp; ITBI</div>
-        <h1 style="font-size:21px;font-weight:700;margin:4px 0 2px;letter-spacing:-.02em;color:#111111;">${cleanName}</h1>
-        <div style="font-size:11px;color:#555B66;">${e.end || e.bairro} · ${e.bairro}, ${e.cidade || 'Santo André'} · ${e.m2Min} m² · ${estLabel(e.est)}</div>
+        <div style="font-size:9.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#52525B;">
+          ▲ ARK · DOSSIÊ EXECUTIVO (${isInv ? 'PERFIL INVESTIDOR' : 'PERFIL MORADIA'}) · ${a.confidence.pct}% DADOS REAIS &amp; ITBI
+        </div>
+        <h1 style="font-size:21px;font-weight:700;margin:4px 0 2px;letter-spacing:-.025em;color:#111111;">${cleanName}</h1>
+        <div style="font-size:11px;color:#52525B;">${e.end || e.bairro} · ${e.bairro}, ${e.cidade || 'Santo André'} · ${e.m2Min} m² · ${estLabel(e.est)}</div>
       </div>
       <div style="text-align:right;">
-        <div style="font-size:10px;color:#6B7280;">Emitido em ${today}</div>
-        <div style="font-size:20px;font-weight:700;color:#111111;margin-top:2px;">${a.lead.score.toFixed(1).replace('.', ',')}<span style="font-size:11px;color:#6B7280;font-weight:500;"> / 10</span></div>
-        <div style="font-size:10.5px;font-weight:600;color:#0B63CE;">${a.lead.verdict}</div>
+        <div style="font-size:9.5px;color:#6B7280;">Emitido em ${today}</div>
+        <div style="font-size:21px;font-weight:700;color:#111111;margin-top:2px;">${finalScore.toFixed(1).replace('.', ',')}<span style="font-size:11px;color:#6B7280;font-weight:500;"> / 10</span></div>
+        <div style="font-size:10.5px;font-weight:600;color:#008A05;">${a.lead.verdict}</div>
       </div>
     </div>
 
     <div class="ark-pdf-grid-4">
       <div class="ark-pdf-kpi">
         <div style="font-size:9px;text-transform:uppercase;color:#6B7280;">Preço Pedido</div>
-        <div style="font-size:14px;font-weight:700;margin-top:2px;">${fmtBRL(e.preco)}</div>
+        <div style="font-size:14px;font-weight:700;color:#111111;margin-top:2px;">${fmtBRL(e.preco)}</div>
         <div style="font-size:9.5px;color:#6B7280;">${fmtBRL(e.pm2)}/m² (${dSign}${(e.delta || 0).toFixed(1).replace('.', ',')}% vs bairro)</div>
       </div>
-      <div class="ark-pdf-kpi" style="border-color:#0B63CE;background:#F5FAFF;">
-        <div style="font-size:9px;text-transform:uppercase;color:#0B63CE;font-weight:600;">Alvo Ark</div>
-        <div style="font-size:14px;font-weight:700;color:#0B63CE;margin-top:2px;">${fmtBRL(a.neg.anchorOffer)}</div>
+      <div class="ark-pdf-kpi" style="border-color:#111111;background:#F7F7F7;">
+        <div style="font-size:9px;text-transform:uppercase;color:#111111;font-weight:700;">${visitAdj.hasRatings ? 'Alvo Pós-Visita' : 'Alvo Ark'}</div>
+        <div style="font-size:14px;font-weight:700;color:#111111;margin-top:2px;">${fmtBRL(finalAnchor)}</div>
         <div style="font-size:9.5px;color:#374151;">Abrir ${fmtK(a.neg.openOffer)} · Teto ${fmtK(a.neg.maxOffer)}</div>
       </div>
       <div class="ark-pdf-kpi">
-        <div style="font-size:9px;text-transform:uppercase;color:#6B7280;">Caixa Necessário Hoje</div>
-        <div style="font-size:14px;font-weight:700;margin-top:2px;">${fmtBRL(a.cash.totalCaixaHoje)}</div>
-        <div style="font-size:9.5px;color:#6B7280;">Entrada + ITBI + obra</div>
+        <div style="font-size:9px;text-transform:uppercase;color:#6B7280;">${isInv ? 'Cap Rate Líq. All-In' : 'Custo Mensal All-In'}</div>
+        <div style="font-size:14px;font-weight:700;color:#111111;margin-top:2px;">${isInv ? enr.investor.capRateLiqAllIn.toFixed(2).replace('.', ',') + '% a.a.' : fmtBRL(enr.buyer.allInMes) + '/mês'}</div>
+        <div style="font-size:9.5px;color:#6B7280;">${isInv ? `Payback ${String(enr.investor.paybackAnos).replace('.', ',')}a · TIR ${enr.investor.bestStrat.tirAa.toFixed(1).replace('.', ',')}%` : `Renda mín. ${fmtBRL(enr.buyer.rendaMinima30)}/mês`}</div>
       </div>
       <div class="ark-pdf-kpi">
-        <div style="font-size:9px;text-transform:uppercase;color:#6B7280;">Yield &amp; Financiamento</div>
-        <div style="font-size:14px;font-weight:700;margin-top:2px;">${a.yieldEst.toFixed(1).replace('.', ',')}% a.a.</div>
-        <div style="font-size:9.5px;color:#6B7280;">Parc. ${fmtBRL(Math.round(a.financing.parcAtiva))}/mês (${state.simSistema.toUpperCase()})</div>
+        <div style="font-size:9px;text-transform:uppercase;color:#6B7280;">Caixa Necessário Hoje</div>
+        <div style="font-size:14px;font-weight:700;color:#111111;margin-top:2px;">${fmtBRL(a.cash.totalCaixaHoje)}</div>
+        <div style="font-size:9.5px;color:#008A05;font-weight:600;">${fg2y.extra > 0 ? `FGTS 2a poupa ${fmtK(fg2y.interestSaved)}` : enr.buyer.creditBadge}</div>
       </div>
     </div>
 
     <div class="ark-pdf-grid-2">
       <div class="ark-pdf-box">
-        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;">Conta Real de Compra &amp; Fluxo</div>
+        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;color:#111111;">Conta Real de Compra &amp; Financiamento</div>
         <table class="ark-pdf-table">
           <tr><td>Entrada líquida (${state.simEntradaPct}%${a.cash.fgts > 0 ? ' − FGTS ' + fmtK(a.cash.fgts) : ''})</td><td style="text-align:right;font-weight:600;">${fmtBRL(a.cash.entradaLiquida)}</td></tr>
           <tr><td>ITBI (${(a.cash.itbiRate * 100).toFixed(1).replace('.0', '')}%) + Cartório &amp; Registro</td><td style="text-align:right;font-weight:600;">${fmtBRL(a.cash.cartorioTotal)}</td></tr>
           <tr><td>Reforma / Acabamento selecionado</td><td style="text-align:right;font-weight:600;">${fmtBRL(a.arq.reformaTotal)}</td></tr>
-          <tr style="background:#F8FAFC;"><td style="font-weight:700;">Total de Caixa Hoje</td><td style="text-align:right;font-weight:700;">${fmtBRL(a.cash.totalCaixaHoje)}</td></tr>
-          <tr><td>Condomínio + IPTU mensal</td><td style="text-align:right;font-weight:600;">${fmtBRL(a.cnd.custoFixoMes)}/mês</td></tr>
-          <tr><td>Comprar vs Alugar (5a vs CDI)</td><td style="text-align:right;font-weight:600;">${a.rentVsBuy.verdict}</td></tr>
+          <tr style="background:#F7F7F7;"><td style="font-weight:700;">Total de Caixa Hoje</td><td style="text-align:right;font-weight:700;">${fmtBRL(a.cash.totalCaixaHoje)}</td></tr>
+          <tr><td>Parcela (${state.simSistema.toUpperCase()} · ${state.simJurosAa}% a.a.) + Cond./IPTU</td><td style="text-align:right;font-weight:600;">${fmtBRL(Math.round(a.financing.parcAtiva) + a.cnd.custoFixoMes)}/mês</td></tr>
+          ${fg2y.extra > 0 ? `<tr><td>Amortizando ${fmtK(fg2y.extra)} FGTS a cada 2 anos</td><td style="text-align:right;font-weight:600;color:#008A05;">−${String(fg2y.yearsSaved).replace('.', ',')}a · poupa ${fmtK(fg2y.interestSaved)}</td></tr>` : ''}
         </table>
       </div>
 
       <div class="ark-pdf-box">
-        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;">Estratégia de Negociação (3 Rodadas)</div>
+        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;color:#111111;">Estratégia de Negociação (3 Rodadas)</div>
         <div style="font-size:10.5px;margin-bottom:8px;">
           <strong>1. Abertura:</strong> ${fmtBRL(a.neg.openOffer)} ·
-          <strong>2. Alvo:</strong> ${fmtBRL(a.neg.anchorOffer)} ·
+          <strong>2. Alvo:</strong> ${fmtBRL(finalAnchor)} ·
           <strong>3. Teto:</strong> ${fmtBRL(a.neg.maxOffer)}
         </div>
         <ol style="margin:0;padding-left:16px;font-size:10.5px;color:#374151;">
@@ -2245,37 +2689,50 @@ function renderArkEditorialDossierPDF(skipPrint) {
       </div>
     </div>
 
-    <div class="ark-pdf-box" style="margin-bottom:14px;">
-      <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;">Auditoria dos 8 Critérios</div>
-      <table class="ark-pdf-table">
-        <thead><tr style="color:#6B7280;text-align:left;"><th>Critério</th><th>Evidência principal</th><th style="text-align:right;">Nota</th></tr></thead>
-        <tbody>
-          ${dotsRows.map(([lbl, sc, det]) => `
-            <tr>
-              <td style="font-weight:600;white-space:nowrap;">${lbl}</td>
-              <td style="color:#4B5563;">${det}</td>
-              <td style="text-align:right;font-weight:700;">${sc.toFixed(1).replace('.', ',')}</td>
-            </tr>
-          `).join('')}
-        </tbody>
-      </table>
-    </div>
+    ${comps.length ? `
+      <div class="ark-pdf-box" style="margin-bottom:14px;">
+        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;color:#111111;">Evidência de Preço · Comparáveis Reais em ${e.bairro}</div>
+        <table class="ark-pdf-table">
+          <thead><tr style="color:#6B7280;text-align:left;"><th>Imóvel comparável</th><th>Área</th><th style="text-align:right;">Valor</th><th style="text-align:right;">R$/m²</th><th style="text-align:right;">Este vs Comp</th></tr></thead>
+          <tbody>
+            ${comps.map(cp => {
+              const df = typeof cp.deltaVsTargetPct === 'number' ? cp.deltaVsTargetPct : (((e.pm2 - cp.pm2) / Math.max(1, cp.pm2)) * 100);
+              return `
+                <tr>
+                  <td style="font-weight:600;">${(cp.nome || '').replace(/\s*\(QA\s*#\d+\)/i, '')}</td>
+                  <td>${cp.area} m²</td>
+                  <td style="text-align:right;">${fmtBRL(cp.preco)}</td>
+                  <td style="text-align:right;font-weight:600;">${fmtBRL(cp.pm2)}/m²</td>
+                  <td style="text-align:right;font-weight:600;color:${df <= 0 ? '#008A05' : '#111111'};">${df > 0 ? '+' : ''}${df.toFixed(1).replace('.', ',')}%</td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    ` : ''}
 
     <div class="ark-pdf-grid-2">
       <div class="ark-pdf-box">
-        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;">Checklist Presencial de Visita</div>
-        ${checks.map(it => {
+        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;color:#111111;">Vistoria Presencial &amp; Notas</div>
+        ${visitAdj.hasRatings ? `
+          <div style="margin-bottom:6px;padding:6px 8px;background:#F7F7F7;border-radius:6px;font-size:10px;">
+            <strong>Copiloto Pós-Visita (${visitAdj.pctAdj >= 0 ? '+' : ''}${visitAdj.pctAdj.toFixed(1).replace('.', ',')}%):</strong>
+            ${visitAdj.bullets.join(' · ')}
+          </div>
+        ` : ''}
+        ${checks.slice(0, 6).map(it => {
           const done = !!store[propKey + ':' + it.k];
-          return `<div style="margin-bottom:4px;font-size:10px;"><span>${done ? '☑' : '☐'}</span> <strong>${it.cat}:</strong> ${it.lbl}</div>`;
+          return `<div style="margin-bottom:3px;font-size:10px;"><span>${done ? '☑' : '☐'}</span> <strong>${it.cat}:</strong> ${it.lbl}</div>`;
         }).join('')}
-        ${note ? `<div style="margin-top:8px;padding-top:6px;border-top:1px solid #ECEEF2;font-size:10px;"><strong>Anotações:</strong> ${note.replace(/</g, '&lt;')}</div>` : ''}
+        ${note ? `<div style="margin-top:6px;padding-top:6px;border-top:1px solid #ECEEF2;font-size:10px;"><strong>Anotações:</strong> ${note.replace(/</g, '&lt;')}</div>` : ''}
       </div>
 
       <div class="ark-pdf-box">
-        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;">Sinais &amp; Pontos de Atenção</div>
+        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;color:#111111;">Sinais &amp; Pontos de Atenção</div>
         ${sigs.slice(0, 6).map(s => `
           <div style="margin-bottom:4px;font-size:10px;">
-            <strong style="color:${s.type === 'green' ? '#0B63CE' : s.type === 'red' ? '#B91C1C' : '#B45309'};">${s.tag}:</strong>
+            <strong style="color:${s.type === 'green' ? '#008A05' : s.type === 'red' ? '#B91C1C' : '#B45309'};">${s.tag}:</strong>
             <span style="color:#4B5563;">${s.detail}</span>
           </div>
         `).join('')}
@@ -2285,3 +2742,4 @@ function renderArkEditorialDossierPDF(skipPrint) {
 
   if (!skipPrint) setTimeout(() => window.print(), 60);
 }
+

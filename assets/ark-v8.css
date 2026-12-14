@@ -788,10 +788,11 @@ body.ark-map-expanded-lock #stage-map-col {
   color: #222222;
   background: #F7F7F7;
 }
-.ark-preset-pill.is-active {
-  background: #222222;
-  border-color: #222222;
-  color: #FFFFFF;
+.ark-preset-pill.is-active,
+.ark-preset-pill.is-active:hover {
+  background: #111111 !important;
+  border-color: #111111 !important;
+  color: #FFFFFF !important;
   font-weight: 600;
 }
 

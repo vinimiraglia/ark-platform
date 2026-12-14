@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Ark · Inteligência Imobiliária 3D</title>
-  <!-- Ark Build v19.0: reicon-svg · apple-maps-ios27-liquid-glass · regional-analysis · inter-tight · monochrome-black -->
+  <!-- Ark Build v23.0: fgts-2y-amort · bank-compare · visit-copilot · offer-meter · pdf-dossier · bookmarklet -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,300..800;1,400..700&display=swap" rel="stylesheet" />
@@ -3365,7 +3365,7 @@
       #print-dossier-sheet { display: block !important; padding: 18px 24px; color: #141517; background: #FFFFFF; }
     }
   </style>
-  <link rel="stylesheet" href="assets/ark-v8.css?v=21.0" />
+  <link rel="stylesheet" href="assets/ark-v8.css?v=23.0" />
 </head>
 <body class="bg-white text-[#222222]">
   <!-- MOBILE SIDEBAR SHEET -->
@@ -3521,6 +3521,15 @@
     <!-- Kept as hidden compatibility mounts -->
     <div id="ark-quick-picks" class="hidden" aria-hidden="true"></div>
     <main id="ark-home-rails" class="hidden" aria-hidden="true"></main>
+
+    <!-- v23.0: Discreet floating saved shortlist pill (hidden when 0 saved so Home stays pure white) -->
+    <button type="button" id="ark-home-shortlist-fab" onclick="openSavedShortlistFromHome()"
+      class="hidden pointer-events-auto fixed bottom-4 right-4 z-30 inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#111111] text-white text-[12.5px] font-semibold shadow-lg hover:opacity-90 transition cursor-pointer"
+      style="position:fixed;bottom:20px;right:20px;z-index:45;pointer-events:auto;background:#111111;color:#FFFFFF;border:1px solid rgba(255,255,255,0.12);box-shadow:0 12px 30px rgba(0,0,0,0.22);"
+      aria-label="Abrir imóveis salvos">
+      <span class="inline-flex text-white" data-reicon="bookmark" data-reicon-size="14" data-reicon-weight="Filled"></span>
+      <span id="ark-home-shortlist-fab-lbl">Salvos · Comparar →</span>
+    </button>
   </section>
 
   <!-- ============ TELA 2: RESULTADO SPLIT AIRBNB (DADOS À ESQUERDA · MAPA 3D À DIREITA) ============ -->
@@ -3585,6 +3594,9 @@
             </button>
             <button type="button" class="stage-more-item" onclick="closeStageMoreMenu(); openArkPhotoGallery(0);">
               <span>Galeria de fotos</span><span class="text-[#717171] inline-flex" data-reicon="arrow-up-right" data-reicon-size="15"></span>
+            </button>
+            <button type="button" class="stage-more-item" onclick="closeStageMoreMenu(); if(typeof openArkBookmarkletModal==='function') openArkBookmarkletModal();">
+              <span>Botão 1-clique (ZAP / OLX)</span><span class="text-[#717171] inline-flex" data-reicon="bookmark" data-reicon-size="15"></span>
             </button>
             <button type="button" class="stage-more-item" onclick="closeStageMoreMenu(); openStagePropertyInDashboard();">
               <span>Abrir no Mapa GIS</span><span class="text-[#717171] inline-flex" data-reicon="map" data-reicon-size="15"></span>
@@ -4204,11 +4216,11 @@
 
   <div id="toast" class="toast">Copiado!</div>
 
-  <script src="assets/ark-reicons.js?v=22.0"></script>
-  <script src="assets/ark-url-extractor.js?v=22.0"></script>
+  <script src="assets/ark-reicons.js?v=23.0"></script>
+  <script src="assets/ark-url-extractor.js?v=23.0"></script>
   <script src="assets/ark-world-map.js?v=12.0"></script>
-  <script src="assets/ark-ui-minimal.js?v=22.0"></script>
-  <script src="assets/ark-3d-experience.js?v=22.0"></script>
+  <script src="assets/ark-ui-minimal.js?v=23.0"></script>
+  <script src="assets/ark-3d-experience.js?v=23.0"></script>
   <script>
     let DATA = null; // Loaded dynamically from assets/ark-data.json (v12.0)
 
@@ -5640,6 +5652,7 @@
       if (msgEl) {
         msgEl.value = `Olá! Analisei o ${e.nome} (${e.bairro}, ${e.m2Min} m²) cruzando os comparáveis da região (média ${fmtBRL(e.regMed)}/m² e ref. ITBI ${fmtBRL(e.itbi || Math.round(e.regMed * 0.88))}/m²). Considerando o custo de adequação (~${fmtK(a.arq.reformaTotal)}) e cartório, tenho interesse em formalizar uma proposta de ${fmtBRL(offerVal)} (${disc > 0 ? '-' + disc + '% sobre o pedido' : 'valor anunciado'}) para fechamento ágil. Podemos apresentar ao proprietário?`;
       }
+      if (typeof syncPropostaPresetPills === 'function') syncPropostaPresetPills(disc);
     }
 
     function copyDynamicProposal() {
@@ -6481,6 +6494,10 @@
         state.buyerGoal = 'moradia';
       }
 
+      if (typeof tryImportBookmarkletHash === 'function' && tryImportBookmarkletHash()) {
+        return true;
+      }
+
       if (location.hash && location.hash.startsWith('#ark=')) {
         try {
           const raw = decodeURIComponent(escape(atob(location.hash.slice(5))));
@@ -6537,6 +6554,11 @@
       bindBfcmMapEvents();
       renderBfcmQuickPicks();
       hydrateFromShareHash();
+      window.addEventListener('hashchange', () => {
+        if (location.hash && location.hash.startsWith('#ark_import=') && typeof tryImportBookmarkletHash === 'function') {
+          tryImportBookmarkletHash();
+        }
+      });
 
       if (location.protocol.startsWith('http') && !location.hostname.endsWith('github.io')) {
         fetch('/api/insights-data').then(r => r.ok ? r.json() : null).then(live => {

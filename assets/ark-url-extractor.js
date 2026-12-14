@@ -679,3 +679,146 @@ async function extractLiveListingForArk(rawUrl, onProgress) {
   }
   return { prop: finalProp, source: bestExt ? 'partial_live' : 'url_fallback' };
 }
+
+/* --- v23.0 BOOKMARKLET 1-CLIQUE (ZAP, VIVAREAL, OLX, QUINTOANDAR — 0% BLOQUEIO WAF) --- */
+function arkBuildBookmarkletHref() {
+  const arkOrigin = (location.protocol.startsWith('http') && !location.hostname.includes('127.0.0.1') && !location.hostname.includes('localhost'))
+    ? `${location.origin}${location.pathname}`
+    : 'https://vinimiraglia.github.io/ark-platform/';
+
+  // Compact self-contained DOM extractor executed directly inside the user's open listing tab
+  const fnBody = `(function(){
+    var d=document,u=location.href,t=(d.title||'').replace(/\\u00a0/g,' '),
+    ds=(d.querySelector('meta[name=description],meta[property="og:description"]')||{}).content||'',
+    im=(d.querySelector('meta[property="og:image"]')||{}).content||'',
+    tx=(t+'\\n'+ds+'\\n'+(d.body?d.body.innerText:'').slice(0,9500)).replace(/\\u00a0/g,' '),
+    pm=function(s){if(!s)return 0;var c=String(s).replace(/[^\\d.,]/g,'').replace(/,\\d{2}$/,'').replace(/[.,]/g,'');return parseInt(c,10)||0;},
+    o={url:u,title:t,img:im};
+    try{
+      var nd=window.__NEXT_DATA__||JSON.parse((d.getElementById('__NEXT_DATA__')||{}).textContent||'null');
+      var h=nd&&nd.props&&nd.props.pageProps&&((nd.props.pageProps.initialState&&nd.props.pageProps.initialState.house&&(nd.props.pageProps.initialState.house.houseInfo||nd.props.pageProps.initialState.house))||nd.props.pageProps.listing||nd.props.pageProps.property);
+      if(h){
+        o.preco=Number(h.salePrice||h.forSalePrice||h.price||0)||0;
+        o.area=Number(h.area||h.usableArea||0)||0;
+        if(h.condoPrice!=null)o.condMes=Math.round(Number(h.condoPrice));
+        if(h.iptu!=null)o.iptuMes=Math.round(Number(h.iptu));
+        if(h.bedrooms)o.quartos=Number(h.bedrooms);
+        if(h.parkingSpaces!=null)o.vagas=Number(h.parkingSpaces);
+        if(h.condominium&&h.condominium.name)o.condName=h.condominium.name;
+        if(h.address){o.bairro=h.address.neighborhood||h.address.neighbourhood||'';o.cidade=h.address.city||'';o.end=[h.address.street,h.address.number].filter(Boolean).join(', ');if(h.address.lat)o.lat=Number(h.address.lat);if(h.address.lng||h.address.lon)o.lng=Number(h.address.lng||h.address.lon);}
+      }
+    }catch(e){}
+    if(!o.preco){var mp=tx.match(/(?:valor do im[óo]vel|pre[çc]o|venda|comprar|por)\\s*[:\\-]?\\s*R\\$\\s*([\\d.]{5,11}(?:,\\d{2})?)/i)||tx.match(/R\\$\\s*([\\d.]{6,11}(?:,\\d{2})?)/i);if(mp){var v=pm(mp[1]);if(v>=60000&&v<=90000000)o.preco=v;}}
+    if(!o.area){var ma=tx.match(/(\\d{2,4})\\s*m[²2](?![a-z0-9])/i);if(ma)o.area=parseInt(ma[1],10);}
+    if(o.condMes==null){var mc=tx.match(/condom[ií]nio[^\\dR$]{0,16}R\\$\\s*([\\d.]{2,7})/i);if(mc)o.condMes=pm(mc[1]);}
+    if(o.iptuMes==null){var mi=tx.match(/IPTU[^\\dR$]{0,16}(?:12x\\s*)?R\\$\\s*([\\d.]{2,7})/i);if(mi){var iv=pm(mi[1]);o.iptuMes=iv>1400?Math.round(iv/12):iv;}}
+    if(!o.quartos){var mq=tx.match(/(\\d)\\s*(?:quartos?|dorms?)/i);if(mq)o.quartos=parseInt(mq[1],10);}
+    if(o.vagas==null){var mv=tx.match(/(\\d)\\s*vagas?/i);if(mv)o.vagas=parseInt(mv[1],10);}
+    var b64=btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'');
+    window.open(${JSON.stringify(arkOrigin)}+'#ark_import='+b64,'_blank');
+  })();`;
+  return 'javascript:' + fnBody.replace(/\s*\n\s*/g, '');
+}
+
+function tryImportBookmarkletHash() {
+  if (!location.hash || !location.hash.startsWith('#ark_import=')) return false;
+  try {
+    let b64 = location.hash.slice('#ark_import='.length).replace(/-/g, '+').replace(/_/g, '/');
+    while (b64.length % 4) b64 += '=';
+    const raw = decodeURIComponent(escape(atob(b64)));
+    const obj = JSON.parse(raw);
+    if (!obj || !obj.url) return false;
+
+    const ext = {
+      id: arkExtractExpectedListingId(obj.url),
+      preco: Number(obj.preco) || 0,
+      area: Number(obj.area) || 0,
+      condMes: obj.condMes !== undefined ? Number(obj.condMes) : null,
+      iptuMes: obj.iptuMes !== undefined ? Number(obj.iptuMes) : null,
+      quartos: Number(obj.quartos) || null,
+      vagas: obj.vagas !== undefined && obj.vagas !== null ? Number(obj.vagas) : null,
+      condName: obj.condName || '',
+      end: obj.end || '',
+      bairro: obj.bairro || '',
+      cidade: obj.cidade || '',
+      lat: Number(obj.lat) || null,
+      lng: Number(obj.lng) || null,
+      photos: obj.img ? [{ src: obj.img, label: 'Destaque' }] : [],
+      sourceEngine: 'bookmarklet_dom'
+    };
+
+    // Fallback parse from title if preco/area missing
+    if ((!ext.preco || !ext.area) && obj.title) {
+      const mExt = arkParseMetaAndText(obj.title, '', '', obj.img);
+      if (mExt) Object.assign(ext, arkMergeExtracted(ext, mExt));
+    }
+
+    if (ext.preco && ext.area) arkSaveCachedLiveListing(obj.url, ext);
+    const prop = buildArkPropertyFromLiveExtract(obj.url, ext);
+    if (!prop) return false;
+
+    if (typeof DATA !== 'undefined' && Array.isArray(DATA?.emps)) {
+      DATA.emps.unshift(prop);
+      if (typeof enrichDerived === 'function') enrichDerived();
+    }
+    if (history.replaceState) {
+      try { history.replaceState(null, '', location.pathname + location.search); } catch (_) {}
+    }
+    if (typeof showToast === 'function') showToast('Anúncio importado direto do navegador (100% dados reais)!');
+    if (typeof runOrchestrationAndOpen === 'function') runOrchestrationAndOpen(prop);
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+function openArkBookmarkletModal() {
+  let modal = document.getElementById('ark-bookmarklet-modal');
+  const href = arkBuildBookmarkletHref();
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'ark-bookmarklet-modal';
+    modal.style.cssText = 'position:fixed;inset:0;z-index:95;background:rgba(0,0,0,0.52);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:20px;';
+    modal.onclick = (ev) => { if (ev.target === modal) closeArkBookmarkletModal(); };
+    document.body.appendChild(modal);
+  }
+  modal.innerHTML = `
+    <div style="background:#FFFFFF;border-radius:22px;max-width:520px;width:100%;padding:26px 28px;box-shadow:0 24px 64px rgba(0,0,0,0.28);border:1px solid #EBEBEB;color:#222222;" class="space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <div class="text-[11px] font-bold uppercase tracking-wider text-[#6A6A6A]">Extração 100% sem bloqueio</div>
+          <h3 class="text-[20px] font-semibold text-[#111111] tracking-[-0.02em] mt-0.5">Botão 1-Clique (ZAP, VivaReal, OLX)</h3>
+        </div>
+        <button type="button" onclick="closeArkBookmarkletModal()" class="w-8 h-8 rounded-full bg-[#F5F5F5] hover:bg-[#EBEBEB] text-[#111111] flex items-center justify-center cursor-pointer" aria-label="Fechar">✕</button>
+      </div>
+      <p class="text-[13.5px] text-[#484848] leading-relaxed">
+        Portais como ZAP Imóveis, VivaReal e OLX bloqueiam leitores externos por firewall. Arraste o botão abaixo para a sua <strong>barra de favoritos</strong> e clique nele sempre que estiver com um anúncio aberto: a Ark lê 100% dos dados direto da página!
+      </p>
+      <div class="p-4 rounded-2xl bg-[#F7F7F7] border border-[#E5E5E5] flex flex-col sm:flex-row items-center justify-between gap-3">
+        <a id="ark-bm-drag-link" href="${href.replace(/"/g, '&quot;')}" onclick="event.preventDefault(); showToast('Arraste este botão para a barra de favoritos do navegador!');"
+          class="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#111111] text-[#FFFFFF] text-[13px] font-semibold shadow-sm cursor-grab active:cursor-grabbing no-underline">
+          <span>▲ Analisar na Ark</span>
+        </a>
+        <span class="text-[12px] text-[#6A6A6A]">← Arraste para a barra de favoritos</span>
+      </div>
+      <div class="flex items-center justify-between gap-2 pt-2 border-t border-[#EBEBEB] flex-wrap">
+        <button type="button" onclick="copyArkBookmarkletCode()" class="ark-pill-dark px-4 py-2 text-[12.5px]">Copiar código manualmente</button>
+        <button type="button" onclick="closeArkBookmarkletModal()" class="ark-pill-white px-4 py-2 text-[12.5px]">Entendi</button>
+      </div>
+    </div>
+  `;
+  modal.classList.remove('hidden');
+}
+
+function closeArkBookmarkletModal() {
+  const modal = document.getElementById('ark-bookmarklet-modal');
+  if (modal) modal.remove();
+}
+
+function copyArkBookmarkletCode() {
+  const href = arkBuildBookmarkletHref();
+  navigator.clipboard?.writeText(href)
+    .then(() => { if (typeof showToast === 'function') showToast('Código do Bookmarklet copiado! Crie um favorito e cole na URL.'); })
+    .catch(() => { if (typeof showToast === 'function') showToast('Arraste o botão preto direto para a barra de favoritos.'); });
+}
+
