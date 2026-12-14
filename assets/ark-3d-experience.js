@@ -22,11 +22,11 @@ const ark3d = {
   activePlaceId: null,
   activeCategory: 'all',
   skyMode: 'day', // 'day' | 'sunset' | 'night' | 'rain' — Apple Maps iOS 27 sunlit daylight default
-  // Camera orbit state (wider regional Apple Maps 3D framing)
+  // Camera orbit state (zoomed-out panoramic regional Apple Maps 3D default)
   yaw: 0.64,
-  pitch: 0.60,
-  dist: 76,
-  target: { x: 0, y: 2.6, z: 0 },
+  pitch: 0.72,
+  dist: 122,
+  target: { x: 0, y: 1.8, z: 0 },
   anim: null,
   dragging: false,
   moved: false,
@@ -65,7 +65,7 @@ const ark3d = {
   poiAbort: null,
   osmRealCount: 0,
   sharedCityAssets: null,
-  overview: { yaw: 0.64, pitch: 0.60, dist: 76, target: { x: 0, y: 2.6, z: 0 } }
+  overview: { yaw: 0.64, pitch: 0.72, dist: 122, target: { x: 0, y: 1.8, z: 0 } }
 };
 
 function ensureThreeLoaded() {
@@ -1428,7 +1428,7 @@ function setArk3DSkyMode(mode) {
   const T = window.THREE;
   const presets = {
     day: {
-      bg: 0xe8f1fa, fog: 0xedf4fb, fogDens: 0.00175,
+      bg: 0xe8f1fa, fog: 0xedf4fb, fogDens: 0.00135,
       hemiSky: 0xf7fbff, hemiGnd: 0xbac4d0, hemiInt: 1.24,
       sunCol: 0xfffcf4, sunInt: 1.56, sunPos: [36, 52, 28],
       rimCol: 0xa8d6ff, rimInt: 0.34, cloudOp: 0.22,
@@ -1647,7 +1647,7 @@ function toggleArk3DFlyover() {
 
 function zoomArk3D(factor) {
   ark3d.anim = null;
-  ark3d.dist = Math.max(13, Math.min(138, ark3d.dist * factor));
+  ark3d.dist = Math.max(13, Math.min(195, ark3d.dist * factor));
 }
 
 function resizeArk3DRenderer() {
@@ -2414,8 +2414,8 @@ function setArk3DCategoryFilter(cat) {
   if (!ark3d.activePlaceId && ark3d.overview) {
     flyArk3DCameraTo({
       yaw: ark3d.yaw,
-      pitch: next === 'all' ? ark3d.overview.pitch : Math.max(ark3d.pitch, 0.66),
-      dist: next === 'all' ? ark3d.overview.dist : Math.max(ark3d.dist, 90),
+      pitch: next === 'all' ? ark3d.overview.pitch : Math.max(ark3d.pitch, 0.74),
+      dist: next === 'all' ? ark3d.overview.dist : Math.max(ark3d.dist, 132),
       target: { x: 0, y: 1.8, z: 0 }
     }, 620);
   }
@@ -3084,9 +3084,9 @@ function mountArk3DExperienceInto(targetEl, empObj) {
   ark3d.osmRealCount = 0;
   ark3d.overview = {
     yaw: 0.64,
-    pitch: 0.60,
-    dist: meta.isHouse ? 56 : Math.max(76, meta.heroH * 4.45),
-    target: { x: 0, y: meta.heroH * 0.22, z: 0 }
+    pitch: 0.72,
+    dist: meta.isHouse ? 96 : Math.max(122, meta.heroH * 6.4),
+    target: { x: 0, y: meta.heroH * 0.14, z: 0 }
   };
   ark3d.yaw = ark3d.overview.yaw;
   ark3d.pitch = ark3d.overview.pitch;
@@ -3155,7 +3155,7 @@ function mountArk3DExperienceInto(targetEl, empObj) {
     const H = host.clientHeight || 520;
     renderer.setSize(W, H, false);
 
-    const camera = new T.PerspectiveCamera(38, W / Math.max(1, H), 0.5, 480);
+    const camera = new T.PerspectiveCamera(38, W / Math.max(1, H), 0.5, 640);
     const scene = buildArk3DScene(T, empObj, meta);
     ark3d.renderer = renderer;
     ark3d.scene = scene;
@@ -3193,7 +3193,7 @@ function mountArk3DExperienceInto(targetEl, empObj) {
     dom.addEventListener('wheel', (ev) => {
       ev.preventDefault();
       ark3d.anim = null;
-      ark3d.dist = Math.max(13, Math.min(138, ark3d.dist * (1 + ev.deltaY * 0.0014)));
+      ark3d.dist = Math.max(13, Math.min(195, ark3d.dist * (1 + ev.deltaY * 0.0014)));
     }, { passive: false });
     dom.addEventListener('dblclick', () => resetArk3DOverview());
 
