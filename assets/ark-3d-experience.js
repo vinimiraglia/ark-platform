@@ -162,14 +162,14 @@ function makeStreetLabelTexture(T, labelText) {
   c.width = 512; c.height = 64;
   const ctx = c.getContext('2d');
   ctx.clearRect(0, 0, 512, 64);
-  ctx.font = '600 24px "Inter Tight", -apple-system, BlinkMacSystemFont, sans-serif';
+  ctx.font = '700 24px "Inter Tight", -apple-system, BlinkMacSystemFont, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   const txt = (labelText || 'AV. PRINCIPAL').slice(0, 28);
   ctx.lineWidth = 7;
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+  ctx.strokeStyle = 'rgba(26, 28, 46, 0.78)';
   ctx.strokeText(txt, 256, 32);
-  ctx.fillStyle = 'rgba(54, 64, 80, 0.90)';
+  ctx.fillStyle = 'rgba(255, 253, 249, 0.96)';
   ctx.fillText(txt, 256, 32);
   const tex = new T.CanvasTexture(c);
   tex.anisotropy = 4;
@@ -177,7 +177,7 @@ function makeStreetLabelTexture(T, labelText) {
   return tex;
 }
 
-function makeAppleMapsFacadeTextures(T, cols, rows, seedStr, palette = 'clay') {
+function makeAppleMapsFacadeTextures(T, cols, rows, seedStr, palette = 'cream') {
   const w = 512, h = 512;
   const colC = document.createElement('canvas');
   colC.width = w; colC.height = h;
@@ -187,22 +187,25 @@ function makeAppleMapsFacadeTextures(T, cols, rows, seedStr, palette = 'clay') {
   emC.width = w; emC.height = h;
   const ectx = emC.getContext('2d');
 
-  // Authentic Apple Maps iOS 27 DCE sunlit alabaster / warm limestone / soft architectural clay palettes
-  const wallBg = palette === 'hero' ? '#faf8f3'
-    : palette === 'comp' ? '#ebf1f7'
-    : palette === 'warm' ? '#f5efe6'
-    : palette === 'cool' ? '#edf1f6'
-    : palette === 'terracotta' ? '#f3e9df'
-    : '#f4f2ed';
+  // Authentic Apple Maps DCE × anywhere.place warm miniature architectural palettes
+  const wallBg = palette === 'hero' ? '#fbf7f0'
+    : palette === 'comp' ? '#dde6f0'
+    : palette === 'sandstone' ? '#e7c97c'
+    : palette === 'terracotta' ? '#cc7a67'
+    : palette === 'sky' ? '#95b4cf'
+    : palette === 'sage' ? '#88b39a'
+    : palette === 'warm' ? '#e2c9ab'
+    : palette === 'cool' ? '#d4dce7'
+    : '#e9e2d7'; // cream / limestone default
 
   ctx.fillStyle = wallBg;
   ctx.fillRect(0, 0, w, h);
 
-  // Subtle top-to-bottom sunlit architectural ambient gradient (Apple Maps DCE clay feel)
+  // Subtle vertical sunlit-to-ambient-occlusion gradient (tactile Apple Maps miniature feel)
   const ambGrad = ctx.createLinearGradient(0, 0, 0, h);
-  ambGrad.addColorStop(0, 'rgba(255, 255, 255, 0.24)');
-  ambGrad.addColorStop(0.65, 'rgba(255, 255, 255, 0.0)');
-  ambGrad.addColorStop(1, 'rgba(130, 142, 160, 0.14)');
+  ambGrad.addColorStop(0, 'rgba(255, 252, 244, 0.22)');
+  ambGrad.addColorStop(0.58, 'rgba(255, 255, 255, 0.0)');
+  ambGrad.addColorStop(1, 'rgba(42, 46, 78, 0.18)');
   ctx.fillStyle = ambGrad;
   ctx.fillRect(0, 0, w, h);
 
@@ -213,61 +216,67 @@ function makeAppleMapsFacadeTextures(T, cols, rows, seedStr, palette = 'clay') {
   const cellH = h / rows;
 
   for (let r = 0; r < rows; r++) {
-    // Crisp architectural floor slab reveal line
-    ctx.fillStyle = palette === 'hero' ? 'rgba(160, 152, 140, 0.22)' : 'rgba(148, 158, 174, 0.16)';
-    ctx.fillRect(0, r * cellH, w, Math.max(2, cellH * 0.09));
+    // Crisp architectural cornice / floor slab line
+    ctx.fillStyle = palette === 'hero' ? 'rgba(90, 82, 74, 0.22)' : 'rgba(54, 58, 86, 0.14)';
+    ctx.fillRect(0, r * cellH, w, Math.max(2, cellH * 0.08));
 
     for (let c = 0; c < cols; c++) {
       const rnd = ark3dHash(`${seedStr}-w-${r}-${c}`);
       const rnd2 = ark3dHash(`${seedStr}-c-${r}-${c}`);
-      const padX = cellW * (palette === 'hero' ? 0.09 : 0.14);
+      const padX = cellW * (palette === 'hero' ? 0.10 : 0.17);
       const padY = cellH * (palette === 'hero' ? 0.14 : 0.20);
       const wx = c * cellW + padX;
       const wy = r * cellH + padY;
       const ww = cellW - padX * 2;
       const wh = cellH - padY * 1.55;
 
-      // Delicate recessed window reveal
-      ctx.fillStyle = palette === 'hero' ? 'rgba(42, 56, 78, 0.22)' : 'rgba(128, 142, 164, 0.14)';
-      ctx.fillRect(wx - 1, wy - 1, ww + 2, wh + 2);
+      // Crisp warm-white outer frame / sill (signature anywhere.place rowhouse detail)
+      ctx.fillStyle = 'rgba(255, 252, 246, 0.56)';
+      ctx.fillRect(wx - 1.5, wy + wh - 1, ww + 3, 3.2);
+      ctx.fillStyle = 'rgba(34, 40, 68, 0.22)';
+      ctx.fillRect(wx - 1, wy - 1, ww + 2, wh + 1.5);
 
-      // Apple Maps iOS 27 architectural glazing: deep reflective glass on hero, luminous soft sky-slate on context
+      // Rich architectural glazing: deep navy-slate reflective panes with subtle warmth
       const dg = ctx.createLinearGradient(wx, wy, wx, wy + wh);
       if (palette === 'hero') {
-        dg.addColorStop(0, '#5a83ad');
-        dg.addColorStop(0.50, '#36587b');
-        dg.addColorStop(1, '#20364f');
+        dg.addColorStop(0, '#547fa8');
+        dg.addColorStop(0.52, '#335376');
+        dg.addColorStop(1, '#1e344e');
       } else if (palette === 'comp') {
-        dg.addColorStop(0, '#8fb2d6');
-        dg.addColorStop(1, '#6489b0');
+        dg.addColorStop(0, '#6a90b8');
+        dg.addColorStop(1, '#44658a');
+      } else if (rnd > 0.72) {
+        // Occasional warm sunlit interior tint for lived-in diorama feel
+        dg.addColorStop(0, '#8ba2b8');
+        dg.addColorStop(1, '#61748c');
       } else {
-        dg.addColorStop(0, '#c8d6e6');
-        dg.addColorStop(1, '#a9bccf');
+        dg.addColorStop(0, '#667f9c');
+        dg.addColorStop(1, '#465b76');
       }
       ctx.fillStyle = dg;
       ctx.fillRect(wx, wy, ww, wh);
 
-      // Glossy diagonal sky reflection (iOS 27 Enhanced Flyover glass sheen)
-      ctx.fillStyle = palette === 'hero' ? 'rgba(255, 255, 255, 0.30)' : 'rgba(255, 255, 255, 0.38)';
+      // Subtle diagonal daylight sky reflection
+      ctx.fillStyle = palette === 'hero' ? 'rgba(255, 255, 255, 0.28)' : 'rgba(236, 245, 255, 0.22)';
       ctx.beginPath();
       ctx.moveTo(wx, wy);
-      ctx.lineTo(wx + ww * 0.58, wy);
-      ctx.lineTo(wx + ww * 0.20, wy + wh);
+      ctx.lineTo(wx + ww * 0.56, wy);
+      ctx.lineTo(wx + ww * 0.18, wy + wh);
       ctx.lineTo(wx, wy + wh);
       ctx.closePath();
       ctx.fill();
 
-      // Night/Sunset/Rain emissive lighting
-      const litChance = palette === 'hero' ? 0.44 : palette === 'comp' ? 0.50 : 0.58;
+      // Night/Sunset/Rain emissive golden window glow
+      const litChance = palette === 'hero' ? 0.42 : palette === 'comp' ? 0.48 : 0.55;
       if (rnd > litChance) {
         const eg = ectx.createLinearGradient(wx, wy, wx, wy + wh);
         if (palette === 'comp' && rnd2 < 0.42) {
           eg.addColorStop(0, '#88ccff');
           eg.addColorStop(1, '#3c6e9e');
         } else if (rnd2 > 0.28) {
-          eg.addColorStop(0, '#ffeaad');
-          eg.addColorStop(0.55, '#f4ba66');
-          eg.addColorStop(1, '#c47d34');
+          eg.addColorStop(0, '#ffeba8');
+          eg.addColorStop(0.55, '#f6be68');
+          eg.addColorStop(1, '#c88036');
         } else {
           eg.addColorStop(0, '#fff7dc');
           eg.addColorStop(1, '#d9ba86');
@@ -315,19 +324,20 @@ function makeWaterCausticsTexture(T) {
   const c = document.createElement('canvas');
   c.width = 256; c.height = 256;
   const ctx = c.getContext('2d');
+  // Rich cerulean-teal water (Central Park Pond & Seine daylight palette)
   const g = ctx.createLinearGradient(0, 0, 256, 256);
-  g.addColorStop(0, '#49c6fa');
-  g.addColorStop(0.5, '#7de0ff');
-  g.addColorStop(1, '#39b2f0');
+  g.addColorStop(0, '#308cb8');
+  g.addColorStop(0.5, '#46a8ce');
+  g.addColorStop(1, '#267aa6');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 256, 256);
-  ctx.strokeStyle = 'rgba(240, 253, 255, 0.42)';
+  ctx.strokeStyle = 'rgba(224, 248, 255, 0.36)';
   ctx.lineWidth = 2;
-  for (let i = 0; i < 22; i++) {
+  for (let i = 0; i < 24; i++) {
     const rx = (i * 47) % 256;
     const ry = (i * 83) % 256;
     ctx.beginPath();
-    ctx.ellipse(rx, ry, 28 + (i % 4) * 8, 12 + (i % 3) * 5, (i % 5) * 0.4, 0, Math.PI * 2);
+    ctx.ellipse(rx, ry, 28 + (i % 4) * 8, 11 + (i % 3) * 4, (i % 5) * 0.35, 0, Math.PI * 2);
     ctx.stroke();
   }
   const tex = new T.CanvasTexture(c);
@@ -341,21 +351,30 @@ function makeAppleRoadTexture(T) {
   const c = document.createElement('canvas');
   c.width = 256; c.height = 512;
   const ctx = c.getContext('2d');
-  // Apple Maps iOS 27 crisp clean cool-silver road surface
-  ctx.fillStyle = '#dfe4ec';
+  // Signature anywhere.place matte slate-indigo asphalt with crisp golden-yellow double centerlines
+  ctx.fillStyle = '#5c6174';
   ctx.fillRect(0, 0, 256, 512);
-  for (let i = 0; i < 360; i++) {
-    ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.05)' : 'rgba(15,23,42,0.025)';
-    ctx.fillRect((i * 71) % 256, (i * 113) % 512, 2, 2);
+  for (let i = 0; i < 420; i++) {
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.035)' : 'rgba(18,20,38,0.05)';
+    ctx.fillRect((i * 71) % 256, (i * 113) % 512, 3, 3);
   }
-  // Crisp white curb/lane borders
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
-  ctx.fillRect(8, 0, 5, 512);
-  ctx.fillRect(243, 0, 5, 512);
-  // Subtle Apple Maps dashed white lane dividers
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
-  for (let y = 16; y < 512; y += 64) {
-    ctx.fillRect(125, y, 6, 28);
+  // Subtle sandstone curb bevel along road edges
+  ctx.fillStyle = 'rgba(232, 224, 210, 0.42)';
+  ctx.fillRect(0, 0, 7, 512);
+  ctx.fillRect(249, 0, 7, 512);
+  // Crisp white shoulder lines
+  ctx.fillStyle = 'rgba(255, 253, 248, 0.52)';
+  ctx.fillRect(14, 0, 3, 512);
+  ctx.fillRect(239, 0, 3, 512);
+  // Iconic golden-yellow double center divider (anywhere.place SF & Central Park)
+  ctx.fillStyle = '#e4bc4e';
+  ctx.fillRect(121, 0, 4.5, 512);
+  ctx.fillRect(130.5, 0, 4.5, 512);
+  // Subtle dashed lane marks on outer lanes
+  ctx.fillStyle = 'rgba(255, 253, 248, 0.34)';
+  for (let y = 18; y < 512; y += 72) {
+    ctx.fillRect(66, y, 3, 26);
+    ctx.fillRect(187, y, 3, 26);
   }
   const tex = new T.CanvasTexture(c);
   tex.wrapS = tex.wrapT = T.RepeatWrapping;
@@ -369,10 +388,15 @@ function makeSidewalkTileTexture(T) {
   const c = document.createElement('canvas');
   c.width = 256; c.height = 256;
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#f6f4ef';
+  // Warm sunlit sandstone-cream sidewalk paving (contrasts crisply with slate asphalt)
+  ctx.fillStyle = '#e1d7c6';
   ctx.fillRect(0, 0, 256, 256);
-  ctx.strokeStyle = 'rgba(148, 154, 166, 0.11)';
-  ctx.lineWidth = 1.25;
+  for (let i = 0; i < 160; i++) {
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 250, 240, 0.14)' : 'rgba(130, 118, 100, 0.06)';
+    ctx.fillRect((i * 53) % 256, (i * 89) % 256, 16, 16);
+  }
+  ctx.strokeStyle = 'rgba(128, 118, 104, 0.15)';
+  ctx.lineWidth = 1.2;
   for (let i = 0; i <= 256; i += 32) {
     ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 256); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(256, i); ctx.stroke();
@@ -388,13 +412,17 @@ function makeParkGrassTexture(T) {
   const c = document.createElement('canvas');
   c.width = 256; c.height = 256;
   const ctx = c.getContext('2d');
-  // Iconic Apple Maps DCE luminous pastel meadow green
-  ctx.fillStyle = '#a8e08a';
+  // Sunlit spring-lime to warm-olive turf (Central Park & San Francisco anywhere.place palette)
+  ctx.fillStyle = '#9ac460';
   ctx.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 180; i++) {
-    ctx.fillStyle = i % 2 === 0 ? 'rgba(206, 245, 168, 0.22)' : 'rgba(110, 186, 84, 0.12)';
+  for (let i = 0; i < 200; i++) {
+    ctx.fillStyle = i % 3 === 0
+      ? 'rgba(182, 218, 114, 0.28)'
+      : i % 3 === 1
+      ? 'rgba(110, 158, 62, 0.18)'
+      : 'rgba(218, 236, 156, 0.16)';
     ctx.beginPath();
-    ctx.arc((i * 73) % 256, (i * 41) % 256, 14 + (i % 18), 0, Math.PI * 2);
+    ctx.arc((i * 73) % 256, (i * 41) % 256, 14 + (i % 20), 0, Math.PI * 2);
     ctx.fill();
   }
   const tex = new T.CanvasTexture(c);
@@ -592,33 +620,61 @@ function buildArk3DPlaces(empObj, b, a) {
   return { places, isHouse, floors, heroH };
 }
 
-/* --- APPLE MAPS FLUFFY ORGANIC TREES WITH SOFT GROUND CONTACT AO --- */
+/* --- APPLE MAPS × ANYWHERE FLUFFY ORGANIC TREES (POOLED GEOMETRIES & MATERIALS FOR 60 FPS) --- */
+function getSharedTreeAssets(T) {
+  if (ark3d._treeAssets && ark3d._treeAssets.T === T) return ark3d._treeAssets;
+  const palettes = [
+    [0x5e903c, 0x91c454],
+    [0x4b7832, 0x76ab47],
+    [0x6ea043, 0xa2d162],
+    [0x3e6a2d, 0x608f3d]
+  ].map(([c0, c1]) => [
+    new T.MeshStandardMaterial({ color: c0, roughness: 0.86, metalness: 0.0 }),
+    new T.MeshStandardMaterial({ color: c1, roughness: 0.80, metalness: 0.0 })
+  ]);
+  ark3d._treeAssets = {
+    T,
+    aoGeo: new T.PlaneGeometry(2.7, 2.7),
+    trunkGeo: new T.CylinderGeometry(0.10, 0.16, 1.15, 6),
+    palmTrunkGeo: new T.CylinderGeometry(0.09, 0.16, 3.1, 6),
+    palmFrondGeo: new T.BoxGeometry(0.26, 0.05, 1.38),
+    sphereGeo: new T.SphereGeometry(1, 8, 6),
+    trunkMat: new T.MeshStandardMaterial({ color: 0x73563f, roughness: 0.92 }),
+    palmLeafMat: new T.MeshStandardMaterial({ color: 0x5ea352, roughness: 0.72 }),
+    palettes
+  };
+  return ark3d._treeAssets;
+}
+
 function addAppleMapsTree(T, group, x, z, scale = 1, aoMat, variant = 'apple') {
+  const assets = getSharedTreeAssets(T);
   const tg = new T.Group();
   tg.position.set(x, 0, z);
   const seed = ark3dHash(`amtr-${x.toFixed(1)}-${z.toFixed(1)}`);
+  const isNear = Math.hypot(x, z) <= 28;
 
   if (aoMat) {
-    const ao = new T.Mesh(new T.PlaneGeometry(2.7 * scale, 2.7 * scale), aoMat);
+    const ao = new T.Mesh(assets.aoGeo, aoMat);
     ao.rotation.x = -Math.PI / 2;
+    ao.scale.set(scale, scale, 1);
     ao.position.y = 0.25;
     tg.add(ao);
   }
 
-  const trunkMat = new T.MeshStandardMaterial({ color: 0x7b5f47, roughness: 0.92 });
   if (variant === 'palm') {
     const h = 3.1 * scale;
-    const trunk = new T.Mesh(new T.CylinderGeometry(0.09 * scale, 0.16 * scale, h, 7), trunkMat);
+    const trunk = new T.Mesh(assets.palmTrunkGeo, assets.trunkMat);
+    trunk.scale.set(scale, scale, scale);
     trunk.position.y = h / 2 + 0.18;
     trunk.rotation.z = (seed - 0.5) * 0.12;
-    trunk.castShadow = true;
+    trunk.castShadow = isNear;
     tg.add(trunk);
-    const leafMat = new T.MeshStandardMaterial({ color: 0x5ea352, roughness: 0.72 });
     for (let i = 0; i < 6; i++) {
       const ang = (i / 6) * Math.PI * 2 + seed;
-      const frond = new T.Mesh(new T.BoxGeometry(0.26 * scale, 0.05 * scale, 1.38 * scale), leafMat);
+      const frond = new T.Mesh(assets.palmFrondGeo, assets.palmLeafMat);
+      frond.scale.set(scale, scale, scale);
       frond.position.set(Math.sin(ang) * 0.62 * scale, h + 0.12, Math.cos(ang) * 0.62 * scale);
-      frond.rotation.y = ang; frond.rotation.x = 0.42; frond.castShadow = true;
+      frond.rotation.y = ang; frond.rotation.x = 0.42; frond.castShadow = isNear;
       tg.add(frond);
     }
     group.add(tg);
@@ -626,33 +682,35 @@ function addAppleMapsTree(T, group, x, z, scale = 1, aoMat, variant = 'apple') {
   }
 
   const trunkH = 1.15 * scale;
-  const trunk = new T.Mesh(new T.CylinderGeometry(0.10 * scale, 0.16 * scale, trunkH, 7), trunkMat);
+  const trunk = new T.Mesh(assets.trunkGeo, assets.trunkMat);
+  trunk.scale.set(scale, scale, scale);
   trunk.position.y = trunkH / 2 + 0.18;
-  trunk.castShadow = true;
+  trunk.castShadow = isNear;
   tg.add(trunk);
 
-  const palettes = [
-    [0x6ec352, 0x8fdd69],
-    [0x5eb348, 0x7fd25e],
-    [0x80ce5e, 0xa2e67c],
-    [0x54a644, 0x72c258]
-  ];
-  const pal = palettes[Math.floor(seed * palettes.length) % palettes.length];
-  const mBase = new T.MeshStandardMaterial({ color: pal[0], roughness: 0.84, metalness: 0.0 });
-  const mTop = new T.MeshStandardMaterial({ color: pal[1], roughness: 0.80, metalness: 0.0 });
+  const pal = assets.palettes[Math.floor(seed * assets.palettes.length) % assets.palettes.length];
+  const mBase = pal[0];
+  const mTop = pal[1];
 
-  const clusters = [
-    [0, 1.95, 0, 0.92, mBase],
-    [0.46, 1.80, 0.28, 0.64, mTop],
-    [-0.45, 1.84, -0.24, 0.66, mBase],
-    [0.10, 2.42, -0.12, 0.60, mTop],
-    [-0.22, 1.72, 0.42, 0.56, mTop]
-  ];
+  const clusters = isNear
+    ? [
+        [0, 1.92, 0, 0.98, mBase],
+        [0.48, 1.78, 0.30, 0.68, mTop],
+        [-0.46, 1.82, -0.26, 0.70, mBase],
+        [0.10, 2.44, -0.10, 0.64, mTop],
+        [-0.24, 1.72, 0.44, 0.60, mTop]
+      ]
+    : [
+        [0, 1.92, 0, 1.02, mBase],
+        [0.44, 1.82, 0.26, 0.72, mTop],
+        [-0.36, 2.18, -0.20, 0.68, mTop]
+      ];
   clusters.forEach(([cx, cy, cz, cr, mat]) => {
-    const puff = new T.Mesh(new T.SphereGeometry(cr * scale, 10, 8), mat);
+    const puff = new T.Mesh(assets.sphereGeo, mat);
     puff.position.set(cx * scale, cy * scale + 0.18, cz * scale);
-    puff.scale.y = 0.88;
-    puff.castShadow = true; puff.receiveShadow = true;
+    puff.scale.set(cr * scale, cr * scale * 0.88, cr * scale);
+    puff.castShadow = isNear;
+    puff.receiveShadow = isNear;
     tg.add(puff);
   });
 
@@ -901,19 +959,19 @@ function buildArk3DScene(T, empObj, meta) {
 
   ark3d.lights = { hemi, sun, rim, cloudMat };
 
-  // Continuous urban ground + road & sidewalk materials (Apple Maps iOS 27 sunlit palette)
-  const baseGroundMat = new T.MeshStandardMaterial({ color: 0xe9edf2, roughness: 0.90, metalness: 0.01 });
+  // Continuous urban ground + road & sidewalk materials (anywhere.place × Apple Maps DCE daylight palette)
+  const baseGroundMat = new T.MeshStandardMaterial({ color: 0xd5cfc2, roughness: 0.92, metalness: 0.0 });
   const baseGround = new T.Mesh(new T.PlaneGeometry(640, 640), baseGroundMat);
   baseGround.rotation.x = -Math.PI / 2;
   baseGround.receiveShadow = true;
   scene.add(baseGround);
 
   const roadTex = makeAppleRoadTexture(T);
-  const roadMat = new T.MeshStandardMaterial({ map: roadTex, color: 0xd4dbe6, roughness: 0.78, metalness: 0.04 });
-  const crossMat = new T.MeshStandardMaterial({ color: 0xd0d8e4, roughness: 0.78, metalness: 0.04 });
+  const roadMat = new T.MeshStandardMaterial({ map: roadTex, color: 0xffffff, roughness: 0.84, metalness: 0.04 });
+  const crossMat = new T.MeshStandardMaterial({ color: 0x5c6174, roughness: 0.84, metalness: 0.04 });
   const sidewalkTex = makeSidewalkTileTexture(T);
-  const sidewalkMat = new T.MeshStandardMaterial({ map: sidewalkTex, color: 0xf7f5ef, roughness: 0.86, metalness: 0.01 });
-  const parkGrassMat = new T.MeshStandardMaterial({ map: makeParkGrassTexture(T), color: 0xffffff, roughness: 0.88 });
+  const sidewalkMat = new T.MeshStandardMaterial({ map: sidewalkTex, color: 0xffffff, roughness: 0.88, metalness: 0.01 });
+  const parkGrassMat = new T.MeshStandardMaterial({ map: makeParkGrassTexture(T), color: 0xffffff, roughness: 0.90 });
   ark3d.cityMaterials = { baseGroundMat, roadMat, crossMat, sidewalkMat, parkGrassMat };
 
   const syntheticCityGroup = new T.Group();
@@ -925,8 +983,8 @@ function buildArk3DScene(T, empObj, meta) {
     rX.rotation.x = -Math.PI / 2; rX.position.set(0, 0.05, coord); rX.receiveShadow = true; syntheticCityGroup.add(rX);
   });
 
-  const stripeMat = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.82 });
-  [[-9.5, -9.5], [9.5, -9.5], [-9.5, 9.5], [9.5, 9.5]].forEach(([ix, iz]) => {
+  const stripeMat = new T.MeshBasicMaterial({ color: 0xfffdf8, transparent: true, opacity: 0.92 });
+  [[-9.5, -9.5], [9.5, -9.5], [-9.5, 9.5], [9.5, 9.5], [-30.5, -9.5], [30.5, -9.5], [-30.5, 9.5], [30.5, 9.5], [-9.5, -30.5], [9.5, -30.5], [-9.5, 30.5], [9.5, 30.5]].forEach(([ix, iz]) => {
     const patch = new T.Mesh(new T.PlaneGeometry(6.0, 6.0), crossMat);
     patch.rotation.x = -Math.PI / 2; patch.position.set(ix, 0.06, iz); patch.receiveShadow = true; syntheticCityGroup.add(patch);
     for (let s = -2.0; s <= 2.01; s += 0.8) {
@@ -1225,28 +1283,28 @@ function buildArk3DScene(T, empObj, meta) {
     }
   });
 
-  // === SHARED MATERIAL POOL FOR 75+ APPLE MAPS CITY BUILDINGS (95% LESS VRAM, 60 FPS!) ===
-  const palettes = ['warm', 'cool', 'clay', 'terracotta'];
+  // === SHARED MATERIAL POOL FOR 75+ ANYWHERE.PLACE × APPLE MAPS BUILDINGS ===
+  const palettes = ['cream', 'sandstone', 'terracotta', 'sky', 'sage', 'warm'];
   const roofStyles = ['slate', 'warm', 'hip', 'flat'];
   const cityPool = {
     facades: {},
     roofs: {
-      slate: new T.MeshStandardMaterial({ color: 0xb6c3d4, roughness: 0.72, metalness: 0.04 }),
-      warm: new T.MeshStandardMaterial({ color: 0xe6dfd4, roughness: 0.74, metalness: 0.02 }),
-      flat: new T.MeshStandardMaterial({ color: 0xdce2ea, roughness: 0.74, metalness: 0.04 }),
-      hip: new T.MeshStandardMaterial({ color: 0xa6b7cc, roughness: 0.70, metalness: 0.05 })
+      slate: new T.MeshStandardMaterial({ color: 0x5c6b92, roughness: 0.72, metalness: 0.06 }),
+      warm: new T.MeshStandardMaterial({ color: 0xd8cfc2, roughness: 0.78, metalness: 0.02 }),
+      flat: new T.MeshStandardMaterial({ color: 0xcbc6bd, roughness: 0.80, metalness: 0.03 }),
+      hip: new T.MeshStandardMaterial({ color: 0x567b72, roughness: 0.70, metalness: 0.06 })
     },
-    rimWarm: new T.MeshStandardMaterial({ color: 0xf0ebe2, roughness: 0.76 }),
-    rimCool: new T.MeshStandardMaterial({ color: 0xe4e9f0, roughness: 0.76 }),
-    mech: new T.MeshStandardMaterial({ color: 0xc2cbd6, roughness: 0.78 }),
-    ac: new T.MeshStandardMaterial({ color: 0xd9dfe8, roughness: 0.74 }),
-    shop: new T.MeshStandardMaterial({ color: 0xfff5db, emissive: 0xffbf66, emissiveIntensity: 0.08, roughness: 0.18 })
+    rimWarm: new T.MeshStandardMaterial({ color: 0xeee7da, roughness: 0.78 }),
+    rimCool: new T.MeshStandardMaterial({ color: 0xdfe4ed, roughness: 0.78 }),
+    mech: new T.MeshStandardMaterial({ color: 0xb6becb, roughness: 0.80 }),
+    ac: new T.MeshStandardMaterial({ color: 0xd6d3cc, roughness: 0.76 }),
+    shop: new T.MeshStandardMaterial({ color: 0xfff2d2, emissive: 0xffbf66, emissiveIntensity: 0.10, roughness: 0.18 })
   };
-  ark3d.emissiveMats.push({ mat: cityPool.shop, day: 0.05, sunset: 1.1, night: 2.1, rain: 1.7 });
+  ark3d.emissiveMats.push({ mat: cityPool.shop, day: 0.06, sunset: 1.1, night: 2.1, rain: 1.7 });
   palettes.forEach((pal) => {
     const f = makeAppleMapsFacadeTextures(T, 5, 6, `${pal}-${seed}`, pal);
     const m = new T.MeshStandardMaterial({
-      map: f.map, emissive: 0xffd18c, emissiveMap: f.emissiveMap, emissiveIntensity: 0.0, roughness: 0.66, metalness: 0.06
+      map: f.map, emissive: 0xffd18c, emissiveMap: f.emissiveMap, emissiveIntensity: 0.0, roughness: 0.70, metalness: 0.04
     });
     ark3d.emissiveMats.push({ mat: m, day: 0.0, sunset: 0.72, night: 1.55, rain: 1.15 });
     cityPool.facades[pal] = m;
@@ -1256,17 +1314,23 @@ function buildArk3DScene(T, empObj, meta) {
     [0, -20], [0, 20], [-20, 0], [20, 0]
   ];
   innerFillBlocks.forEach(([bx, bz], bi) => {
-    const subOffsets = [[-3.4, -3.4], [3.4, -3.2], [-3.2, 3.4], [3.5, 3.5]];
+    // Signature anywhere.place lush inner-block garden courtyard nestled between buildings
+    const cLawn = new T.Mesh(new T.BoxGeometry(8.6, 0.10, 8.6), parkGrassMat);
+    cLawn.position.set(bx, 0.24, bz); cLawn.receiveShadow = true; syntheticCityGroup.add(cLawn);
+    addAppleMapsTree(T, syntheticCityGroup, bx, bz, 0.96, circleAOMat, 'apple');
+    addAppleMapsTree(T, syntheticCityGroup, bx + (bi % 2 === 0 ? 1.5 : -1.5), bz + (bi < 2 ? -1.4 : 1.4), 0.78, circleAOMat, 'apple');
+
+    const subOffsets = [[-3.7, -3.7], [3.7, -3.5], [-3.5, 3.7], [3.8, 3.8]];
     subOffsets.forEach(([ox, oz], si) => {
       const sKey = `in-${bi}-${si}-${seed}`;
       const r = ark3dHash(sKey);
       const r2 = ark3dHash(sKey + 'h');
-      const bw = 4.6 + r * 1.8;
-      const bd = 4.4 + r2 * 1.8;
-      const bh = 4.2 + r * 6.8 + (bi === 0 ? 2.2 : 0);
+      const bw = 4.4 + r * 1.6;
+      const bd = 4.2 + r2 * 1.6;
+      const bh = 4.0 + r * 6.6 + (bi === 0 ? 2.0 : 0);
       addAppleCityBuilding(T, syntheticCityGroup, {
         x: bx + ox, z: bz + oz, w: bw, h: bh, d: bd,
-        palette: palettes[(bi + si) % palettes.length],
+        palette: palettes[(bi * 2 + si) % palettes.length],
         roofStyle: roofStyles[(bi * 3 + si) % roofStyles.length],
         seed: sKey,
         cornerShop: (si === 2 || si === 3) && r > 0.32,
@@ -1286,26 +1350,32 @@ function buildArk3DScene(T, empObj, meta) {
     const oPad = new T.Mesh(new T.BoxGeometry(15.5, 0.22, 15.5), sidewalkMat);
     oPad.position.set(ox, 0.11, oz); oPad.receiveShadow = true; syntheticCityGroup.add(oPad);
 
-    // Apple Maps DCE signature: intersperse landscaped pocket parks & green courtyards across surrounding blocks
+    // Apple Maps DCE × anywhere.place: intersperse landscaped pocket parks & lush green courtyards
     const isGreenBlock = (oi === 1 || oi === 6 || oi === 11 || oi === 14);
     if (isGreenBlock) {
-      const gLawn = new T.Mesh(new T.BoxGeometry(13.2, 0.14, 13.2), parkGrassMat);
+      const gLawn = new T.Mesh(new T.BoxGeometry(13.4, 0.14, 13.4), parkGrassMat);
       gLawn.position.set(ox, 0.26, oz); gLawn.receiveShadow = true; syntheticCityGroup.add(gLawn);
-      [[-3.6, -3.2, 1.05], [3.4, -2.8, 0.96], [-2.8, 3.6, 1.0], [3.6, 3.2, 1.1], [0.2, 0.2, 1.15]].forEach(([tx, tz, sc]) => {
+      [[-3.8, -3.4, 1.12], [3.6, -3.0, 1.0], [-3.0, 3.8, 1.04], [3.8, 3.4, 1.16], [0.2, 0.2, 1.22], [-0.4, -3.8, 0.86], [2.4, 0.6, 0.90]].forEach(([tx, tz, sc]) => {
         addAppleMapsTree(T, syntheticCityGroup, ox + tx, oz + tz, sc, circleAOMat, 'apple');
       });
       return;
     }
 
-    const subs = [[-3.5, -3.2], [3.6, -3.0], [-3.3, 3.4], [3.4, 3.5]];
+    // Green inner courtyard patch with 2 lush trees inside built blocks (anywhere.place SF signature!)
+    const oCourt = new T.Mesh(new T.BoxGeometry(7.2, 0.10, 7.2), parkGrassMat);
+    oCourt.position.set(ox, 0.24, oz); oCourt.receiveShadow = true; syntheticCityGroup.add(oCourt);
+    addAppleMapsTree(T, syntheticCityGroup, ox - 0.8, oz + 0.6, 0.92, null, 'apple');
+    if (oi % 2 === 0) addAppleMapsTree(T, syntheticCityGroup, ox + 1.2, oz - 1.0, 0.78, null, 'apple');
+
+    const subs = [[-3.7, -3.4], [3.8, -3.2], [-3.5, 3.6], [3.6, 3.7]];
     subs.forEach(([dx, dz], si) => {
       const sKey = `out-${oi}-${si}-${seed}`;
       const r = ark3dHash(sKey);
-      const bh = 3.8 + r * 9.5;
+      const bh = 3.8 + r * 9.2;
       addAppleCityBuilding(T, syntheticCityGroup, {
         x: ox + dx, z: oz + dz,
-        w: 4.8 + r * 1.9, h: bh, d: 4.6 + (1 - r) * 1.8,
-        palette: palettes[(oi + si) % palettes.length],
+        w: 4.7 + r * 1.7, h: bh, d: 4.5 + (1 - r) * 1.6,
+        palette: palettes[(oi * 2 + si) % palettes.length],
         roofStyle: roofStyles[(oi + si) % roofStyles.length],
         seed: sKey,
         cornerShop: false,
@@ -1314,7 +1384,7 @@ function buildArk3DScene(T, empObj, meta) {
     });
   });
 
-  // Regional outer ring (±64) so zoomed-out panoramic framing stays dense & urban
+  // Regional outer ring (±64) so zoomed-out panoramic framing stays dense & vibrant
   const farRingCoords = [
     [-64, -64], [-42, -64], [-20, -64], [0, -64], [20, -64], [42, -64], [64, -64],
     [-64, -42], [64, -42], [-64, -20], [64, -20], [-64, 0], [64, 0],
@@ -1327,17 +1397,21 @@ function buildArk3DScene(T, empObj, meta) {
     if (fi % 5 === 2) {
       const fLawn = new T.Mesh(new T.BoxGeometry(14.0, 0.12, 14.0), parkGrassMat);
       fLawn.position.set(fx, 0.22, fz); syntheticCityGroup.add(fLawn);
-      addAppleMapsTree(T, syntheticCityGroup, fx - 3.2, fz - 2.4, 1.1, null, 'apple');
-      addAppleMapsTree(T, syntheticCityGroup, fx + 3.0, fz + 2.6, 1.0, null, 'apple');
+      addAppleMapsTree(T, syntheticCityGroup, fx - 3.2, fz - 2.4, 1.16, null, 'apple');
+      addAppleMapsTree(T, syntheticCityGroup, fx + 3.0, fz + 2.6, 1.08, null, 'apple');
+      addAppleMapsTree(T, syntheticCityGroup, fx + 0.4, fz - 0.6, 1.12, null, 'apple');
       return;
     }
-    [[-3.6, -3.2], [3.6, 3.4]].forEach(([dx, dz], si) => {
+    const fCourt = new T.Mesh(new T.BoxGeometry(8.0, 0.08, 8.0), parkGrassMat);
+    fCourt.position.set(fx, 0.20, fz); syntheticCityGroup.add(fCourt);
+    addAppleMapsTree(T, syntheticCityGroup, fx, fz, 0.96, null, 'apple');
+    [[-3.8, -3.4], [3.8, 3.6]].forEach(([dx, dz], si) => {
       const sKey = `far-${fi}-${si}-${seed}`;
       const r = ark3dHash(sKey);
       addAppleCityBuilding(T, syntheticCityGroup, {
         x: fx + dx, z: fz + dz,
-        w: 6.0 + r * 2.2, h: 3.2 + r * 7.8, d: 5.8 + (1 - r) * 2.0,
-        palette: palettes[(fi + si) % palettes.length],
+        w: 5.8 + r * 2.0, h: 3.4 + r * 7.6, d: 5.6 + (1 - r) * 1.8,
+        palette: palettes[(fi * 2 + si) % palettes.length],
         roofStyle: roofStyles[(fi + si) % roofStyles.length],
         seed: sKey,
         cornerShop: false,
@@ -1428,39 +1502,39 @@ function setArk3DSkyMode(mode) {
   const T = window.THREE;
   const presets = {
     day: {
-      bg: 0xe8f1fa, fog: 0xedf4fb, fogDens: 0.00135,
-      hemiSky: 0xf7fbff, hemiGnd: 0xbac4d0, hemiInt: 1.24,
-      sunCol: 0xfffcf4, sunInt: 1.56, sunPos: [36, 52, 28],
-      rimCol: 0xa8d6ff, rimInt: 0.34, cloudOp: 0.22,
-      roadCol: 0xd4dbe6, roadRough: 0.78, roadMetal: 0.04,
-      sidewalkCol: 0xf7f5ef, groundCol: 0xe9edf2, grassCol: 0xffffff,
-      exposure: 1.10
+      bg: 0xdce6f2, fog: 0xe2eaf4, fogDens: 0.00058,
+      hemiSky: 0xe6f2ff, hemiGnd: 0x7b81a4, hemiInt: 1.08,
+      sunCol: 0xfff3dc, sunInt: 1.68, sunPos: [38, 54, 26],
+      rimCol: 0x90beff, rimInt: 0.38, cloudOp: 0.16,
+      roadCol: 0xffffff, crossCol: 0x5c6174, roadRough: 0.84, roadMetal: 0.04,
+      sidewalkCol: 0xffffff, groundCol: 0xd5cfc2, grassCol: 0xffffff,
+      exposure: 1.06
     },
     sunset: {
-      bg: 0x523c52, fog: 0x6c4c5c, fogDens: 0.0030,
+      bg: 0x523c52, fog: 0x6c4c5c, fogDens: 0.0022,
       hemiSky: 0xffd0a4, hemiGnd: 0x3b3d52, hemiInt: 0.96,
       sunCol: 0xffa660, sunInt: 1.85, sunPos: [42, 16, 20],
       rimCol: 0x62b8ff, rimInt: 0.56, cloudOp: 0.18,
-      roadCol: 0x454a5c, roadRough: 0.65, roadMetal: 0.14,
-      sidewalkCol: 0xa89f9a, groundCol: 0x46485a, grassCol: 0x9bb878,
+      roadCol: 0xb8b2c4, crossCol: 0x454a5c, roadRough: 0.65, roadMetal: 0.14,
+      sidewalkCol: 0xc2b6ac, groundCol: 0x46485a, grassCol: 0x9bb878,
       exposure: 1.06
     },
     night: {
-      bg: 0x131930, fog: 0x1b2342, fogDens: 0.0036,
+      bg: 0x131930, fog: 0x1b2342, fogDens: 0.0028,
       hemiSky: 0x495f9c, hemiGnd: 0x1b223b, hemiInt: 0.82,
       sunCol: 0x86a8ff, sunInt: 0.85, sunPos: [-26, 36, -20],
       rimCol: 0x6b8cff, rimInt: 0.72, cloudOp: 0.05,
-      roadCol: 0x262e46, roadRough: 0.42, roadMetal: 0.28,
-      sidewalkCol: 0x4d5673, groundCol: 0x20273d, grassCol: 0x567458,
+      roadCol: 0x6c759c, crossCol: 0x262e46, roadRough: 0.42, roadMetal: 0.28,
+      sidewalkCol: 0x68728f, groundCol: 0x20273d, grassCol: 0x567458,
       exposure: 1.14
     },
     rain: {
-      bg: 0x36455c, fog: 0x4a5b73, fogDens: 0.0046,
+      bg: 0x36455c, fog: 0x4a5b73, fogDens: 0.0036,
       hemiSky: 0x8ea7c4, hemiGnd: 0x2d3748, hemiInt: 0.92,
       sunCol: 0xb6cce6, sunInt: 0.95, sunPos: [22, 38, 18],
       rimCol: 0x76b8f2, rimInt: 0.60, cloudOp: 0.34,
-      roadCol: 0x2d384a, roadRough: 0.16, roadMetal: 0.58,
-      sidewalkCol: 0x768294, groundCol: 0x384354, grassCol: 0x789c6c,
+      roadCol: 0x7c8aa3, crossCol: 0x2d384a, roadRough: 0.16, roadMetal: 0.58,
+      sidewalkCol: 0x909cad, groundCol: 0x384354, grassCol: 0x789c6c,
       exposure: 1.06
     }
   };
@@ -1488,7 +1562,7 @@ function setArk3DSkyMode(mode) {
     ark3d.cityMaterials.roadMat.color.setHex(pr.roadCol);
     ark3d.cityMaterials.roadMat.roughness = pr.roadRough;
     ark3d.cityMaterials.roadMat.metalness = pr.roadMetal;
-    ark3d.cityMaterials.crossMat.color.setHex(pr.roadCol);
+    ark3d.cityMaterials.crossMat.color.setHex(pr.crossCol || pr.roadCol);
     ark3d.cityMaterials.crossMat.roughness = pr.roadRough;
     ark3d.cityMaterials.crossMat.metalness = pr.roadMetal;
     ark3d.cityMaterials.sidewalkMat.color.setHex(pr.sidewalkCol);
@@ -1914,20 +1988,36 @@ function showArk3DRouteToPlace(pl) {
   const curve = new T.CatmullRomCurve3(cleanPts, false, 'catmullrom', 0.22);
   const rg = new T.Group();
 
-  // Crisp vibrant category-accented route tube + soft luminous outer halo
+  // Signature anywhere.place white-cased vivid route ribbon (flat white outer casing + vibrant core on top)
+  const flatPts = cleanPts.map(p => new T.Vector3(p.x, 0, p.z));
+  const flatCurve = new T.CatmullRomCurve3(flatPts, false, 'catmullrom', 0.22);
+
+  const shadowRibbon = new T.Mesh(
+    new T.TubeGeometry(flatCurve, 68, 0.72, 8, false),
+    new T.MeshBasicMaterial({ color: 0x142049, transparent: true, opacity: 0.26, depthWrite: false })
+  );
+  shadowRibbon.scale.y = 0.12;
+  shadowRibbon.position.y = 0.44;
+  shadowRibbon.renderOrder = 10;
+  rg.add(shadowRibbon);
+
+  const casing = new T.Mesh(
+    new T.TubeGeometry(flatCurve, 68, 0.56, 10, false),
+    new T.MeshBasicMaterial({ color: 0xffffff })
+  );
+  casing.scale.y = 0.16;
+  casing.position.y = 0.54;
+  casing.renderOrder = 11;
+  rg.add(casing);
+
   const tube = new T.Mesh(
-    new T.TubeGeometry(curve, 64, 0.30, 10, false),
+    new T.TubeGeometry(flatCurve, 68, 0.34, 10, false),
     new T.MeshBasicMaterial({ color: routeHex })
   );
-  tube.renderOrder = 12;
+  tube.scale.y = 0.18;
+  tube.position.y = 0.64;
+  tube.renderOrder = 13;
   rg.add(tube);
-
-  const halo = new T.Mesh(
-    new T.TubeGeometry(curve, 64, 0.68, 8, false),
-    new T.MeshBasicMaterial({ color: routeHex, transparent: true, opacity: 0.32, depthWrite: false })
-  );
-  halo.renderOrder = 11;
-  rg.add(halo);
 
   // Origin & Destination Beacon Rings (crisp double-ring Apple Maps pin base)
   [cleanPts[0], cleanPts[cleanPts.length - 1]].forEach((pt, idx) => {
@@ -2097,7 +2187,7 @@ async function loadRealOSMNeighborhoodAsync(T, empObj, meta) {
 
     const realGroup = new T.Group();
     const { cityPool, circleAOMat, roadMat, parkGrassMat } = ark3d.sharedCityAssets;
-    const palettes = ['warm', 'cool', 'clay', 'terracotta'];
+    const palettes = ['cream', 'sandstone', 'terracotta', 'sky', 'sage', 'warm'];
     const roofKeys = ['slate', 'warm', 'flat', 'hip'];
 
     // 1. Real OSM Park Polygons
@@ -2312,11 +2402,12 @@ function buildArk3DMarkerHtml(pl) {
   const isHero = pl.kind === 'hero';
   const shortDist = pl.shortDist || '';
   const isAct = ark3d.activePlaceId === pl.id;
+  const shortLabel = (pl.name || '').replace(/\s*\([^)]*\)\s*$/, '').trim().slice(0, isCat ? 22 : 24).replace(/[\s(·-]+$/, '');
   return `
     <button type="button" class="ark3d-marker ${isHero ? 'is-hero' : ''} ${isCat ? 'is-poi-cat' : ''} ${isAct ? 'is-active' : ''}" data-place-id="${pl.id}" data-kind="${pl.kind}" style="--pin-accent:${dotColor};" onclick="focusArk3DPlace('${pl.id}')">
       <span class="ark3d-pin-pill">
         <span class="ark3d-pin-ico">${ark3dKindIcon(pl.kind)}</span>
-        <span class="ark3d-marker-name">${pl.name.slice(0, isCat ? 22 : 26)}</span>
+        <span class="ark3d-marker-name">${shortLabel}</span>
         ${shortDist ? `<span class="ark3d-pin-dist">${shortDist}</span>` : ''}
       </span>
       <span class="ark3d-pin-stem" aria-hidden="true"></span>
