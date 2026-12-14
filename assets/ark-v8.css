@@ -1894,3 +1894,139 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   }
   .ark3d-detail-photo { display: none; }
 }
+
+/* ============ v20.0 — DIAGNOSIS AUDIENCE SWITCHER & ENRICHED ANALYTICS ============ */
+.ark-audience-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 9999px;
+  background: #F4F4F5;
+  border: 1px solid #E5E5E7;
+}
+.ark-audience-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border-radius: 9999px;
+  border: 0;
+  background: transparent;
+  color: #52525B;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease, box-shadow 150ms ease;
+  white-space: nowrap;
+}
+.ark-audience-tab:hover {
+  color: #111111;
+}
+.ark-audience-tab.is-active {
+  background: #111111;
+  color: #FFFFFF;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+}
+.ark-audience-tab.is-active .ark-reicon {
+  color: #FFFFFF;
+}
+
+/* Strategy Comparison Cards (Investor) */
+.ark-strategy-card {
+  border-radius: 16px;
+  border: 1px solid #E5E5E5;
+  background: #FFFFFF;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+.ark-strategy-card.is-best {
+  border-color: #111111;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+  background: #FAFAFA;
+}
+
+/* Door-to-Door Travel Time Tiles */
+.ark-d2d-tile {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 13px;
+  border-radius: 14px;
+  border: 1px solid #EBEBEB;
+  background: #FFFFFF;
+  transition: border-color 140ms ease, background 140ms ease;
+  cursor: pointer;
+  text-align: left;
+  width: 100%;
+}
+.ark-d2d-tile:hover {
+  border-color: #111111;
+  background: #FAFAFA;
+}
+
+/* Real Comparables Evidence Rows */
+.ark-comp-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 0.75fr) minmax(0, 0.9fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid #EBEBEB;
+  background: #FFFFFF;
+  transition: border-color 140ms ease, background 140ms ease;
+}
+.ark-comp-row:hover {
+  border-color: #CFCFCF;
+  background: #FAFAFA;
+}
+
+/* Stress Test Interactive Pills */
+.ark-stress-pill {
+  padding: 6px 12px;
+  border-radius: 9999px;
+  border: 1px solid #E2E2E2;
+  background: #FFFFFF;
+  color: #484848;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 140ms ease;
+  white-space: nowrap;
+}
+.ark-stress-pill:hover {
+  border-color: #111111;
+  color: #111111;
+}
+.ark-stress-pill.is-active {
+  background: #111111;
+  border-color: #111111;
+  color: #FFFFFF;
+}
+
+/* Historical Trend SVG Chart */
+.ark-trend-svg {
+  width: 100%;
+  height: 168px;
+  display: block;
+  overflow: visible;
+}
+
+@media (max-width: 640px) {
+  .ark-audience-tab {
+    padding: 6px 11px;
+    font-size: 12px;
+  }
+  .ark-comp-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 6px;
+  }
+}
+

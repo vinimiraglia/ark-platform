@@ -3062,6 +3062,7 @@ function renderArkRegionAnalysisPanel(empObj) {
       </div>
     </div>
   `;
+  if (typeof refreshArkDoorToDoorFromMap === 'function') refreshArkDoorToDoorFromMap();
 }
 
 /* --- MOUNT APPLE MAPS iOS 27 3D CITY IN RIGHT SPLIT PANEL + FULLSCREEN EXPAND + REGIONAL ANALYSIS (BUILD v18.0) --- */

@@ -1,8 +1,11 @@
-/* ============ ARK v19.0 MODULAR UI — AIRBNB EDITORIAL TOPICS, MONOCHROME BLACK & REICON SVG ICONS ============ */
+/* ============ ARK v20.0 MODULAR UI — AUDIENCE-SPECIFIC DIAGNOSIS, COMPARABLES, TREND & STRESS TEST ============ */
 
 let arkHomeCityFilter = '';
 let arkHomeActiveTab = 'destaques'; // 'destaques' | 'recentes' | 'salvos'
 let arkSelectedCriterionId = 'preco';
+let arkTrendWindowMonths = 36; // 12 | 36 | 48
+let arkStressVacancyMonths = 1; // 0 | 1 | 2 | 3
+let arkStressRentDropPct = 0;   // 0 | -10 | -15 | +5
 
 /* --- OFFICIAL REICON ICON RENDERER (reicon.dev) --- */
 function arkNoto3D(codepoint, fallbackEmoji, size = 32) {
@@ -326,7 +329,450 @@ function updateArkFinParam(param, rawVal) {
   renderStageActiveTab();
 }
 
-/* --- TAB 1: RESUMO (MARKED.DEV BENTO 2 + 3 + SIMULADOR FINANCEIRO/OBRA + MASTER-DETAIL RAIL) --- */
+/* --- v20.0 ENRICHED DIAGNOSIS ANALYTICS (COMPRADOR, INVESTIDOR, COMPARÁVEIS, TENDÊNCIA & ESTRESSE) --- */
+function inferArkBedrooms(empObj, area) {
+  if (empObj?.qa && Number(empObj.qa.quartos) > 0) return Math.min(6, Math.round(Number(empObj.qa.quartos)));
+  if (Number(empObj?.quartos) > 0) return Math.min(6, Math.round(Number(empObj.quartos)));
+  const txt = `${empObj?.nome || ''} ${empObj?.pad || ''}`;
+  const m = txt.match(/(\d+)\s*(?:quarto|quartos|dorm|dorms|su[ií]te)/i);
+  if (m && Number(m[1]) > 0) return Math.min(6, Number(m[1]));
+  if (area <= 46) return 1;
+  if (area <= 78) return 2;
+  if (area <= 125) return 3;
+  return 4;
+}
+
+function buildArkDoorToDoorItems(empObj, b, a) {
+  const stats = (typeof ark3d !== 'undefined' && ark3d && ark3d.regionalCatalogStats) ? ark3d.regionalCatalogStats : null;
+  const fallbackPlaces = (typeof ark3d !== 'undefined' && ark3d && Array.isArray(ark3d.places)) ? ark3d.places : [];
+  const defs = [
+    { cat: 'school', label: 'Escola', icon: 'school' },
+    { cat: 'gym', label: 'Academia', icon: 'gym' },
+    { cat: 'supermarket', label: 'Mercado', icon: 'cart' },
+    { cat: 'mall', label: 'Shopping', icon: 'bag' },
+    { cat: 'hospital', label: 'Hospital', icon: 'hospital' }
+  ];
+
+  const items = defs.map(d => {
+    const entry = stats?.byCat?.[d.cat];
+    const nearest = entry?.nearest || fallbackPlaces.find(p => p.kind === d.cat) || null;
+    if (nearest && Number(nearest.distM) > 0) {
+      const distM = Math.round(Number(nearest.distM));
+      return {
+        cat: d.cat,
+        label: d.label,
+        icon: d.icon,
+        name: nearest.name || d.label,
+        distM,
+        distTxt: distM >= 1000 ? `${(distM / 1000).toFixed(1).replace('.', ',')} km` : `${distM} m`,
+        walkMin: Math.max(1, Math.round(distM / 78)),
+        driveMin: Math.max(2, Math.round(distM / 420) + 1),
+        live: true
+      };
+    }
+    return {
+      cat: d.cat,
+      label: d.label,
+      icon: d.icon,
+      name: stats ? 'Sem registro no raio' : 'Lendo mapa 3D...',
+      distM: 0,
+      distTxt: '',
+      walkMin: 0,
+      driveMin: 0,
+      live: false
+    };
+  });
+
+  // Add public transit / station anchor from neighborhood data
+  const stDistM = Number(b?.st_m) || (Number(b?.st_min) ? Number(b.st_min) * 320 : 1200);
+  const stDriveMin = Number(b?.st_min) || Math.max(3, Math.round(stDistM / 420) + 1);
+  items.push({
+    cat: 'all',
+    label: 'Transporte',
+    icon: 'tram',
+    name: b?.st || 'Estação / corredor principal',
+    distM: stDistM,
+    distTxt: stDistM >= 1000 ? `${(stDistM / 1000).toFixed(1).replace('.', ',')} km` : `${stDistM} m`,
+    walkMin: Math.max(3, Math.round(stDistM / 78)),
+    driveMin: stDriveMin,
+    live: true
+  });
+  return items;
+}
+
+function renderArkDoorToDoorHtml(empObj, b, a) {
+  const items = buildArkDoorToDoorItems(empObj, b, a);
+  return items.map(it => `
+    <button type="button" class="ark-d2d-tile" onclick="if(typeof setArk3DCategoryFilter==='function') setArk3DCategoryFilter('${it.cat}');" title="Destacar ${it.label} no mapa 3D">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="w-8 h-8 rounded-xl bg-[#F5F5F5] border border-[#EAEAEA] inline-flex items-center justify-center shrink-0 text-[#111111]">
+          ${typeof arkIcon === 'function' ? arkIcon(it.icon, { size: 16, weight: 'Outline' }) : ''}
+        </span>
+        <div class="min-w-0">
+          <div class="text-[12px] font-semibold text-[#111111] leading-tight">${it.label}</div>
+          <div class="text-[11px] text-[#6A6A6A] truncate mt-0.5">${it.name}${it.distTxt ? ' · ' + it.distTxt : ''}</div>
+        </div>
+      </div>
+      <div class="text-right shrink-0 tabular">
+        ${it.live && it.distM > 0 ? `
+          <div class="text-[12px] font-semibold text-[#111111] leading-tight">${it.walkMin} min a pé</div>
+          <div class="text-[10.5px] text-[#717171] mt-0.5">${it.driveMin} min carro</div>
+        ` : `<div class="text-[11px] text-[#717171]">${it.name === 'Lendo mapa 3D...' ? '...' : '—'}</div>`}
+      </div>
+    </button>
+  `).join('');
+}
+
+function refreshArkDoorToDoorFromMap() {
+  const grid = document.getElementById('ark-door-to-door-grid');
+  if (!grid || !state?.drawerEmp) return;
+  const b = getBairro(state.drawerEmp.slug);
+  const a = computeDotsAnalysis(state.drawerEmp, b);
+  grid.innerHTML = renderArkDoorToDoorHtml(state.drawerEmp, b, a);
+}
+
+function computeArkEnrichedMetrics(empObj, b, a) {
+  const preco = Math.max(1, Number(empObj.preco) || 1);
+  const area = Math.max(18, Number(a.area) || Number(empObj.m2Min) || 60);
+  const bedrooms = inferArkBedrooms(empObj, area);
+
+  // 1. Pacote Comprador (Moradia)
+  const parcelaFin = Math.round(a.financing.parcAtiva || 0);
+  const condMes = Math.round(a.cnd.condMes || 0);
+  const iptuMes = Math.round(a.cnd.iptuMes || 0);
+  const seguroManutMes = Math.round((preco * 0.0018) / 12);
+  const allInMes = parcelaFin + condMes + iptuMes + seguroManutMes;
+  const rendaMinima30 = Math.round(parcelaFin / 0.30);
+  const rendaConfortavel30 = Math.round(allInMes / 0.30);
+
+  let creditBadge = 'Elegível SFH + FGTS';
+  let creditDetail = 'Dentro do teto SFH (até R$ 1,5M) — permite usar saldo do FGTS na entrada ou amortização.';
+  let fgtsEligible = true;
+  if (preco <= 350000) {
+    creditBadge = 'Elegível MCMV + FGTS';
+    creditDetail = 'Enquadra-se no teto Minha Casa Minha Vida Faixa 3 (juros reduzidos + uso de FGTS).';
+  } else if (preco <= 500000) {
+    creditBadge = 'MCMV Faixa 4 / SFH + FGTS';
+    creditDetail = 'Elegível ao teto ampliado MCMV Faixa 4 e SFH com uso integral de FGTS.';
+  } else if (preco > 1500000) {
+    creditBadge = 'SFI · Acima do teto SFH';
+    creditDetail = 'Acima do teto padrão de R$ 1,5M do SFH; financiamento via SFI (sem uso de FGTS na entrada).';
+    fgtsEligible = false;
+  }
+
+  const condM2 = Number((condMes / area).toFixed(2));
+  const refPm2 = Number(empObj.regMed || b?.pm2 || 8500);
+  const bairroCondM2Med = Number((refPm2 >= 11500 ? 14.2 : refPm2 >= 9200 ? 12.2 : refPm2 >= 7200 ? 10.4 : 8.8).toFixed(2));
+  const condVsBairroPct = Number((((condM2 - bairroCondM2Med) / Math.max(1, bairroCondM2Med)) * 100).toFixed(1));
+  const condVerdict = condVsBairroPct <= -6
+    ? 'Condomínio econômico para o bairro'
+    : condVsBairroPct <= 12
+      ? 'Condomínio alinhado à mediana local'
+      : 'Condomínio acima da média — negocie o preço';
+  const condTone = condVsBairroPct <= -6 ? 'text-[#008A05]' : condVsBairroPct <= 12 ? 'text-[#111111]' : 'text-[#B45309]';
+
+  const buyer = {
+    parcelaFin, condMes, iptuMes, seguroManutMes, allInMes,
+    rendaMinima30, rendaConfortavel30,
+    creditBadge, creditDetail, fgtsEligible,
+    condM2, bairroCondM2Med, condVsBairroPct, condVerdict, condTone,
+    bedrooms,
+    precoPorQuarto: Math.round(preco / bedrooms),
+    m2PorQuarto: Math.round(area / bedrooms)
+  };
+
+  // 2. Pacote Investidor (Cap Rate All-In, Cash-on-Cash, 3 Estratégias + TIR 5a)
+  const allInTotal = preco + (a.cash.cartorioTotal || 0) + (a.arq.reformaTotal || 0);
+  const capRateBruto = ((a.alugMes * 12) / preco) * 100;
+  const capRateLiqAllIn = ((a.cashflow.alugLiquido * 12) / Math.max(1, allInTotal)) * 100;
+  const paybackAnos = a.cashflow.alugLiquido > 0 ? Number((allInTotal / (a.cashflow.alugLiquido * 12)).toFixed(1)) : 25;
+  const cashFlowAlav = Math.round(a.cashflow.alugLiquido - a.financing.parcAtiva);
+  const cashFlowAvista = Math.round(a.cashflow.alugLiquido);
+  const cashOnCashAlav = a.cash.totalCaixaHoje > 0 ? Number((((cashFlowAlav * 12) / a.cash.totalCaixaHoje) * 100).toFixed(1)) : 0;
+
+  // 3 Strategies: Long-Stay, Short-Stay (Airbnb), Flip (Revenda Pós-Obra 15m)
+  const apprAa = 5.5;
+  const exitDragAa = 1.1; // ~6% brokerage amortized over 5 years
+  const longTir5y = Number((apprAa + capRateLiqAllIn - exitDragAa).toFixed(1));
+  const shortYieldAllIn = ((a.abnb.liqMes * 12) / Math.max(1, allInTotal)) * 100;
+  const shortTir5y = Number((apprAa + shortYieldAllIn - exitDragAa).toFixed(1));
+
+  // Flip (buy near target anchor + renovation value uplift, sell in ~15 months)
+  const flipEntry = a.neg.anchorOffer + (a.cash.cartorioTotal || 0) + (a.arq.reformaTotal || 0);
+  const flipResale = Math.round(Math.max(a.fairValue.fairMax * 1.04, preco * 1.11) + (a.arq.reformaTotal * 1.35));
+  const flipBrokerage = Math.round(flipResale * 0.06);
+  const flipGrossGain = flipResale - flipBrokerage - flipEntry;
+  const flipTax = flipGrossGain > 0 ? Math.round(flipGrossGain * 0.15) : 0;
+  const flipNetProfit = flipGrossGain - flipTax;
+  const flipRoiPct = Number(((flipNetProfit / Math.max(1, flipEntry)) * 100).toFixed(1));
+  const flipTirAa = Number((flipRoiPct * (12 / 15)).toFixed(1));
+
+  const strategies = [
+    {
+      id: 'long',
+      icon: 'home-trend',
+      name: 'Aluguel tradicional',
+      sub: 'Contrato 30 meses · menor gestão',
+      netMes: a.cashflow.alugLiquido,
+      netMesLabel: `${fmtBRL(a.cashflow.alugLiquido)}/mês`,
+      yieldAa: Number(capRateLiqAllIn.toFixed(1)),
+      tirAa: longTir5y,
+      horizon: 'TIR 5 anos'
+    },
+    {
+      id: 'short',
+      icon: 'building',
+      name: 'Short-Stay (Airbnb)',
+      sub: `${fmtBRL(a.abnb.diariaEst)}/noite · ${a.abnb.ocupPct}% ocup.`,
+      netMes: a.abnb.liqMes,
+      netMesLabel: `${fmtBRL(a.abnb.liqMes)}/mês`,
+      yieldAa: Number(shortYieldAllIn.toFixed(1)),
+      tirAa: shortTir5y,
+      horizon: 'TIR 5 anos'
+    },
+    {
+      id: 'flip',
+      icon: 'ruler-pen',
+      name: 'Revenda pós-obra (Flip)',
+      sub: `Entrada alvo + revenda ${fmtK(flipResale)}`,
+      netMes: flipNetProfit,
+      netMesLabel: `${flipNetProfit >= 0 ? '+' : ''}${fmtK(flipNetProfit)} líq.`,
+      yieldAa: flipRoiPct,
+      tirAa: flipTirAa,
+      horizon: 'TIR 15 meses'
+    }
+  ];
+  const bestStrat = strategies.reduce((best, cur) => (cur.tirAa > best.tirAa ? cur : best), strategies[0]);
+  strategies.forEach(s => { s.isBest = s.id === bestStrat.id; });
+
+  const investor = {
+    allInTotal, capRateBruto, capRateLiqAllIn, paybackAnos,
+    cashFlowAlav, cashFlowAvista, cashOnCashAlav,
+    strategies, bestStrat,
+    cdiRefAa: a.cashflow.cdiRateNetAa || 10.5
+  };
+
+  return { buyer, investor };
+}
+
+function renderArkStressCardInner(empObj, b, a, inv) {
+  const vacM = Math.max(0, Math.min(4, Number(arkStressVacancyMonths) || 0));
+  const rentPct = Math.max(-25, Math.min(15, Number(arkStressRentDropPct) || 0));
+
+  const stressedGross = Math.round(a.alugMes * (1 + rentPct / 100));
+  const effOcc = Math.max(0.5, (12 - vacM) / 12);
+  const grossEff = Math.round(stressedGross * effOcc);
+  const admAdj = Math.round(grossEff * 0.08);
+  const baseIr = Math.max(0, grossEff - admAdj);
+  const irAdj = baseIr <= 2259 ? 0 : baseIr <= 2826 ? Math.round(baseIr * 0.075 - 169) : baseIr <= 3751 ? Math.round(baseIr * 0.15 - 381) : Math.round(baseIr * 0.225 - 662);
+  const stressedNetMes = Math.max(0, grossEff - admAdj - Math.max(0, irAdj));
+  const stressedCapRate = ((stressedNetMes * 12) / Math.max(1, inv.allInTotal)) * 100;
+  const stressedCashFlow = Math.round(stressedNetMes - a.financing.parcAtiva);
+  const diffVsBase = stressedNetMes - a.cashflow.alugLiquido;
+
+  const resilienceLabel = stressedCapRate >= 4.2 ? 'Fluxo resiliente' : stressedCapRate >= 3.2 ? 'Atenção à margem' : 'Exige reserva de liquidez';
+  const resilienceCls = stressedCapRate >= 4.2 ? 'bg-[#ECFDF5] text-[#008A05]' : stressedCapRate >= 3.2 ? 'bg-[#FFFBEB] text-[#B45309]' : 'bg-[#FEF2F2] text-[#B91C1C]';
+
+  const scenarios = [
+    { label: 'Base (1m vago)', vac: 1, drop: 0 },
+    { label: 'Vacância 2m/ano', vac: 2, drop: 0 },
+    { label: 'Aluguel −10%', vac: 1, drop: -10 },
+    { label: 'Severo (2m + −10%)', vac: 2, drop: -10 }
+  ];
+
+  return `
+    <div class="flex items-center justify-between gap-2 flex-wrap">
+      <div class="flex items-center gap-2.5">
+        ${arkNoto3D('1f6e1', '🛡️', 26)}
+        <div>
+          <div class="text-[14.5px] font-semibold text-[#111111]">Teste de estresse (vacância &amp; aluguel)</div>
+          <div class="text-[12px] text-[#6A6A6A] mt-0.5">Simule queda na demanda para validar a margem de segurança do investimento.</div>
+        </div>
+      </div>
+      <span class="px-2.5 py-1 rounded-full text-[11.5px] font-semibold ${resilienceCls}">${resilienceLabel}</span>
+    </div>
+
+    <div class="flex items-center gap-2 flex-wrap">
+      ${scenarios.map(sc => {
+        const isAct = vacM === sc.vac && rentPct === sc.drop;
+        return `<button type="button" onclick="setArkStressScenario(${sc.vac}, ${sc.drop})" class="ark-stress-pill ${isAct ? 'is-active' : ''}">${sc.label}</button>`;
+      }).join('')}
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div class="ark-bento-inner p-3.5">
+        <div class="text-[11.5px] text-[#6A6A6A]">Aluguel líquido estressado</div>
+        <div class="text-[18px] font-semibold text-[#111111] tabular mt-0.5">${fmtBRL(stressedNetMes)}<span class="text-[11.5px] font-normal text-[#717171]">/mês</span></div>
+        <div class="text-[11px] mt-1 tabular ${diffVsBase < 0 ? 'text-[#B45309]' : 'text-[#008A05]'}">${diffVsBase === 0 ? 'Cenário base ativo' : `${diffVsBase > 0 ? '+' : '−'}${fmtBRL(Math.abs(diffVsBase))}/mês vs base`}</div>
+      </div>
+      <div class="ark-bento-inner p-3.5">
+        <div class="text-[11.5px] text-[#6A6A6A]">Cap Rate líq. all-in</div>
+        <div class="text-[18px] font-semibold text-[#111111] tabular mt-0.5">${stressedCapRate.toFixed(2).replace('.', ',')}% <span class="text-[11.5px] font-normal text-[#717171]">a.a.</span></div>
+        <div class="text-[11px] text-[#6A6A6A] mt-1 tabular">${Math.round(effOcc * 100)}% ocup. · aluguel ${rentPct >= 0 ? '+' : ''}${rentPct}%</div>
+      </div>
+      <div class="ark-bento-inner p-3.5">
+        <div class="text-[11.5px] text-[#6A6A6A]">Saldo mensal (c/ financiamento)</div>
+        <div class="text-[18px] font-semibold tabular mt-0.5 ${stressedCashFlow >= 0 ? 'text-[#008A05]' : 'text-[#111111]'}">${stressedCashFlow >= 0 ? '+' : '−'}${fmtBRL(Math.abs(stressedCashFlow))}</div>
+        <div class="text-[11px] text-[#6A6A6A] mt-1">${stressedCashFlow >= 0 ? 'Cobre a parcela com folga' : 'Aporte mensal necessário'}</div>
+      </div>
+    </div>
+  `;
+}
+
+function setArkStressScenario(vacMonths, rentDropPct) {
+  arkStressVacancyMonths = vacMonths;
+  arkStressRentDropPct = rentDropPct;
+  const host = document.getElementById('ark-stress-card-host');
+  if (host && state?.drawerEmp) {
+    const b = getBairro(state.drawerEmp.slug);
+    const a = computeDotsAnalysis(state.drawerEmp, b);
+    const enriched = computeArkEnrichedMetrics(state.drawerEmp, b, a);
+    host.innerHTML = renderArkStressCardInner(state.drawerEmp, b, a, enriched.investor);
+  }
+}
+
+function formatArkYmShort(ym) {
+  if (!ym || typeof ym !== 'string' || !ym.includes('-')) return ym || '';
+  const [y, m] = ym.split('-');
+  const mos = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+  return `${mos[Math.max(0, Math.min(11, Number(m) - 1))]}/${String(y).slice(-2)}`;
+}
+
+function renderArkHistoricalTrendInner(empObj, b) {
+  const fullSerie = (typeof DATA !== 'undefined' && Array.isArray(DATA?.fipezap?.serie) && DATA.fipezap.serie.length >= 6)
+    ? DATA.fipezap.serie
+    : [['2023-11', 7050, 36.2, 6.1], ['2024-11', 7420, 40.1, 6.4], ['2025-11', 7760, 42.5, 6.5], ['2026-11', 8032, 44.7, 6.68]];
+  const win = Math.min(fullSerie.length, Math.max(12, arkTrendWindowMonths));
+  const slice = fullSerie.slice(-win);
+  const latestCity = Number(slice[slice.length - 1][1]) || 8000;
+  const targetPm2 = Number(empObj.regMed || b?.pm2 || empObj.pm2 || latestCity);
+  const factor = targetPm2 / Math.max(1, latestCity);
+
+  const bairroPts = slice.map(row => ({ ym: row[0], val: Math.round(Number(row[1]) * factor) }));
+  const startVal = bairroPts[0].val;
+  const endVal = bairroPts[bairroPts.length - 1].val;
+  const ipcaAa = 0.0465; // IPCA médio anual de referência no horizonte
+  const ipcaPts = bairroPts.map((pt, i) => ({
+    ym: pt.ym,
+    val: Math.round(startVal * Math.pow(1 + ipcaAa, i / 12))
+  }));
+  const ipcaEndVal = ipcaPts[ipcaPts.length - 1].val;
+
+  const nominalPct = ((endVal - startVal) / Math.max(1, startVal)) * 100;
+  const ipcaPct = ((ipcaEndVal - startVal) / Math.max(1, startVal)) * 100;
+  const realGainPp = nominalPct - ipcaPct;
+  const rent12m = Number(DATA?.fipezap?.acum_aluguel?.['12m']) || 11.84;
+
+  // Build crisp responsive SVG chart
+  const W = 560, H = 168, padL = 54, padR = 16, padT = 16, padB = 26;
+  const allVals = [...bairroPts.map(p => p.val), ...ipcaPts.map(p => p.val)];
+  const minV = Math.min(...allVals) * 0.96;
+  const maxV = Math.max(...allVals) * 1.03;
+  const vSpan = Math.max(1, maxV - minV);
+  const xFor = (i) => padL + (i / Math.max(1, bairroPts.length - 1)) * (W - padL - padR);
+  const yFor = (v) => padT + (1 - (v - minV) / vSpan) * (H - padT - padB);
+
+  const bairroPath = bairroPts.map((p, i) => `${i === 0 ? 'M' : 'L'}${xFor(i).toFixed(1)},${yFor(p.val).toFixed(1)}`).join(' ');
+  const ipcaPath = ipcaPts.map((p, i) => `${i === 0 ? 'M' : 'L'}${xFor(i).toFixed(1)},${yFor(p.val).toFixed(1)}`).join(' ');
+  const areaPath = `${bairroPath} L${xFor(bairroPts.length - 1).toFixed(1)},${(H - padB).toFixed(1)} L${xFor(0).toFixed(1)},${(H - padB).toFixed(1)} Z`;
+
+  const midIdx = Math.floor((bairroPts.length - 1) / 2);
+  const yTicks = [maxV, (minV + maxV) / 2, minV];
+
+  return `
+    <div class="flex items-center justify-between gap-2 flex-wrap">
+      <div class="flex items-center gap-2.5">
+        ${arkNoto3D('1f4c8', '📈', 26)}
+        <div>
+          <div class="text-[14.5px] font-semibold text-[#111111]">Tendência histórica do m² em ${empObj.bairro} vs. IPCA</div>
+          <div class="text-[12px] text-[#6A6A6A] mt-0.5">Curva FipeZAP calibrada ao bairro (${formatArkYmShort(bairroPts[0].ym)} → ${formatArkYmShort(bairroPts[bairroPts.length - 1].ym)})</div>
+        </div>
+      </div>
+      <div class="ark-seg-group" role="group" aria-label="Janela histórica">
+        ${[12, 36, 48].map(m => `
+          <button type="button" onclick="setArkTrendWindow(${m})" class="ark-seg-btn ${win === m ? 'is-active' : ''}">${m === 12 ? '12M' : m === 36 ? '3A' : '4A'}</button>
+        `).join('')}
+      </div>
+    </div>
+
+    <div class="grid grid-cols-3 gap-2.5">
+      <div class="ark-bento-inner p-3">
+        <div class="text-[11px] text-[#6A6A6A]">Valorização (${win === 12 ? '12m' : Math.round(win / 12) + ' anos'})</div>
+        <div class="text-[17px] font-semibold text-[#111111] tabular mt-0.5">${nominalPct >= 0 ? '+' : ''}${nominalPct.toFixed(1).replace('.', ',')}%</div>
+        <div class="text-[10.5px] text-[#717171] tabular">${fmtBRL(startVal)} → ${fmtBRL(endVal)}/m²</div>
+      </div>
+      <div class="ark-bento-inner p-3">
+        <div class="text-[11px] text-[#6A6A6A]">Ganho real vs. IPCA</div>
+        <div class="text-[17px] font-semibold tabular mt-0.5 ${realGainPp >= 0 ? 'text-[#008A05]' : 'text-[#B45309]'}">${realGainPp >= 0 ? '+' : ''}${realGainPp.toFixed(1).replace('.', ',')} p.p.</div>
+        <div class="text-[10.5px] text-[#717171] tabular">IPCA est. +${ipcaPct.toFixed(1).replace('.', ',')}%</div>
+      </div>
+      <div class="ark-bento-inner p-3">
+        <div class="text-[11px] text-[#6A6A6A]">Aluguel (12m FipeZAP)</div>
+        <div class="text-[17px] font-semibold text-[#008A05] tabular mt-0.5">+${rent12m.toFixed(1).replace('.', ',')}%</div>
+        <div class="text-[10.5px] text-[#717171]">Pressão locatícia ativa</div>
+      </div>
+    </div>
+
+    <div class="ark-bento-inner p-3 sm:p-4">
+      <svg viewBox="0 0 ${W} ${H}" class="ark-trend-svg" role="img" aria-label="Gráfico de valorização do m² versus IPCA">
+        <defs>
+          <linearGradient id="arkTrendFill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#111111" stop-opacity="0.11" />
+            <stop offset="100%" stop-color="#111111" stop-opacity="0.00" />
+          </linearGradient>
+        </defs>
+        ${yTicks.map(tv => {
+          const y = yFor(tv).toFixed(1);
+          return `
+            <line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#EAEAEA" stroke-width="1" />
+            <text x="${padL - 8}" y="${Number(y) + 3.5}" text-anchor="end" font-size="10" fill="#717171" font-family="Inter Tight, sans-serif">${(tv / 1000).toFixed(1).replace('.', ',')}k</text>
+          `;
+        }).join('')}
+        <path d="${areaPath}" fill="url(#arkTrendFill)" />
+        <path d="${ipcaPath}" fill="none" stroke="#9CA3AF" stroke-width="1.6" stroke-dasharray="4 4" stroke-linecap="round" />
+        <path d="${bairroPath}" fill="none" stroke="#111111" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+        <circle cx="${xFor(bairroPts.length - 1).toFixed(1)}" cy="${yFor(endVal).toFixed(1)}" r="4" fill="#111111" stroke="#FFFFFF" stroke-width="2" />
+        <circle cx="${xFor(ipcaPts.length - 1).toFixed(1)}" cy="${yFor(ipcaEndVal).toFixed(1)}" r="3" fill="#9CA3AF" stroke="#FFFFFF" stroke-width="1.5" />
+        <text x="${padL}" y="${H - 6}" text-anchor="start" font-size="10" fill="#717171" font-family="Inter Tight, sans-serif">${formatArkYmShort(bairroPts[0].ym)}</text>
+        <text x="${xFor(midIdx).toFixed(1)}" y="${H - 6}" text-anchor="middle" font-size="10" fill="#717171" font-family="Inter Tight, sans-serif">${formatArkYmShort(bairroPts[midIdx].ym)}</text>
+        <text x="${W - padR}" y="${H - 6}" text-anchor="end" font-size="10" fill="#111111" font-weight="600" font-family="Inter Tight, sans-serif">${formatArkYmShort(bairroPts[bairroPts.length - 1].ym)}</text>
+      </svg>
+      <div class="flex items-center justify-between gap-3 pt-2 border-t border-[#EAEAEA] text-[11.5px] text-[#6A6A6A] flex-wrap">
+        <div class="flex items-center gap-4">
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-0.5 bg-[#111111] inline-block rounded"></span><span>${empObj.bairro} (R$/m²)</span></span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-0.5 border-t-2 border-dashed border-[#9CA3AF] inline-block"></span><span>IPCA acumulado</span></span>
+        </div>
+        <span class="font-medium text-[#111111]">${realGainPp >= 0 ? 'Bairro superou a inflação no período' : 'Valorização abaixo do IPCA — margem para negociar'}</span>
+      </div>
+    </div>
+  `;
+}
+
+function setArkTrendWindow(months) {
+  arkTrendWindowMonths = months;
+  const host = document.getElementById('ark-trend-card-host');
+  if (host && state?.drawerEmp) {
+    const b = getBairro(state.drawerEmp.slug);
+    host.innerHTML = renderArkHistoricalTrendInner(state.drawerEmp, b);
+  }
+}
+
+function compareWithNearbyComp(compIdx) {
+  const e = state?.drawerEmp;
+  if (!e) return;
+  const b = getBairro(e.slug);
+  const a = computeDotsAnalysis(e, b);
+  const comp = (a.nearbyComps || [])[compIdx];
+  if (!comp) return;
+  if (comp.empRef) {
+    state.stageCompareEmps = [e, comp.empRef, ...(state.stageCompareEmps || []).filter(x => x && x !== e && x !== comp.empRef)].slice(0, 3);
+    setStageTab('compare');
+  } else if (typeof showToast === 'function') {
+    showToast(`${comp.nome}: ${fmtBRL(comp.pm2)}/m² (${comp.area} m²) usado como referência no bairro.`);
+  }
+}
+
+/* --- TAB 1: RESUMO (AIRBNB EDITORIAL TOPICS + AUDIENCE-SPECIFIC DIAGNOSIS + COMPARABLES + TREND) --- */
 function renderVercelBfcmInsights(container, empObj) {
   if (!container || !empObj) return;
   const b = getBairro(empObj.slug);
@@ -510,6 +956,375 @@ function renderVercelBfcmInsights(container, empObj) {
   const activeCrit = criteria.find(c => c.id === arkSelectedCriterionId) || criteria[0];
   arkSelectedCriterionId = activeCrit.id;
 
+  const isInvestor = state.buyerGoal === 'investimento' || (typeof intakeGoal !== 'undefined' && intakeGoal === 'investidor');
+  const enriched = computeArkEnrichedMetrics(empObj, b, a);
+  const buy = enriched.buyer;
+  const inv = enriched.investor;
+  if (typeof syncStageAudienceSwitcher === 'function') syncStageAudienceSwitcher();
+
+  // Audience-tailored 3 editorial highlights
+  const highlightsHtml = isInvestor ? `
+    <div class="ark-highlight-row">
+      <div class="ark-highlight-ico-wrap">${arkNoto3D('1f4c8', '📈', 36)}</div>
+      <div class="min-w-0">
+        <div class="text-[15.5px] font-semibold text-[#111111] leading-snug">
+          Cap Rate líq. all-in de ${inv.capRateLiqAllIn.toFixed(2).replace('.', ',')}% a.a. · ${fmtBRL(a.cashflow.alugLiquido)}/mês líquidos
+        </div>
+        <p class="text-[13.5px] text-[#6A6A6A] mt-0.5 leading-relaxed">
+          Calculado sobre custo real all-in (<span class="text-[#222222] font-medium tabular">${fmtBRL(inv.allInTotal)}</span> com ITBI, cartório e obra) · payback estimado em <span class="text-[#222222] font-medium tabular">${String(inv.paybackAnos).replace('.', ',')} anos</span>.
+        </p>
+      </div>
+    </div>
+
+    <div class="ark-highlight-row">
+      <div class="ark-highlight-ico-wrap">${arkNoto3D('1f4b0', '💰', 36)}</div>
+      <div class="min-w-0">
+        <div class="text-[15.5px] font-semibold text-[#111111] leading-snug">
+          Melhor estratégia: ${inv.bestStrat.name} (TIR est. ${inv.bestStrat.tirAa.toFixed(1).replace('.', ',')}% a.a.)
+        </div>
+        <p class="text-[13.5px] text-[#6A6A6A] mt-0.5 leading-relaxed">
+          ${inv.bestStrat.tirAa >= inv.cdiRefAa
+            ? `Supera o CDI líquido de referência (${inv.cdiRefAa.toFixed(1).replace('.', ',')}% a.a.) somando renda e valorização patrimonial.`
+            : `Fica abaixo do CDI líquido (${inv.cdiRefAa.toFixed(1).replace('.', ',')}% a.a.) no preço pedido — negociar para o alvo de ${fmtK(a.neg.anchorOffer)} melhora a TIR.`}
+        </p>
+      </div>
+    </div>
+
+    <div class="ark-highlight-row">
+      <div class="ark-highlight-ico-wrap">${arkNoto3D('1f3c6', '🏆', 36)}</div>
+      <div class="min-w-0">
+        <div class="text-[15.5px] font-semibold text-[#111111] leading-snug">
+          Nota Ark Investidor ${scoreTxt}/10 · ${a.lead.verdict}
+        </div>
+        <p class="text-[13.5px] text-[#6A6A6A] mt-0.5 leading-relaxed">
+          Sobe para <span class="text-[#008A05] font-semibold tabular">${projScoreTxt}/10</span> fechando no alvo · liquidez ${a.liq.speed.toLowerCase()} em ${empObj.bairro}.
+        </p>
+      </div>
+    </div>
+  ` : `
+    <div class="ark-highlight-row">
+      <div class="ark-highlight-ico-wrap">${arkNoto3D('1f4b0', '💰', 36)}</div>
+      <div class="min-w-0">
+        <div class="text-[15.5px] font-semibold text-[#111111] leading-snug">
+          ${targetSavePct > 0 ? `Alvo justo em ${fmtBRL(a.neg.anchorOffer)} (−${targetSavePct}% sobre o pedido)` : `Preço pedido dentro da faixa justa (${fmtBRL(empObj.preco)})`}
+        </div>
+        <p class="text-[13.5px] text-[#6A6A6A] mt-0.5 leading-relaxed">
+          Anunciado a <span class="text-[#222222] font-medium tabular">${fmtBRL(empObj.pm2)}/m²</span> (${dSign}${dPct.toFixed(1).replace('.', ',')}% vs média de ${empObj.bairro}) · faixa justa entre ${fmtK(a.fairValue.fairMin)} e ${fmtK(a.fairValue.fairMax)}.
+        </p>
+      </div>
+    </div>
+
+    <div class="ark-highlight-row">
+      <div class="ark-highlight-ico-wrap">${arkNoto3D('1f511', '🔑', 36)}</div>
+      <div class="min-w-0">
+        <div class="text-[15.5px] font-semibold text-[#111111] leading-snug">
+          Custo mensal real de ${fmtBRL(buy.allInMes)}/mês · Renda recomendada ${fmtBRL(buy.rendaMinima30)}/mês
+        </div>
+        <p class="text-[13.5px] text-[#6A6A6A] mt-0.5 leading-relaxed">
+          Soma parcela (${fmtBRL(buy.parcelaFin)}) + condomínio + IPTU + manutenção · <span class="text-[#111111] font-medium">${buy.creditBadge}</span>.
+        </p>
+      </div>
+    </div>
+
+    <div class="ark-highlight-row">
+      <div class="ark-highlight-ico-wrap">${arkNoto3D('1f3c6', '🏆', 36)}</div>
+      <div class="min-w-0">
+        <div class="text-[15.5px] font-semibold text-[#111111] leading-snug">
+          Nota Ark Moradia ${scoreTxt}/10 · Walk Score ${a.walk.score}/100 em ${empObj.bairro}
+        </div>
+        <p class="text-[13.5px] text-[#6A6A6A] mt-0.5 leading-relaxed">
+          Sobe para <span class="text-[#008A05] font-semibold tabular">${projScoreTxt}/10</span> fechando no alvo · ${buy.condVerdict.toLowerCase()}.
+        </p>
+      </div>
+    </div>
+  `;
+
+  // Audience-specific Primary Diagnostic Section
+  const audienceSectionHtml = isInvestor ? `
+      <!-- TOPICO EXCLUSIVO INVESTIDOR: CAP RATE ALL-IN, 3 ESTRATEGIAS + TIR & TESTE DE ESTRESSE -->
+      <section class="ark-topic-section space-y-5" id="ark-investor-panel">
+        <div class="ark-topic-header">
+          ${arkNoto3D('1f4c8', '📈', 34)}
+          <div>
+            <h2 class="ark-topic-title">Diagnóstico para Investidor</h2>
+            <p class="ark-topic-sub">Cap Rate líquido sobre custo all-in, fluxo de caixa mensal, 3 estratégias de monetização e teste de estresse.</p>
+          </div>
+        </div>
+
+        <!-- KPIs Investidor: Cap Rate All-In & Fluxo de Caixa -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="ark-bento p-5 sm:p-6 flex flex-col justify-between gap-4">
+            <div class="ark-bento-inner p-4 space-y-3">
+              <div class="flex items-baseline justify-between gap-2">
+                <span class="text-[12.5px] font-medium text-[#6A6A6A]">Cap Rate líquido all-in</span>
+                <span class="text-[22px] font-semibold tracking-[-0.025em] text-[#111111] tabular whitespace-nowrap shrink-0">${inv.capRateLiqAllIn.toFixed(2).replace('.', ',')}% <span class="text-[12px] font-normal text-[#717171]">a.a.</span></span>
+              </div>
+              <div class="divide-y divide-[#EAEAEA] text-[12.5px]">
+                <div class="py-2 flex justify-between gap-2">
+                  <span class="text-[#6A6A6A]">Custo total all-in (imóvel + ITBI + obra)</span>
+                  <span class="text-[#111111] font-medium tabular whitespace-nowrap shrink-0">${fmtBRL(inv.allInTotal)}</span>
+                </div>
+                <div class="py-2 flex justify-between gap-2">
+                  <span class="text-[#6A6A6A]">Yield bruto sobre anúncio</span>
+                  <span class="text-[#111111] font-medium tabular whitespace-nowrap shrink-0">${inv.capRateBruto.toFixed(2).replace('.', ',')}% a.a.</span>
+                </div>
+                <div class="pt-2 flex justify-between gap-2">
+                  <span class="text-[#6A6A6A]">Payback estimado (renda líquida)</span>
+                  <span class="text-[#111111] font-semibold tabular whitespace-nowrap shrink-0">${String(inv.paybackAnos).replace('.', ',')} anos</span>
+                </div>
+              </div>
+            </div>
+            <p class="text-[12.5px] text-[#6A6A6A] leading-relaxed">
+              Retorno real já descontando vacância (8%), administração (8%), Carnê-Leão PF e todo o capital imobilizado na aquisição.
+            </p>
+          </div>
+
+          <div class="ark-bento p-5 sm:p-6 flex flex-col justify-between gap-4">
+            <div class="ark-bento-inner p-4 space-y-3">
+              <div class="flex items-baseline justify-between gap-2">
+                <span class="text-[12.5px] font-medium text-[#6A6A6A]">Fluxo de caixa mensal (financiado)</span>
+                <span class="text-[22px] font-semibold tracking-[-0.025em] tabular whitespace-nowrap shrink-0 ${inv.cashFlowAlav >= 0 ? 'text-[#008A05]' : 'text-[#111111]'}">${inv.cashFlowAlav >= 0 ? '+' : '−'}${fmtBRL(Math.abs(inv.cashFlowAlav))}</span>
+              </div>
+              <div class="divide-y divide-[#EAEAEA] text-[12.5px]">
+                <div class="py-2 flex justify-between gap-2">
+                  <span class="text-[#6A6A6A]">Fluxo mensal à vista (100% quitado)</span>
+                  <span class="text-[#008A05] font-semibold tabular whitespace-nowrap shrink-0">+${fmtBRL(inv.cashFlowAvista)}/mês</span>
+                </div>
+                <div class="py-2 flex justify-between gap-2">
+                  <span class="text-[#6A6A6A]">Cobertura da parcela pelo aluguel</span>
+                  <span class="text-[#111111] font-medium tabular whitespace-nowrap shrink-0">${Math.round(a.cashflow.coberturaPct)}% da parcela</span>
+                </div>
+                <div class="pt-2 flex justify-between gap-2">
+                  <span class="text-[#6A6A6A]">Cash-on-Cash anual (sobre caixa hoje)</span>
+                  <span class="font-semibold tabular whitespace-nowrap shrink-0 ${inv.cashOnCashAlav >= 0 ? 'text-[#008A05]' : 'text-[#111111]'}">${inv.cashOnCashAlav >= 0 ? '+' : ''}${inv.cashOnCashAlav.toFixed(1).replace('.', ',')}% a.a.</span>
+                </div>
+              </div>
+            </div>
+            <p class="text-[12.5px] text-[#6A6A6A] leading-relaxed">
+              ${inv.cashFlowAlav >= 0
+                ? 'O aluguel líquido cobre integralmente a parcela do financiamento, gerando excedente mensal positivo.'
+                : `Com ${state.simEntradaPct || 20}% de entrada, exige aporte líquido de ${fmtBRL(Math.abs(inv.cashFlowAlav))}/mês — teste elevar a entrada no simulador abaixo.`}
+            </p>
+          </div>
+        </div>
+
+        <!-- Comparativo das 3 Estratégias (Aluguel Tradicional vs Short-Stay vs Flip) -->
+        <div class="ark-bento p-5 sm:p-6 space-y-4">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div>
+              <div class="text-[15px] font-semibold text-[#111111]">Comparativo de 3 estratégias de monetização</div>
+              <div class="text-[12.5px] text-[#6A6A6A] mt-0.5">Projeção de renda líquida e TIR estimada frente ao CDI líquido (${inv.cdiRefAa.toFixed(1).replace('.', ',')}% a.a.).</div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-[#111111] text-[#FFFFFF] text-[11.5px] font-semibold">Melhor: ${inv.bestStrat.name}</span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            ${inv.strategies.map(st => `
+              <div class="ark-strategy-card ${st.isBest ? 'is-best' : ''}">
+                <div class="space-y-2.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="w-8 h-8 rounded-xl ${st.isBest ? 'bg-[#111111] text-[#FFFFFF]' : 'bg-[#F5F5F5] text-[#111111]'} inline-flex items-center justify-center shrink-0">
+                      ${typeof arkIcon === 'function' ? arkIcon(st.icon, { size: 16, weight: 'Outline' }) : ''}
+                    </span>
+                    ${st.isBest ? `<span class="px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#008A05] text-[10.5px] font-semibold">Maior TIR</span>` : `<span class="text-[11px] text-[#717171]">${st.horizon}</span>`}
+                  </div>
+                  <div>
+                    <div class="text-[14px] font-semibold text-[#111111]">${st.name}</div>
+                    <div class="text-[11.5px] text-[#6A6A6A] mt-0.5">${st.sub}</div>
+                  </div>
+                </div>
+                <div class="pt-3 border-t border-[#EAEAEA] space-y-1.5 tabular">
+                  <div class="flex items-baseline justify-between gap-2">
+                    <span class="text-[11.5px] text-[#6A6A6A]">${st.horizon}</span>
+                    <span class="text-[19px] font-semibold text-[#111111] whitespace-nowrap">${st.tirAa.toFixed(1).replace('.', ',')}% <span class="text-[11px] font-normal text-[#717171]">a.a.</span></span>
+                  </div>
+                  <div class="flex items-center justify-between text-[12px]">
+                    <span class="text-[#6A6A6A]">Resultado líq.</span>
+                    <span class="font-semibold text-[#111111] whitespace-nowrap">${st.netMesLabel}</span>
+                  </div>
+                  <div class="text-[11px] ${st.tirAa >= inv.cdiRefAa ? 'text-[#008A05] font-semibold' : 'text-[#717171]'}">
+                    ${st.tirAa >= inv.cdiRefAa ? `+${(st.tirAa - inv.cdiRefAa).toFixed(1).replace('.', ',')} p.p. acima do CDI líq.` : `${(st.tirAa - inv.cdiRefAa).toFixed(1).replace('.', ',')} p.p. vs CDI líq.`}
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <!-- Teste de Estresse Interativo -->
+        <div id="ark-stress-card-host" class="ark-bento p-5 sm:p-6 space-y-4">
+          ${renderArkStressCardInner(empObj, b, a, inv)}
+        </div>
+      </section>
+  ` : `
+      <!-- TOPICO EXCLUSIVO COMPRADOR (MORADIA): ALL-IN MENSAL, RENDA 30%, FGTS, CONDOMINIO/M2 & TEMPO PORTA A PORTA -->
+      <section class="ark-topic-section space-y-5" id="ark-buyer-panel">
+        <div class="ark-topic-header">
+          ${arkNoto3D('1f511', '🔑', 34)}
+          <div>
+            <h2 class="ark-topic-title">Diagnóstico para Moradia</h2>
+            <p class="ark-topic-sub">Custo real mensal no bolso, renda familiar recomendada pela regra bancária, elegibilidade a FGTS e tempos porta a porta.</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Card 1: Custo Mensal All-In + Renda Recomendada + FGTS -->
+          <div class="ark-bento p-5 sm:p-6 flex flex-col justify-between gap-4">
+            <div class="ark-bento-inner p-4 space-y-3">
+              <div class="flex items-baseline justify-between gap-2">
+                <span class="text-[12.5px] font-medium text-[#6A6A6A]">Custo mensal real (all-in)</span>
+                <span class="text-[22px] font-semibold tracking-[-0.025em] text-[#111111] tabular whitespace-nowrap shrink-0">${fmtBRL(buy.allInMes)}<span class="text-[12px] font-normal text-[#717171]">/mês</span></span>
+              </div>
+              <div class="divide-y divide-[#EAEAEA] text-[12.5px]">
+                <div class="py-2 flex justify-between gap-2">
+                  <span class="text-[#6A6A6A]">${parcLabel}</span>
+                  <span class="text-[#111111] font-medium tabular whitespace-nowrap shrink-0">${fmtBRL(buy.parcelaFin)}</span>
+                </div>
+                <div class="py-2 flex justify-between gap-2">
+                  <span class="text-[#6A6A6A]">Condomínio + IPTU</span>
+                  <span class="text-[#111111] font-medium tabular whitespace-nowrap shrink-0">${fmtBRL(buy.condMes + buy.iptuMes)}</span>
+                </div>
+                <div class="py-2 flex justify-between gap-2">
+                  <span class="text-[#6A6A6A]">Seguro residencial + manutenção est.</span>
+                  <span class="text-[#111111] font-medium tabular whitespace-nowrap shrink-0">${fmtBRL(buy.seguroManutMes)}</span>
+                </div>
+                <div class="pt-2 flex justify-between gap-2">
+                  <span class="text-[#6A6A6A]">Renda familiar mínima (regra 30%)</span>
+                  <span class="text-[#111111] font-semibold tabular whitespace-nowrap shrink-0">${fmtBRL(buy.rendaMinima30)}/mês</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold ${buy.fgtsEligible ? 'bg-[#ECFDF5] text-[#008A05]' : 'bg-[#F5F5F5] text-[#484848]'}">${buy.creditBadge}</span>
+                <span class="text-[11.5px] text-[#6A6A6A] tabular">Folga ideal: ${fmtBRL(buy.rendaConfortavel30)}/mês</span>
+              </div>
+              <p class="text-[12.5px] text-[#6A6A6A] leading-relaxed">${buy.creditDetail}</p>
+            </div>
+          </div>
+
+          <!-- Card 2: Raio-X do Condomínio/m² & Eficiência da Planta -->
+          <div class="ark-bento p-5 sm:p-6 flex flex-col justify-between gap-4">
+            <div class="ark-bento-inner p-4 space-y-3">
+              <div class="flex items-baseline justify-between gap-2">
+                <span class="text-[12.5px] font-medium text-[#6A6A6A]">Condomínio por m²</span>
+                <span class="text-[22px] font-semibold tracking-[-0.025em] text-[#111111] tabular whitespace-nowrap shrink-0">R$ ${buy.condM2.toFixed(2).replace('.', ',')}<span class="text-[12px] font-normal text-[#717171]">/m²</span></span>
+              </div>
+              <div class="divide-y divide-[#EAEAEA] text-[12.5px]">
+                <div class="py-2 flex justify-between gap-2">
+                  <span class="text-[#6A6A6A]">Mediana no bairro</span>
+                  <span class="text-[#111111] font-medium tabular whitespace-nowrap shrink-0">R$ ${buy.bairroCondM2Med.toFixed(2).replace('.', ',')}/m² (${buy.condVsBairroPct >= 0 ? '+' : ''}${buy.condVsBairroPct.toFixed(0)}%)</span>
+                </div>
+                <div class="py-2 flex justify-between gap-2">
+                  <span class="text-[#6A6A6A]">Preço por dormitório (${buy.bedrooms} ${buy.bedrooms === 1 ? 'quarto' : 'quartos'})</span>
+                  <span class="text-[#111111] font-medium tabular whitespace-nowrap shrink-0">${fmtBRL(buy.precoPorQuarto)}/quarto</span>
+                </div>
+                <div class="pt-2 flex justify-between gap-2">
+                  <span class="text-[#6A6A6A]">Eficiência da planta</span>
+                  <span class="text-[#111111] font-semibold tabular whitespace-nowrap shrink-0">${buy.m2PorQuarto} m²/quarto · ${a.vagas} ${a.vagas === 1 ? 'vaga' : 'vagas'}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="space-y-1">
+              <div class="text-[13.5px] font-semibold ${buy.condTone}">${buy.condVerdict}</div>
+              <p class="text-[12.5px] text-[#6A6A6A] leading-relaxed">
+                Cada R$ 200 extras no condomínio equivalem a ~R$ 25 mil no financiamento de 30 anos — confira a previsão orçamentária antes de assinar.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tempo Porta a Porta dos POIs do Mapa -->
+        <div class="ark-bento p-5 sm:p-6 space-y-4">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div class="flex items-center gap-2.5">
+              ${arkNoto3D('1f4cd', '📍', 26)}
+              <div>
+                <div class="text-[14.5px] font-semibold text-[#111111]">Tempo porta a porta no dia a dia</div>
+                <div class="text-[12px] text-[#6A6A6A] mt-0.5">Distância real a pé e de carro para os pontos mais próximos do mapa 3D — clique para destacar.</div>
+              </div>
+            </div>
+            <span class="text-[11.5px] font-semibold text-[#111111] tabular">Walk Score ${a.walk.score}/100</span>
+          </div>
+          <div id="ark-door-to-door-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+            ${renderArkDoorToDoorHtml(empObj, b, a)}
+          </div>
+        </div>
+      </section>
+  `;
+
+  // Real Comparables Evidence Section + Historical Trend vs IPCA (shared for both audiences)
+  const compsList = Array.isArray(a.nearbyComps) ? a.nearbyComps.slice(0, 4) : [];
+  const compPm2s = compsList.map(c => Number(c.pm2) || 0).filter(v => v > 0).sort((x, y) => x - y);
+  const compsMedianPm2 = compPm2s.length
+    ? compPm2s[Math.floor(compPm2s.length / 2)]
+    : Math.round(empObj.regMed || b.pm2 || empObj.pm2);
+  const itbiRefPm2 = Math.round(empObj.itbi || compsMedianPm2 * 0.88);
+
+  const evidenceAndTrendHtml = `
+      <!-- TOPICO: EVIDENCIA DE PRECO (COMPARAVEIS REAIS) & TENDENCIA HISTORICA DO BAIRRO -->
+      <section class="ark-topic-section space-y-5">
+        <div class="ark-topic-header">
+          ${arkNoto3D('1f3e2', '🏢', 34)}
+          <div>
+            <h2 class="ark-topic-title">Comparáveis reais &amp; tendência do bairro</h2>
+            <p class="ark-topic-sub">Provas de mercado em ${empObj.bairro} que fundamentam o Preço Justo e o histórico do m² contra a inflação.</p>
+          </div>
+        </div>
+
+        <!-- Evidência de Preço: Comparáveis Reais -->
+        <div class="ark-bento p-5 sm:p-6 space-y-4">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div>
+              <div class="text-[14.5px] font-semibold text-[#111111]">Imóveis comparáveis usados no valor justo</div>
+              <div class="text-[12px] text-[#6A6A6A] mt-0.5">Referências próximas em ${empObj.bairro} para ancorar sua proposta na negociação.</div>
+            </div>
+            <div class="flex items-center gap-2 text-[11.5px] tabular flex-wrap">
+              <span class="px-2.5 py-1 rounded-full bg-[#F5F5F5] text-[#111111] font-semibold">Este: ${fmtBRL(empObj.pm2)}/m²</span>
+              <span class="px-2.5 py-1 rounded-full bg-[#F5F5F5] text-[#484848]">Mediana: ${fmtBRL(compsMedianPm2)}/m²</span>
+              <span class="px-2.5 py-1 rounded-full bg-[#F5F5F5] text-[#484848]">ITBI est.: ${fmtBRL(itbiRefPm2)}/m²</span>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            ${compsList.map((cp, idx) => {
+              const diff = typeof cp.deltaVsTargetPct === 'number'
+                ? cp.deltaVsTargetPct
+                : Number((((empObj.pm2 - cp.pm2) / Math.max(1, cp.pm2)) * 100).toFixed(1));
+              const diffSign = diff > 0 ? '+' : '';
+              const diffCls = diff <= 0 ? 'bg-[#ECFDF5] text-[#008A05]' : diff <= 8 ? 'bg-[#F5F5F5] text-[#111111]' : 'bg-[#FFFBEB] text-[#B45309]';
+              const distTxt = cp.distM >= 1000 ? `${(cp.distM / 1000).toFixed(1).replace('.', ',')} km` : `~${cp.distM} m`;
+              return `
+                <div class="ark-comp-row">
+                  <div class="min-w-0">
+                    <div class="text-[13.5px] font-semibold text-[#111111] truncate">${(cp.nome || '').replace(/\s*\(QA\s*#\d+\)/i, '')}</div>
+                    <div class="text-[11.5px] text-[#6A6A6A] mt-0.5">${estLabel(cp.est)} · ${distTxt} · ${cp.area} m²</div>
+                  </div>
+                  <div class="text-[13px] font-medium text-[#222222] tabular">${fmtBRL(cp.preco)}</div>
+                  <div class="tabular">
+                    <div class="text-[13px] font-semibold text-[#111111]">${fmtBRL(cp.pm2)}/m²</div>
+                    <span class="inline-block mt-0.5 px-2 py-0.5 rounded-full text-[10.5px] font-semibold ${diffCls}">Este ${diffSign}${diff.toFixed(1).replace('.', ',')}%</span>
+                  </div>
+                  <div class="text-right">
+                    <button type="button" onclick="compareWithNearbyComp(${idx})" class="px-3 py-1.5 rounded-full border border-[#DDDDDD] hover:border-[#111111] text-[11.5px] font-semibold text-[#111111] bg-white cursor-pointer transition">
+                      ${cp.empRef ? 'Comparar' : 'Detalhe'}
+                    </button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+
+        <!-- Tendência Histórica do m² no Bairro vs IPCA -->
+        <div id="ark-trend-card-host" class="ark-bento p-5 sm:p-6 space-y-4">
+          ${renderArkHistoricalTrendInner(empObj, b)}
+        </div>
+      </section>
+  `;
+
   const unverifiedBannerHtml = isUnverified ? `
     <div style="border:1px solid #FDE68A;background:#FFFBEB;border-radius:16px;padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;">
       <div style="min-width:220px;flex:1;">
@@ -528,49 +1343,17 @@ function renderVercelBfcmInsights(container, empObj) {
     <div class="space-y-8">
       ${unverifiedBannerHtml}
 
-      <!-- AIRBNB-STYLE EDITORIAL HIGHLIGHTS (3 TOPICOS RAPIDOS COM ICONES 3D NOTO) -->
+      <!-- AIRBNB-STYLE EDITORIAL HIGHLIGHTS (CALIBRADOS PARA COMPRADOR OU INVESTIDOR) -->
       <section class="ark-highlights-list" aria-label="Destaques da auditoria">
-        <div class="ark-highlight-row">
-          <div class="ark-highlight-ico-wrap">${arkNoto3D('1f4b0', '💰', 36)}</div>
-          <div class="min-w-0">
-            <div class="text-[15.5px] font-semibold text-[#111111] leading-snug">
-              ${targetSavePct > 0 ? `Alvo justo em ${fmtBRL(a.neg.anchorOffer)} (−${targetSavePct}% sobre o pedido)` : `Preço pedido dentro da faixa justa (${fmtBRL(empObj.preco)})`}
-            </div>
-            <p class="text-[13.5px] text-[#6A6A6A] mt-0.5 leading-relaxed">
-              Anunciado a <span class="text-[#222222] font-medium tabular">${fmtBRL(empObj.pm2)}/m²</span> (${dSign}${dPct.toFixed(1).replace('.', ',')}% vs média de ${empObj.bairro}) · faixa justa entre ${fmtK(a.fairValue.fairMin)} e ${fmtK(a.fairValue.fairMax)}.
-            </p>
-          </div>
-        </div>
-
-        <div class="ark-highlight-row">
-          <div class="ark-highlight-ico-wrap">${arkNoto3D('1f4cd', '📍', 36)}</div>
-          <div class="min-w-0">
-            <div class="text-[15.5px] font-semibold text-[#111111] leading-snug">
-              Walk Score ${a.walk.score}/100 · ${a.walk.label} em ${empObj.bairro}
-            </div>
-            <p class="text-[13.5px] text-[#6A6A6A] mt-0.5 leading-relaxed">
-              Liquidez ${a.liq.speed.toLowerCase()} com ${a.liq.compsBairro} comparáveis reais na região — explore escolas, academias, mercados, shoppings e hospitais no mapa ao lado.
-            </p>
-          </div>
-        </div>
-
-        <div class="ark-highlight-row">
-          <div class="ark-highlight-ico-wrap">${arkNoto3D('1f3c6', '🏆', 36)}</div>
-          <div class="min-w-0">
-            <div class="text-[15.5px] font-semibold text-[#111111] leading-snug">
-              Nota Ark ${scoreTxt}/10 · ${a.lead.verdict}
-            </div>
-            <p class="text-[13.5px] text-[#6A6A6A] mt-0.5 leading-relaxed">
-              Sobe para <span class="text-[#008A05] font-semibold tabular">${projScoreTxt}/10</span> fechando no alvo · Yield bruto estimado de ${yieldTxt}% a.a. (${fmtBRL(aluguelMesEst)}/mês).
-            </p>
-          </div>
-        </div>
+        ${highlightsHtml}
       </section>
 
-      <!-- TOPICO 1: PRECO JUSTO & CONTA REAL DE COMPRA -->
+      ${audienceSectionHtml}
+
+      <!-- TOPICO: PRECO JUSTO & CONTA REAL DE COMPRA -->
       <section class="ark-topic-section space-y-5">
         <div class="ark-topic-header">
-          ${arkNoto3D('1f511', '🔑', 34)}
+          ${arkNoto3D('1f4b0', '💰', 34)}
           <div>
             <h2 class="ark-topic-title">Preço justo &amp; conta real de compra</h2>
             <p class="ark-topic-sub">Faixa auditada por comparáveis de ${empObj.bairro} e desembolso real no fechamento.</p>
@@ -656,7 +1439,7 @@ function renderVercelBfcmInsights(container, empObj) {
           </div>
         </div>
 
-        <!-- Compact 3-Metric Strip with Noto 3D Icons -->
+        <!-- Compact 3-Metric Strip with Reicon Icons -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div class="ark-bento p-5 space-y-3.5">
             <div class="flex items-center justify-between gap-2">
@@ -667,7 +1450,7 @@ function renderVercelBfcmInsights(container, empObj) {
               <span class="text-[12px] text-[#717171]">de 10</span>
             </div>
             <div>
-              <div class="text-[14px] font-semibold text-[#111111]">Nota Ark consolidada</div>
+              <div class="text-[14px] font-semibold text-[#111111]">Nota Ark (${isInvestor ? 'Investidor' : 'Moradia'})</div>
               <p class="text-[12.5px] text-[#6A6A6A] mt-1 leading-relaxed">
                 Sobe para <span class="text-[#008A05] font-semibold tabular">${projScoreTxt}/10</span> se fechado próximo ao alvo de ${fmtK(a.neg.anchorOffer)}.
               </p>
@@ -708,7 +1491,9 @@ function renderVercelBfcmInsights(container, empObj) {
         </div>
       </section>
 
-      <!-- TOPICO 2: AUDITORIA DIVIDIDA POR TOPICOS COM ICONES 3D -->
+      ${evidenceAndTrendHtml}
+
+      <!-- TOPICO: AUDITORIA DIVIDIDA POR TOPICOS -->
       <section class="ark-topic-section space-y-5">
         <div class="ark-topic-header">
           ${arkNoto3D('1f4ca', '📊', 34)}
