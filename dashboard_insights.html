@@ -6559,20 +6559,10 @@
         }
       });
 
-      if (location.protocol.startsWith('http') && !location.hostname.endsWith('github.io')) {
-        fetch('/api/insights-data').then(r => r.ok ? r.json() : null).then(live => {
-          if (live && live.bairros && live.emps) {
-            DATA = live;
-            loadLocalHistory();
-            enrichDerived();
-            populateManualBairros();
-            const badge = document.getElementById('api-badge');
-            if (badge) { badge.textContent = 'LIVE'; badge.className = 'text-[10px] font-semibold px-1.5 py-0.5 rounded pill-orange'; }
-            renderSidebarMacros(); renderSidebarBairros(); renderMobileBairros(); populateHeaderSelect();
-            buildBfcmMapData(); renderBfcmQuickPicks();
-            if (!document.getElementById('dashboard-shell')?.classList.contains('hidden')) renderAll();
-          }
-        }).catch(() => {});
+      if (ARK_USE_LIVE_API) {
+        // Performance: a base ao vivo já costuma chegar antes da primeira renderização (bootstrapArkApp),
+        // então não há segunda carga nem segunda renderização. Só se a API demorar é que ela entra depois.
+        if (arkDataIsLive) markApiBadgeLive();
 
         fetch('/api/history?limit=6').then(r => r.ok ? r.json() : null).then(h => {
           if (h && h.ok && Array.isArray(h.items) && h.items.length) {
@@ -9217,21 +9207,83 @@
         closeDrawer();
       }
     });
+    // Performance: a base de dados é baixada uma vez só.
+    // No servidor (fora do GitHub Pages) a página pede direto a base ao vivo (/api/insights-data) e renderiza com ela.
+    // Antes ela baixava assets/ark-data.json, renderizava, baixava a base ao vivo e renderizava tudo de novo.
+    // O arquivo estático fica para o GitHub Pages, para quando a API falha e para quando ela demora mais que ARK_LIVE_WAIT_MS.
+    const ARK_USE_LIVE_API = location.protocol.startsWith('http') && !location.hostname.endsWith('github.io');
+    const ARK_LIVE_WAIT_MS = 1500;
+    let arkDataIsLive = false;
+    let arkAppStarted = false;
+
+    function markApiBadgeLive() {
+      const badge = document.getElementById('api-badge');
+      if (badge) { badge.textContent = 'LIVE'; badge.className = 'text-[10px] font-semibold px-1.5 py-0.5 rounded pill-orange'; }
+    }
+
+    function fetchLiveInsights() {
+      return fetch('/api/insights-data')
+        .then(r => r.ok ? r.json() : null)
+        .then(live => (live && live.bairros && live.emps) ? live : null)
+        .catch(() => null);
+    }
+
+    // Só usado quando a API respondeu depois que a página já tinha renderizado com o arquivo estático.
+    function applyLateLiveInsights(live) {
+      DATA = live;
+      arkDataIsLive = true;
+      loadLocalHistory();
+      enrichDerived();
+      populateManualBairros();
+      markApiBadgeLive();
+      renderSidebarMacros(); renderSidebarBairros(); renderMobileBairros(); populateHeaderSelect();
+      buildBfcmMapData(); renderBfcmQuickPicks();
+      if (!document.getElementById('dashboard-shell')?.classList.contains('hidden')) renderAll();
+    }
+
+    function startArkApp() {
+      if (arkAppStarted || !DATA || !DATA.bairros) return;
+      arkAppStarted = true;
+      init();
+    }
+
     async function bootstrapArkApp() {
+      let liveTried = false;
+      if (ARK_USE_LIVE_API) {
+        liveTried = true;
+        const livePromise = fetchLiveInsights();
+        const first = await Promise.race([
+          livePromise,
+          new Promise(resolve => setTimeout(() => resolve('timeout'), ARK_LIVE_WAIT_MS)),
+        ]);
+        if (first && first !== 'timeout') {
+          DATA = first;
+          arkDataIsLive = true;
+          startArkApp();
+          return;
+        }
+        if (first === 'timeout') {
+          // A API está lenta: renderiza com o arquivo estático e troca pela base ao vivo quando ela chegar.
+          livePromise.then(live => {
+            if (!live) return;
+            if (arkAppStarted) applyLateLiveInsights(live);
+            else { DATA = live; arkDataIsLive = true; startArkApp(); }
+          });
+        }
+      }
+      let staticData = null;
       try {
         const res = await fetch('assets/ark-data.json?v=12.0');
-        if (res.ok) DATA = await res.json();
+        if (res.ok) staticData = await res.json();
       } catch (_) {}
-      if (!DATA || !DATA.bairros) {
-        try {
-          const r2 = await fetch('/api/insights-data');
-          if (r2.ok) {
-            const live = await r2.json();
-            if (live && live.bairros && live.emps) DATA = live;
-          }
-        } catch (_) {}
+      if (arkAppStarted) return;
+      if (staticData && staticData.bairros) {
+        DATA = staticData;
+      } else if (!liveTried) {
+        const live = await fetchLiveInsights();
+        if (live) { DATA = live; arkDataIsLive = true; }
       }
-      if (DATA && DATA.bairros) init();
+      startArkApp();
     }
     bootstrapArkApp();
 

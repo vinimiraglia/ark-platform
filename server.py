@@ -855,16 +855,11 @@ def _load_gis_packed() -> Dict[str, Any]:
     global _GIS_PACKED_CACHE
     if _GIS_PACKED_CACHE is not None:
         return _GIS_PACKED_CACHE
-    import gzip as _gzip
-    import re as _re
+    import build_insights_data as bid
     for fname in ("map-base.html", "index.html", "vila_assuncao_3d.html"):
-        cand = BASE_DIR / fname
-        if not cand.exists():
-            continue
-        txt = cand.read_text(encoding="utf-8", errors="ignore")
-        m = _re.search(r"PACKED_DATA_B64\s*=\s*['\"]([A-Za-z0-9+/=]+)['\"]", txt)
-        if m:
-            _GIS_PACKED_CACHE = json.loads(_gzip.decompress(base64.b64decode(m.group(1))).decode("utf-8"))
+        data = bid.load_3d_base_from_html(BASE_DIR / fname)
+        if data is not None:
+            _GIS_PACKED_CACHE = data
             return _GIS_PACKED_CACHE
     _GIS_PACKED_CACHE = {}
     return _GIS_PACKED_CACHE

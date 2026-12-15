@@ -20,5 +20,9 @@ jobs:
         run: python3 scripts/sync_pages.py
       - name: CSS gerado e index.html devem estar commitados
         run: git diff --exit-code index.html dashboard_insights.html
+      - name: Base do mapa 3D fora do HTML e com versão em dia
+        run: |
+          python3 scripts/externalize_3d_base.py --check
+          for f in assets/data/base-3d-*.js; do node --check "$f"; done
       - name: Python syntax
-        run: python3 -m py_compile server.py
+        run: python3 -m py_compile server.py build_insights_data.py
