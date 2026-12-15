@@ -8,7 +8,7 @@ import json
 import math
 import re
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -53,16 +53,36 @@ def _simplify_poly(poly: List[float], max_pts: int = 18) -> List[int]:
     return out
 
 
+BASE_3D_JS_PREFIX = "window.ARK_3D_BASE="
+
+
+def load_3d_base_from_html(html_path: Path) -> Optional[Dict[str, Any]]:
+    """Lê a base do mapa 3D usada por uma página.
+
+    Aceita os dois formatos: a base embutida no HTML (PACKED_DATA_B64, gzip+base64) e o arquivo
+    separado em assets/data/ apontado por BASE_3D_SRC (ver scripts/externalize_3d_base.py).
+    """
+    if not html_path.exists():
+        return None
+    html = html_path.read_text(encoding="utf-8", errors="ignore")
+    m = re.search(r"PACKED_DATA_B64\s*=\s*['\"]([A-Za-z0-9+/=]+)['\"]", html)
+    if m:
+        return json.loads(gzip.decompress(base64.b64decode(m.group(1))))
+    m = re.search(r"BASE_3D_SRC\s*=\s*'([^'?#]+)", html)
+    if m:
+        js_path = (html_path.parent / m.group(1)).resolve()
+        if js_path.is_file():
+            txt = js_path.read_text(encoding="utf-8").strip()
+            if txt.startswith(BASE_3D_JS_PREFIX) and txt.endswith(";"):
+                return json.loads(txt[len(BASE_3D_JS_PREFIX):-1])
+    return None
+
+
 def build_insights_payload(base_dir: Path = BASE_DIR) -> Dict[str, Any]:
     d = None
     for candidate_name in ("map-base.html", "index.html", "vila_assuncao_3d.html"):
-        candidate_path = base_dir / candidate_name
-        if not candidate_path.exists():
-            continue
-        html = candidate_path.read_text(encoding="utf-8", errors="ignore")
-        m = re.search(r"PACKED_DATA_B64\s*=\s*['\"]([A-Za-z0-9+/=]+)['\"]", html)
-        if m:
-            d = json.loads(gzip.decompress(base64.b64decode(m.group(1))))
+        d = load_3d_base_from_html(base_dir / candidate_name)
+        if d is not None:
             break
     if d is None:
         ark_data_path = base_dir / "assets" / "ark-data.json"
