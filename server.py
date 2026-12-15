@@ -32,7 +32,9 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from fastapi import FastAPI, HTTPException, Query
+from fastapi import Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 
@@ -346,6 +348,44 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+# Performance: comprime HTML/JS/CSS/JSON (ex.: index.html 569 KB -> ~130 KB, three.min.js 608 KB -> ~152 KB).
+app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=6)
+
+
+@app.middleware("http")
+async def _perf_cache_headers(request: Request, call_next):
+    """Performance: define Cache-Control para arquivos estáticos (as APIs não são alteradas)."""
+    response = await call_next(request)
+    if request.method != "GET" or response.status_code != 200 or "cache-control" in response.headers:
+        return response
+    path = request.url.path
+    if path.startswith("/api/") or path == "/health":
+        return response
+    if path == "/sw.js":
+        response.headers["Cache-Control"] = "no-cache"
+    elif path.startswith("/assets/"):
+        # Assets com ?v= mudam de URL a cada versão; os demais revalidam a cada hora.
+        max_age = 604800 if "v" in request.query_params else 3600
+        response.headers["Cache-Control"] = f"public, max-age={max_age}"
+    else:
+        # HTML e demais arquivos: sempre revalida (ETag/Last-Modified), sem baixar de novo se não mudou.
+        response.headers["Cache-Control"] = "public, max-age=0, must-revalidate"
+    return response
+
+
+_JSON_FILE_CACHE: Dict[str, Any] = {}
+
+
+def _read_json_cached(path: Path) -> Any:
+    """Performance: lê e decodifica um JSON do disco só quando o arquivo muda (mtime)."""
+    key = str(path)
+    mtime = path.stat().st_mtime_ns
+    hit = _JSON_FILE_CACHE.get(key)
+    if hit and hit[0] == mtime:
+        return hit[1]
+    data = json.loads(path.read_text(encoding="utf-8"))
+    _JSON_FILE_CACHE[key] = (mtime, data)
+    return data
 
 
 class IsochroneRequest(BaseModel):
@@ -517,7 +557,7 @@ def api_gmaps_solar_building(
 def api_gmaps_sync_status() -> JSONResponse:
     """Retorna o relatório de qualidade dos estabelecimentos e se GOOGLE_MAPS_API_KEY está ativa."""
     report_path = BASE_DIR / "dados" / "relatorio_qualidade_pois.json"
-    report = json.loads(report_path.read_text(encoding="utf-8")) if report_path.exists() else {}
+    report = _read_json_cached(report_path) if report_path.exists() else {}
     return JSONResponse({
         "google_api_key_configured": bool(GOOGLE_API_KEY),
         "report": report,
@@ -561,7 +601,7 @@ def api_benchmark_bairros() -> JSONResponse:
     bench_path = BASE_DIR / "dados" / "benchmark_bairros_ibge2022.json"
     if not bench_path.exists():
         return JSONResponse({"fonte": "IBGE Censo 2022", "bairros": []})
-    return JSONResponse(json.loads(bench_path.read_text(encoding="utf-8")))
+    return JSONResponse(_read_json_cached(bench_path))
 
 
 @app.get("/api/residencial")
@@ -570,7 +610,7 @@ def api_residencial() -> JSONResponse:
     res_path = BASE_DIR / "dados" / "vila_assuncao_residencial.json"
     if not res_path.exists():
         raise HTTPException(status_code=404, detail="Execute `python3 etl_residencial_vila_assuncao.py` primeiro.")
-    return JSONResponse(json.loads(res_path.read_text(encoding="utf-8")))
+    return JSONResponse(_read_json_cached(res_path))
 
 
 @app.get("/api/santo-andre-cidade")
@@ -579,7 +619,7 @@ def api_santo_andre_cidade() -> JSONResponse:
     city_path = BASE_DIR / "dados" / "santo_andre_cidade.json"
     if not city_path.exists():
         raise HTTPException(status_code=404, detail="Execute `python3 etl_santo_andre_cidade.py` primeiro.")
-    return JSONResponse(json.loads(city_path.read_text(encoding="utf-8")))
+    return JSONResponse(_read_json_cached(city_path))
 
 
 @app.get("/api/fipezap")
@@ -588,7 +628,7 @@ def api_fipezap() -> JSONResponse:
     fp = BASE_DIR / "dados" / "fipezap_santo_andre.json"
     if not fp.exists():
         raise HTTPException(status_code=404, detail="Execute `python3 etl_fipezap_santo_andre.py` primeiro.")
-    return JSONResponse(json.loads(fp.read_text(encoding="utf-8")))
+    return JSONResponse(_read_json_cached(fp))
 
 
 @app.get("/api/itbi/status")
@@ -600,7 +640,7 @@ def api_itbi_status() -> JSONResponse:
             "importado": False,
             "instrucao": "Protocole o pedido no e-SIC de Santo André e rode `python3 etl_itbi_santo_andre.py --input arquivo.csv`.",
         })
-    data = json.loads(ip.read_text(encoding="utf-8"))
+    data = _read_json_cached(ip)
     return JSONResponse({
         "importado": True,
         "transacoes_validas": data.get("transacoes_validas", 0),
@@ -734,8 +774,7 @@ def api_history_delete(item_id: str) -> JSONResponse:
 def api_insights_data() -> JSONResponse:
     """Retorna a base consolidada de insights regionais e empreendimentos à venda."""
     try:
-        import build_insights_data as bid
-        return JSONResponse(bid.build_insights_payload(BASE_DIR))
+        return JSONResponse(_get_insights_cached())
     except Exception as exc:
         # Fallback para deploys em nuvem sem CSVs brutos: o front mantém o DATA embutido.
         return JSONResponse({"ok": False, "fallback": True, "detail": f"Base embutida no HTML em uso ({type(exc).__name__})."})
@@ -798,11 +837,17 @@ _GIS_PACKED_CACHE: Optional[Dict[str, Any]] = None
 _INSIGHTS_PAYLOAD_CACHE: Optional[Dict[str, Any]] = None
 
 
+_INSIGHTS_PAYLOAD_TS = 0.0
+_INSIGHTS_TTL_S = 300.0
+
+
 def _get_insights_cached() -> Dict[str, Any]:
-    global _INSIGHTS_PAYLOAD_CACHE
-    if _INSIGHTS_PAYLOAD_CACHE is None:
+    """Performance: reaproveita a base consolidada por até 5 minutos em vez de recalcular a cada chamada."""
+    global _INSIGHTS_PAYLOAD_CACHE, _INSIGHTS_PAYLOAD_TS
+    if _INSIGHTS_PAYLOAD_CACHE is None or (time.time() - _INSIGHTS_PAYLOAD_TS) > _INSIGHTS_TTL_S:
         import build_insights_data as bid
         _INSIGHTS_PAYLOAD_CACHE = bid.build_insights_payload(BASE_DIR)
+        _INSIGHTS_PAYLOAD_TS = time.time()
     return _INSIGHTS_PAYLOAD_CACHE
 
 
@@ -2842,7 +2887,7 @@ def _fetch_osm_block_3d(lat: float, lon: float, radius_m: int = 300) -> Dict[str
     edif_path = BASE_DIR / "edificacoes_3d.geojson"
     if edif_path.exists():
         try:
-            gj = json.loads(edif_path.read_text(encoding="utf-8"))
+            gj = _read_json_cached(edif_path)  # Performance: geojson de 3,5 MB decodificado uma vez só
             for feat in gj.get("features", []):
                 props = feat.get("properties") or {}
                 f_lat, f_lon = props.get("lat"), props.get("lon")
