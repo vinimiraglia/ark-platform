@@ -1,12 +1,9 @@
-// Service Worker PWA — Cache offline de assets e GeoJSONs da Vila Assunção 3D
-const CACHE_NAME = 'vila-assuncao-3d-v3';
-const CORE_ASSETS = [
-  '/',
-  '/manifest.webmanifest',
-  '/edificacoes_3d.geojson',
-  '/comercios_ativos.geojson',
-  '/atratores_mobilidade.geojson'
-];
+// Service Worker Ark — cache para visitas repetidas (performance).
+// Páginas HTML: rede primeiro (sempre a versão mais nova), cache só se estiver offline.
+// Demais arquivos do próprio site (JS, CSS, JSON, imagens): responde do cache e atualiza em segundo plano.
+// As APIs (/api/) e arquivos de outros domínios nunca passam por aqui.
+const CACHE_NAME = 'ark-v25-perf-1';
+const CORE_ASSETS = ['manifest.webmanifest'];
 
 self.addEventListener('install', event => {
   event.waitUntil(
@@ -24,19 +21,32 @@ self.addEventListener('activate', event => {
   self.clients.claim();
 });
 
+function putInCache(request, response) {
+  if (response && response.status === 200 && response.type === 'basic') {
+    const copy = response.clone();
+    caches.open(CACHE_NAME).then(c => c.put(request, copy)).catch(() => {});
+  }
+  return response;
+}
+
 self.addEventListener('fetch', event => {
-  const url = new URL(event.request.url);
-  if (event.request.method !== 'GET' || url.pathname.startsWith('/api/')) return;
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin || url.pathname.includes('/api/')) return;
+
+  const isPage = req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html');
+  if (isPage) {
+    event.respondWith(
+      fetch(req).then(resp => putInCache(req, resp)).catch(() => caches.match(req))
+    );
+    return;
+  }
+
   event.respondWith(
-    caches.match(event.request).then(cached => {
-      const netFetch = fetch(event.request).then(resp => {
-        if (resp && resp.status === 200 && url.origin === self.location.origin) {
-          const clone = resp.clone();
-          caches.open(CACHE_NAME).then(c => c.put(event.request, clone));
-        }
-        return resp;
-      }).catch(() => cached);
-      return cached || netFetch;
+    caches.match(req).then(cached => {
+      const network = fetch(req).then(resp => putInCache(req, resp)).catch(() => cached);
+      return cached || network;
     })
   );
 });
