@@ -2923,9 +2923,6 @@ function renderArkRegionAnalysisPanel(empObj) {
 
   // City-wide averages from DATA.bairros for real benchmark comparison
   const allBairros = (typeof DATA !== 'undefined' && Array.isArray(DATA?.bairros) && DATA.bairros.length) ? DATA.bairros : [];
-  const avgSeg = allBairros.length
-    ? Math.round(allBairros.reduce((s, x) => s + (Number(x.seg) || 70), 0) / allBairros.length)
-    : 72;
   const avgVerts = allBairros.length
     ? Math.round(allBairros.reduce((s, x) => s + (Number(x.verts) || 40), 0) / allBairros.length)
     : 70;
@@ -2934,19 +2931,9 @@ function renderArkRegionAnalysisPanel(empObj) {
     : 4800;
 
   // Real neighborhood metrics
-  const segScore = Math.max(25, Math.min(99, Math.round(Number(b.seg) || 74)));
-  const segDiff = segScore - avgSeg;
-  const segCompareTxt = segDiff === 0
-    ? `Na média da cidade (${avgSeg})`
-    : `${segDiff > 0 ? '+' : ''}${segDiff} pts vs média (${avgSeg})`;
-  const crimeLabel = segScore >= 80
-    ? 'Baixa criminalidade'
-    : segScore >= 70
-      ? 'Segurança boa'
-      : segScore >= 60
-        ? 'Incidência moderada'
-        : 'Atenção redobrada';
-  const crimeTone = segScore >= 78 ? 'text-[#008A05]' : segScore >= 65 ? 'text-[#111111]' : 'text-[#B45309]';
+  const temOcorr = Number(b.regMil) > 0;
+  const ocorrMil = temOcorr ? String(b.regMil).replace('.', ',') : '';
+  const ocorrPct = temOcorr ? Math.round((b.regPos / Math.max(1, allBairros.length)) * 100) : 0;
 
   const urbScore = Math.max(30, Math.min(99, Math.round(Number(b.score) || 72)));
   const verts = Number(b.verts) || 0;
@@ -3049,15 +3036,14 @@ function renderArkRegionAnalysisPanel(empObj) {
               ${arkRegionNotoIcon('1f6e1', '🛡️', 24)}
               <span class="text-[13px] font-semibold text-[#111111]">Segurança</span>
             </div>
-            <span class="text-[14px] font-bold text-[#111111] tabular shrink-0">${segScore}<span class="text-[11px] font-normal text-[#717171]">/100</span></span>
+            <span class="text-[14px] font-bold text-[#111111] tabular shrink-0">${temOcorr ? `${ocorrMil}<span class="text-[11px] font-normal text-[#717171]"> por mil hab.</span>` : 'Sem dado'}</span>
           </div>
-          <div class="w-full h-1.5 rounded-full bg-[#E5E5E5] overflow-hidden">
-            <div class="h-full rounded-full bg-[#111111]" style="width:${segScore}%"></div>
+          ${temOcorr ? `<div class="w-full h-1.5 rounded-full bg-[#E5E5E5] overflow-hidden">
+            <div class="h-full rounded-full bg-[#111111]" style="width:${ocorrPct}%"></div>
           </div>
-          <div class="flex items-center justify-between gap-2 text-[11.5px] flex-wrap">
-            <span class="${crimeTone} font-semibold">${crimeLabel}</span>
-            <span class="text-[#6A6A6A] tabular">${segCompareTxt}</span>
-          </div>
+          <div class="text-[11.5px] text-[#222222]">${Number(b.regN).toLocaleString('pt-BR')} ocorrências em 12 meses. É o ${b.regPos}º bairro com menos casos por morador, entre ${allBairros.length}.</div>
+          <div class="text-[11px] text-[#6A6A6A]">Áreas de comércio registram também casos de quem não mora ali. Fonte: <a class="underline" href="https://crimebrasil.com.br/cidade/sp/santo-andre" target="_blank" rel="noopener">SSP-SP, por Crime Brasil</a></div>`
+          : `<div class="text-[11.5px] text-[#6A6A6A]">Ainda não temos as ocorrências da SSP para este bairro.</div>`}
         </div>
 
         <!-- 2. Desenvolvimento Urbano & Verticalização -->

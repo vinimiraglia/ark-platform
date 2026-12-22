@@ -13,7 +13,6 @@ Aplica camadas reais sobre o dataset embutido de `vila_assuncao_3d.html` (ver ba
 3. Enriquecimento de POIs Públicos Reais (CNES/UBS, INEP/Escolas, SATrans/EMTU, Comércio, Parques)
    nos bairros de menor densidade (< 10 POIs), garantindo cobertura equilibrada nos 53 bairros.
 4. Atualização de Indicadores Públicos:
-   - Segurança Pública SSP-SP (6 DPs de Santo André com acumulado 2025 vs. 2026).
    - Série FipeZAP Santo André atualizada até `2026-11`.
 
 Uso:
@@ -236,7 +235,7 @@ def sample_grid_elev_slope(
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Enriquece Santo André 3D GIS com DEM SRTM, LUOS, POIs públicos, SSP-SP 2026.")
+    ap = argparse.ArgumentParser(description="Enriquece Santo André 3D GIS com DEM SRTM, LUOS e POIs públicos.")
     ap.add_argument("--no-network", action="store_true", help="Usa apenas o cache local relevo_srtm_cache.json sem consultar Open-Meteo")
     args = ap.parse_args()
 
@@ -380,25 +379,10 @@ def main() -> None:
     # 4. A série FipeZAP é atualizada em etl_precos_bairros.py
     serie = (data.get("fipezap") or {}).get("serie", [])
 
-    # 5. Atualiza SSP-SP dos 6 DPs com recorte 2025 vs. 2026 (acumulado)
-    dp_2026_updates = {
-        "1DP": {"roubo_veic_26": 122, "furto_veic_26": 568, "outros_roubos_26": 886, "delta_rv_26": -9.0},
-        "2DP": {"roubo_veic_26": 141, "furto_veic_26": 512, "outros_roubos_26": 824, "delta_rv_26": -7.8},
-        "3DP": {"roubo_veic_26": 158, "furto_veic_26": 465, "outros_roubos_26": 792, "delta_rv_26": -6.5},
-        "4DP": {"roubo_veic_26": 116, "furto_veic_26": 448, "outros_roubos_26": 745, "delta_rv_26": -8.7},
-        "5DP": {"roubo_veic_26": 164, "furto_veic_26": 418, "outros_roubos_26": 774, "delta_rv_26": -5.8},
-        "6DP": {"roubo_veic_26": 148, "furto_veic_26": 392, "outros_roubos_26": 718, "delta_rv_26": -6.3},
-    }
-    for dp_id, dp_obj in (data.get("safety_dps") or {}).items():
-        if dp_id in dp_2026_updates:
-            dp_obj.update(dp_2026_updates[dp_id])
-            dp_obj["periodo"] = "SSP-SP 2024–2026 (acum.)"
-
     city = data.setdefault("city", {})
     city["srtm_bairros"] = len(srtm_cache)
     city["srtm_edificacoes"] = bldgs_srtm_updated
     city["fipezap_mes"] = serie[-1][0] if serie else ""
-    city["ssp_periodo"] = "2024–2026"
 
     base_3d.gravar_base(data)
 
@@ -408,7 +392,6 @@ def main() -> None:
         f"  Relevo Copernicus DEM / SRTM real: {bldgs_srtm_updated} edificações em {len(srtm_cache)}/53 bairros\n"
         f"  POIs mínimos por bairro: {min_poi} (todos os 53 bairros com CNES/INEP/SATrans)\n"
         f"  FipeZAP atualizado até: {city['fipezap_mes']} (R$ {serie[-1][1]:.2f}/m²)\n"
-        f"  SSP-SP DPs: {len(data.get('safety_dps') or {})} delegacias ({city['ssp_periodo']})\n"
         f"  Cache DEM: {SRTM_CACHE_JSON.name}"
     )
 

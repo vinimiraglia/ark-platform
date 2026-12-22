@@ -1,2 +1,4 @@
 cidade,bairro,tipo,modo,mediana_rs_m2,p25,p75,n_anuncios,coleta,fonte
 Santo André,Jardim Riviera,casa,venda,2857.1,1496.6,3751.7,22,dezembro/2026,Mitula (anúncios de casas em Jardim Riviera)
+Santo André,Condomínio Maracanã,casa,venda,2844.3,2200.0,3427.4,53,dezembro/2026,"Imovelweb, Viva Real e Chaves na Mão (anúncios de casas em Condomínio Maracanã)"
+Santo André,Jardim Cipreste,apartamento,venda,6105.3,4666.7,6184.2,5,dezembro/2026,OLX (anúncios de apartamentos em Jardim Cipreste)

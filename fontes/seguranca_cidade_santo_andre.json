@@ -1,0 +1,14 @@
+{
+  "bairros_periodo": "novembro/2025 a outubro/2026",
+  "bairros_fonte": "SSP-SP, por Crime Brasil",
+  "bairros_url": "https://crimebrasil.com.br/cidade/sp/santo-andre",
+  "periodo_de": "jan–set 2025",
+  "periodo_ate": "jan–set 2026",
+  "fonte": "SSP-SP, divulgado pela Prefeitura de Santo André em 02/10/2026",
+  "url": "https://web.santoandre.sp.gov.br/portal/noticias/0/3/21040/santo-andre-registra-queda-de-47-nos-casos-de-roubos-de-veiculos-/",
+  "indicadores": [
+    {"label": "Roubos de veículos", "de": 631, "ate": 334, "delta_pct": -47.1},
+    {"label": "Roubos em geral", "de": 3627, "ate": 2755, "delta_pct": -24.0},
+    {"label": "Furtos de veículos", "de": 2611, "ate": 1895, "delta_pct": -27.4}
+  ]
+}

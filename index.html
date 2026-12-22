@@ -4215,7 +4215,7 @@
   <script src="assets/ark-url-extractor.js?v=26.0"></script>
   <script src="assets/ark-world-map.js?v=12.0"></script>
   <script src="assets/ark-ui-minimal.js?v=26.0"></script>
-  <script src="assets/ark-3d-experience.js?v=26.0"></script>
+  <script src="assets/ark-3d-experience.js?v=26.2"></script>
   <script>
     let DATA = null; // Loaded dynamically from assets/ark-data.json (v12.0)
 
@@ -4384,6 +4384,11 @@
     function openQAProperty() {
       const idx = DATA.emps.findIndex(x => x.qa && x.qa.id === '895096730');
       if (idx >= 0) openPropertyDrawer(idx);
+    }
+
+    // Ocorrências da SSP-SP por mil moradores; fora de Santo André não há dado por bairro
+    function arkOcorr(b) {
+      return b && b.regMil ? `${String(b.regMil).replace('.', ',')}/mil hab.` : 'Sem dado';
     }
 
     function enrichDerived() {
@@ -6423,20 +6428,10 @@
         }
       });
 
-      if (location.protocol.startsWith('http') && !location.hostname.endsWith('github.io')) {
-        fetch('/api/insights-data').then(r => r.ok ? r.json() : null).then(live => {
-          if (live && live.bairros && live.emps) {
-            DATA = live;
-            loadLocalHistory();
-            enrichDerived();
-            populateManualBairros();
-            const badge = document.getElementById('api-badge');
-            if (badge) { badge.textContent = 'LIVE'; badge.className = 'text-[10px] font-semibold px-1.5 py-0.5 rounded pill-orange'; }
-            renderSidebarMacros(); renderSidebarBairros(); renderMobileBairros(); populateHeaderSelect();
-            buildBfcmMapData(); renderBfcmQuickPicks();
-            if (!document.getElementById('dashboard-shell')?.classList.contains('hidden')) renderAll();
-          }
-        }).catch(() => {});
+      if (ARK_USE_LIVE_API) {
+        // Performance: a base ao vivo já costuma chegar antes da primeira renderização (bootstrapArkApp),
+        // então não há segunda carga nem segunda renderização. Só se a API demorar é que ela entra depois.
+        if (arkDataIsLive) markApiBadgeLive();
 
         fetch('/api/history?limit=6', { headers: { 'X-Ark-Visitor': arkVisitanteId() } }).then(r => r.ok ? r.json() : null).then(h => {
           if (h && h.ok && Array.isArray(h.items) && h.items.length) {
@@ -6593,7 +6588,7 @@
         alug: bs.reduce((s, b) => s + b.alug, 0) / bs.length,
         renda: Math.round(bs.reduce((s, b) => s + b.renda, 0) / bs.length),
         score: Math.round(bs.reduce((s, b) => s + b.score, 0) / bs.length),
-        seg: Math.round(bs.reduce((s, b) => s + b.seg, 0) / bs.length)
+        regMil: bs.reduce((s, b) => s + (b.regMil || 0) * b.pop, 0) / Math.max(1, bs.reduce((s, b) => s + (b.regMil ? b.pop : 0), 0))
       };
     }
 
@@ -6644,7 +6639,7 @@
         document.getElementById('kpi2-label').textContent = 'Score Urbano';
         document.getElementById('kpi2-val').innerHTML = `${agg.score}<span class="hero-unit ml-0.5">/100</span>`;
         document.getElementById('kpi2-badge').textContent = `Yield ${bYield.toFixed(1).replace('.', ',')}%`;
-        document.getElementById('kpi2-sub').textContent = `Aluguel R$ ${agg.alug.toFixed(1).replace('.', ',')}/m² · Seg ${agg.seg}`;
+        document.getElementById('kpi2-sub').textContent = `Aluguel R$ ${agg.alug.toFixed(1).replace('.', ',')}/m²`;
 
         document.getElementById('kpi3-label').textContent = 'Renda domiciliar média';
         document.getElementById('kpi3-val').innerHTML = `<span class="hero-unit mr-0.5">R$</span>${(agg.renda / 1000).toFixed(1).replace('.', ',')}<span class="hero-unit">k</span>`;
@@ -6929,14 +6924,14 @@
         }));
       } else if (state.healthTab === 'urb') {
         rows = state.scope === 'bairro' ? [
-          { title: 'Segurança (SSP-SP)', sub: 'Índice relativo municipal', val: `${b.seg}/100` },
+          { title: 'Ocorrências (SSP-SP)', sub: b.regMil ? `Por mil moradores · ${b.regPos}º menor de ${DATA.bairros.length}` : 'Sem dado para este bairro', val: arkOcorr(b) },
           { title: 'Estação CPTM referência', sub: b.st, val: b.st_min ? `${b.st_min} min` : fmtDist(b.st_m) },
           { title: 'Verticalização & Comércio', sub: `${b.verts} torres · ${b.pois} POIs`, val: b.luos.split('·')[0].trim() || 'ZQU' },
           { title: 'Vacância & Risco Hídrico', sub: `Vacância IBGE ${b.vac}%`, val: b.flood ? 'Atenção' : 'Baixo' }
         ] : [
           { title: 'População no recorte', sub: `${agg.bs.length} bairros oficiais`, val: agg.pop.toLocaleString('pt-BR') },
           { title: 'Domicílios (IBGE 2022)', sub: 'Base CNEFE consolidada', val: agg.dom.toLocaleString('pt-BR') },
-          { title: 'Score & Segurança média', sub: 'Média ponderada da região', val: `${agg.score} · Seg ${agg.seg}` },
+          { title: 'Ocorrências (SSP-SP)', sub: 'Por mil moradores, em 12 meses', val: agg.regMil ? agg.regMil.toFixed(1).replace('.', ',') : 'Sem dado' },
           { title: 'Índice FipeZAP', sub: 'Mês mais recente na base', val: DATA.city.fipezap_mes }
         ];
       } else {
@@ -8053,7 +8048,7 @@
           reply = `Orçamento marcado (${itemsOn}): ${fmtBRL(a.arq.reformaTotal)} (${fmtBRL(a.arq.reformaM2)}/m²), levando o custo All-In c/ cartório para ${fmtBRL(a.arq.allInPreco)} (${fmtBRL(a.arq.allInPm2)}/m² vs teto ${fmtBRL(a.arq.tetoBairro)}/m²).`;
         } else if (who === 'geo') {
           const near1 = a.walk.pois[0] ? `${a.walk.pois[0].name} a ${fmtDist(a.walk.pois[0].distM)} (~${a.walk.pois[0].walkMin} min a pé)` : 'âncoras locais';
-          reply = `Walk Score ${a.walk.score}/100 (${a.walk.label}) · segurança SSP ${b.seg}/100. Ponto mais próximo: ${near1}.`;
+          reply = `Walk Score ${a.walk.score}/100 (${a.walk.label}) · ocorrências SSP-SP: ${arkOcorr(b)}. Ponto mais próximo: ${near1}.`;
         } else {
           reply = `Zona ${b.luos || 'ZQU'} · ${e.const} (${estLabel(e.est)}). Separe ${fmtBRL(a.cash.cartorioTotal)} p/ ITBI (${(a.cash.itbiRate * 100).toFixed(0)}%) + escritura e valide matrícula atualizada (< 30d).`;
         }
@@ -8129,7 +8124,7 @@
         const dotCatalog = [
           { id: 'fin', badge: 'Fn', name: 'Financeiro', color: '#FF6B2B', score: a.fin.score, brief: `Justo ${fmtK(a.fairValue.fairMid)} · ${fmtPct(a.fairValue.diffFairPct)}` },
           { id: 'arq', badge: 'Aq', name: 'Arquiteto', color: '#2563EB', score: a.arq.score, brief: `Obra ${fmtK(a.arq.reformaTotal)} · All-in ${fmtBRL(a.arq.allInPm2)}` },
-          { id: 'geo', badge: 'Go', name: 'Entorno', color: '#059669', score: a.geo.score, brief: `Walk ${a.walk.score}/100 · Seg ${b.seg}` },
+          { id: 'geo', badge: 'Go', name: 'Entorno', color: '#059669', score: a.geo.score, brief: `Walk ${a.walk.score}/100 · ${arkOcorr(b)}` },
           { id: 'cnd', badge: 'Cn', name: 'Condomínio', color: '#0284C7', score: a.cnd.score, brief: `Fixo ${fmtBRL(a.cnd.custoFixoMes)}/mês` },
           { id: 'liq', badge: 'Lq', name: 'Liquidez', color: '#EA580C', score: a.liq.score, brief: a.liq.speed },
           { id: 'abnb', badge: 'Ab', name: 'Short-Stay', color: '#E11D48', score: a.abnb.score, brief: a.abnb.verdictShort },
@@ -8682,7 +8677,7 @@
                 <div class="text-xs font-bold text-[#065F46] tabular">${a.walk.score}/100</div>
                 <div class="text-[9px] text-[#047857] truncate">${a.walk.label}</div>
               </div>
-              <div class="bg-[#FAFAFB] rounded-xl p-2"><div class="text-[10px] text-[#9096A2]">Segurança</div><div class="text-xs font-bold text-[#141517] tabular">${b.seg}/100</div><div class="text-[9px] text-[#9096A2]">SSP-SP</div></div>
+              <div class="bg-[#FAFAFB] rounded-xl p-2"><div class="text-[10px] text-[#9096A2]">Segurança</div><div class="text-xs font-bold text-[#141517] tabular">${arkOcorr(b)}</div><div class="text-[9px] text-[#9096A2]">Ocorrências SSP-SP</div></div>
               <button onclick="setStaylineLayer('flood')" class="bg-[#FAFAFB] hover:bg-[#ECFDF5] rounded-xl p-2 cursor-pointer transition" title="Ver contorno hídrico no 3D">
                 <div class="text-[10px] text-[#9096A2]">Risco Hídrico 3D</div>
                 <div class="text-xs font-bold ${b.flood ? 'text-[#EA580C]' : 'text-[#047857]'}">${b.flood ? 'Atenção ↗' : 'Baixo ↗'}</div>
@@ -9023,21 +9018,83 @@
         closeDrawer();
       }
     });
+    // Performance: a base de dados é baixada uma vez só.
+    // No servidor (fora do GitHub Pages) a página pede direto a base ao vivo (/api/insights-data) e renderiza com ela.
+    // Antes ela baixava assets/ark-data.json, renderizava, baixava a base ao vivo e renderizava tudo de novo.
+    // O arquivo estático fica para o GitHub Pages, para quando a API falha e para quando ela demora mais que ARK_LIVE_WAIT_MS.
+    const ARK_USE_LIVE_API = location.protocol.startsWith('http') && !location.hostname.endsWith('github.io');
+    const ARK_LIVE_WAIT_MS = 1500;
+    let arkDataIsLive = false;
+    let arkAppStarted = false;
+
+    function markApiBadgeLive() {
+      const badge = document.getElementById('api-badge');
+      if (badge) { badge.textContent = 'LIVE'; badge.className = 'text-[10px] font-semibold px-1.5 py-0.5 rounded pill-orange'; }
+    }
+
+    function fetchLiveInsights() {
+      return fetch('/api/insights-data')
+        .then(r => r.ok ? r.json() : null)
+        .then(live => (live && live.bairros && live.emps) ? live : null)
+        .catch(() => null);
+    }
+
+    // Só usado quando a API respondeu depois que a página já tinha renderizado com o arquivo estático.
+    function applyLateLiveInsights(live) {
+      DATA = live;
+      arkDataIsLive = true;
+      loadLocalHistory();
+      enrichDerived();
+      populateManualBairros();
+      markApiBadgeLive();
+      renderSidebarMacros(); renderSidebarBairros(); renderMobileBairros(); populateHeaderSelect();
+      buildBfcmMapData(); renderBfcmQuickPicks();
+      if (!document.getElementById('dashboard-shell')?.classList.contains('hidden')) renderAll();
+    }
+
+    function startArkApp() {
+      if (arkAppStarted || !DATA || !DATA.bairros) return;
+      arkAppStarted = true;
+      init();
+    }
+
     async function bootstrapArkApp() {
-      try {
-        const res = await fetch('assets/ark-data.json?v=26.1');
-        if (res.ok) DATA = await res.json();
-      } catch (_) {}
-      if (!DATA || !DATA.bairros) {
-        try {
-          const r2 = await fetch('/api/insights-data');
-          if (r2.ok) {
-            const live = await r2.json();
-            if (live && live.bairros && live.emps) DATA = live;
-          }
-        } catch (_) {}
+      let liveTried = false;
+      if (ARK_USE_LIVE_API) {
+        liveTried = true;
+        const livePromise = fetchLiveInsights();
+        const first = await Promise.race([
+          livePromise,
+          new Promise(resolve => setTimeout(() => resolve('timeout'), ARK_LIVE_WAIT_MS)),
+        ]);
+        if (first && first !== 'timeout') {
+          DATA = first;
+          arkDataIsLive = true;
+          startArkApp();
+          return;
+        }
+        if (first === 'timeout') {
+          // A API está lenta: renderiza com o arquivo estático e troca pela base ao vivo quando ela chegar.
+          livePromise.then(live => {
+            if (!live) return;
+            if (arkAppStarted) applyLateLiveInsights(live);
+            else { DATA = live; arkDataIsLive = true; startArkApp(); }
+          });
+        }
       }
-      if (DATA && DATA.bairros) init();
+      let staticData = null;
+      try {
+        const res = await fetch('assets/ark-data.json?v=26.2');
+        if (res.ok) staticData = await res.json();
+      } catch (_) {}
+      if (arkAppStarted) return;
+      if (staticData && staticData.bairros) {
+        DATA = staticData;
+      } else if (!liveTried) {
+        const live = await fetchLiveInsights();
+        if (live) { DATA = live; arkDataIsLive = true; }
+      }
+      startArkApp();
     }
     bootstrapArkApp();
 
