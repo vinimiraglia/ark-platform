@@ -27,8 +27,9 @@ concurrency:
   group: etl-mensal
 
 jobs:
-  etl-e-pmtiles:
+  dados:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - name: Checkout do repositório
         uses: actions/checkout@v4
@@ -45,11 +46,10 @@ jobs:
           sudo apt-get install -y gdal-bin libgdal-dev tesseract-ocr tesseract-ocr-por poppler-utils
           pip install -r requirements.txt
 
-      - name: Restaurar cache persistente de geocodificação, DEM SRTM e Google Places
+      - name: Restaurar cache de geocodificação e relevo
         uses: actions/cache@v4
         with:
           path: |
-            ./saida/.cache_etl
             ./geocoding_empreendimentos_cache.json
             ./relevo_srtm_cache.json
           key: etl-cache-santo-andre-${{ github.run_id }}
@@ -61,17 +61,8 @@ jobs:
           mkdir -p dados
           python3 baixar_bases_publicas.py --dest ./dados
 
-      - name: Executar Pipeline ETL + Zoneamento LUOPS (OSM + SRTM + CNEFE + CNPJ + Google Maps)
-        env:
-          GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
+      - name: Zoneamento LUOPS e ITBI
         run: |
-          EXTRA_FLAGS=""
-          if [ "${{ github.event.inputs.enable_solar_dsm }}" = "true" ]; then
-            EXTRA_FLAGS="--enable-solar-dsm"
-          fi
-          python3 etl_santo_andre.py \
-            --output-dir ./saida \
-            ${EXTRA_FLAGS}
           python3 etl_zoneamento_viabilidade.py
           if ls ./dados/itbi*.csv >/dev/null 2>&1; then
             python3 etl_itbi_santo_andre.py --input "$(ls ./dados/itbi*.csv | head -n 1)"
@@ -107,15 +98,11 @@ jobs:
           python3 -m unittest discover -s tests -p "test_*.py"
           node --test tests/*.test.js
 
-      - name: Publicar artefatos GeoJSON e catálogo imobiliário atualizados
+      - name: Publicar a base atualizada
         uses: actions/upload-artifact@v4
         with:
-          name: santo-andre-3d-geojsons
+          name: santo-andre-base
           path: |
-            ./saida/edificacoes_3d.geojson
-            ./saida/comercios_ativos.geojson
-            ./saida/atratores_mobilidade.geojson
-            ./saida/rede_viaria_relevo.geojson
             ./dados/benchmark_bairros_ibge2022.json
             ./catalogo_imobiliario_santo_andre.json
             ./geocoding_empreendimentos_cache.json
@@ -144,3 +131,44 @@ jobs:
             echo "A base nova está no ramo $RAMO. Para o pedido abrir sozinho, ative em Settings > Actions > General a opção que deixa o GitHub Actions criar pull requests. Abrir agora: ${{ github.server_url }}/${{ github.repository }}/compare/$RAMO?expand=1" >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
+
+  # Camadas do OpenStreetMap: só geram um artefato para baixar. O servidor público do OSM às vezes
+  # não responde, então ficam fora do caminho dos preços e do catálogo.
+  camadas-osm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+      - name: Instalar dependências geoespaciais
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gdal-bin libgdal-dev
+          pip install -r requirements.txt
+      - uses: actions/cache@v4
+        with:
+          path: ./saida/.cache_etl
+          key: etl-osm-santo-andre-${{ github.run_id }}
+          restore-keys: |
+            etl-osm-santo-andre-
+      - name: Baixar bases públicas (IBGE CNEFE + Receita Federal CNPJ)
+        run: |
+          mkdir -p dados
+          python3 baixar_bases_publicas.py --dest ./dados
+      - name: Gerar edificações, comércios, mobilidade e vias
+        env:
+          GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
+        run: |
+          EXTRA_FLAGS=""
+          if [ "${{ github.event.inputs.enable_solar_dsm }}" = "true" ]; then
+            EXTRA_FLAGS="--enable-solar-dsm"
+          fi
+          python3 etl_santo_andre.py --output-dir ./saida ${EXTRA_FLAGS}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: santo-andre-3d-geojsons
+          path: ./saida/*.geojson
+          retention-days: 90
