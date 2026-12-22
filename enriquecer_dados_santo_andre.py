@@ -2,7 +2,7 @@
 """
 Enriquecimento Geoespacial & Urbano Completo — Santo André 3D GIS
 ==================================================================
-Aplica camadas reais sobre o dataset embutido (`PACKED_DATA_B64`) de `index.html`:
+Aplica camadas reais sobre o dataset embutido de `vila_assuncao_3d.html` (ver base_3d.py):
 
 1. Relevo e Declividade Reais (Copernicus DEM / SRTM via Open-Meteo Elevation API):
    - Consulta grade 5x5 por bairro (53 x 25 = 1.325 pontos em lotes de 100, com cache em
@@ -17,27 +17,24 @@ Aplica camadas reais sobre o dataset embutido (`PACKED_DATA_B64`) de `index.html
    - Série FipeZAP Santo André atualizada até `2026-11`.
 
 Uso:
-  python3 enriquecer_dados_santo_andre.py --sync-mirror
+  python3 enriquecer_dados_santo_andre.py
 """
 
 from __future__ import annotations
 
 import argparse
-import base64
-import gzip
 import json
 import math
 import re
-import shutil
 import time
 import urllib.parse
 import urllib.request
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
+import base_3d
+
 ROOT = Path(__file__).resolve().parent
-INDEX_HTML = ROOT / "index.html"
-VILA_HTML = ROOT / "vila_assuncao_3d.html"
 SRTM_CACHE_JSON = ROOT / "relevo_srtm_cache.json"
 
 LAT_M = 110536.0
@@ -239,20 +236,13 @@ def sample_grid_elev_slope(
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Enriquece Santo André 3D GIS com DEM SRTM, LUOS, POIs públicos, SSP-SP 2026 e FipeZAP 2026-11.")
+    ap = argparse.ArgumentParser(description="Enriquece Santo André 3D GIS com DEM SRTM, LUOS, POIs públicos, SSP-SP 2026.")
     ap.add_argument("--no-network", action="store_true", help="Usa apenas o cache local relevo_srtm_cache.json sem consultar Open-Meteo")
-    ap.add_argument("--sync-mirror", dest="sync_mirror", action="store_true", default=True)
-    ap.add_argument("--no-sync-mirror", dest="sync_mirror", action="store_false")
     args = ap.parse_args()
 
-    html = INDEX_HTML.read_text(encoding="utf-8")
-    m = re.search(r"(PACKED_DATA_B64\s*=\s*['\"`])([^'\"`]+)(['\"`])", html, re.S)
-    if not m:
-        raise RuntimeError("PACKED_DATA_B64 não encontrado em index.html")
-
-    clean_b64 = re.sub(r"[^A-Za-z0-9+/=]", "", m.group(2))
-    pad = "=" * ((4 - len(clean_b64) % 4) % 4)
-    data = json.loads(gzip.decompress(base64.b64decode(clean_b64 + pad)).decode("utf-8"))
+    data = base_3d.ler_base()
+    if data is None:
+        raise RuntimeError(f"Base do mapa 3D não encontrada em {base_3d.PAGINA_BASE.name}")
 
     bairros = data.get("bairros", [])
     bairros_by_slug = {b["slug"]: b for b in bairros}
@@ -387,14 +377,8 @@ def main() -> None:
                 h_list.append([round(px, 1), round(py, 1), c_idx, poi_name, street_hint, meta_txt, plat, plon, {"src": "CNES/INEP/SATrans"}])
                 existing_names.add(poi_name.lower())
 
-    # 4. Atualiza FipeZAP Santo André até 2026-11
-    fz = data.setdefault("fipezap", {})
-    serie = fz.get("serie", [])
-    if serie and serie[-1][0] < "2026-11":
-        serie.append(["2026-11", 8032.45, 44.72, 6.68])
-        fz["atualizado_em"] = "2026-11"
-        fz["preco_m2_atual"] = 8032
-        fz["aluguel_m2_atual"] = 44.72
+    # 4. A série FipeZAP é atualizada em etl_precos_bairros.py
+    serie = (data.get("fipezap") or {}).get("serie", [])
 
     # 5. Atualiza SSP-SP dos 6 DPs com recorte 2025 vs. 2026 (acumulado)
     dp_2026_updates = {
@@ -413,17 +397,10 @@ def main() -> None:
     city = data.setdefault("city", {})
     city["srtm_bairros"] = len(srtm_cache)
     city["srtm_edificacoes"] = bldgs_srtm_updated
-    city["fipezap_mes"] = serie[-1][0] if serie else "2026-11"
+    city["fipezap_mes"] = serie[-1][0] if serie else ""
     city["ssp_periodo"] = "2024–2026"
 
-    # Re-empacota em index.html
-    packed_bytes = gzip.compress(json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode("utf-8"), compresslevel=9)
-    new_b64 = base64.b64encode(packed_bytes).decode("ascii")
-    new_html = html[: m.start(2)] + new_b64 + html[m.end(2) :]
-    INDEX_HTML.write_text(new_html, encoding="utf-8")
-
-    if args.sync_mirror:
-        shutil.copy2(INDEX_HTML, VILA_HTML)
+    base_3d.gravar_base(data)
 
     min_poi = min(len(details[b["slug"]].get("h", [])) for b in bairros)
     print(
@@ -433,7 +410,6 @@ def main() -> None:
         f"  FipeZAP atualizado até: {city['fipezap_mes']} (R$ {serie[-1][1]:.2f}/m²)\n"
         f"  SSP-SP DPs: {len(data.get('safety_dps') or {})} delegacias ({city['ssp_periodo']})\n"
         f"  Cache DEM: {SRTM_CACHE_JSON.name}"
-        + (" | Espelho sincronizado: vila_assuncao_3d.html" if args.sync_mirror else "")
     )
 
 

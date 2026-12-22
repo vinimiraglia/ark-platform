@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Atualiza a base imobiliária embutida (`PACKED_DATA_B64`) em `index.html`
+Atualiza a base imobiliária embutida do mapa 3D (`vila_assuncao_3d.html`, ver base_3d.py)
 com o catálogo real de empreendimentos (lançamentos, em obras e prontos)
 e o diretório de imobiliárias e construtoras ativas em Santo André (SP).
 
@@ -11,12 +11,9 @@ e versionável no repositório.
 from __future__ import annotations
 
 import argparse
-import base64
-import gzip
 import json
 import math
 import re
-import shutil
 import statistics
 import time
 import unicodedata
@@ -26,9 +23,9 @@ from datetime import date
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+import base_3d
+
 ROOT = Path(__file__).resolve().parent
-INDEX_HTML = ROOT / "index.html"
-VILA_HTML = ROOT / "vila_assuncao_3d.html"
 CATALOG_JSON = ROOT / "catalogo_imobiliario_santo_andre.json"
 GEOCODE_CACHE_JSON = ROOT / "geocoding_empreendimentos_cache.json"
 
@@ -1743,18 +1740,11 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Atualiza a base imobiliária 3D de Santo André com geocodificação Nominatim OSM e feeds VRSync.")
     ap.add_argument("--geocode", action="store_true", help="Consulta Nominatim OSM online para endereços ainda não cacheados")
     ap.add_argument("--vrsync-json", nargs="*", default=[], help="Arquivo(s) JSON gerados por importar_feed_vrsync.py para mesclar na base")
-    ap.add_argument("--sync-mirror", dest="sync_mirror", action="store_true", default=True, help="Sincroniza vila_assuncao_3d.html com index.html (padrão: ativo)")
-    ap.add_argument("--no-sync-mirror", dest="sync_mirror", action="store_false", help="Não sobrescreve vila_assuncao_3d.html")
     args = ap.parse_args()
 
-    html = INDEX_HTML.read_text(encoding="utf-8")
-    m = re.search(r"(PACKED_DATA_B64\s*=\s*['\"`])([^'\"`]+)(['\"`])", html, re.S)
-    if not m:
-        raise RuntimeError("PACKED_DATA_B64 não encontrado em index.html")
-
-    clean_b64 = re.sub(r"[^A-Za-z0-9+/=]", "", m.group(2))
-    pad = "=" * ((4 - len(clean_b64) % 4) % 4)
-    data = json.loads(gzip.decompress(base64.b64decode(clean_b64 + pad)).decode("utf-8"))
+    data = base_3d.ler_base()
+    if data is None:
+        raise RuntimeError(f"Base do mapa 3D não encontrada em {base_3d.PAGINA_BASE.name}")
 
     bairros_by_slug = {b["slug"]: b for b in data.get("bairros", [])}
     details = data.get("details", {})
@@ -2015,7 +2005,7 @@ def main() -> None:
     status_counts = {"oportunidade": 0, "bom_preco": 0, "dentro": 0, "acima": 0, "fora": 0}
     for i, item in enumerate(catalog_index):
         br = bairros_by_slug.get(item["slug"], {})
-        br_pm2 = float(br.get("precoM2") or 7988.0)
+        br_pm2 = float(br.get("precoRefM2") or br.get("precoM2") or 7988.0)
         lat_i, lon_i = float(item["lat"]), float(item["lon"])
         peer_pm2s: List[float] = []
         for j, other in enumerate(catalog_index):
@@ -2057,8 +2047,8 @@ def main() -> None:
         status_counts[st_preco] += 1
 
         st_key_itbi = norm_str(item["endereco"].split(",")[0])
-        itbi_m2 = round(itbi_real_map[st_key_itbi]) if st_key_itbi in itbi_real_map else round(reg_med * 0.90)
-        itbi_fonte = "ITBI e-SIC Santo André" if st_key_itbi in itbi_real_map else "Ref. Escritura ITBI (-10%)"
+        itbi_m2 = round(itbi_real_map[st_key_itbi]) if st_key_itbi in itbi_real_map else None
+        itbi_fonte = "ITBI e-SIC Santo André" if st_key_itbi in itbi_real_map else ""
 
         bench_obj = {
             "emp_med_m2": int(round(emp_med)),
@@ -2070,7 +2060,7 @@ def main() -> None:
             "reg_comps": len(peer_pm2s),
             "delta_reg_pct": delta_pct,
             "status_preco": st_preco,
-            "itbi_ref_m2": int(itbi_m2),
+            "itbi_ref_m2": itbi_m2,
             "itbi_fonte": itbi_fonte,
         }
         item["bench"] = bench_obj
@@ -2131,14 +2121,7 @@ def main() -> None:
         encoding="utf-8",
     )
 
-    # Re-empacota gzip + base64 no index.html
-    packed_bytes = gzip.compress(json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode("utf-8"), compresslevel=9)
-    new_b64 = base64.b64encode(packed_bytes).decode("ascii")
-    new_html = html[: m.start(2)] + new_b64 + html[m.end(2) :]
-    INDEX_HTML.write_text(new_html, encoding="utf-8")
-
-    if args.sync_mirror:
-        shutil.copy2(INDEX_HTML, VILA_HTML)
+    base_3d.gravar_base(data)
 
     print(
         f"Atualizado com sucesso!\n"
@@ -2155,7 +2138,6 @@ def main() -> None:
         f"  Imobiliárias/Construtoras/Portais: {len(IMOBILIARIAS_SANTO_ANDRE)}\n"
         f"  Total cidade: {city['sale_bldgs_total']} prédios / {city['sale_units_total']} unidades à venda\n"
         f"  JSON salvo em: {CATALOG_JSON.name} | Cache: {GEOCODE_CACHE_JSON.name}"
-        + (" | Espelho sincronizado: vila_assuncao_3d.html" if args.sync_mirror else "")
     )
 
 

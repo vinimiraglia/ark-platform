@@ -2,13 +2,13 @@
 """Extrai e consolida a base enxuta do Dashboard de Insights de Santo André."""
 from __future__ import annotations
 
-import base64
-import gzip
 import json
 import math
 import re
 from pathlib import Path
 from typing import Any, Dict, List
+
+import base_3d
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -54,21 +54,12 @@ def _simplify_poly(poly: List[float], max_pts: int = 18) -> List[int]:
 
 
 def build_insights_payload(base_dir: Path = BASE_DIR) -> Dict[str, Any]:
-    d = None
-    for candidate_name in ("map-base.html", "index.html", "vila_assuncao_3d.html"):
-        candidate_path = base_dir / candidate_name
-        if not candidate_path.exists():
-            continue
-        html = candidate_path.read_text(encoding="utf-8", errors="ignore")
-        m = re.search(r"PACKED_DATA_B64\s*=\s*['\"]([A-Za-z0-9+/=]+)['\"]", html)
-        if m:
-            d = json.loads(gzip.decompress(base64.b64decode(m.group(1))))
-            break
+    d = base_3d.ler_base(base_dir / "vila_assuncao_3d.html") or base_3d.ler_base(base_dir / "map-base.html")
     if d is None:
         ark_data_path = base_dir / "assets" / "ark-data.json"
         if ark_data_path.exists():
             return json.loads(ark_data_path.read_text(encoding="utf-8"))
-        raise RuntimeError("PACKED_DATA_B64 não encontrado em map-base.html/index.html nem assets/ark-data.json")
+        raise RuntimeError("Base do mapa 3D não encontrada em vila_assuncao_3d.html/map-base.html nem assets/ark-data.json")
 
     # Prefer fresh catalogo_imobiliario_santo_andre.json if present
     cat_path = base_dir / "catalogo_imobiliario_santo_andre.json"
@@ -134,7 +125,15 @@ def build_insights_payload(base_dir: Path = BASE_DIR) -> Dict[str, Any]:
             "mediana": b.get("mediana", 0),
             "area": b.get("area_km2", 0),
             "pm2": b.get("precoM2", 0),
+            "pm2Ref": b.get("precoRefM2") or b.get("precoM2", 0),
+            "pm2Tipo": b.get("precoTipo", ""),
+            "pm2N": b.get("precoN", 0),
+            "pm2P25": b.get("precoP25"),
+            "pm2P75": b.get("precoP75"),
+            "pm2Fonte": b.get("precoFonte", ""),
+            "pm2Mes": b.get("precoMes", ""),
             "alug": b.get("alugM2", 0),
+            "alugN": b.get("alugN", 0),
             "score": b.get("score", 0),
             "seg": b.get("seg", 0),
             "pois": b.get("pois", 0),
@@ -191,10 +190,13 @@ def build_insights_payload(base_dir: Path = BASE_DIR) -> Dict[str, Any]:
             "regMed": bench.get("reg_med_m2", 0),
             "delta": bench.get("delta_reg_pct", 0),
             "status": bench.get("status_preco", "dentro"),
-            "itbi": bench.get("itbi_ref_m2", 0),
+            "itbi": bench.get("itbi_ref_m2") if str(bench.get("itbi_fonte", "")).startswith("ITBI e-SIC") else None,
             "comps": bench.get("reg_comps", 0),
             "near": near,
             "c600": c600,
+            "lat": lat,
+            "lng": lon,
+            "geo": e.get("geo_precisao", ""),
         })
 
     fz = d.get("fipezap") or {}
@@ -226,38 +228,15 @@ def build_insights_payload(base_dir: Path = BASE_DIR) -> Dict[str, Any]:
     }
 
 
-def rebuild_dashboard_html(base_dir: Path = BASE_DIR) -> int:
-    payload = build_insights_payload(base_dir)
-    data_str = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
-    html_path = base_dir / "dashboard_insights.html"
-    html = html_path.read_text(encoding="utf-8")
-    updated, count = re.subn(
-        r"let DATA = \{.*?\};",
-        lambda _: f"let DATA = {data_str};",
-        html,
-        count=1,
-        flags=re.DOTALL,
-    )
-    if count != 1:
-        raise RuntimeError("Marcador `let DATA = {...};` não encontrado em dashboard_insights.html")
-    html_path.write_text(updated, encoding="utf-8")
-    return len(updated)
-
-
 if __name__ == "__main__":
     import argparse
 
     parser = argparse.ArgumentParser(description="Consolida dados do dashboard de insights de Santo André.")
-    parser.add_argument("--rebuild-html", action="store_true", help="Atualiza o JSON embutido em dashboard_insights.html")
-    parser.add_argument("--output", type=str, default="", help="Caminho opcional para salvar o JSON consolidado")
+    parser.add_argument("--output", type=str, default="", help="Onde salvar (padrão: assets/ark-data.json)")
     args = parser.parse_args()
 
-    if args.rebuild_html:
-        size = rebuild_dashboard_html()
-        print(f"OK: dashboard_insights.html atualizado ({size} bytes)")
-    else:
-        payload = build_insights_payload()
-        s = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
-        out = Path(args.output) if args.output else Path("/tmp/sa_dashboard_data_v2.json")
-        out.write_text(s, encoding="utf-8")
-        print(f"OK: {len(payload['bairros'])} bairros, {len(payload['emps'])} emps, {len(s)} bytes -> {out}")
+    payload = build_insights_payload()
+    s = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+    out = Path(args.output) if args.output else BASE_DIR / "assets" / "ark-data.json"
+    out.write_text(s, encoding="utf-8")
+    print(f"OK: {len(payload['bairros'])} bairros, {len(payload['emps'])} emps, {len(s)} bytes -> {out}")
