@@ -29,3 +29,10 @@ O navegador salva essa URL em `localStorage` (`ark_api_url`) e todas as análise
 - **`ARK_PROXY_HOPS`:** número de proxies na frente do servidor. A imagem usa 1 (Render, Railway).
 
 As demais chaves estão em `.env.example`.
+
+## Leitura de links
+Ordem em `POST /api/analyze-url`: página direta, depois Firecrawl (se a página não abriu ou veio sem preço e área), depois Gemini, que só completa campos com números escritos no anúncio.
+- **`FIRECRAWL_API_KEY`:** abre a página em um navegador de verdade. Usa só a leitura comum (`proxy: basic`); sites que barram robôs continuam barrados.
+- **`GEMINI_API_KEY`:** interpreta textos fora do padrão. O modelo padrão é `gemini-3.5-flash-lite` (`GEMINI_MODEL` troca).
+- Sem o servidor, ou quando o site barra a leitura, a tela pede um print do anúncio, lido no próprio aparelho (`assets/ocr/`, Tesseract.js, licença Apache 2.0).
+- As regras de preço e área estão em `ark_leitor.py` e `assets/ark-url-extractor.js`. Todo formato novo entra em `tests/casos_leitura.json`, que testa os dois.

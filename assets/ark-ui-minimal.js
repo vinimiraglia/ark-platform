@@ -528,6 +528,8 @@ function renderBfcmQuickPicks() {
   const track = document.getElementById('ark-home-cards-track');
   if (!track || !DATA || !Array.isArray(DATA.emps)) return;
   updateArkHomeTabCounts();
+  arkPxMontar();
+  arkPxRenderMapa();
 
   let resolved = [];
   if (arkHomeCityFilter) {
@@ -541,7 +543,7 @@ function renderBfcmQuickPicks() {
     resolved = baseItems
       .map(it => (typeof findCatalogEmp === 'function' ? findCatalogEmp(it.match) : null))
       .filter(Boolean)
-      .slice(0, 10);
+      .slice(0, 8);
   }
 
   if (!resolved.length) {
@@ -550,46 +552,20 @@ function renderBfcmQuickPicks() {
 
   const savedSet = new Set(loadSavedPropIds());
   track.innerHTML = resolved.map(({ emp, idx }) => {
-    const photos = typeof getPropertyPhotos === 'function' ? getPropertyPhotos(emp) : [];
-    const cover = photos[0] || null;
-    const cleanName = (emp.nome || '').replace(/\s*\(QA\s*#\d+\)/i, '').trim();
-    const ilustrativa = !!(cover && cover.ilustrativa);
-    const areaTxt = emp.m2Min ? `${emp.m2Min} m²` : '';
-    const pm2Txt = emp.pm2 ? `${fmtK(emp.pm2)}/m²` : '';
-    const isSav = savedSet.has(getArkStableEmpId(emp));
-    const { primary, secondary } = getArkPropertyCallouts(emp);
+    const esc = ArkRegras.escapar;
+    const nome = (emp.nome || '').replace(/\s*\(QA\s*#\d+\)/i, '').trim();
+    const d = Math.round(emp.delta || 0);
+    const cor = d > 10 ? ARK_PX.rampa[4] : d >= -5 ? ARK_PX.rampa[1] : '#2F6BFF';
+    const txt = Math.abs(d) <= 3 ? 'Na média da região' : `${Math.abs(d)}% ${d > 0 ? 'acima' : 'abaixo'} da média da região`;
     return `
-      <button type="button" class="bfcm-prop-card"
-        onmouseenter="highlightBfcmBeacon(${idx})"
-        onmouseleave="highlightBfcmBeacon(-1)"
-        onclick="openFeaturedProperty(${idx})">
-        ${cover ? `<img src="${cover.src}" data-orig-src="${cover.origSrc || cover.src}" onerror="arkImgFallback(this)" alt="${cleanName}" loading="lazy" />` : ''}
-        <div class="bfcm-prop-card-grad"></div>
-        <span class="ark-nf-callout" title="${primary.label}">
-          <span class="ark-nf-callout-ico">${arkNetflixCalloutSvg(primary.kind, 18)}</span>
-          <span class="ark-nf-callout-lbl">${primary.label}</span>
+      <button type="button" class="ark-px-card" onclick="openFeaturedProperty(${idx})">
+        ${arkPxPredio(nome)}
+        <span class="ark-px-card-corpo">
+          <span class="ark-px-card-local">${savedSet.has(getArkStableEmpId(emp)) ? '★ ' : ''}${esc(emp.bairro || '')}${emp.m2Min ? ` · ${emp.m2Min} m²` : ''}</span>
+          <span class="ark-px-card-nome">${esc(nome)}</span>
+          <span class="ark-px-card-preco">${fmtBRL(emp.preco)}</span>
+          <span class="ark-px-card-media"><i style="background:${cor}"></i>${txt}</span>
         </span>
-        ${pm2Txt ? `<span class="bfcm-prop-card-badge">${isSav ? '★ ' : ''}${pm2Txt}</span>` : ''}
-        <div class="bfcm-prop-card-body">
-          ${(secondary || emp.bairro) ? `
-            <div class="ark-nf-subrow">
-              ${secondary ? `
-                <span class="ark-nf-subtag">
-                  ${arkNetflixCalloutSvg(secondary.kind, 13)}
-                  <span>${secondary.label}</span>
-                </span>
-              ` : ''}
-              ${emp.bairro ? `<span class="text-[11.5px] text-white/80 truncate font-medium">${emp.bairro}</span>` : ''}
-            </div>
-          ` : ''}
-          <span class="bfcm-prop-card-name">${cleanName}</span>
-          <div class="bfcm-prop-card-specs">
-            <span>${areaTxt}</span>
-            <span>·</span>
-            <span>${fmtBRL(emp.preco)}</span>
-          </div>
-          ${ilustrativa ? '<span class="text-[10.5px] text-white/75">Imagem ilustrativa</span>' : ''}
-        </div>
       </button>
     `;
   }).join('');
@@ -1186,8 +1162,20 @@ function renderArkDadosFaltando(container, e) {
     <form id="ark-dados-faltando" class="ark-bento p-5 sm:p-6 space-y-5" onsubmit="event.preventDefault(); confirmarDadosFaltando();">
       <div>
         <h2 class="ark-topic-title">Falta ${faltam}</h2>
-        <p class="ark-topic-sub">Não consegui ler tudo no anúncio. Confira na página e preencha: sem esses dois números não há nota nem proposta.</p>
+        <p class="ark-topic-sub">Este site não deixou a Ark ler a página. Envie um print do anúncio, cole o texto ou digite o que falta.</p>
       </div>
+      <div class="space-y-1">
+        <label class="ark-df-print">
+          <input id="ark-df-print" type="file" accept="image/*" multiple onchange="lerPrintDadosFaltando(this.files)" />
+          <span>Enviar print do anúncio</span>
+        </label>
+        <p class="text-[12.5px] text-[#6A6A6A]">Mostre o preço e a área. A imagem é lida no seu aparelho e não é enviada.</p>
+      </div>
+      <label class="space-y-1 block">
+        <span class="text-[12px] font-medium text-[#484848]">Texto do anúncio</span>
+        <textarea id="ark-df-texto" rows="3" class="ark-fin-input" placeholder="Cole aqui: eu encontro preço, área e bairro" oninput="lerTextoDadosFaltando()"></textarea>
+        <span id="ark-df-lido" role="status" class="hidden text-[12.5px] font-semibold text-[#008A05]"></span>
+      </label>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <label class="space-y-1 block">
           <span class="text-[12px] font-medium text-[#484848]">Preço de venda (R$)</span>
@@ -1196,6 +1184,7 @@ function renderArkDadosFaltando(container, e) {
         <label class="space-y-1 block">
           <span class="text-[12px] font-medium text-[#484848]">Área útil (m²)</span>
           <input id="ark-df-area" type="text" inputmode="decimal" autocomplete="off" class="ark-fin-input" placeholder="Ex.: 60" value="${area || ''}" />
+          ${e._faixaArea ? `<span class="text-[12px] text-[#6A6A6A]">O anúncio tem unidades de ${e._faixaArea[0]} a ${e._faixaArea[1]} m². O preço "a partir de" costuma ser o da menor.</span>` : ''}
         </label>
         <label class="space-y-1 block sm:col-span-2">
           <span class="text-[12px] font-medium text-[#484848]">Bairro</span>
@@ -1209,7 +1198,6 @@ function renderArkDadosFaltando(container, e) {
       <p id="ark-df-erro" role="alert" class="hidden text-[12.5px] font-semibold text-[#B91C1C]"></p>
       <div class="flex flex-wrap items-center gap-3">
         <button type="submit" class="ark-pill-white px-5 py-2.5 text-[13px]">Ver análise</button>
-        <button type="button" onclick="openConfirmListingModal(state.drawerEmp, { reason: 'partial_extract' })" class="ark-pill-dark px-4 py-2.5 text-[13px]">Colar o texto do anúncio</button>
         ${e.url ? `<a href="${esc(e.url)}" target="_blank" rel="noopener noreferrer" class="text-[13px] font-semibold text-[#111111] underline underline-offset-4">Abrir anúncio</a>` : ''}
       </div>
     </form>
@@ -1222,6 +1210,44 @@ function arkNumeroBR(txt) {
   let t = String(txt || '').replace(/[^\d.,]/g, '');
   t = /,\d{1,2}$/.test(t) ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, '').replace(/\.(?=\d{3}(\D|$))/g, '');
   return Number(t) || 0;
+}
+
+function lerTextoDadosFaltando() {
+  const raw = document.getElementById('ark-df-texto')?.value || '';
+  const lido = document.getElementById('ark-df-lido');
+  if (raw.trim().length < 12) { lido?.classList.add('hidden'); return; }
+  const p = parseListingTextClient(raw);
+  const x = arkParseMetaAndText(raw, '', '') || {};
+  const preco = p.preco || x.preco, area = p.area || x.area;
+  const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+  const slug = x.bairro ? (DATA.bairros.find(b => norm(b.name) === norm(x.bairro)) || {}).slug : p.bairroSlug;
+  if (preco) document.getElementById('ark-df-preco').value = Number(preco).toLocaleString('pt-BR');
+  if (area) document.getElementById('ark-df-area').value = area;
+  if (slug) document.getElementById('ark-df-bairro').value = slug;
+  const e = state.drawerEmp;
+  if (e) e._textoLido = { cond: p.condMes, iptu: p.iptuMes, quartos: p.quartos, vagas: p.vagas, end: x.end || p.endereco };
+  if (lido) {
+    const achei = [preco && fmtBRL(preco), area && `${area} m²`].filter(Boolean);
+    lido.textContent = achei.length ? `Encontrei ${achei.join(' e ')}. Confira antes de seguir.` : 'Não achei preço nem área nesse texto. Digite os dois abaixo.';
+    lido.classList.remove('hidden');
+  }
+}
+
+async function lerPrintDadosFaltando(arquivos) {
+  if (!arquivos || !arquivos.length) return;
+  const lido = document.getElementById('ark-df-lido');
+  const diz = t => { if (lido) { lido.textContent = t; lido.classList.remove('hidden'); } };
+  diz('Preparando a leitura do print...');
+  try {
+    const texto = await arkLerPrints(arquivos, pct => diz(`Lendo o print: ${pct}%`));
+    const campo = document.getElementById('ark-df-texto');
+    if (!campo) return;
+    campo.value = texto.trim();
+    if (campo.value.length < 12) diz('Não consegui ler texto nesse print. Tente outro mais nítido ou digite os dados abaixo.');
+    else lerTextoDadosFaltando();
+  } catch (_) {
+    diz('Não consegui ler esse print. Cole o texto do anúncio ou digite os dados abaixo.');
+  }
 }
 
 function confirmarDadosFaltando() {
@@ -1241,6 +1267,10 @@ function confirmarDadosFaltando() {
   document.getElementById('ark-cf-preco').value = String(Math.round(preco));
   document.getElementById('ark-cf-area').value = String(area);
   document.getElementById('ark-cf-bairro').value = document.getElementById('ark-df-bairro').value;
+  Object.entries(e._textoLido || {}).forEach(([k, v]) => {
+    const campo = document.getElementById('ark-cf-' + k);
+    if (campo && v !== null && v !== undefined && v !== '') campo.value = String(v);
+  });
   confirmListingAndAnalyze();
 }
 
@@ -1778,7 +1808,7 @@ function renderVercelBfcmInsights(container, empObj) {
       </section>
   `;
 
-  container.innerHTML = `
+  container.innerHTML = arkPxBlocosImovel(empObj, b) + `
     <div class="space-y-8">
       <!-- AIRBNB-STYLE EDITORIAL HIGHLIGHTS (CALIBRADOS PARA COMPRADOR OU INVESTIDOR) -->
       <section class="ark-highlights-list" aria-label="Destaques da análise">

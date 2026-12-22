@@ -25,7 +25,7 @@ jobs:
           python3 scripts/externalize_3d_base.py --check
           for f in assets/data/base-3d-*.js; do node --check "$f"; done
       - name: Python syntax
-        run: python3 -m py_compile server.py ark_seguranca.py base_3d.py build_insights_data.py atualizar_base_imobiliaria.py enriquecer_dados_santo_andre.py etl_precos_bairros.py etl_seguranca_bairros.py scripts/externalize_3d_base.py
+        run: python3 -m py_compile server.py ark_leitor.py ark_seguranca.py base_3d.py build_insights_data.py atualizar_base_imobiliaria.py enriquecer_dados_santo_andre.py etl_precos_bairros.py etl_seguranca_bairros.py scripts/externalize_3d_base.py
       - name: Testes das regras, do servidor e da base
         run: |
           pip install "fastapi>=0.110.0" "pillow>=10.2.0" httpx

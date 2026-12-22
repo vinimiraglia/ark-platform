@@ -160,6 +160,17 @@
     }
   </style>
   <link rel="preload" as="script" id="ark-3d-base-preload" href="assets/data/base-3d-vila.js?v=07b6c5f4c5">
+  <style id="ark-quadradinhos-mapa">
+    /* Ark em quadradinhos: creme, tinta e cantos retos na interface do mapa */
+    body:not(.night-mode) {
+      --map-surface: #FFF8E0 !important; --surface-glass: #FFF8E0 !important; --surface-card: #FFF8E0 !important;
+      --map-quiet: #FFFFFF !important; --surface-soft: #FFFFFF !important; --surface-soft-hover: #FFE9A8 !important; --bar-control: #FFFFFF !important; --bar-hover: #FFE9A8 !important;
+      --map-border: #1F1F1F !important; --border-soft: #E6DDBF !important; --border-glass: #1F1F1F !important; --map-divider: #E6DDBF !important; --divider: #E6DDBF !important;
+      --ink: #1F1F1F !important; --ink-muted: #5C5C5C !important; --pill-active-bg: #1F1F1F !important; --hover-tint: #FFE9A8 !important;
+      --map-shadow: none !important; --map-shadow-hover: none !important; --map-shadow-panel: none !important;
+    }
+    body :not(canvas) { border-radius: 0 !important; }
+  </style>
 </head>
 <body class="antialiased h-screen w-screen overflow-hidden select-none">
 

@@ -40,6 +40,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 
+import ark_leitor as leitor
 import ark_seguranca as seg
 import etl_ocr_prefeitura as ocr_engine
 
@@ -1425,7 +1426,7 @@ def _summarize_visual_audit(
 
 
 def _fetch_via_firecrawl(url: str) -> Optional[Dict[str, Any]]:
-    """Extrai HTML + Markdown limpo via Firecrawl API v1 quando FIRECRAWL_API_KEY estiver configurada."""
+    """Extrai HTML + Markdown limpo via Firecrawl quando FIRECRAWL_API_KEY estiver configurada."""
     api_key = (os.environ.get("FIRECRAWL_API_KEY") or "").strip()
     if not api_key:
         return None
@@ -1435,10 +1436,13 @@ def _fetch_via_firecrawl(url: str) -> Optional[Dict[str, Any]]:
             "url": url,
             "formats": ["markdown", "html"],
             "onlyMainContent": False,
-            "timeout": 12000,
+            # Só a leitura comum: não insiste em sites que barram robôs
+            "proxy": "basic",
+            "location": {"country": "BR", "languages": ["pt-BR"]},
+            "timeout": 30000,
         }).encode("utf-8")
         req = urllib.request.Request(
-            "https://api.firecrawl.dev/v1/scrape",
+            "https://api.firecrawl.dev/v2/scrape",
             data=payload,
             headers={
                 "Authorization": f"Bearer {api_key}",
@@ -1447,7 +1451,7 @@ def _fetch_via_firecrawl(url: str) -> Optional[Dict[str, Any]]:
             },
             method="POST",
         )
-        raw = urllib.request.urlopen(req, timeout=14).read().decode("utf-8", errors="ignore")
+        raw = urllib.request.urlopen(req, timeout=34).read().decode("utf-8", errors="ignore")
         js = json.loads(raw)
         data = js.get("data") or {}
         html_out = data.get("html") or ""
@@ -1459,45 +1463,20 @@ def _fetch_via_firecrawl(url: str) -> Optional[Dict[str, Any]]:
                 "metadata": data.get("metadata") or {},
                 "latencyMs": int(round((time.perf_counter() - t0) * 1000)),
             }
-    except Exception:
+    except Exception as exc:
+        leitor.log.warning("Firecrawl falhou: %s", exc)
         return None
     return None
 
 
 def _extract_listing_with_gemini_llm(url: str, clean_text: str) -> Optional[Dict[str, Any]]:
-    """Usa Gemini Flash para extração estruturada de campos imobiliários multi-portal quando GEMINI_API_KEY estiver ativa."""
-    api_key = (os.environ.get("GEMINI_API_KEY") or "").strip()
-    if not api_key or len(clean_text) < 80:
-        return None
+    """Campos do anúncio lidos pela IA e conferidos contra o texto (precisa de GEMINI_API_KEY)."""
     t0 = time.perf_counter()
-    prompt = (
-        "Extraia dados estruturados deste anúncio imobiliário brasileiro e retorne APENAS um JSON válido sem markdown:\n"
-        '{"name":str,"city":str,"neighborhood":str,"address":str,"price":int,"area":int,"condo":int,"iptu":int,"bedrooms":int,"suites":int,"vagas":int,"stage":"pronto|em_obras|lancamento","highlights":[str],"risks":[str]}\n'
-        "Use 0 para inteiros não informados e '' para strings ausentes.\n"
-        f"URL: {url}\nTEXTO:\n{clean_text[:7000]}"
-    )
-    try:
-        body = json.dumps({
-            "contents": [{"parts": [{"text": prompt}]}],
-            "generationConfig": {"temperature": 0.1, "responseMimeType": "application/json"},
-        }).encode("utf-8")
-        req = urllib.request.Request(
-            f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={api_key}",
-            data=body,
-            headers={"Content-Type": "application/json"},
-            method="POST",
-        )
-        raw = urllib.request.urlopen(req, timeout=9).read().decode("utf-8", errors="ignore")
-        js = json.loads(raw)
-        txt = js["candidates"][0]["content"]["parts"][0]["text"]
-        parsed = json.loads(txt)
-        if isinstance(parsed, dict):
-            parsed["_latencyMs"] = int(round((time.perf_counter() - t0) * 1000))
-            parsed["_engine"] = "gemini-2.0-flash"
-            return parsed
-    except Exception:
-        return None
-    return None
+    dados = leitor.interpretar_com_ia(url, clean_text)
+    if dados:
+        dados["_latencyMs"] = int(round((time.perf_counter() - t0) * 1000))
+        dados["_engine"] = leitor.MODELO_IA
+    return dados
 
 
 def _analyze_photos_with_gemini_vision(
@@ -1529,25 +1508,12 @@ def _analyze_photos_with_gemini_vision(
     if len(parts) <= 1:
         return None
     try:
-        body = json.dumps({
-            "contents": [{"parts": parts}],
-            "generationConfig": {"temperature": 0.15, "responseMimeType": "application/json"},
-        }).encode("utf-8")
-        req = urllib.request.Request(
-            f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={api_key}",
-            data=body,
-            headers={"Content-Type": "application/json"},
-            method="POST",
-        )
-        raw = urllib.request.urlopen(req, timeout=12).read().decode("utf-8", errors="ignore")
-        js = json.loads(raw)
-        txt = js["candidates"][0]["content"]["parts"][0]["text"]
-        parsed = json.loads(txt)
+        parsed = leitor.gemini_json(parts, 20)
         if isinstance(parsed, dict) and parsed.get("roomFindings"):
             valid_ids = {"pintura", "box", "marcenaria", "piso", "eletrica", "sacada"}
             sugg = [x for x in (parsed.get("suggestedReformaItems") or []) if x in valid_ids]
             return {
-                "engine": "gemini-2.0-flash-vision",
+                "engine": f"{leitor.MODELO_IA}-vision",
                 "latencyMs": int(round((time.perf_counter() - t0) * 1000)),
                 "photosAnalyzed": len(parts) - 1,
                 "iluminacaoScore": max(20, min(98, int(parsed.get("iluminacaoScore") or 75))),
@@ -1815,8 +1781,13 @@ def _extract_generic_realestate_page(
     except Exception:
         fetch_ok = False
 
-    # Fallback resiliente via Firecrawl API (quando FIRECRAWL_API_KEY estiver configurada)
-    if (not fetch_ok or len(html_raw) < 1800) and os.environ.get("FIRECRAWL_API_KEY"):
+    def _tem_dados(pagina: str) -> bool:
+        achado = _extract_portal_structured(pagina, url)
+        texto = _html.unescape(_re.sub(r"<script[\s\S]*?</script>|<style[\s\S]*?</style>|<[^>]+>", " ", pagina, flags=_re.I))
+        return bool((achado.get("price") or leitor.ler_preco(texto)) and (achado.get("area") or leitor.ler_area(texto)[0]))
+
+    # Página que não abriu, ou que só mostra preço e área depois de rodar no navegador: pede a versão pronta
+    if os.environ.get("FIRECRAWL_API_KEY") and not (fetch_ok and _tem_dados(html_raw)):
         fc = _fetch_via_firecrawl(url)
         if fc:
             html_raw = fc.get("html") or html_raw
@@ -1956,57 +1927,16 @@ def _extract_generic_realestate_page(
                     break
 
     # 4. Extrai metragens, preço, condomínio, IPTU e quartos
-    areas: List[int] = []
-    if structured.get("area"):
-        areas.append(int(structured["area"]))
-    for m in _re.finditer(r"(\d{2,3})\s*(?:a|e|-|–)\s*(\d{2,3})\s*m(?:²|2)\b", clean_text, _re.I):
-        a1, a2 = int(m.group(1)), int(m.group(2))
-        if 18 <= a1 <= 400 and 18 <= a2 <= 400:
-            areas.extend([a1, a2])
-    if not areas:
-        for m in _re.finditer(r"\b(\d{2,3})\s*m(?:²|2)\b", clean_text + " " + url, _re.I):
-            a1 = int(m.group(1))
-            if 18 <= a1 <= 400:
-                areas.append(a1)
-    m2_min = min(areas) if areas else 0
-    m2_max = max(areas) if areas else 0
-
-    prices: List[int] = []
-    if structured.get("price"):
-        prices.append(int(structured["price"]))
-    # Prioriza preço explícito do anúncio (título, Valor do imóvel, Venda R$, por R$) antes de varrer a página inteira
-    explicit_price = 0
-    if not prices:
-        for pat in (
-            r"(?:Valor do im[óo]vel|Pre[çc]o de venda|Venda)\s*:?\s*R\$\s*([\d.]{5,11})(?:,\d{2})?",
-            r"\bpor\s+R\$\s*([\d.]{5,11})(?:,\d{2})?",
-        ):
-            m_ep = _re.search(pat, f"{title} {og_title} {clean_text[:6000]}", _re.I)
-            if m_ep:
-                try:
-                    ev = int(m_ep.group(1).replace(".", ""))
-                    if 140_000 <= ev <= 20_000_000:
-                        explicit_price = ev
-                        break
-                except Exception:
-                    pass
-    if explicit_price:
-        prices.append(explicit_price)
-    if not prices:
-        # Varre apenas o topo da página (evita links de rodapé "Apartamento até R$ 250 mil")
-        head_text = _re.sub(r"at[ée]\s+R\$\s*[\d.]+\s*mil", " ", clean_text[:6500], flags=_re.I)
-        for m in _re.finditer(r"R\$\s*([\d.]{5,11})(?:,\d{2})?", head_text, _re.I):
-            try:
-                v = int(m.group(1).replace(".", ""))
-                if 140_000 <= v <= 20_000_000:
-                    prices.append(v)
-            except Exception:
-                pass
-        for m in _re.finditer(r"R\$\s*(\d{3,4})\s*mil\b", head_text, _re.I):
-            v = int(m.group(1)) * 1000
-            if 140_000 <= v <= 20_000_000:
-                prices.append(v)
-    page_price = prices[0] if prices else 0
+    # Título e descrição falam só deste imóvel; o corpo da página também traz anúncios parecidos
+    resumo = f"{title}\n{og_title}\n{og_desc}"
+    lida_min, lida_max = leitor.ler_area(resumo)
+    if not lida_min:
+        lida_min, lida_max = leitor.ler_area(clean_text)
+    if not lida_min:
+        lida_min, lida_max = leitor.ler_area(_re.sub(r"[-_/]", " ", urllib.parse.unquote(url)))
+    m2_min = int(structured.get("area") or 0) or lida_min
+    m2_max = max(m2_min, lida_max if lida_min == m2_min else m2_min)
+    page_price = int(structured.get("price") or 0) or leitor.ler_preco(resumo) or leitor.ler_preco(clean_text)
 
     cond_extracted = int(structured.get("condo") or 0)
     if not cond_extracted:
@@ -2153,8 +2083,8 @@ def _extract_generic_realestate_page(
 
     if matched_catalog:
         preco = page_price or int(matched_catalog["preco"])
-        area_min = int(matched_catalog["m2Min"]) if matched_catalog.get("m2Min") else (m2_min or 65)
-        area_max = int(matched_catalog["m2Max"]) if matched_catalog.get("m2Max") else (m2_max or area_min)
+        area_min = m2_min or int(matched_catalog.get("m2Min") or 65)
+        area_max = m2_max or int(matched_catalog.get("m2Max") or area_min)
         pm2 = int(round(preco / max(20, area_min))) if page_price else int(matched_catalog["pm2"])
         reg_med = int(matched_catalog.get("regMed") or b_match.get("pm2Ref") or b_match["pm2"])
         delta = round(((pm2 - reg_med) / max(1, reg_med)) * 100.0, 1)
