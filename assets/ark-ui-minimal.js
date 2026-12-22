@@ -433,7 +433,7 @@ function arkNetflixCalloutSvg(kind, size = 18) {
           </linearGradient>
           <linearGradient id="nfg${uid}b" x1="12" y1="9" x2="12" y2="20" gradientUnits="userSpaceOnUse">
             <stop offset="0%" stop-color="#FEF08A"/>
-            <stop offset="100%" stop-color="#FB923C" stop-opacity="0.25"/>
+            <stop offset="100%" stop-color="#1FB39B" stop-opacity="0.25"/>
           </linearGradient>
         </defs>
         <path d="M12.9 2.3c.4 3.4-1.5 5.1-2.8 6.5-1.4 1.5-2.1 2.8-2.1 4.4 0 2.5 1.8 4.4 4.1 4.4 2.4 0 4.2-1.9 4.2-4.4 0-1.4-.5-2.6-1.2-3.7 2.8 1.2 4.9 4 4.9 7.3 0 3.7-3.4 5.9-8 5.9S4 20.5 4 16.5c0-4 2.7-7.1 5.4-9.8 1.5-1.5 2.7-2.8 3.5-4.4Z" fill="url(#nfg${uid}a)"/>
@@ -528,8 +528,8 @@ function renderBfcmQuickPicks() {
   const track = document.getElementById('ark-home-cards-track');
   if (!track || !DATA || !Array.isArray(DATA.emps)) return;
   updateArkHomeTabCounts();
-  arkPxMontar();
-  arkPxRenderMapa();
+  arkVisMontar();
+  arkVisRenderMapa();
 
   let resolved = [];
   if (arkHomeCityFilter) {
@@ -555,16 +555,16 @@ function renderBfcmQuickPicks() {
     const esc = ArkRegras.escapar;
     const nome = (emp.nome || '').replace(/\s*\(QA\s*#\d+\)/i, '').trim();
     const d = Math.round(emp.delta || 0);
-    const cor = d > 10 ? ARK_PX.rampa[4] : d >= -5 ? ARK_PX.rampa[1] : '#2F6BFF';
+    const cor = d > 10 ? '#C2410C' : d >= -5 ? ARK_VIS.rampa[1] : ARK_VIS.rampa[2];
     const txt = Math.abs(d) <= 3 ? 'Na média da região' : `${Math.abs(d)}% ${d > 0 ? 'acima' : 'abaixo'} da média da região`;
     return `
-      <button type="button" class="ark-px-card" onclick="openFeaturedProperty(${idx})">
-        ${arkPxPredio(nome)}
-        <span class="ark-px-card-corpo">
-          <span class="ark-px-card-local">${savedSet.has(getArkStableEmpId(emp)) ? '★ ' : ''}${esc(emp.bairro || '')}${emp.m2Min ? ` · ${emp.m2Min} m²` : ''}</span>
-          <span class="ark-px-card-nome">${esc(nome)}</span>
-          <span class="ark-px-card-preco">${fmtBRL(emp.preco)}</span>
-          <span class="ark-px-card-media"><i style="background:${cor}"></i>${txt}</span>
+      <button type="button" class="ark-vis-card" onclick="openFeaturedProperty(${idx})">
+        ${arkVisRelevo(nome)}
+        <span class="ark-vis-card-corpo">
+          <span class="ark-vis-card-local">${savedSet.has(getArkStableEmpId(emp)) ? '★ ' : ''}${esc(emp.bairro || '')}${emp.m2Min ? ` · ${emp.m2Min} m²` : ''}</span>
+          <span class="ark-vis-card-nome">${esc(nome)}</span>
+          <span class="ark-vis-card-preco">${fmtBRL(emp.preco)}</span>
+          <span class="ark-vis-card-media"><i style="background:${cor}"></i>${txt}</span>
         </span>
       </button>
     `;
@@ -1808,7 +1808,7 @@ function renderVercelBfcmInsights(container, empObj) {
       </section>
   `;
 
-  container.innerHTML = arkPxBlocosImovel(empObj, b) + `
+  container.innerHTML = arkVisBlocosImovel(empObj, b) + `
     <div class="space-y-8">
       <!-- AIRBNB-STYLE EDITORIAL HIGHLIGHTS (CALIBRADOS PARA COMPRADOR OU INVESTIDOR) -->
       <section class="ark-highlights-list" aria-label="Destaques da análise">
