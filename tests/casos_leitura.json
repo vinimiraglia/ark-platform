@@ -1,0 +1,15 @@
+[
+  {"nome": "lançamento com faixa e preço mínimo", "texto": "Apartamentos de 150 a 343 m²\nNa planta, a partir de\nR$ 2.225.000\nSimilares: R$ 1.980.000", "preco": 2225000, "area": 150, "areaMax": 343},
+  {"nome": "condomínio e IPTU antes do preço", "texto": "Condomínio R$ 1.150 IPTU R$ 250\nVenda R$ 725.000\n70 m² 2 quartos 1 vaga", "preco": 725000, "area": 70},
+  {"nome": "preço antigo riscado", "texto": "De R$ 980.000 por R$ 890.000. Área útil: 92,5 m²", "preco": 890000, "area": 92},
+  {"nome": "entrada e parcelas não são preço", "texto": "Entrada de R$ 120.000 e saldo financiado de R$ 480.000. Valor do imóvel: R$ 600.000. 64m2", "preco": 600000, "area": 64},
+  {"nome": "preço por m² não é preço", "texto": "R$ 10.500/m²\nR$ 1.050.000\n100 m² privativos", "preco": 1050000, "area": 100},
+  {"nome": "terreno e lazer não são a área do apartamento", "texto": "Terreno de 2.500 m² e 900 m² de lazer. Apartamento com 58 m² privativos. R$ 499.900,00", "preco": 499900, "area": 58},
+  {"nome": "valor em milhões", "texto": "Cobertura por R$ 1,85 milhão, 210 m² de área útil", "preco": 1850000, "area": 210},
+  {"nome": "valor em mil", "texto": "Apartamento à venda: R$ 430 mil. 49 m²", "preco": 430000, "area": 49},
+  {"nome": "sem cifrão", "texto": "Preço 385.000,00 - área privativa 45,30 m²", "preco": 385000, "area": 45},
+  {"nome": "print com m² mal reconhecido", "texto": "RS 655.000\nApartamento 71 m?\n2 quartos\nCond. R$ 780", "preco": 655000, "area": 71},
+  {"nome": "casa com área construída e terreno", "texto": "Casa à venda R$ 1.290.000 Área total 250 m² Área construída 180 m²", "preco": 1290000, "area": 180},
+  {"nome": "aluguel não vira preço de venda", "texto": "Aluguel R$ 3.200 por mês. 60 m²", "preco": null, "area": 60},
+  {"nome": "links de rodapé até tal valor", "texto": "Apartamentos até R$ 250.000 em Santo André. Outros bairros", "preco": null, "area": null}
+]

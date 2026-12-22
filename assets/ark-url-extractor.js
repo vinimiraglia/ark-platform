@@ -75,6 +75,99 @@ function arkParseBrMoney(str) {
   return Number.isFinite(n) ? n : 0;
 }
 
+/* --- LEITOR DE TEXTO: um só para qualquer origem (página, texto colado, print) ---
+   Não depende do site. Reúne todos os valores e áreas do texto e dá nota pelo rótulo mais próximo.
+   ark_leitor.py segue as mesmas regras; tests/casos_leitura.json vale para os dois. */
+const ARK_ROTULO_VENDA = /valor do imovel|preco|venda|vende|comprar|a partir de|a vista|\bpor\b|valor/g;
+const ARK_ROTULO_NAO_VENDA = /\bate\b|financ|saldo|parcela|condominio|\bcond\b|iptu|aluguel|locacao|entrada|sinal|renda|similar|mensa|economi|desconto|taxa|\bde\b(?=\s*(?:r\$)?\s*$)/g;
+const ARK_ROTULO_UTIL = /util|privativ|construida|apartamento|\bapto?\b/g;
+const ARK_ROTULO_OUTRA_AREA = /terreno|total|lazer|comum|parque|praca|lote/g;
+
+function arkSemAcento(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+
+function arkArrumarTexto(txt) {
+  return String(txt || '')
+    .replace(/[\u00a0\u202f]/g, ' ')
+    .replace(/\bR[S5§]\s*(?=\d)/g, 'R$ ')
+    .replace(/(\d)\s*m\s?[?"'°º*”’](?![a-zA-Z0-9])/g, '$1 m²');
+}
+
+function arkUltimoRotulo(janela, rx) {
+  let pos = -1;
+  for (const m of janela.matchAll(rx)) pos = m.index + m[0].length;
+  return pos;
+}
+
+function arkLerPreco(txt) {
+  const s = arkSemAcento(arkArrumarTexto(txt).slice(0, 40000));
+  const rx = /(r\$\s*)?(\d{1,3}(?:\.\d{3})+(?:,\d{2})?|\d+(?:,\d{1,3})?)(\s*(?:milhoes|milhao|mil|mi)\b)?/g;
+  let melhor = null, fim = 0;
+  for (const m of s.matchAll(rx)) {
+    const escala = !m[3] ? 1 : /mil$/.test(m[3].trim()) ? 1e3 : 1e6;
+    const valor = Math.round(Number(m[2].replace(/\./g, '').replace(',', '.')) * escala);
+    const antes = s.slice(Math.max(fim, m.index - 45), m.index);
+    if (m[1]) fim = m.index + m[0].length;
+    if (!(valor >= 65000 && valor <= 90000000)) continue;
+    const depois = s.slice(m.index + m[0].length, m.index + m[0].length + 14);
+    const venda = arkUltimoRotulo(antes, ARK_ROTULO_VENDA), outro = arkUltimoRotulo(antes, ARK_ROTULO_NAO_VENDA);
+    if (!m[1] && venda < 0) continue;
+    if (outro > venda || /^\s*(?:\/|por)\s*(?:m\b|m²|m2|mes)|^\s*(?:mensais|de (?:entrada|desconto))/.test(depois)) continue;
+    const nota = (m[1] ? 3 : 0) + (venda >= 0 ? 3 : 0);
+    if (!melhor || nota > melhor.nota) melhor = { valor, nota };
+  }
+  return melhor ? melhor.valor : 0;
+}
+
+/* Lançamentos anunciam faixas ("150 a 343 m²") com o preço "a partir de": vale a menor unidade,
+   que é a que corresponde ao preço anunciado. */
+function arkLerArea(txt) {
+  const s = arkSemAcento(arkArrumarTexto(txt).slice(0, 40000));
+  const num = '(\\d{1,2}\\.\\d{3}|\\d{2,4})(?:,\\d{1,2}|\\.\\d{1,2})?';
+  const un = 'm(?:²|2|etros\\s+quadrados)(?![a-z0-9])';
+  const rx = new RegExp(`(^|[^\\d.,])(?:${num}\\s*(?:m[²2]?)?\\s*(?:a|ate|e|-|–)\\s*)?${num}\\s*${un}`, 'g');
+  const n = v => Number(String(v).replace('.', ''));
+  let melhor = null, fim = 0;
+  for (const m of s.matchAll(rx)) {
+    const ini = m.index + m[1].length, alta = n(m[3]), baixa = m[2] ? n(m[2]) : 0;
+    const antes = s.slice(Math.max(fim, ini - 32), ini).split(/[\n;]|\.\s/).pop();
+    fim = m.index + m[0].length;
+    const depois = s.slice(fim, fim + 18).split(/[\n,;.]/)[0];
+    const faixa = baixa >= 15 && baixa < alta;
+    const area = faixa ? baixa : alta;
+    if (!(area >= 15 && alta <= 5000)) continue;
+    const util = arkUltimoRotulo(antes, ARK_ROTULO_UTIL), outra = arkUltimoRotulo(antes, ARK_ROTULO_OUTRA_AREA);
+    let nota = util > outra ? 2 : outra > util ? -3 : 0;
+    if (/^\s*(?:de\s+)?(?:area\s+)?(?:util|uteis|privativ|construid)/.test(depois)) nota += 2;
+    if (/^\s*(?:de\s+)?(?:area\s+)?(?:terreno|total|lazer|comum|parque)/.test(depois)) nota -= 3;
+    if (!melhor || nota > melhor.nota) melhor = { area, areaMax: faixa ? alta : null, nota };
+  }
+  return melhor ? { area: melhor.area, areaMax: melhor.areaMax } : null;
+}
+
+/* O que o próprio endereço do anúncio já conta, sem abrir a página */
+function arkLerUrl(url) {
+  let s = '';
+  try { s = decodeURIComponent(new URL(url).pathname); } catch (_) { s = String(url || ''); }
+  s = s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const out = {};
+  const faixa = s.match(/(\d{2,4})-a-(\d{2,4})-?m2?(?![a-z0-9])/);
+  const unica = s.match(/(\d{2,4})-?m2?(?![a-z0-9])/);
+  if (faixa && Number(faixa[1]) >= 15 && Number(faixa[1]) < Number(faixa[2])) { out.area = Number(faixa[1]); out.areaMax = Number(faixa[2]); }
+  else if (unica && Number(unica[1]) >= 15 && Number(unica[1]) <= 2000) out.area = Number(unica[1]);
+  const q = s.match(/(\d)-(?:quartos?|dorm)/), su = s.match(/(\d)-suites?/), v = s.match(/(\d)-vagas?/), p = s.match(/rs-?(\d{5,8})(?!\d)/);
+  if (q) out.quartos = Number(q[1]);
+  if (su) out.suites = Number(su[1]);
+  if (v) out.vagas = Number(v[1]);
+  if (p && Number(p[1]) >= 65000) out.preco = Number(p[1]);
+  const rua = s.match(/(?:^|[-/])(av|avenida|rua|r|alameda|al|travessa|praca)-([a-z-]+?)(?=-(?:proxim|perto|em|no|na|com|bairro|apartament|\d)|\/|$)/);
+  if (rua && rua[2].length >= 4) {
+    const tipo = { av: 'Avenida', avenida: 'Avenida', rua: 'Rua', r: 'Rua', alameda: 'Alameda', al: 'Alameda', travessa: 'Travessa', praca: 'Praça' }[rua[1]];
+    out.end = `${tipo} ${rua[2].split('-').map(w => /^(d[aeo]s?|e)$/.test(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)).join(' ')}`;
+  }
+  if (/lancamento|na-planta/.test(s)) out.est = 'lancamento';
+  return Object.keys(out).length ? { ...out, sourceEngine: 'url' } : null;
+}
+
 function arkStripHtmlToText(html) {
   if (!html) return '';
   return String(html)
@@ -85,6 +178,9 @@ function arkStripHtmlToText(html) {
     .replace(/&amp;/gi, '&')
     .replace(/&quot;/gi, '"')
     .replace(/&#39;/gi, "'")
+    .replace(/&sup2;/gi, '²')
+    .replace(/&([aeiouc])(acute|grave|circ|tilde|cedil);/gi, (m, l, k) => (l + { acute: '\u0301', grave: '\u0300', circ: '\u0302', tilde: '\u0303', cedil: '\u0327' }[k.toLowerCase()]).normalize('NFC'))
+    .replace(/&#(x?)([0-9a-f]+);/gi, (m, x, n) => { const c = parseInt(n, x ? 16 : 10); return c > 31 && c < 0x10ffff ? String.fromCodePoint(c) : ' '; })
     .replace(/\u00a0/g, ' ')
     .replace(/[ \t]+/g, ' ')
     .trim();
@@ -317,35 +413,25 @@ function arkParseJsonLd(rawLd) {
 
 /* --- PARSER C: Title + Description + Main Body Text (Universal Regex Fallback) --- */
 function arkParseMetaAndText(title, description, bodyHtml, imageUrl) {
-  const cleanTitle = String(title || '').replace(/\u00a0/g, ' ');
-  const cleanDesc = String(description || '').replace(/\u00a0/g, ' ');
+  const cleanTitle = arkStripHtmlToText(title);
+  const cleanDesc = arkStripHtmlToText(description);
   const cleanBody = arkStripHtmlToText(bodyHtml || '');
   const metaText = `${cleanTitle}\n${cleanDesc}`;
   const fullText = `${metaText}\n${cleanBody.slice(0, 16000)}`;
 
   const out = { sourceEngine: 'meta_html' };
 
-  // Price: prioritize explicit sale price patterns in title/meta first, then body
-  const pricePatterns = [
-    /(?:valor\s+do\s+im[óo]vel|pre[çc]o\s+de\s+venda|venda|comprar)\s*[:\-]?\s*R\$\s*([\d.]{5,11}(?:,\d{2})?)/i,
-    /por\s+R\$\s*([\d.]{5,11}(?:,\d{2})?)/i,
-    /R\$\s*([\d.]{6,11}(?:,\d{2})?)/i
-  ];
-  for (const rx of pricePatterns) {
-    const m = metaText.match(rx) || fullText.match(rx);
-    if (m) {
-      const p = arkParseBrMoney(m[1]);
-      if (p >= 65000 && p <= 90000000) { out.preco = p; break; }
-    }
-  }
+  const preco = arkLerPreco(metaText) || arkLerPreco(cleanBody);
+  if (preco) out.preco = preco;
 
   // Area: prioritize metaText first (avoids grabbing similar listing area in footer)
-  const mArea = metaText.match(/(\d{2,4})\s*m[²2](?![a-zA-Z0-9])/i)
-    || fullText.match(/(?:[áa]rea\s*(?:[úu]til|privativa|total)?\s*[:\-]?\s*)?(\d{2,4})\s*m[²2](?![a-zA-Z0-9])/i);
-  if (mArea) {
-    const a = parseInt(mArea[1], 10);
-    if (a >= 15 && a <= 3500) out.area = a;
+  const ar = arkLerArea(metaText) || arkLerArea(cleanBody);
+  if (ar) {
+    out.area = ar.area;
+    if (ar.areaMax) out.areaMax = ar.areaMax;
   }
+  if (/a\s+partir\s+de\s*:?\s*R\$/i.test(fullText)) out.precoMinimo = true;
+  if (/lan[çc]amento|na\s+planta/i.test(metaText)) out.est = 'lancamento';
 
   // Condo
   const mCondo = fullText.match(/condom[ií]nio\s*[:\-]?\s*R\$\s*([\d.]{2,7})/i);
@@ -379,6 +465,20 @@ function arkParseMetaAndText(title, description, bodyHtml, imageUrl) {
     out.cidade = mLoc[2].trim();
   }
 
+  // "Apartamento na Avenida Portugal, 740, Centro em Santo André por R$ ..."
+  const mEnd = metaText.match(/\bn[ao]\s+((?:Av|Rua|R\.|Alameda|Al\.|Travessa|Pra[çc]a|Estrada)[^,\n]{2,50}),\s*(\d{1,5}|s\/n),\s*([^,\n]{3,40}?)\s+em\s+([^,\n]{3,30}?)\s+por\s+R\$/i);
+  if (mEnd) {
+    out.end = `${mEnd[1].trim()}, ${mEnd[2]}`;
+    out.bairro = mEnd[3].trim();
+    out.cidade = mEnd[4].trim();
+  }
+
+  // "Rua dos Coqueiros, 120 - Vila Assunção, Santo André"
+  if (!out.bairro) {
+    const mBairro = fullText.match(/(?:^|[,\n–|·•-]|\bem\s)\s*([A-ZÁÉÍÓÚÂÊÔÃÕÇ][^,\n|·•–\d-]{2,38}?)\s*(?:,|-|–)\s*(Santo\s+Andr[ée]|S[ãa]o\s+Bernardo\s+do\s+Campo|S[ãa]o\s+Caetano\s+do\s+Sul|S[ãa]o\s+Paulo)(?![a-zà-ÿ])/);
+    if (mBairro && !/^(?:rua|av|avenida|alameda|travessa|r\.)\b/i.test(mBairro[1])) { out.bairro = mBairro[1].trim(); out.cidade = mBairro[2].replace(/\s+/g, ' ').trim(); }
+  }
+
   if (/mobiliad[oa]/i.test(metaText)) out.hasFurniture = true;
   if (imageUrl && /^https?:\/\//i.test(imageUrl)) {
     out.photos = [{ src: imageUrl, label: 'Destaque' }];
@@ -391,7 +491,7 @@ function arkMergeExtracted(primary, secondary) {
   if (!primary) return secondary;
   if (!secondary) return primary;
   const out = { ...secondary, ...primary };
-  ['preco', 'area', 'condMes', 'iptuMes', 'quartos', 'suites', 'banheiros', 'vagas', 'condName', 'end', 'bairro', 'cidade', 'lat', 'lng', 'tipo'].forEach(k => {
+  ['preco', 'area', 'areaMax', 'est', 'condMes', 'iptuMes', 'quartos', 'suites', 'banheiros', 'vagas', 'condName', 'end', 'bairro', 'cidade', 'lat', 'lng', 'tipo'].forEach(k => {
     if (primary[k] === undefined || primary[k] === null || primary[k] === '' || primary[k] === 0) {
       if (secondary[k] !== undefined && secondary[k] !== null && secondary[k] !== '' && secondary[k] !== 0) {
         out[k] = secondary[k];
@@ -457,30 +557,33 @@ async function arkFetchViaCorsHtmlFallback(normalizedUrl) {
   ];
   const expectedId = arkExtractExpectedListingId(normalizedUrl);
 
-  for (const pu of proxies) {
-    try {
-      const resp = await arkFetchWithTimeout(pu, { method: 'GET' }, 7500);
-      if (!resp.ok) continue;
-      const html = await resp.text();
-      if (!html || html.length < 400) continue;
+  const lerDe = async (pu) => {
+    const resp = await arkFetchWithTimeout(pu, { method: 'GET' }, 12000);
+    if (!resp.ok) throw new Error('sem resposta');
+    const ext = arkExtrairDeHtml(await resp.text(), expectedId, normalizedUrl);
+    if (!ext) throw new Error('sem dados');
+    if (!ext.preco || !ext.area) { parcial = arkMergeExtracted(parcial, ext); throw new Error('incompleto'); }
+    return ext;
+  };
+  let parcial = null;
+  // Todas ao mesmo tempo: uma rota lenta ou fora do ar não segura as outras
+  try { return await Promise.any(proxies.map(lerDe)); } catch (_) { return parcial; }
+}
 
-      const mNext = html.match(/<script\s+id=["']__NEXT_DATA__["'][^>]*>([\s\S]*?)<\/script>/i);
-      const pNext = mNext ? arkParseNextDataJson(mNext[1], expectedId, normalizedUrl) : null;
-
-      const ldMatches = [...html.matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)].map(m => m[1]);
-      const pLd = ldMatches.length ? arkParseJsonLd(ldMatches) : null;
-
-      const mTitle = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
-      const mDesc = html.match(/<meta[^>]+(?:name=["']description["']|property=["']og:description["'])[^>]+content=["']([^"']+)["']/i);
-      const mImg = html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i);
-      const pMeta = arkParseMetaAndText(mTitle ? mTitle[1] : '', mDesc ? mDesc[1] : '', html, mImg ? mImg[1] : '');
-
-      let merged = arkMergeExtracted(pNext, pLd);
-      merged = arkMergeExtracted(merged, pMeta);
-      if (merged && merged.preco && merged.area) return merged;
-    } catch (_) {}
-  }
-  return null;
+function arkExtrairDeHtml(html, expectedId, url) {
+  if (!html || html.length < 400) return null;
+  const mNext = html.match(/<script\s+id=["']__NEXT_DATA__["'][^>]*>([\s\S]*?)<\/script>/i);
+  const pNext = mNext ? arkParseNextDataJson(mNext[1], expectedId, url) : null;
+  const ldMatches = [...html.matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)].map(m => m[1]);
+  const pLd = ldMatches.length ? arkParseJsonLd(ldMatches) : null;
+  const meta = (nome) => {
+    const tag = (html.match(new RegExp(`<meta[^>]+(?:name|property)=["']${nome}["'][^>]*>`, 'i')) || [])[0] || '';
+    const c = tag.match(/content=(["'])([\s\S]*?)\1/i);
+    return c ? c[2] : '';
+  };
+  const mTitle = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+  const pMeta = arkParseMetaAndText(mTitle ? mTitle[1] : '', meta('description') || meta('og:description'), html, meta('og:image'));
+  return arkMergeExtracted(arkMergeExtracted(pNext, pLd), pMeta);
 }
 
 /* --- BUILD FULL ARK PROPERTY OBJECT FROM LIVE EXTRACTED DATA --- */
@@ -520,7 +623,9 @@ function buildArkPropertyFromLiveExtract(normalizedUrl, ext) {
   const cidadeLabel = ext.cidade || (matchedBairro && isSantoAndre ? 'Santo André' : (matchedRegion?.cidade || fallback?.cidade || 'Santo André'));
   const quartos = ext.quartos || fallback?._detectedQuartos || (area <= 46 ? 1 : area <= 78 ? 2 : 3);
   const tipo = ext.tipo || 'Apartamento';
-  const titleName = ext.condName
+  const titleName = ext.end && !ext.condName && ext.areaMax
+    ? `${tipo} · ${ext.end}`
+    : ext.condName
     ? `${ext.condName} · ${bairroLabel}`
     : `${tipo} ${quartos}q · ${bairroLabel}`;
 
@@ -577,11 +682,14 @@ function buildArkPropertyFromLiveExtract(normalizedUrl, ext) {
       condominio: (ext.condMes !== null && ext.condMes !== undefined) ? 'real' : 'estimado',
       iptu: (ext.iptuMes !== null && ext.iptuMes !== undefined) ? 'real' : 'estimado',
       vagas: (ext.vagas !== null && ext.vagas !== undefined) ? 'real' : 'estimado',
+      endereco: ext.end ? 'real' : 'estimado',
       entorno: 'estimado'
     };
   }
   if (ext.vagas !== null && ext.vagas !== undefined) prop.vagas = ext.vagas;
   prop.quartos = quartos;
+  if (ext.areaMax) prop._faixaArea = [area, ext.areaMax];
+  if (!matchedBairro && !matchedRegion) prop._bairroIncerto = true;
   prop._dataOrigin = coreVerified ? 'live_extracted' : 'partial_extracted';
   prop._needsConfirmation = !coreVerified;
   prop._extractEngine = ext.sourceEngine || 'browser_live';
@@ -608,6 +716,7 @@ async function extractLiveListingForArk(rawUrl, onProgress) {
   }
 
   // Layer 1: Dedicated Ark API (/api/analyze-url) if running locally or configured via ?api=
+  let parcialApi = null;
   const apiBase = typeof getArkApiBase === 'function' ? getArkApiBase() : null;
   if (apiBase !== null) {
     report(38, 'Lendo o anúncio...');
@@ -616,7 +725,7 @@ async function extractLiveListingForArk(rawUrl, onProgress) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Ark-Visitor': arkVisitanteId() },
         body: JSON.stringify({ url: normalizedUrl, goal: typeof intakeGoal !== 'undefined' ? intakeGoal : 'moradia' })
-      }, 12000);
+      }, 80000);
       if (resp.ok) {
         const data = await resp.json();
         if (data && data.ok && data.property) {
@@ -625,8 +734,8 @@ async function extractLiveListingForArk(rawUrl, onProgress) {
           p._dataOrigin = lido ? 'live_extracted' : 'partial_extracted';
           p._needsConfirmation = !lido;
           if (p.qa) p.qa.needsConfirmation = !lido;
-          report(100, 'Dados extraídos com sucesso!');
-          return { prop: p, source: 'ark_api' };
+          if (lido) { report(100, 'Dados extraídos com sucesso!'); return { prop: p, source: 'ark_api' }; }
+          parcialApi = p;
         }
       }
     } catch (_) {}
@@ -670,6 +779,8 @@ async function extractLiveListingForArk(rawUrl, onProgress) {
   } catch (_) {}
 
   // Layer 4: Best-effort direct open (NEVER block user with mandatory manual modal!)
+  if (parcialApi && !(bestExt && (bestExt.preco || bestExt.area))) return { prop: parcialApi, source: 'ark_api_parcial' };
+  bestExt = arkMergeExtracted(bestExt, arkLerUrl(normalizedUrl));
   report(100, 'Abrindo diagnóstico...');
   const finalProp = bestExt
     ? buildArkPropertyFromLiveExtract(normalizedUrl, bestExt)
@@ -683,36 +794,14 @@ function arkBuildBookmarkletHref() {
     ? `${location.origin}${location.pathname}`
     : 'https://vinimiraglia.github.io/ark-platform/';
 
-  // Compact self-contained DOM extractor executed directly inside the user's open listing tab
+  // O botão só recolhe a página que a pessoa está vendo; quem interpreta é o leitor do site.
+  // Assim, melhorar a leitura não exige instalar o botão de novo.
   const fnBody = `(function(){
-    var d=document,u=location.href,t=(d.title||'').replace(/\\u00a0/g,' '),
-    ds=(d.querySelector('meta[name=description],meta[property="og:description"]')||{}).content||'',
-    im=(d.querySelector('meta[property="og:image"]')||{}).content||'',
-    tx=(t+'\\n'+ds+'\\n'+(d.body?d.body.innerText:'').slice(0,9500)).replace(/\\u00a0/g,' '),
-    pm=function(s){if(!s)return 0;var c=String(s).replace(/[^\\d.,]/g,'').replace(/,\\d{2}$/,'').replace(/[.,]/g,'');return parseInt(c,10)||0;},
-    o={url:u,title:t,img:im};
-    try{
-      var nd=window.__NEXT_DATA__||JSON.parse((d.getElementById('__NEXT_DATA__')||{}).textContent||'null');
-      var h=nd&&nd.props&&nd.props.pageProps&&((nd.props.pageProps.initialState&&nd.props.pageProps.initialState.house&&(nd.props.pageProps.initialState.house.houseInfo||nd.props.pageProps.initialState.house))||nd.props.pageProps.listing||nd.props.pageProps.property);
-      if(h){
-        o.preco=Number(h.salePrice||h.forSalePrice||h.price||0)||0;
-        o.area=Number(h.area||h.usableArea||0)||0;
-        if(h.condoPrice!=null)o.condMes=Math.round(Number(h.condoPrice));
-        if(h.iptu!=null)o.iptuMes=Math.round(Number(h.iptu));
-        if(h.bedrooms)o.quartos=Number(h.bedrooms);
-        if(h.parkingSpaces!=null)o.vagas=Number(h.parkingSpaces);
-        if(h.condominium&&h.condominium.name)o.condName=h.condominium.name;
-        if(h.address){o.bairro=h.address.neighborhood||h.address.neighbourhood||'';o.cidade=h.address.city||'';o.end=[h.address.street,h.address.number].filter(Boolean).join(', ');if(h.address.lat)o.lat=Number(h.address.lat);if(h.address.lng||h.address.lon)o.lng=Number(h.address.lng||h.address.lon);}
-      }
-    }catch(e){}
-    if(!o.preco){var mp=tx.match(/(?:valor do im[óo]vel|pre[çc]o|venda|comprar|por)\\s*[:\\-]?\\s*R\\$\\s*([\\d.]{5,11}(?:,\\d{2})?)/i)||tx.match(/R\\$\\s*([\\d.]{6,11}(?:,\\d{2})?)/i);if(mp){var v=pm(mp[1]);if(v>=60000&&v<=90000000)o.preco=v;}}
-    if(!o.area){var ma=tx.match(/(\\d{2,4})\\s*m[²2](?![a-z0-9])/i);if(ma)o.area=parseInt(ma[1],10);}
-    if(o.condMes==null){var mc=tx.match(/condom[ií]nio[^\\dR$]{0,16}R\\$\\s*([\\d.]{2,7})/i);if(mc)o.condMes=pm(mc[1]);}
-    if(o.iptuMes==null){var mi=tx.match(/IPTU[^\\dR$]{0,16}(?:12x\\s*)?R\\$\\s*([\\d.]{2,7})/i);if(mi){var iv=pm(mi[1]);o.iptuMes=iv>1400?Math.round(iv/12):iv;}}
-    if(!o.quartos){var mq=tx.match(/(\\d)\\s*(?:quartos?|dorms?)/i);if(mq)o.quartos=parseInt(mq[1],10);}
-    if(o.vagas==null){var mv=tx.match(/(\\d)\\s*vagas?/i);if(mv)o.vagas=parseInt(mv[1],10);}
-    var b64=btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'');
-    window.open(${JSON.stringify(arkOrigin)}+'#ark_import='+b64,'_blank');
+    var d=document,m=function(q){return (d.querySelector(q)||{}).content||'';},
+    ld=[].map.call(d.querySelectorAll('script[type="application/ld+json"]'),function(s){return s.textContent;}).filter(function(x){return x.length<9000;}).slice(0,4),
+    o={v:2,url:location.href,title:d.title||'',desc:m('meta[name=description],meta[property="og:description"]'),img:m('meta[property="og:image"]'),texto:(d.body?d.body.innerText:'').slice(0,9500),ld:ld},
+    b64=btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'');
+    location.href=${JSON.stringify(arkOrigin)}+'#ark_import='+b64;
   })();`;
   return 'javascript:' + fnBody.replace(/\s*\n\s*/g, '');
 }
@@ -745,10 +834,9 @@ function tryImportBookmarkletHash() {
     };
 
     // Fallback parse from title if preco/area missing
-    if ((!ext.preco || !ext.area) && obj.title) {
-      const mExt = arkParseMetaAndText(obj.title, '', '', obj.img);
-      if (mExt) Object.assign(ext, arkMergeExtracted(ext, mExt));
-    }
+    const daPagina = arkMergeExtracted(obj.ld ? arkParseJsonLd(obj.ld) : null, arkParseMetaAndText(obj.title, obj.desc, obj.texto, obj.img));
+    if (daPagina) Object.assign(ext, arkMergeExtracted(ext, daPagina));
+    Object.assign(ext, arkMergeExtracted(ext, arkLerUrl(obj.url)));
 
     if (ext.preco && ext.area) arkSaveCachedLiveListing(obj.url, ext);
     const prop = buildArkPropertyFromLiveExtract(obj.url, ext);
@@ -783,8 +871,8 @@ function openArkBookmarkletModal() {
     <div style="background:#FFFFFF;border-radius:22px;max-width:520px;width:100%;padding:26px 28px;box-shadow:0 24px 64px rgba(0,0,0,0.28);border:1px solid #EBEBEB;color:#222222;" class="space-y-4">
       <div class="flex items-start justify-between gap-3">
         <div>
-          <div class="text-[11px] font-bold uppercase tracking-wider text-[#6A6A6A]">Extração 100% sem bloqueio</div>
-          <h3 class="text-[20px] font-semibold text-[#111111] tracking-[-0.02em] mt-0.5">Botão 1-Clique (ZAP, VivaReal, OLX)</h3>
+          <div class="text-[11px] font-bold uppercase tracking-wider text-[#6A6A6A]">Direto da página aberta</div>
+          <h3 class="text-[20px] font-semibold text-[#111111] tracking-[-0.02em] mt-0.5">Botão Analisar na Ark</h3>
         </div>
         <button type="button" onclick="closeArkBookmarkletModal()" class="w-8 h-8 rounded-full bg-[#F5F5F5] hover:bg-[#EBEBEB] text-[#111111] flex items-center justify-center cursor-pointer" aria-label="Fechar">✕</button>
       </div>
@@ -819,3 +907,40 @@ function copyArkBookmarkletCode() {
     .catch(() => { if (typeof showToast === 'function') showToast('Arraste o botão preto direto para a barra de favoritos.'); });
 }
 
+
+/* --- PRINT DO ANÚNCIO: lido no próprio aparelho, sem enviar a imagem a ninguém --- */
+let _arkOcr = null;
+function arkCarregarOcr(aviso) {
+  if (_arkOcr) return _arkOcr;
+  const base = new URL('assets/ocr/', document.baseURI).href;
+  _arkOcr = new Promise((ok, erro) => {
+    if (window.Tesseract) return ok();
+    const s = document.createElement('script');
+    s.src = base + 'tesseract.min.js'; s.onload = ok; s.onerror = () => erro(new Error('leitor indisponível'));
+    document.head.appendChild(s);
+  }).then(() => window.Tesseract.createWorker('por', 1, {
+    workerPath: base + 'worker.min.js', corePath: base + 'tesseract-core-simd-lstm.wasm.js', langPath: base, workerBlobURL: false,
+    logger: m => { if (m.status === 'recognizing text' && _arkOcr.aviso) _arkOcr.aviso(Math.round(m.progress * 100)); }
+  }));
+  _arkOcr.catch(() => { _arkOcr = null; });
+  return _arkOcr;
+}
+
+async function arkLerPrints(arquivos, aviso) {
+  const p = arkCarregarOcr();
+  p.aviso = aviso;
+  const leitor = await p;
+  const textos = [];
+  for (const f of [...arquivos].slice(0, 5)) {
+    const img = await createImageBitmap(f);
+    // Prints de celular chegam a 1290 px de largura; abaixo de 1000 px o texto pequeno se perde
+    const k = Math.min(2, Math.max(1, 1200 / img.width), 6000 / img.height);
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    const g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+    g.drawImage(img, 0, 0, c.width, c.height);
+    textos.push((await leitor.recognize(c)).data.text);
+  }
+  return textos.join('\n');
+}
