@@ -513,7 +513,7 @@ function buildArkPropertyFromLiveExtract(normalizedUrl, ext) {
   const slug = matchedBairro?.slug || matchedRegion?.slug || fallback?.slug || 'jardim';
   const bObj = typeof getBairro === 'function' ? getBairro(slug) : { slug, name: ext.bairro || 'Região', pm2: 8500, alug: 42 };
   const area = ext.area || fallback?.m2Min || 60;
-  const preco = ext.preco || fallback?.preco || Math.round(((matchedRegion?.pm2 || bObj.pm2) * area) / 1000) * 1000;
+  const preco = ext.preco || fallback?.preco || Math.round(((matchedRegion?.pm2 || bObj.pm2Ref || bObj.pm2) * area) / 1000) * 1000;
   const portal = (typeof inferHintClient === 'function' ? inferHintClient(normalizedUrl).portal : '') || fallback?._detectedPortal || 'Portal';
   const listingId = ext.id || arkExtractExpectedListingId(normalizedUrl);
   const bairroLabel = ext.bairro || matchedBairro?.name || matchedRegion?.bairro || bObj.name;
@@ -538,7 +538,6 @@ function buildArkPropertyFromLiveExtract(normalizedUrl, ext) {
     end: ext.end || `${bairroLabel}, ${cidadeLabel}`,
     constName: `${portal}${listingId ? ' #' + listingId : ''}`,
     pad: `${quartos}q${ext.suites ? ' (' + ext.suites + ' suíte)' : ''} · ${area} m² · ${portal}`,
-    hasBox: true,
     hasArmarios: !!ext.hasFurniture
   });
 
@@ -547,13 +546,14 @@ function buildArkPropertyFromLiveExtract(normalizedUrl, ext) {
   if (ext.lat && ext.lng) {
     prop.lat = ext.lat;
     prop.lng = ext.lng;
+    prop.geo = 'anuncio';
   } else if (matchedRegion && matchedRegion.lat && matchedRegion.lng) {
     prop.lat = matchedRegion.lat;
     prop.lng = matchedRegion.lng;
   }
   if (matchedRegion && !isSantoAndre) {
-    prop.regMed = matchedRegion.pm2;
-    prop.delta = Number((((prop.pm2 - matchedRegion.pm2) / matchedRegion.pm2) * 100).toFixed(1));
+    prop.regMed = (matchedRegion.pm2Ref || matchedRegion.pm2);
+    prop.delta = Number((((prop.pm2 - (matchedRegion.pm2Ref || matchedRegion.pm2)) / (matchedRegion.pm2Ref || matchedRegion.pm2)) * 100).toFixed(1));
     prop.near = [[matchedRegion.st_m, matchedRegion.st, 'Mobilidade · Eixo Urbano']];
   }
 
@@ -562,7 +562,7 @@ function buildArkPropertyFromLiveExtract(normalizedUrl, ext) {
     if (listingId) prop.qa.id = listingId;
     prop.qa.source = portal;
     prop.qa.verified = coreVerified;
-    prop.qa.needsConfirmation = false;
+    prop.qa.needsConfirmation = !coreVerified;
     prop.qa.quartos = quartos;
     if (ext.suites) prop.qa.suites = ext.suites;
     if (ext.banheiros) prop.qa.banheiros = ext.banheiros;
@@ -583,9 +583,9 @@ function buildArkPropertyFromLiveExtract(normalizedUrl, ext) {
   if (ext.vagas !== null && ext.vagas !== undefined) prop.vagas = ext.vagas;
   prop.quartos = quartos;
   prop._dataOrigin = coreVerified ? 'live_extracted' : 'partial_extracted';
-  prop._needsConfirmation = false;
+  prop._needsConfirmation = !coreVerified;
   prop._extractEngine = ext.sourceEngine || 'browser_live';
-  return prop;
+  return ArkRegras.limparImovel(prop);
 }
 
 /* --- MASTER MULTI-LAYER AUTO-EXTRACTOR (ZERO BLOCKING MODAL) --- */
@@ -596,13 +596,13 @@ async function extractLiveListingForArk(rawUrl, onProgress) {
   // Layer 0: Exact catalog match or 24h local cache
   const catalogMatch = typeof resolveUrlInBrowser === 'function' ? resolveUrlInBrowser(normalizedUrl) : null;
   if (catalogMatch && typeof isPropertyCoreVerified === 'function' && isPropertyCoreVerified(catalogMatch)) {
-    report(100, 'Imóvel verificado encontrado!');
+    report(100, 'Imóvel encontrado no catálogo.');
     return { prop: catalogMatch, source: 'catalog_verified' };
   }
 
   const cachedExt = arkLoadCachedLiveListing(normalizedUrl);
   if (cachedExt) {
-    report(90, 'Dados reais recuperados do cache...');
+    report(90, 'Recuperando a última leitura...');
     const prop = buildArkPropertyFromLiveExtract(normalizedUrl, cachedExt);
     if (prop) return { prop, source: 'browser_cache' };
   }
@@ -610,20 +610,21 @@ async function extractLiveListingForArk(rawUrl, onProgress) {
   // Layer 1: Dedicated Ark API (/api/analyze-url) if running locally or configured via ?api=
   const apiBase = typeof getArkApiBase === 'function' ? getArkApiBase() : null;
   if (apiBase !== null) {
-    report(38, 'Extraindo dados reais via Ark API...');
+    report(38, 'Lendo o anúncio...');
     try {
       const resp = await arkFetchWithTimeout(apiBase + '/api/analyze-url', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'X-Ark-Visitor': arkVisitanteId() },
         body: JSON.stringify({ url: normalizedUrl, goal: typeof intakeGoal !== 'undefined' ? intakeGoal : 'moradia' })
       }, 12000);
       if (resp.ok) {
         const data = await resp.json();
         if (data && data.ok && data.property) {
-          const p = data.property;
-          p._dataOrigin = (data.verified !== false) ? 'live_extracted' : 'partial_extracted';
-          p._needsConfirmation = false;
-          if (p.qa) p.qa.needsConfirmation = false;
+          const p = ArkRegras.limparImovel(data.property);
+          const lido = data.verified !== false;
+          p._dataOrigin = lido ? 'live_extracted' : 'partial_extracted';
+          p._needsConfirmation = !lido;
+          if (p.qa) p.qa.needsConfirmation = !lido;
           report(100, 'Dados extraídos com sucesso!');
           return { prop: p, source: 'ark_api' };
         }
@@ -639,7 +640,7 @@ async function extractLiveListingForArk(rawUrl, onProgress) {
     if (mlFast.extracted) bestExt = mlFast.extracted;
     if (bestExt && bestExt.preco && bestExt.area) {
       arkSaveCachedLiveListing(normalizedUrl, bestExt);
-      report(100, 'Dados reais extraídos do anúncio!');
+      report(100, 'Preço e área lidos do anúncio.');
       return { prop: buildArkPropertyFromLiveExtract(normalizedUrl, bestExt), source: 'microlink_ssr' };
     }
 
@@ -650,7 +651,7 @@ async function extractLiveListingForArk(rawUrl, onProgress) {
       if (mlJs.extracted) bestExt = arkMergeExtracted(mlJs.extracted, bestExt);
       if (bestExt && bestExt.preco && bestExt.area) {
         arkSaveCachedLiveListing(normalizedUrl, bestExt);
-        report(100, 'Dados reais extraídos do anúncio!');
+        report(100, 'Preço e área lidos do anúncio.');
         return { prop: buildArkPropertyFromLiveExtract(normalizedUrl, bestExt), source: 'microlink_prerender' };
       }
     }
@@ -663,7 +664,7 @@ async function extractLiveListingForArk(rawUrl, onProgress) {
     if (proxyExt) bestExt = arkMergeExtracted(proxyExt, bestExt);
     if (bestExt && bestExt.preco && bestExt.area) {
       arkSaveCachedLiveListing(normalizedUrl, bestExt);
-      report(100, 'Dados reais extraídos!');
+      report(100, 'Preço e área lidos do anúncio.');
       return { prop: buildArkPropertyFromLiveExtract(normalizedUrl, bestExt), source: 'cors_proxy' };
     }
   } catch (_) {}
@@ -673,10 +674,6 @@ async function extractLiveListingForArk(rawUrl, onProgress) {
   const finalProp = bestExt
     ? buildArkPropertyFromLiveExtract(normalizedUrl, bestExt)
     : catalogMatch;
-  if (finalProp) {
-    finalProp._needsConfirmation = false;
-    if (finalProp.qa) finalProp.qa.needsConfirmation = false;
-  }
   return { prop: finalProp, source: bestExt ? 'partial_live' : 'url_fallback' };
 }
 
@@ -757,14 +754,14 @@ function tryImportBookmarkletHash() {
     const prop = buildArkPropertyFromLiveExtract(obj.url, ext);
     if (!prop) return false;
 
-    if (typeof DATA !== 'undefined' && Array.isArray(DATA?.emps)) {
+    if (isPropertyCoreVerified(prop) && typeof DATA !== 'undefined' && Array.isArray(DATA?.emps)) {
       DATA.emps.unshift(prop);
       if (typeof enrichDerived === 'function') enrichDerived();
     }
     if (history.replaceState) {
       try { history.replaceState(null, '', location.pathname + location.search); } catch (_) {}
     }
-    if (typeof showToast === 'function') showToast('Anúncio importado direto do navegador (100% dados reais)!');
+    if (typeof showToast === 'function') showToast('Anúncio importado do seu navegador.');
     if (typeof runOrchestrationAndOpen === 'function') runOrchestrationAndOpen(prop);
     return true;
   } catch (_) {

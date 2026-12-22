@@ -20,6 +20,8 @@ Execução:
 from __future__ import annotations
 
 import base64
+import hashlib
+import hmac
 import json
 import math
 import os
@@ -38,13 +40,16 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 
+import ark_seguranca as seg
 import etl_ocr_prefeitura as ocr_engine
 
 BASE_DIR = Path(__file__).resolve().parent
-CACHE_DB = BASE_DIR / ".api_cache.sqlite3"
+CACHE_DB = Path(os.getenv("ARK_DB_PATH", "").strip() or BASE_DIR / ".api_cache.sqlite3")
 SRTM_CACHE_PATH = BASE_DIR / "dados" / "cache_srtm_vila_assuncao.json"
 GOOGLE_API_KEY = os.getenv("GOOGLE_MAPS_API_KEY", "").strip()
 ORS_API_KEY = os.getenv("ORS_API_KEY", "").strip()
+ADMIN_TOKEN = os.getenv("ARK_ADMIN_TOKEN", "").strip()
+MAX_CORPO = 22 * 1024 * 1024  # 15 MB de arquivo viram cerca de 20 MB em base64
 DEFAULT_CACHE_TTL_S = 30 * 24 * 3600  # 30 dias
 
 
@@ -53,6 +58,7 @@ DEFAULT_CACHE_TTL_S = 30 * 24 * 3600  # 30 dias
 # ---------------------------------------------------------------------------
 
 def _init_db() -> None:
+    # As tabelas antigas (url_history, vistoria_campo) não guardavam de quem era cada item; por isso não são mais lidas.
     with sqlite3.connect(CACHE_DB) as conn:
         conn.execute(
             """
@@ -66,17 +72,20 @@ def _init_db() -> None:
         )
         conn.execute(
             """
-            CREATE TABLE IF NOT EXISTS vistoria_campo (
-                id_vistoria TEXT PRIMARY KEY,
+            CREATE TABLE IF NOT EXISTS vistoria_visitante (
+                visitante TEXT NOT NULL,
+                id_vistoria TEXT NOT NULL,
                 feature_json TEXT NOT NULL,
-                created_at REAL NOT NULL
+                created_at REAL NOT NULL,
+                PRIMARY KEY (visitante, id_vistoria)
             )
             """
         )
         conn.execute(
             """
-            CREATE TABLE IF NOT EXISTS url_history (
-                id TEXT PRIMARY KEY,
+            CREATE TABLE IF NOT EXISTS historico_visitante (
+                visitante TEXT NOT NULL,
+                id TEXT NOT NULL,
                 url TEXT NOT NULL,
                 nome TEXT NOT NULL,
                 cidade TEXT NOT NULL,
@@ -84,7 +93,8 @@ def _init_db() -> None:
                 preco INTEGER NOT NULL,
                 score REAL NOT NULL,
                 property_json TEXT NOT NULL,
-                created_at REAL NOT NULL
+                created_at REAL NOT NULL,
+                PRIMARY KEY (visitante, id)
             )
             """
         )
@@ -120,17 +130,26 @@ def cache_set(key: str, data: Any, ttl_s: int = DEFAULT_CACHE_TTL_S) -> None:
         conn.commit()
 
 
-def save_url_history(prop: Dict[str, Any]) -> None:
+def _id_do_link(texto: str) -> str:
+    """Mesmo link, mesmo id, inclusive depois de reiniciar o servidor."""
+    return "web-" + hashlib.sha256(texto.encode("utf-8")).hexdigest()[:12]
+
+
+def save_url_history(prop: Dict[str, Any], visitante: str) -> None:
+    """Guarda a análise no histórico de quem pediu. Sem código de visitante, nada é guardado."""
+    if not visitante:
+        return
     qa = prop.get("qa") or {}
     scores = qa.get("scores") or {}
-    hid = str(qa.get("id") or f"web-{abs(hash(prop.get('url') or prop.get('nome', ''))) % 1000000}")
+    hid = str(qa.get("id") or _id_do_link(str(prop.get('url') or prop.get('nome') or '')))
     with sqlite3.connect(CACHE_DB) as conn:
         conn.execute(
             """
-            INSERT OR REPLACE INTO url_history (id, url, nome, cidade, bairro, preco, score, property_json, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT OR REPLACE INTO historico_visitante (visitante, id, url, nome, cidade, bairro, preco, score, property_json, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
+                visitante,
                 hid,
                 str(prop.get("url") or ""),
                 str(prop.get("nome") or "Imóvel analisado"),
@@ -145,11 +164,11 @@ def save_url_history(prop: Dict[str, Any]) -> None:
         conn.commit()
 
 
-def list_url_history(limit: int = 20) -> List[Dict[str, Any]]:
+def list_url_history(visitante: str, limit: int = 20) -> List[Dict[str, Any]]:
     with sqlite3.connect(CACHE_DB) as conn:
         rows = conn.execute(
-            "SELECT id, url, nome, cidade, bairro, preco, score, property_json, created_at FROM url_history ORDER BY created_at DESC LIMIT ?",
-            (limit,),
+            "SELECT id, url, nome, cidade, bairro, preco, score, property_json, created_at FROM historico_visitante WHERE visitante = ? ORDER BY created_at DESC LIMIT ?",
+            (visitante, limit),
         ).fetchall()
     out = []
     for r in rows:
@@ -167,34 +186,36 @@ def list_url_history(limit: int = 20) -> List[Dict[str, Any]]:
     return out
 
 
-def delete_url_history(item_id: str) -> bool:
+def delete_url_history(visitante: str, item_id: str) -> bool:
     with sqlite3.connect(CACHE_DB) as conn:
-        cur = conn.execute("DELETE FROM url_history WHERE id = ?", (item_id,))
+        cur = conn.execute("DELETE FROM historico_visitante WHERE visitante = ? AND id = ?", (visitante, item_id))
         conn.commit()
         return cur.rowcount > 0
 
 
-def save_vistoria_feature(feature: Dict[str, Any]) -> None:
+def save_vistoria_feature(feature: Dict[str, Any], visitante: str) -> None:
+    if not visitante:
+        return
     vid = feature.get("properties", {}).get("id_vistoria", f"VIS-{int(time.time()*1000)}")
     with sqlite3.connect(CACHE_DB) as conn:
         conn.execute(
-            "INSERT OR REPLACE INTO vistoria_campo (id_vistoria, feature_json, created_at) VALUES (?, ?, ?)",
-            (vid, json.dumps(feature, ensure_ascii=False), time.time()),
+            "INSERT OR REPLACE INTO vistoria_visitante (visitante, id_vistoria, feature_json, created_at) VALUES (?, ?, ?, ?)",
+            (visitante, vid, json.dumps(feature, ensure_ascii=False), time.time()),
         )
         conn.commit()
 
 
-def list_vistoria_features() -> List[Dict[str, Any]]:
+def list_vistoria_features(visitante: str) -> List[Dict[str, Any]]:
     with sqlite3.connect(CACHE_DB) as conn:
-        rows = conn.execute("SELECT feature_json FROM vistoria_campo ORDER BY created_at DESC LIMIT 300").fetchall()
+        rows = conn.execute("SELECT feature_json FROM vistoria_visitante WHERE visitante = ? ORDER BY created_at DESC LIMIT 300", (visitante,)).fetchall()
     return [json.loads(r[0]) for r in rows]
 
 
 def cache_stats() -> Dict[str, int]:
     with sqlite3.connect(CACHE_DB) as conn:
         total = conn.execute("SELECT COUNT(*) FROM api_cache").fetchone()[0]
-        v_cnt = conn.execute("SELECT COUNT(*) FROM vistoria_campo").fetchone()[0]
-        h_cnt = conn.execute("SELECT COUNT(*) FROM url_history").fetchone()[0]
+        v_cnt = conn.execute("SELECT COUNT(*) FROM vistoria_visitante").fetchone()[0]
+        h_cnt = conn.execute("SELECT COUNT(*) FROM historico_visitante").fetchone()[0]
     return {"cached_entries": int(total), "vistoria_count": int(v_cnt), "history_count": int(h_cnt)}
 
 
@@ -350,6 +371,26 @@ app.add_middleware(
 )
 # Performance: comprime HTML/JS/CSS/JSON (ex.: index.html 569 KB -> ~130 KB, three.min.js 608 KB -> ~152 KB).
 app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=6)
+
+
+@app.middleware("http")
+async def _limites_de_uso(request: Request, call_next):
+    """Limita chamadas por pessoa e por dia nas rotas que custam dinheiro ou processamento."""
+    if request.method == "OPTIONS":
+        return await call_next(request)
+    if request.method in ("POST", "PUT", "PATCH"):
+        tamanho = request.headers.get("content-length") or ""
+        if not tamanho.isdigit():
+            return JSONResponse({"detail": "Informe o tamanho do conteúdo."}, status_code=411)
+        if int(tamanho) > MAX_CORPO:
+            return JSONResponse({"detail": "Conteúdo grande demais."}, status_code=413)
+    espera = seg.limitador.espera(request.url.path, seg.ip_cliente(request))
+    if espera:
+        return JSONResponse(
+            {"detail": "Muitas consultas em pouco tempo. Tente de novo mais tarde."},
+            status_code=429, headers={"Retry-After": str(espera), "Access-Control-Allow-Origin": "*"},
+        )
+    return await call_next(request)
 
 
 @app.middleware("http")
@@ -566,10 +607,14 @@ def api_gmaps_sync_status() -> JSONResponse:
 
 @app.post("/api/gmaps/sync-bairro")
 def api_gmaps_sync_bairro(
+    request: Request,
     google_only: bool = Query(False),
     reconcile_existing: int = Query(0, ge=0, le=300),
 ) -> JSONResponse:
-    """Dispara a sincronização oficial da Vila Assunção via Google Places API (New) com cache SQLite."""
+    """Dispara a sincronização oficial da Vila Assunção via Google Places API (New) com cache SQLite. Exige ARK_ADMIN_TOKEN."""
+    enviado = (request.headers.get("authorization") or "").removeprefix("Bearer ").strip()
+    if not ADMIN_TOKEN or not hmac.compare_digest(enviado.encode(), ADMIN_TOKEN.encode()):
+        raise HTTPException(status_code=403, detail="Rota restrita ao administrador (ARK_ADMIN_TOKEN).")
     if not GOOGLE_API_KEY:
         raise HTTPException(
             status_code=503,
@@ -666,7 +711,7 @@ def _decode_b64_payload(raw_b64: str) -> bytes:
 
 
 @app.post("/api/ocr/fachada")
-def api_ocr_fachada(req: OcrUploadRequest) -> JSONResponse:
+def api_ocr_fachada(req: OcrUploadRequest, request: Request) -> JSONResponse:
     """
     Recebe foto de fachada/placa ("Aluga-se / Vende-se"), lê GPS EXIF + Tesseract 5 (por),
     extrai área (m²), valor (R$ e R$/m²), telefone, logradouro da Vila Assunção e persiste pin.
@@ -677,7 +722,7 @@ def api_ocr_fachada(req: OcrUploadRequest) -> JSONResponse:
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"Erro OCR fachada: {exc}")
     if req.save:
-        save_vistoria_feature(res["feature"])
+        save_vistoria_feature(res["feature"], seg.visitante(request))
     return JSONResponse(res)
 
 
@@ -696,9 +741,9 @@ def api_ocr_documento(req: OcrUploadRequest) -> JSONResponse:
 
 
 @app.get("/api/vistoria")
-def api_vistoria_list() -> Dict[str, Any]:
-    """Lista todos os pins de vistoria de campo / placas Aluga-se salvos via OCR."""
-    feats = list_vistoria_features()
+def api_vistoria_list(request: Request) -> Dict[str, Any]:
+    """Lista só os pins deste visitante, de vistoria de campo / placas Aluga-se salvos via OCR."""
+    feats = list_vistoria_features(seg.visitante(request))
     return {"type": "FeatureCollection", "count": len(feats), "features": feats}
 
 
@@ -759,14 +804,14 @@ def serve_dashboard_insights() -> FileResponse:
 
 
 @app.get("/api/history")
-def api_history_list(limit: int = Query(20, ge=1, le=50)) -> JSONResponse:
-    """Retorna o histórico persistente das URLs analisadas na Ark."""
-    return JSONResponse({"ok": True, "items": list_url_history(limit=limit)})
+def api_history_list(request: Request, limit: int = Query(20, ge=1, le=50)) -> JSONResponse:
+    """Retorna só o histórico deste visitante (cabeçalho X-Ark-Visitor)."""
+    return JSONResponse({"ok": True, "items": list_url_history(seg.visitante(request), limit=limit)})
 
 
 @app.delete("/api/history/{item_id}")
-def api_history_delete(item_id: str) -> JSONResponse:
-    deleted = delete_url_history(item_id)
+def api_history_delete(item_id: str, request: Request) -> JSONResponse:
+    deleted = delete_url_history(seg.visitante(request), item_id)
     return JSONResponse({"ok": True, "deleted": deleted})
 
 
@@ -855,19 +900,20 @@ def _load_gis_packed() -> Dict[str, Any]:
     global _GIS_PACKED_CACHE
     if _GIS_PACKED_CACHE is not None:
         return _GIS_PACKED_CACHE
-    import gzip as _gzip
-    import re as _re
-    for fname in ("map-base.html", "index.html", "vila_assuncao_3d.html"):
-        cand = BASE_DIR / fname
-        if not cand.exists():
-            continue
-        txt = cand.read_text(encoding="utf-8", errors="ignore")
-        m = _re.search(r"PACKED_DATA_B64\s*=\s*['\"]([A-Za-z0-9+/=]+)['\"]", txt)
-        if m:
-            _GIS_PACKED_CACHE = json.loads(_gzip.decompress(base64.b64decode(m.group(1))).decode("utf-8"))
+    import base_3d
+    for fname in ("vila_assuncao_3d.html", "map-base.html"):
+        data = base_3d.ler_base(BASE_DIR / fname)
+        if data is not None:
+            _GIS_PACKED_CACHE = data
             return _GIS_PACKED_CACHE
     _GIS_PACKED_CACHE = {}
     return _GIS_PACKED_CACHE
+
+
+_CABECALHOS_NAVEGADOR = {
+    "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+    "Accept-Language": "pt-BR,pt;q=0.9",
+}
 
 
 def _extract_quintoandar_house(url: str) -> Optional[Dict[str, Any]]:
@@ -876,14 +922,7 @@ def _extract_quintoandar_house(url: str) -> Optional[Dict[str, Any]]:
     m_url_id = _re.search(r"/imovel/(\d{6,12})\b", url)
     expected_id = m_url_id.group(1) if m_url_id else None
 
-    req = urllib.request.Request(
-        url,
-        headers={
-            "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
-            "Accept-Language": "pt-BR,pt;q=0.9",
-        },
-    )
-    html = urllib.request.urlopen(req, timeout=12).read().decode("utf-8", errors="ignore")
+    html = seg.ler_link(url, _CABECALHOS_NAVEGADOR, 12, seg.MAX_PAGINA).decode("utf-8", errors="ignore")
 
     def _normalize_house(obj: Dict[str, Any]) -> Dict[str, Any]:
         norm = dict(obj)
@@ -1195,7 +1234,6 @@ def _extract_listing_signals(
     b_match: Dict[str, Any],
     delta: float,
     pm2: int,
-    itbi_m2: int,
 ) -> Dict[str, Any]:
     """NLP de sinais críticos (Red Flags) e gatilhos de valor (Green Flags) direto da descrição real do anúncio."""
     import re as _re
@@ -1244,8 +1282,6 @@ def _extract_listing_signals(
     # GREEN FLAGS / PONTOS FORTES
     if delta <= -4.0:
         _add("green", f"{delta:.1f}% abaixo da média do bairro", "Preço competitivo frente aos comparáveis ativos na região.")
-    if pm2 <= itbi_m2 * 1.03:
-        _add("green", "Próximo/abaixo da referência ITBI", "Valor pedido próximo do patamar real de escritura na quadra.")
     if _re.search(r"sol\s+da\s+manha|face\s+norte|face\s+leste", low):
         _add("green", "Sol da manhã / Face nobre", "Melhor conforto térmico e maior velocidade de revenda.")
     if _re.search(r"vaga\s+(?:livre|coberta|demarcada|escriturada)", low) or vagas >= 2:
@@ -1527,88 +1563,54 @@ def _analyze_photos_with_gemini_vision(
     return None
 
 
+def _coord(v: Any) -> Optional[float]:
+    try:
+        return float(v) or None
+    except (TypeError, ValueError):
+        return None
+
+
 def _find_nearby_comparables(
-    lat: float,
-    lng: float,
+    lat: Optional[float],
+    lng: Optional[float],
     cidade: str,
-    b_match: Dict[str, Any],
+    slug: str,
     area_min: int,
     pm2: int,
     nome_final: str,
     emps: List[Dict[str, Any]],
 ) -> List[Dict[str, Any]]:
-    """Encontra 3–5 comparáveis verificáveis no mesmo prédio ou raio de 500m–1.2km para ancorar Preço Justo e negociação."""
-    nk_self = _slugify_simple(nome_final)
-    candidates: List[Dict[str, Any]] = []
-    if _slugify_simple(cidade) == "santo-andre" and emps:
-        for e in emps:
-            ek = _slugify_simple(e.get("nome", ""))
-            if ek == nk_self:
-                continue
-            elat, elng = None, None
-            for k, v in _GEOCODING_CACHE.items():
-                if isinstance(v, dict) and ek and (ek in _slugify_simple(k) or _slugify_simple(k) in ek):
-                    elat = v.get("lat")
-                    elng = v.get("lon") or v.get("lng")
-                    break
-            if elat is None or elng is None:
-                # Se for mesmo bairro, estima distância intrabairro determinística
-                if e.get("slug") != b_match.get("slug"):
-                    continue
-                dist_m = 260 + (abs(hash(ek)) % 420)
-            else:
-                dist_m = _haversine_m(lat, lng, float(elat), float(elng))
-            if dist_m > 1400:
-                continue
-            epm2 = int(e.get("pm2") or 0)
-            if epm2 <= 0:
-                continue
-            area_diff = abs(int(e.get("m2Min") or area_min) - area_min)
-            rank_score = dist_m + area_diff * 12
-            delta_vs = round(((pm2 - epm2) / max(1, epm2)) * 100, 1)
-            candidates.append({
-                "nome": e.get("nome"),
-                "bairro": e.get("bairro") or b_match.get("name"),
-                "distM": int(dist_m),
-                "preco": int(e.get("preco") or epm2 * area_min),
-                "area": int(e.get("m2Min") or area_min),
-                "pm2": epm2,
-                "est": e.get("est") or "pronto",
-                "deltaVsTargetPct": delta_vs,
-                "url": e.get("url") or "",
-                "source": "Base GIS Verificada",
-                "_rank": rank_score,
-            })
-        candidates.sort(key=lambda x: x["_rank"])
-        out = [{k: v for k, v in c.items() if k != "_rank"} for c in candidates[:5]]
-        if len(out) >= 3:
-            return out
+    """Imóveis do catálogo no raio de 1,5 km ou no mesmo bairro. A lista pode ficar vazia; nunca é completada com exemplos.
 
-    # Benchmark espacial calibrado para cidades nacionais / bairros fora do catálogo local
-    base_m2 = int(b_match.get("pm2") or pm2 or 9000)
-    b_lbl = b_match.get("name") or cidade
-    templates = [
-        (f"Condomínio Residencial {b_lbl} · Torre A", 180, -0.05, max(28, area_min - 4), "pronto"),
-        (f"Edifício {b_lbl} Prime", 310, 0.02, area_min + 3, "pronto"),
-        (f"Residencial Parque {b_lbl}", 440, 0.07, area_min + 8, "em_obras"),
-        (f"Cond. Jardim {b_lbl} Sul", 560, -0.09, max(26, area_min - 6), "pronto"),
-    ]
-    out_nat: List[Dict[str, Any]] = []
-    for title_c, dm, mult, a_c, est_c in templates:
-        cpm2 = int(round(base_m2 * (1 + mult) / 10) * 10)
-        out_nat.append({
-            "nome": title_c,
-            "bairro": b_lbl,
-            "distM": dm,
-            "preco": int(cpm2 * a_c),
-            "area": int(a_c),
-            "pm2": cpm2,
-            "est": est_c,
-            "deltaVsTargetPct": round(((pm2 - cpm2) / max(1, cpm2)) * 100, 1),
-            "url": "",
-            "source": f"Ref. Micro-região ({cidade})",
-        })
-    return out_nat[:4]
+    `distM` é a distância real em linha reta, ou None quando falta o endereço exato de um dos dois.
+    """
+    if _slugify_simple(cidade) != "santo-andre":
+        return []
+    achados = []
+    for e in emps:
+        epm2 = int(e.get("pm2") or 0)
+        if epm2 <= 0 or _slugify_simple(e.get("nome", "")) == _slugify_simple(nome_final):
+            continue
+        preciso = e.get("geo") in ("exata_osm", "rua_osm") and e.get("lat") and e.get("lng")
+        dist = _haversine_m(lat, lng, float(e["lat"]), float(e["lng"])) if lat and lng and preciso else None
+        if (dist is None and e.get("slug") != slug) or (dist is not None and dist > 1500):
+            continue
+        area = int(e.get("m2Min") or 0)
+        peso = (800 if dist is None else dist) + (abs(area - area_min) * 8 if area else 0)
+        achados.append((peso, {
+            "nome": e.get("nome"),
+            "bairro": e.get("bairro") or "",
+            "distM": dist,
+            "preco": int(e.get("preco") or 0),
+            "area": area or None,
+            "pm2": epm2,
+            "est": e.get("est") or "pronto",
+            "deltaVsTargetPct": round(((pm2 - epm2) / epm2) * 100, 1),
+            "url": e.get("url") or "",
+            "source": "Catálogo Ark (preço anunciado)",
+        }))
+    achados.sort(key=lambda x: x[0])
+    return [c for _, c in achados[:4]]
 
 
 def _extract_portal_structured(html_raw: str, url: str) -> Dict[str, Any]:
@@ -1808,14 +1810,7 @@ def _extract_generic_realestate_page(
     fetch_ok = False
     extract_engine = "json-ld+regex+gis"
     try:
-        req = urllib.request.Request(
-            url,
-            headers={
-                "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
-                "Accept-Language": "pt-BR,pt;q=0.9",
-            },
-        )
-        html_raw = urllib.request.urlopen(req, timeout=12).read().decode("utf-8", errors="ignore")
+        html_raw = seg.ler_link(url, _CABECALHOS_NAVEGADOR, 12, seg.MAX_PAGINA).decode("utf-8", errors="ignore")
         fetch_ok = len(html_raw) > 300
     except Exception:
         fetch_ok = False
@@ -2112,7 +2107,7 @@ def _extract_generic_realestate_page(
                 continue
             seen_u.add(iu)
             try:
-                blob = urllib.request.urlopen(urllib.request.Request(iu, headers={"User-Agent": "Mozilla/5.0"}), timeout=5).read()
+                blob = seg.ler_link(iu, {"User-Agent": "Mozilla/5.0"}, 5, seg.MAX_IMAGEM)
                 if len(blob) < 5000:
                     continue
                 fname = iu.split("/")[-1].split("?")[0]
@@ -2161,16 +2156,15 @@ def _extract_generic_realestate_page(
         area_min = int(matched_catalog["m2Min"]) if matched_catalog.get("m2Min") else (m2_min or 65)
         area_max = int(matched_catalog["m2Max"]) if matched_catalog.get("m2Max") else (m2_max or area_min)
         pm2 = int(round(preco / max(20, area_min))) if page_price else int(matched_catalog["pm2"])
-        reg_med = int(matched_catalog.get("regMed") or b_match["pm2"])
+        reg_med = int(matched_catalog.get("regMed") or b_match.get("pm2Ref") or b_match["pm2"])
         delta = round(((pm2 - reg_med) / max(1, reg_med)) * 100.0, 1)
-        itbi_m2 = int(matched_catalog.get("itbi") or round(reg_med * 0.88))
         alug_m2 = float(matched_catalog.get("alug") or b_match.get("alug") or 44.0)
         alug_mes = int(round(alug_m2 * area_min))
         nome_final = matched_catalog["nome"]
         const_final = detected_brand or detected_portal or matched_catalog["const"]
         end_final = extracted_addr.upper() if extracted_addr else matched_catalog["end"]
         near = list(matched_catalog.get("near") or [[b_match.get("st_m", 1100), b_match.get("st", "Estação CPTM"), "Mobilidade"]])
-        comps = int(matched_catalog.get("comps") or 8)
+        comps = int(matched_catalog.get("comps") or 0)
         est_final = matched_catalog.get("est") or est
         ent_final = matched_catalog.get("ent") or ("2026/2027" if est_final == "em_obras" else "Pronto")
         pad_final = matched_catalog.get("pad") or f"{area_min}–{area_max} m² · Alto padrão"
@@ -2180,11 +2174,10 @@ def _extract_generic_realestate_page(
         vagas_final = vagas_extracted or (2 if (m2_min or 68) >= 95 else 1)
         area_min = m2_min or ({1: 42, 2: 62, 3: 88, 4: 132}.get(beds, 68))
         area_max = m2_max or area_min
-        reg_med = int(b_match.get("pm2") or 8000)
+        reg_med = int((b_match.get("pm2Ref") or b_match.get("pm2")) or 8000)
         preco = page_price or int(round(reg_med * area_min))
         pm2 = int(round(preco / max(20, area_min)))
         delta = round(((pm2 - reg_med) / max(1, reg_med)) * 100.0, 1)
-        itbi_m2 = int(round(reg_med * 0.88))
         alug_m2 = float(b_match.get("alug") or 40.0)
         alug_mes = int(round(alug_m2 * area_min))
         nome_raw = structured.get("name") or og_title or title or f"Empreendimento {b_match['name']}"
@@ -2192,7 +2185,7 @@ def _extract_generic_realestate_page(
         const_final = detected_brand or detected_portal or urllib.parse.urlparse(url).hostname or "Página externa"
         end_final = extracted_addr.upper() if extracted_addr else f"{b_match['name'].upper()} · {cidade_final.upper()}"
         near = [[b_match.get("st_m", 950), b_match.get("st", "Estação CPTM / Metrô"), "Mobilidade"]]
-        comps = max(5, int(b_match.get("_emps") or 8))
+        comps = 0
         est_final = est
         ent_final = "2026/2027" if est_final == "em_obras" else ("2028" if est_final == "lancamento" else "Pronto")
         pad_bits = [f"{beds}q" if beds else "", f"{vagas_final}v" if vagas_final else "", f"{area_min}–{area_max} m²" if area_max != area_min else f"{area_min} m²", est_final.replace("_", " ").title()]
@@ -2200,7 +2193,7 @@ def _extract_generic_realestate_page(
 
     cond_m2 = round(cond_extracted / area_min, 2) if cond_extracted > 0 else (14.5 if cidade_final == "São Paulo" else 13.8 if b_match["slug"] in ("jardim", "vila-assuncao", "campestre") else 11.5)
     cond_mes = cond_extracted if cond_extracted > 0 else int(round(cond_m2 * area_min))
-    iptu_mes = iptu_extracted if iptu_extracted > 0 else int(round((itbi_m2 * area_min * 0.0075) / 12))
+    iptu_mes = iptu_extracted if iptu_extracted > 0 else int(round((pm2 * 0.9 * area_min * 0.0075) / 12))
     yield_bruto = round(((alug_mes * 12) / max(1, preco)) * 100.0, 2)
     itbi_rate = _resolve_itbi_rate(cidade_final)
     itbi_total = int(round(preco * itbi_rate))
@@ -2236,12 +2229,12 @@ def _extract_generic_realestate_page(
     volumetria = _build_volumetria(nome_final, b_match, est_final, area_min, int(structured.get("floors") or 0), structured.get("lat"), structured.get("lng"))
     signals_out = _extract_listing_signals(
         clean_text, url, preco, area_min, cond_mes, alug_mes, est_final,
-        vagas_final, b_match, delta, pm2, itbi_m2,
+        vagas_final, b_match, delta, pm2,
     )
     t_comps = time.perf_counter()
     nearby_comps = _find_nearby_comparables(
-        float(volumetria["lat"]), float(volumetria["lng"]),
-        cidade_final, b_match, area_min, pm2, nome_final, emps,
+        _coord(structured.get("lat")), _coord(structured.get("lng")),
+        cidade_final, b_match["slug"], area_min, pm2, nome_final, emps,
     )
     comps_ms = int(round((time.perf_counter() - t_comps) * 1000))
 
@@ -2317,7 +2310,6 @@ def _extract_generic_realestate_page(
         "regMed": reg_med,
         "delta": delta,
         "status": "oportunidade" if delta <= -10 else "bom_preco" if delta <= -3 else "dentro" if delta <= 5 else "acima",
-        "itbi": itbi_m2,
         "comps": comps,
         "near": near,
         "c600": len(osm_out["pois"]) or b_match.get("pois") or 20,
@@ -2325,7 +2317,7 @@ def _extract_generic_realestate_page(
         "_dataOrigin": "live_extracted" if verified_core else "partial_extracted",
         "_needsConfirmation": not verified_core,
         "qa": {
-            "id": f"web-{abs(hash(url)) % 1000000}",
+            "id": _id_do_link(url),
             "source": const_final,
             "verified": verified_core,
             "needsConfirmation": not verified_core,
@@ -2335,11 +2327,9 @@ def _extract_generic_realestate_page(
             "alugMes": alug_mes,
             "alugPacote": alug_mes + cond_mes + iptu_mes,
             "yieldBruto": yield_bruto,
-            "daysListed": 12,
+            "daysListed": None,
             "published": "Página ativa" if verified_core else "Confirmação necessária",
-            "allowDirectOffer": True,
             "hasGas": signals_out["hasGas"],
-            "floodDistM": 1350 if not b_match.get("flood") else 320,
             "prontosMed": reg_med,
             "itbiTotal": itbi_total,
             "itbiRate": itbi_rate,
@@ -2372,7 +2362,7 @@ def _extract_generic_realestate_page(
             "neg": {
                 "openOffer": open_offer, "anchorOffer": anchor_offer, "maxOffer": max_offer, "openDisc": round(open_disc, 3),
                 "args": [
-                    f"Referência de {b_match['name']} ({cidade_final}) está em {_fmt(reg_med)}/m² e escritura ITBI em {_fmt(itbi_m2)}/m².",
+                    f"Referência de {b_match['name']} ({cidade_final}): média anunciada de {_fmt(reg_med)}/m².",
                     f"Empreendimento da {const_final} em {est_final.replace('_', ' ')}: negocie desconto direto + bônus de ITBI/registro (~{_fmt(cartorio_total)}).",
                     f"Reserve ~{_fmt(capex_cosmetica)} para acabamento/marcenaria antes da mudança.",
                 ],
@@ -2383,10 +2373,8 @@ def _extract_generic_realestate_page(
 
 
 @app.post("/api/analyze-url")
-def api_analyze_url(req_body: AnalyzeUrlRequest) -> JSONResponse:
+def api_analyze_url(req_body: AnalyzeUrlRequest, request: Request) -> JSONResponse:
     """Extrai dados reais de QUALQUER URL imobiliária (QuintoAndar, ZAP, VivaReal, Loft, OLX, Construtoras) com cache SQLite e histórico."""
-    import ipaddress
-    import socket
     from datetime import datetime, timezone
 
     raw_url = req_body.url.strip()
@@ -2395,17 +2383,12 @@ def api_analyze_url(req_body: AnalyzeUrlRequest) -> JSONResponse:
         raise HTTPException(status_code=400, detail="URL inválida. Informe um link completo com https://")
 
     host = (parsed.hostname or "").lower()
-    # Proteção básica contra SSRF em endereços internos
+    eh_quintoandar = host == "quintoandar.com.br" or host.endswith(".quintoandar.com.br")
     try:
-        resolved = socket.getaddrinfo(host, None)
-        for info in resolved:
-            ip_obj = ipaddress.ip_address(info[4][0])
-            if ip_obj.is_private or ip_obj.is_loopback or ip_obj.is_link_local or ip_obj.is_reserved:
-                raise HTTPException(status_code=400, detail="Host não permitido")
-    except HTTPException:
-        raise
-    except Exception:
-        pass
+        seg.conferir_link(raw_url)
+    except seg.DestinoNaoPermitido as exc:
+        raise HTTPException(status_code=400, detail=f"Link não permitido: {exc}")
+    visitante = seg.visitante(request)
 
     insights = _get_insights_cached()
     bairros = insights.get("bairros", [])
@@ -2413,21 +2396,24 @@ def api_analyze_url(req_body: AnalyzeUrlRequest) -> JSONResponse:
 
     # Normaliza query params de tracking (utm_*) para melhorar acerto de cache
     clean_cache_url = f"{parsed.scheme}://{parsed.netloc}{parsed.path}".rstrip("/")
-    cache_key = f"analyze_url:v5:{clean_cache_url}"
+    if not eh_quintoandar and parsed.query:
+        # Em outros sites o anúncio pode estar no ?id=, então a consulta faz parte da chave
+        clean_cache_url += "?" + parsed.query
+    cache_key = f"analyze_url:v6:{clean_cache_url}"
     cached = cache_get(cache_key)
     if cached:
         ef_c = (cached.get("qa") or {}).get("extractedFields") or {}
         if ef_c.get("preco") == "real" and ef_c.get("area") == "real":
-            save_url_history(cached)
+            save_url_history(cached, visitante)
             return JSONResponse({"ok": True, "cached": True, "verified": True, "needsConfirmation": False, "property": cached})
 
     # Qualquer URL que não seja QuintoAndar passa pelo extrator universal de páginas imobiliárias!
-    if "quintoandar.com.br" not in host:
+    if not eh_quintoandar:
         prop = _extract_generic_realestate_page(raw_url, bairros, emps)
         verified = bool((prop.get("qa") or {}).get("verified"))
         if verified:
             cache_set(cache_key, prop, ttl_s=24 * 3600)
-            save_url_history(prop)
+            save_url_history(prop, visitante)
         return JSONResponse({"ok": True, "cached": False, "verified": verified, "needsConfirmation": not verified, "property": prop})
 
     try:
@@ -2440,7 +2426,7 @@ def api_analyze_url(req_body: AnalyzeUrlRequest) -> JSONResponse:
         verified = bool((prop.get("qa") or {}).get("verified"))
         if verified:
             cache_set(cache_key, prop, ttl_s=24 * 3600)
-            save_url_history(prop)
+            save_url_history(prop, visitante)
         return JSONResponse({"ok": True, "cached": False, "verified": verified, "needsConfirmation": not verified, "property": prop})
 
     preco = int(round(float(h.get("salePrice") or 0)))
@@ -2467,8 +2453,9 @@ def api_analyze_url(req_body: AnalyzeUrlRequest) -> JSONResponse:
     cidade_qa = addr.get("city") or (condo_obj.get("city") or {}).get("name") or "Santo André"
     cidade_norm = _slugify_simple(cidade_qa).replace("-", " ")
     is_santo_andre = "santo andre" in cidade_norm or "santo-andre" in raw_url.lower()
-    lat = float(addr.get("lat") or -23.6639)
-    lng = float(addr.get("lng") or -46.5383)
+    lat_real, lng_real = _coord(addr.get("lat")), _coord(addr.get("lng"))
+    lat = lat_real or -23.6639
+    lng = lng_real or -46.5383
     bairro_name = addr.get("neighborhood") or condo_obj.get("neighborhood") or ("Santo André" if is_santo_andre else cidade_qa)
     bairro_slug = _slugify_simple(bairro_name)
 
@@ -2558,11 +2545,10 @@ def api_analyze_url(req_body: AnalyzeUrlRequest) -> JSONResponse:
                     if e_info.get("est") == "pronto":
                         nearby_prontos.append(int(e_info["pm2"]))
 
-    reg_med = int(round(sum(nearby_pm2) / len(nearby_pm2))) if nearby_pm2 else int(b_match.get("pm2") or 7500)
+    reg_med = int(round(sum(nearby_pm2) / len(nearby_pm2))) if nearby_pm2 else int((b_match.get("pm2Ref") or b_match.get("pm2")) or 7500)
     prontos_med = int(round(sum(nearby_prontos) / len(nearby_prontos))) if nearby_prontos else reg_med
     delta = round(((pm2 - reg_med) / reg_med) * 100.0, 1) if reg_med > 0 else 0.0
-    itbi_m2 = int(round(reg_med * 0.86))
-    comps = len(nearby_pm2) if nearby_pm2 else max(3, b_match.get("_emps", 5))
+    comps = len(nearby_pm2) if nearby_pm2 else 0
 
     if alug_mes <= 0:
         alug_mes = int(round((b_match.get("alug") or 40) * area))
@@ -2600,7 +2586,7 @@ def api_analyze_url(req_body: AnalyzeUrlRequest) -> JSONResponse:
         capex_cosmetica += 20000
     capex_completa = capex_cosmetica + 12000
 
-    days_listed = 15
+    days_listed = None
     pub_str = ""
     pub_iso = h.get("lastPublishedDate") or ""
     if pub_iso:
@@ -2626,11 +2612,10 @@ def api_analyze_url(req_body: AnalyzeUrlRequest) -> JSONResponse:
         if not fname:
             continue
         try:
-            img_req = urllib.request.Request(
-                f"https://www.quintoandar.com.br/img/med/{fname}",
-                headers={"User-Agent": "Mozilla/5.0"},
+            blob = seg.ler_link(
+                f"https://www.quintoandar.com.br/img/med/{urllib.parse.quote(str(fname))}",
+                {"User-Agent": "Mozilla/5.0"}, 6, seg.MAX_IMAGEM,
             )
-            blob = urllib.request.urlopen(img_req, timeout=6).read()
             if len(blob) < 120_000:
                 m_img = _analyze_photo_bytes(blob, sub[:16])
                 if m_img:
@@ -2696,10 +2681,10 @@ def api_analyze_url(req_body: AnalyzeUrlRequest) -> JSONResponse:
     volumetria = _build_volumetria(condo_nome, b_match, "pronto", area, floors_hint, lat, lng)
     signals_out = _extract_listing_signals(
         qa_desc, raw_url, preco, area, cond_mes, alug_mes, "pronto",
-        vagas, b_match, delta, pm2, itbi_m2,
+        vagas, b_match, delta, pm2,
     )
     t_c_qa = time.perf_counter()
-    nearby_comps = _find_nearby_comparables(float(lat), float(lng), cidade_qa, b_match, area, pm2, condo_nome, emps)
+    nearby_comps = _find_nearby_comparables(lat_real, lng_real, cidade_qa, b_match["slug"], area, pm2, condo_nome, emps)
     c_qa_ms = int(round((time.perf_counter() - t_c_qa) * 1000))
     t_o_qa = time.perf_counter()
     osm_out = _fetch_osm_pois(float(lat), float(lng), radius_m=1000)
@@ -2762,7 +2747,6 @@ def api_analyze_url(req_body: AnalyzeUrlRequest) -> JSONResponse:
         "regMed": reg_med,
         "delta": delta,
         "status": "oportunidade" if delta <= -10 else "bom_preco" if delta <= -3 else "dentro" if delta <= 5 else "acima",
-        "itbi": itbi_m2,
         "comps": comps,
         "near": near,
         "c600": len(osm_out["pois"]) or b_match.get("pois") or 18,
@@ -2818,9 +2802,9 @@ def api_analyze_url(req_body: AnalyzeUrlRequest) -> JSONResponse:
             "neg": {
                 "openOffer": open_offer, "anchorOffer": anchor_offer, "maxOffer": max_offer, "openDisc": round(open_disc, 3),
                 "args": [
-                    f"Preço pedido de R$ {pm2:,}/m² está {delta:+.1f}% vs {comps} vizinhos próximos (R$ {reg_med:,}/m²) e vs ITBI estimado (R$ {itbi_m2:,}/m²).".replace(",", "."),
+                    f"Preço pedido de R$ {pm2:,}/m² está {delta:+.1f}% vs {comps} vizinhos próximos (R$ {reg_med:,}/m²).".replace(",", "."),
                     f"Yield bruto de {yield_bruto:.2f}% a.a. (aluguel ref. R$ {alug_mes:,}/mês) vs média regional.".replace(",", "."),
-                    f"Anúncio há {days_listed} dias no ar{' (aceita proposta direta)' if h.get('allowDirectOffer') else ''} com custo de vacância de R$ {cond_mes + iptu_mes:,}/mês.".replace(",", "."),
+                    (f"Anúncio há {days_listed} dias no ar" if days_listed else "Imóvel anunciado") + f"{' (aceita proposta direta)' if h.get('allowDirectOffer') else ''} com custo de vacância de R$ {cond_mes + iptu_mes:,}/mês.".replace(",", "."),
                     f"Descontar ~R$ {capex_cosmetica:,} de adequação/marcenaria e R$ {cartorio_total:,} de ITBI + escritura.".replace(",", "."),
                 ],
             },
@@ -2830,7 +2814,7 @@ def api_analyze_url(req_body: AnalyzeUrlRequest) -> JSONResponse:
 
     if verified_qa:
         cache_set(cache_key, prop, ttl_s=24 * 3600)
-        save_url_history(prop)
+        save_url_history(prop, visitante)
     return JSONResponse({"ok": True, "cached": False, "verified": verified_qa, "needsConfirmation": not verified_qa, "property": prop})
 
 

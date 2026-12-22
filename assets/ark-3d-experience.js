@@ -490,10 +490,10 @@ function makeSkyDomeTexture(T, mode) {
 
 /* --- BUILD REAL PLACES LIST FROM PROPERTY + NEIGHBORHOOD + COMPARABLES --- */
 function buildArk3DPlaces(empObj, b, a) {
+  const verificado = typeof isPropertyCoreVerified !== 'function' || isPropertyCoreVerified(empObj);
   const cleanName = (empObj.nome || 'Imóvel').replace(/\s*\(QA\s*#\d+\)/i, '').trim();
   const photos = typeof getPropertyPhotos === 'function' ? getPropertyPhotos(empObj) : [];
   const mainPhoto = photos[0]?.src || '';
-  const secondPhoto = photos[1]?.src || mainPhoto;
   const isHouse = /casa|sobrado|chácara|chalé/i.test(cleanName);
   const seed = cleanName + '|' + (empObj.bairro || '');
   const floors = isHouse ? 2 : Math.max(8, Math.min(16, Math.round(9 + ark3dHash(seed) * 7)));
@@ -506,8 +506,8 @@ function buildArk3DPlaces(empObj, b, a) {
     kind: 'hero',
     badge: 'Imóvel analisado',
     name: cleanName,
-    distLabel: `${empObj.m2Min || 65} m² · ${estLabel(empObj.est)}`,
-    note: `${fmtBRL(empObj.preco)} (${fmtBRL(empObj.pm2)}/m²). Alvo justo Ark em ${fmtBRL(a.neg.anchorOffer)} com Nota ${a.lead.score.toFixed(1).replace('.', ',')}/10.`,
+    distLabel: verificado ? `${empObj.m2Min} m² · ${estLabel(empObj.est)}` : 'Preço e área não lidos',
+    note: !verificado ? 'Informe o preço e a área para ver o alvo e a nota.' : `${fmtBRL(empObj.preco)} (${fmtBRL(empObj.pm2)}/m²). Alvo justo Ark em ${fmtBRL(a.neg.anchorOffer)} com Nota ${a.lead.score.toFixed(1).replace('.', ',')}/10.`,
     secondary: `${empObj.end || empObj.bairro} · ${empObj.bairro}, ${empObj.cidade || 'Santo André'}`,
     photo: mainPhoto,
     anchor: [0, heroH + 2.3, 0],
@@ -516,35 +516,9 @@ function buildArk3DPlaces(empObj, b, a) {
     actionFn: () => setStageTab('proposta')
   });
 
-  places.push({
-    id: 'hero-lazer',
-    kind: 'amenity',
-    badge: isHouse ? 'Quintal & Piscina' : 'Rooftop & Piscina',
-    name: isHouse ? 'Deck & Piscina' : 'Cobertura & Piscina',
-    distLabel: `Cond. est. ${fmtBRL(a.cnd.condMes)}/mês`,
-    note: isHouse
-      ? `Área externa privativa com piscina, deck em madeira e reserva estimada de ${fmtK(a.arq.reformaTotal)} para personalização.`
-      : `Torre contemporânea (~${floors} pavimentos) com lazer elevado. Condomínio representa ${Math.round(a.cnd.pesoSobreAlug)}% do aluguel estimado.`,
-    secondary: `Walk Score ${a.walk.score}/100 · ${a.walk.label}`,
-    photo: secondPhoto,
-    anchor: isHouse ? [-4.4, 2.0, -2.6] : [3.2, heroH * 0.56, 3.4],
-    cam: isHouse
-      ? { yaw: -2.25, pitch: 0.38, dist: 15, target: { x: -3.6, y: 1.4, z: -2.4 } }
-      : { yaw: 2.35, pitch: 0.60, dist: 15, target: { x: 0, y: heroH - 0.1, z: -0.4 } },
-    actionLabel: 'Ver custos & reforma →',
-    actionFn: () => {
-      const el = document.getElementById('ark-resumo-dados-anchor');
-      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  });
-
   const rawNear = (Array.isArray(empObj.near) && empObj.near.length)
     ? empObj.near.slice(0, 3)
-    : [
-        [b?.st_m || 750, b?.st || 'Estação / Eixo de Transporte', 'Mobilidade'],
-        [420, `Parque / Praça ${empObj.bairro || 'Central'}`, 'Parque / Praça'],
-        [580, `Comércio & Serviços ${empObj.bairro || ''}`, 'Serviços']
-      ];
+    : (ArkRegras.ehSantoAndre(empObj.cidade) && b?.st && b?.st_m ? [[b.st_m, b.st, 'Mobilidade']] : []);
 
   const poiSlots = [
     { x: -19.5, z: 18.0, yaw: -0.78, pitch: 0.42, dist: 18 },
@@ -574,7 +548,7 @@ function buildArk3DPlaces(empObj, b, a) {
         : isTransit
           ? `Acesso de transporte a ${walkMin} minutos a pé reduz dependência de carro e sustenta demanda de locação (${a.yieldEst.toFixed(1).replace('.', ',')}% a.a.).`
           : `Âncora urbana relevante a ${fmtDist(distM)}, contribuindo para o Walk Score de ${a.walk.score}/100 da região.`,
-      secondary: `Raio real de entorno · ${empObj.bairro}, ${empObj.cidade || 'Santo André'}`,
+      secondary: `Entorno · ${empObj.bairro}, ${empObj.cidade || 'Santo André'}`,
       slotX: slot.x,
       slotZ: slot.z,
       anchor: [slot.x, anchorY, slot.z],
@@ -584,8 +558,8 @@ function buildArk3DPlaces(empObj, b, a) {
     });
   });
 
-  const compEmp = (DATA?.emps || []).find(x => x !== empObj && x.slug === empObj.slug)
-    || (DATA?.emps || []).find(x => x !== empObj && x.cidade === empObj.cidade);
+  const compSel = ArkRegras.selecionarComparaveis(empObj, DATA?.emps || [], { max: 1 })[0];
+  const compEmp = verificado && compSel ? DATA.emps.find(x => x.nome === compSel.nome) : null;
 
   if (compEmp) {
     const compName = (compEmp.nome || 'Vizinho').replace(/\s*\(QA\s*#\d+\)/i, '').trim();
@@ -599,7 +573,7 @@ function buildArk3DPlaces(empObj, b, a) {
       name: compName,
       distLabel: `${fmtBRL(compEmp.pm2)}/m² · ${compEmp.m2Min} m²`,
       note: diffPm2 > 0
-        ? `Este vizinho sai ${fmtBRL(Math.abs(diffPm2))}/m² mais barato (${fmtBRL(compEmp.preco)}) — ótimo argumento para ancorar sua proposta.`
+        ? `Este vizinho sai ${fmtBRL(Math.abs(diffPm2))}/m² mais barato (${fmtBRL(compEmp.preco)}) — um argumento para a sua proposta.`
         : `Seu imóvel está ${fmtBRL(Math.abs(diffPm2))}/m² abaixo deste vizinho (${fmtBRL(compEmp.preco)}), reforçando competitividade.`,
       secondary: `${compEmp.end || compEmp.bairro} · ${estLabel(compEmp.est)}`,
       photo: compPhotos[0]?.src || '',
@@ -2062,6 +2036,7 @@ async function resolveExactLatLngForOSM(empObj, signal) {
   if (empObj?.volumetria && typeof empObj.volumetria.lat === 'number' && typeof empObj.volumetria.lng === 'number') {
     return { lat: empObj.volumetria.lat, lng: empObj.volumetria.lng };
   }
+  if (ArkRegras.temPosicaoPrecisa(empObj)) return { lat: empObj.lat, lng: empObj.lng };
   const addr = String(empObj?.end || '').trim();
   const bairro = String(empObj?.bairro || '').trim();
   const cidade = String(empObj?.cidade || 'Santo André').trim();
@@ -3002,7 +2977,7 @@ function renderArkRegionAnalysisPanel(empObj) {
 
   const bPm2 = Number(b.pm2) || Number(empObj.regMed) || Number(empObj.pm2) || 8000;
   const bAlug = Number(b.alug) || Math.round((bPm2 * 0.0052) * 10) / 10;
-  const bYield = ((bAlug * 12) / Math.max(1, bPm2)) * 100;
+  const bYield = ((bAlug * 12) / Math.max(1, Number(b.pm2Ref) || bPm2)) * 100;
 
   // Live nearby POI counts synchronized with the 3D map
   const stats = ark3d.regionalCatalogStats;
@@ -3150,6 +3125,7 @@ function renderArkRegionAnalysisPanel(empObj) {
           <span>Aluguel <strong class="text-[#111111]">R$ ${String(bAlug.toFixed(1)).replace('.', ',')}/m²</strong></span>
           <span>Yield médio <strong class="text-[#008A05]">${bYield.toFixed(1).replace('.', ',')}% a.a.</strong></span>
         </div>
+        ${b && b.pm2Tipo ? `<div class="text-[11px] text-[#6A6A6A] mt-1.5">Preço pedido em ${origemPreco(b)}${b.pm2Mes ? ', ' + b.pm2Mes : ''}. Fonte: ${ArkRegras.escapar(b.pm2Fonte)}.${b.alugN ? ` Aluguel: ${b.alugN} anúncios.` : ' Aluguel estimado.'}</div>` : ''}
       </div>
     </div>
   `;

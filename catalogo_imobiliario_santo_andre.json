@@ -1,5 +1,5 @@
 {
-  "atualizado_em": "2026-11-24",
+  "atualizado_em": "2026-12-22",
   "cidade": "Santo André - SP",
   "resumo": {
     "empreendimentos_reais": 121,
@@ -9,18 +9,18 @@
     "prontos": 72,
     "imobiliarias_e_construtoras": 34,
     "termometro_preco_regiao": {
-      "oportunidade": 26,
-      "bom_preco": 9,
-      "dentro": 31,
+      "oportunidade": 25,
+      "bom_preco": 8,
+      "dentro": 32,
       "acima": 22,
-      "fora": 33
+      "fora": 34
     },
     "geocodificacao": {
       "exata_osm": 107,
-      "rua_osm": 13,
-      "bairro_fallback": 1,
-      "edificios_osm_vinculados": 101,
-      "lotes_reposicionados_via_osm": 4
+      "rua_osm": 14,
+      "bairro_fallback": 0,
+      "edificios_osm_vinculados": 105,
+      "lotes_reposicionados_via_osm": 0
     }
   },
   "imobiliarias": [
@@ -348,7 +348,7 @@
       "pm2Med": 11816,
       "pm2Min": 11700,
       "pm2Max": 11931,
-      "alugM2": 47.4,
+      "alugM2": 45.6,
       "unidades": 2,
       "url": "https://www.construtorapatriani.com.br/imovel/magno-assuncao",
       "lat": -23.671124,
@@ -358,14 +358,14 @@
         "emp_med_m2": 11816,
         "emp_min_m2": 11700,
         "emp_max_m2": 11931,
-        "reg_med_m2": 9655,
-        "reg_min_m2": 8303,
-        "reg_max_m2": 11007,
+        "reg_med_m2": 9773,
+        "reg_min_m2": 8405,
+        "reg_max_m2": 11141,
         "reg_comps": 23,
-        "delta_reg_pct": 22.4,
+        "delta_reg_pct": 20.9,
         "status_preco": "fora",
-        "itbi_ref_m2": 8690,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -384,7 +384,7 @@
       "pm2Med": 11033,
       "pm2Min": 10807,
       "pm2Max": 11259,
-      "alugM2": 47.4,
+      "alugM2": 45.6,
       "unidades": 2,
       "url": "https://apto.vc/br/sp/santo-andre/vila-assuncao",
       "lat": -23.676758,
@@ -394,14 +394,14 @@
         "emp_med_m2": 11033,
         "emp_min_m2": 10807,
         "emp_max_m2": 11259,
-        "reg_med_m2": 9520,
-        "reg_min_m2": 8187,
-        "reg_max_m2": 10853,
+        "reg_med_m2": 9637,
+        "reg_min_m2": 8288,
+        "reg_max_m2": 10986,
         "reg_comps": 22,
-        "delta_reg_pct": 15.9,
+        "delta_reg_pct": 14.5,
         "status_preco": "fora",
-        "itbi_ref_m2": 8568,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -420,7 +420,7 @@
       "pm2Med": 12932,
       "pm2Min": 12217,
       "pm2Max": 13647,
-      "alugM2": 47.4,
+      "alugM2": 45.6,
       "unidades": 2,
       "url": "https://www.lopes.com.br/busca/lancamento/br/sp/santo-andre/vila-assuncao/tipo/apartamento",
       "lat": -23.674055,
@@ -430,14 +430,14 @@
         "emp_med_m2": 12932,
         "emp_min_m2": 12217,
         "emp_max_m2": 13647,
-        "reg_med_m2": 9671,
-        "reg_min_m2": 8317,
-        "reg_max_m2": 11025,
+        "reg_med_m2": 9789,
+        "reg_min_m2": 8419,
+        "reg_max_m2": 11159,
         "reg_comps": 26,
-        "delta_reg_pct": 33.7,
+        "delta_reg_pct": 32.1,
         "status_preco": "fora",
-        "itbi_ref_m2": 8704,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -456,7 +456,7 @@
       "pm2Med": 10466,
       "pm2Min": 10452,
       "pm2Max": 10479,
-      "alugM2": 47.4,
+      "alugM2": 45.6,
       "unidades": 2,
       "url": "https://www.lopes.com.br/busca/lancamento/br/sp/santo-andre/tipo/apartamento",
       "lat": -23.66779,
@@ -466,14 +466,14 @@
         "emp_med_m2": 10466,
         "emp_min_m2": 10452,
         "emp_max_m2": 10479,
-        "reg_med_m2": 9862,
+        "reg_med_m2": 9980,
         "reg_min_m2": 9138,
-        "reg_max_m2": 11243,
+        "reg_max_m2": 11377,
         "reg_comps": 28,
-        "delta_reg_pct": 6.1,
-        "status_preco": "acima",
-        "itbi_ref_m2": 8876,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "delta_reg_pct": 4.9,
+        "status_preco": "dentro",
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -492,7 +492,7 @@
       "pm2Med": 10446,
       "pm2Min": 10138,
       "pm2Max": 10754,
-      "alugM2": 47.4,
+      "alugM2": 45.6,
       "unidades": 2,
       "url": "https://apto.vc/br/sp/santo-andre/vila-assuncao",
       "lat": -23.6733,
@@ -502,14 +502,14 @@
         "emp_med_m2": 10446,
         "emp_min_m2": 10138,
         "emp_max_m2": 10754,
-        "reg_med_m2": 9671,
-        "reg_min_m2": 8317,
-        "reg_max_m2": 11025,
+        "reg_med_m2": 9789,
+        "reg_min_m2": 8419,
+        "reg_max_m2": 11159,
         "reg_comps": 26,
-        "delta_reg_pct": 8.0,
+        "delta_reg_pct": 6.7,
         "status_preco": "acima",
-        "itbi_ref_m2": 8704,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -528,7 +528,7 @@
       "pm2Med": 11400,
       "pm2Min": 11275,
       "pm2Max": 11524,
-      "alugM2": 47.4,
+      "alugM2": 45.6,
       "unidades": 2,
       "url": "https://www.exkalla.com.br/",
       "lat": -23.669546,
@@ -538,14 +538,14 @@
         "emp_med_m2": 11400,
         "emp_min_m2": 11275,
         "emp_max_m2": 11524,
-        "reg_med_m2": 9723,
+        "reg_med_m2": 9840,
         "reg_min_m2": 9138,
-        "reg_max_m2": 11084,
+        "reg_max_m2": 11218,
         "reg_comps": 30,
-        "delta_reg_pct": 17.2,
+        "delta_reg_pct": 15.9,
         "status_preco": "fora",
-        "itbi_ref_m2": 8751,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -564,7 +564,7 @@
       "pm2Med": 12160,
       "pm2Min": 11840,
       "pm2Max": 12480,
-      "alugM2": 47.4,
+      "alugM2": 45.6,
       "unidades": 2,
       "url": "https://www.exkalla.com.br/",
       "lat": -23.663614,
@@ -574,14 +574,14 @@
         "emp_med_m2": 12160,
         "emp_min_m2": 11840,
         "emp_max_m2": 12480,
-        "reg_med_m2": 9965,
-        "reg_min_m2": 9367,
-        "reg_max_m2": 11360,
+        "reg_med_m2": 10083,
+        "reg_min_m2": 9478,
+        "reg_max_m2": 11495,
         "reg_comps": 37,
-        "delta_reg_pct": 22.0,
+        "delta_reg_pct": 20.6,
         "status_preco": "fora",
-        "itbi_ref_m2": 8968,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -600,7 +600,7 @@
       "pm2Med": 11726,
       "pm2Min": 11623,
       "pm2Max": 11829,
-      "alugM2": 42.8,
+      "alugM2": 41.2,
       "unidades": 2,
       "url": "https://www.construtorapatriani.com.br/imoveis?cidade=santo-andre",
       "lat": -23.672451,
@@ -610,14 +610,14 @@
         "emp_med_m2": 11726,
         "emp_min_m2": 11623,
         "emp_max_m2": 11829,
-        "reg_med_m2": 9674,
+        "reg_med_m2": 9792,
         "reg_min_m2": 8508,
-        "reg_max_m2": 11028,
+        "reg_max_m2": 11163,
         "reg_comps": 30,
-        "delta_reg_pct": 21.2,
+        "delta_reg_pct": 19.8,
         "status_preco": "fora",
-        "itbi_ref_m2": 8707,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -636,7 +636,7 @@
       "pm2Med": 11370,
       "pm2Min": 11037,
       "pm2Max": 11704,
-      "alugM2": 47.4,
+      "alugM2": 45.6,
       "unidades": 2,
       "url": "https://www.construtorapatriani.com.br/imoveis?cidade=santo-andre",
       "lat": -23.669747,
@@ -646,14 +646,14 @@
         "emp_med_m2": 11370,
         "emp_min_m2": 11037,
         "emp_max_m2": 11704,
-        "reg_med_m2": 9723,
+        "reg_med_m2": 9840,
         "reg_min_m2": 9138,
-        "reg_max_m2": 11084,
+        "reg_max_m2": 11218,
         "reg_comps": 32,
-        "delta_reg_pct": 16.9,
+        "delta_reg_pct": 15.5,
         "status_preco": "fora",
-        "itbi_ref_m2": 8751,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -672,7 +672,7 @@
       "pm2Med": 10943,
       "pm2Min": 10660,
       "pm2Max": 11226,
-      "alugM2": 42.8,
+      "alugM2": 41.2,
       "unidades": 2,
       "url": "https://apto.vc/br/sp/santo-andre/vila-assuncao",
       "lat": -23.679332,
@@ -682,14 +682,14 @@
         "emp_med_m2": 10943,
         "emp_min_m2": 10660,
         "emp_max_m2": 11226,
-        "reg_med_m2": 9655,
-        "reg_min_m2": 8303,
-        "reg_max_m2": 11007,
+        "reg_med_m2": 9773,
+        "reg_min_m2": 8405,
+        "reg_max_m2": 11141,
         "reg_comps": 23,
-        "delta_reg_pct": 13.3,
+        "delta_reg_pct": 12.0,
         "status_preco": "acima",
-        "itbi_ref_m2": 8690,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -708,7 +708,7 @@
       "pm2Med": 8749,
       "pm2Min": 8603,
       "pm2Max": 8895,
-      "alugM2": 47.4,
+      "alugM2": 45.6,
       "unidades": 2,
       "url": "https://www.quintoandar.com.br/comprar/imovel/vila-assuncao-santo-andre-sp-brasil/apartamento",
       "lat": -23.678726,
@@ -718,14 +718,14 @@
         "emp_med_m2": 8749,
         "emp_min_m2": 8603,
         "emp_max_m2": 8895,
-        "reg_med_m2": 9687,
-        "reg_min_m2": 8331,
-        "reg_max_m2": 11043,
+        "reg_med_m2": 9804,
+        "reg_min_m2": 8431,
+        "reg_max_m2": 11177,
         "reg_comps": 23,
-        "delta_reg_pct": -9.7,
-        "status_preco": "bom_preco",
-        "itbi_ref_m2": 8718,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "delta_reg_pct": -10.8,
+        "status_preco": "oportunidade",
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -744,7 +744,7 @@
       "pm2Med": 10514,
       "pm2Min": 10205,
       "pm2Max": 10822,
-      "alugM2": 47.4,
+      "alugM2": 45.6,
       "unidades": 2,
       "url": "https://www.construtorapatriani.com.br/imovel/my-place-patriani",
       "lat": -23.681815,
@@ -754,14 +754,14 @@
         "emp_med_m2": 10514,
         "emp_min_m2": 10205,
         "emp_max_m2": 10822,
-        "reg_med_m2": 9642,
-        "reg_min_m2": 8292,
-        "reg_max_m2": 10992,
-        "reg_comps": 21,
-        "delta_reg_pct": 9.0,
+        "reg_med_m2": 9637,
+        "reg_min_m2": 8288,
+        "reg_max_m2": 10986,
+        "reg_comps": 22,
+        "delta_reg_pct": 9.1,
         "status_preco": "acima",
-        "itbi_ref_m2": 8678,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -780,7 +780,7 @@
       "pm2Med": 4812,
       "pm2Min": 4771,
       "pm2Max": 4852,
-      "alugM2": 27.1,
+      "alugM2": 28.8,
       "unidades": 2,
       "url": "https://www.imoveisdaniela.com.br/",
       "lat": -23.711429,
@@ -790,14 +790,14 @@
         "emp_med_m2": 4812,
         "emp_min_m2": 4771,
         "emp_max_m2": 4852,
-        "reg_med_m2": 5594,
-        "reg_min_m2": 5146,
-        "reg_max_m2": 6042,
+        "reg_med_m2": 5125,
+        "reg_min_m2": 4715,
+        "reg_max_m2": 5535,
         "reg_comps": 2,
-        "delta_reg_pct": -14.0,
-        "status_preco": "oportunidade",
-        "itbi_ref_m2": 5035,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "delta_reg_pct": -6.1,
+        "status_preco": "bom_preco",
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -816,7 +816,7 @@
       "pm2Med": 12239,
       "pm2Min": 11866,
       "pm2Max": 12612,
-      "alugM2": 50.8,
+      "alugM2": 56.2,
       "unidades": 2,
       "url": "https://www.construtorapatriani.com.br/imoveis?cidade=santo-andre",
       "lat": -23.647174,
@@ -826,14 +826,14 @@
         "emp_med_m2": 12239,
         "emp_min_m2": 11866,
         "emp_max_m2": 12612,
-        "reg_med_m2": 10196,
+        "reg_med_m2": 10412,
         "reg_min_m2": 9113,
-        "reg_max_m2": 11623,
+        "reg_max_m2": 11870,
         "reg_comps": 15,
-        "delta_reg_pct": 20.0,
+        "delta_reg_pct": 17.5,
         "status_preco": "fora",
-        "itbi_ref_m2": 9176,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -852,7 +852,7 @@
       "pm2Med": 11616,
       "pm2Min": 11343,
       "pm2Max": 11888,
-      "alugM2": 50.8,
+      "alugM2": 56.2,
       "unidades": 2,
       "url": "https://www.exkalla.com.br/",
       "lat": -23.64217,
@@ -862,14 +862,14 @@
         "emp_med_m2": 11616,
         "emp_min_m2": 11343,
         "emp_max_m2": 11888,
-        "reg_med_m2": 10513,
-        "reg_min_m2": 9882,
-        "reg_max_m2": 11985,
+        "reg_med_m2": 10728,
+        "reg_min_m2": 10084,
+        "reg_max_m2": 12230,
         "reg_comps": 23,
-        "delta_reg_pct": 10.5,
+        "delta_reg_pct": 8.3,
         "status_preco": "acima",
-        "itbi_ref_m2": 9462,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -888,7 +888,7 @@
       "pm2Med": 11462,
       "pm2Min": 11179,
       "pm2Max": 11745,
-      "alugM2": 50.8,
+      "alugM2": 56.2,
       "unidades": 2,
       "url": "https://www.exkalla.com.br/",
       "lat": -23.638427,
@@ -898,14 +898,14 @@
         "emp_med_m2": 11462,
         "emp_min_m2": 11179,
         "emp_max_m2": 11745,
-        "reg_med_m2": 10196,
+        "reg_med_m2": 10411,
         "reg_min_m2": 9184,
-        "reg_max_m2": 11623,
+        "reg_max_m2": 11712,
         "reg_comps": 13,
-        "delta_reg_pct": 12.4,
+        "delta_reg_pct": 10.1,
         "status_preco": "acima",
-        "itbi_ref_m2": 9176,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -924,7 +924,7 @@
       "pm2Med": 10756,
       "pm2Min": 10652,
       "pm2Max": 10859,
-      "alugM2": 50.8,
+      "alugM2": 56.2,
       "unidades": 2,
       "url": "https://www.cyrela.com.br/empreendimentos",
       "lat": -23.638424,
@@ -934,14 +934,14 @@
         "emp_med_m2": 10756,
         "emp_min_m2": 10652,
         "emp_max_m2": 10859,
-        "reg_med_m2": 10613,
-        "reg_min_m2": 9976,
-        "reg_max_m2": 12099,
+        "reg_med_m2": 10828,
+        "reg_min_m2": 10178,
+        "reg_max_m2": 12344,
         "reg_comps": 17,
-        "delta_reg_pct": 1.3,
+        "delta_reg_pct": -0.7,
         "status_preco": "dentro",
-        "itbi_ref_m2": 9552,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -960,7 +960,7 @@
       "pm2Med": 9184,
       "pm2Min": 8851,
       "pm2Max": 9516,
-      "alugM2": 50.8,
+      "alugM2": 56.2,
       "unidades": 2,
       "url": "https://www.vivareal.com.br/imoveis-lancamento/santo-andre/",
       "lat": -23.644111,
@@ -970,14 +970,14 @@
         "emp_med_m2": 9184,
         "emp_min_m2": 8851,
         "emp_max_m2": 9516,
-        "reg_med_m2": 10613,
-        "reg_min_m2": 9976,
-        "reg_max_m2": 12099,
+        "reg_med_m2": 10828,
+        "reg_min_m2": 10178,
+        "reg_max_m2": 12344,
         "reg_comps": 21,
-        "delta_reg_pct": -13.5,
+        "delta_reg_pct": -15.2,
         "status_preco": "oportunidade",
-        "itbi_ref_m2": 9552,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -996,7 +996,7 @@
       "pm2Med": 10974,
       "pm2Min": 10951,
       "pm2Max": 10998,
-      "alugM2": 50.8,
+      "alugM2": 56.2,
       "unidades": 2,
       "url": "https://mbigucci.com.br/",
       "lat": -23.647552,
@@ -1006,14 +1006,14 @@
         "emp_med_m2": 10974,
         "emp_min_m2": 10951,
         "emp_max_m2": 10998,
-        "reg_med_m2": 10552,
+        "reg_med_m2": 10768,
         "reg_min_m2": 9605,
-        "reg_max_m2": 12029,
+        "reg_max_m2": 12276,
         "reg_comps": 26,
-        "delta_reg_pct": 4.0,
+        "delta_reg_pct": 1.9,
         "status_preco": "dentro",
-        "itbi_ref_m2": 9497,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -1032,7 +1032,7 @@
       "pm2Med": 10975,
       "pm2Min": 10723,
       "pm2Max": 11227,
-      "alugM2": 45.9,
+      "alugM2": 50.8,
       "unidades": 2,
       "url": "https://www.vivareal.com.br/imoveis-lancamento/santo-andre/",
       "lat": -23.628817,
@@ -1042,14 +1042,14 @@
         "emp_med_m2": 10975,
         "emp_min_m2": 10723,
         "emp_max_m2": 11227,
-        "reg_med_m2": 10054,
+        "reg_med_m2": 10269,
         "reg_min_m2": 9113,
-        "reg_max_m2": 11462,
+        "reg_max_m2": 11616,
         "reg_comps": 11,
-        "delta_reg_pct": 9.2,
+        "delta_reg_pct": 6.9,
         "status_preco": "acima",
-        "itbi_ref_m2": 9049,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -1068,7 +1068,7 @@
       "pm2Med": 8922,
       "pm2Min": 8731,
       "pm2Max": 9114,
-      "alugM2": 45.9,
+      "alugM2": 50.8,
       "unidades": 2,
       "url": "https://econconstrutora.com.br/imovel/santo-andre/vision-campestre",
       "lat": -23.638215,
@@ -1078,14 +1078,14 @@
         "emp_med_m2": 8922,
         "emp_min_m2": 8731,
         "emp_max_m2": 9114,
-        "reg_med_m2": 10506,
-        "reg_min_m2": 9876,
-        "reg_max_m2": 11977,
+        "reg_med_m2": 10722,
+        "reg_min_m2": 10079,
+        "reg_max_m2": 12223,
         "reg_comps": 18,
-        "delta_reg_pct": -15.1,
+        "delta_reg_pct": -16.8,
         "status_preco": "oportunidade",
-        "itbi_ref_m2": 9455,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -1104,7 +1104,7 @@
       "pm2Med": 12652,
       "pm2Min": 12652,
       "pm2Max": 12652,
-      "alugM2": 45.9,
+      "alugM2": 50.8,
       "unidades": 1,
       "url": "https://www.construtorapatriani.com.br/imovel/stillo-patriani-2",
       "lat": -23.631901,
@@ -1114,14 +1114,14 @@
         "emp_med_m2": 12652,
         "emp_min_m2": 12652,
         "emp_max_m2": 12652,
-        "reg_med_m2": 10054,
+        "reg_med_m2": 10269,
         "reg_min_m2": 9113,
         "reg_max_m2": 11462,
         "reg_comps": 11,
-        "delta_reg_pct": 25.8,
+        "delta_reg_pct": 23.2,
         "status_preco": "fora",
-        "itbi_ref_m2": 9049,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -1140,7 +1140,7 @@
       "pm2Med": 9113,
       "pm2Min": 8475,
       "pm2Max": 9751,
-      "alugM2": 50.8,
+      "alugM2": 56.2,
       "unidades": 2,
       "url": "https://apto.vc/br/sp/santo-andre",
       "lat": -23.640767,
@@ -1150,14 +1150,14 @@
         "emp_med_m2": 9113,
         "emp_min_m2": 8475,
         "emp_max_m2": 9751,
-        "reg_med_m2": 10513,
-        "reg_min_m2": 9882,
-        "reg_max_m2": 11985,
+        "reg_med_m2": 10728,
+        "reg_min_m2": 10084,
+        "reg_max_m2": 12230,
         "reg_comps": 27,
-        "delta_reg_pct": -13.3,
+        "delta_reg_pct": -15.1,
         "status_preco": "oportunidade",
-        "itbi_ref_m2": 9462,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -1176,7 +1176,7 @@
       "pm2Med": 9074,
       "pm2Min": 9074,
       "pm2Max": 9074,
-      "alugM2": 34.9,
+      "alugM2": 42.3,
       "unidades": 1,
       "url": "https://apto.vc/br/sp/santo-andre",
       "lat": -23.631331,
@@ -1186,14 +1186,14 @@
         "emp_med_m2": 9074,
         "emp_min_m2": 9074,
         "emp_max_m2": 9074,
-        "reg_med_m2": 8725,
-        "reg_min_m2": 8202,
-        "reg_max_m2": 9946,
+        "reg_med_m2": 8647,
+        "reg_min_m2": 8128,
+        "reg_max_m2": 9858,
         "reg_comps": 9,
-        "delta_reg_pct": 4.0,
+        "delta_reg_pct": 4.9,
         "status_preco": "dentro",
-        "itbi_ref_m2": 7852,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -1212,7 +1212,7 @@
       "pm2Med": 8214,
       "pm2Min": 8214,
       "pm2Max": 8214,
-      "alugM2": 31.5,
+      "alugM2": 38.2,
       "unidades": 1,
       "url": "https://apto.vc/br/sp/santo-andre",
       "lat": -23.623212,
@@ -1222,14 +1222,14 @@
         "emp_med_m2": 8214,
         "emp_min_m2": 8214,
         "emp_max_m2": 8214,
-        "reg_med_m2": 9287,
-        "reg_min_m2": 8730,
-        "reg_max_m2": 10587,
+        "reg_med_m2": 9209,
+        "reg_min_m2": 8656,
+        "reg_max_m2": 10498,
         "reg_comps": 4,
-        "delta_reg_pct": -11.6,
+        "delta_reg_pct": -10.8,
         "status_preco": "oportunidade",
-        "itbi_ref_m2": 8358,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -1248,24 +1248,24 @@
       "pm2Med": 6138,
       "pm2Min": 6058,
       "pm2Max": 6219,
-      "alugM2": 31.8,
+      "alugM2": 33.5,
       "unidades": 2,
       "url": "https://www.goldabcimoveis.com.br/",
       "lat": -23.614983,
       "lon": -46.528777,
-      "geo_precisao": "bairro",
+      "geo_precisao": "rua_osm",
       "bench": {
         "emp_med_m2": 6138,
         "emp_min_m2": 6058,
         "emp_max_m2": 6219,
-        "reg_med_m2": 6700,
-        "reg_min_m2": 6164,
-        "reg_max_m2": 7236,
+        "reg_med_m2": 5549,
+        "reg_min_m2": 5105,
+        "reg_max_m2": 5993,
         "reg_comps": 0,
-        "delta_reg_pct": -8.4,
-        "status_preco": "bom_preco",
-        "itbi_ref_m2": 6030,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "delta_reg_pct": 10.6,
+        "status_preco": "acima",
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -1284,7 +1284,7 @@
       "pm2Med": 6364,
       "pm2Min": 6256,
       "pm2Max": 6471,
-      "alugM2": 27.1,
+      "alugM2": 38.7,
       "unidades": 2,
       "url": "https://apto.vc/br/sp/santo-andre",
       "lat": -23.643833,
@@ -1294,14 +1294,14 @@
         "emp_med_m2": 6364,
         "emp_min_m2": 6256,
         "emp_max_m2": 6471,
-        "reg_med_m2": 7469,
-        "reg_min_m2": 6626,
-        "reg_max_m2": 8515,
+        "reg_med_m2": 8099,
+        "reg_min_m2": 6965,
+        "reg_max_m2": 9233,
         "reg_comps": 7,
-        "delta_reg_pct": -14.8,
+        "delta_reg_pct": -21.4,
         "status_preco": "oportunidade",
-        "itbi_ref_m2": 6722,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -1320,7 +1320,7 @@
       "pm2Med": 10198,
       "pm2Min": 9733,
       "pm2Max": 10664,
-      "alugM2": 41.0,
+      "alugM2": 48.9,
       "unidades": 2,
       "url": "https://www.vivareal.com.br/imoveis-lancamento/santo-andre/",
       "lat": -23.636685,
@@ -1330,14 +1330,14 @@
         "emp_med_m2": 10198,
         "emp_min_m2": 9733,
         "emp_max_m2": 10664,
-        "reg_med_m2": 8865,
-        "reg_min_m2": 8333,
-        "reg_max_m2": 10106,
+        "reg_med_m2": 8585,
+        "reg_min_m2": 8070,
+        "reg_max_m2": 9787,
         "reg_comps": 13,
-        "delta_reg_pct": 15.0,
+        "delta_reg_pct": 18.8,
         "status_preco": "fora",
-        "itbi_ref_m2": 7978,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -1356,7 +1356,7 @@
       "pm2Med": 10193,
       "pm2Min": 10193,
       "pm2Max": 10193,
-      "alugM2": 41.0,
+      "alugM2": 48.9,
       "unidades": 1,
       "url": "https://www.vivareal.com.br/imoveis-lancamento/santo-andre/",
       "lat": -23.636665,
@@ -1366,14 +1366,14 @@
         "emp_med_m2": 10193,
         "emp_min_m2": 10193,
         "emp_max_m2": 10193,
-        "reg_med_m2": 8865,
-        "reg_min_m2": 8333,
-        "reg_max_m2": 10106,
+        "reg_med_m2": 8585,
+        "reg_min_m2": 8070,
+        "reg_max_m2": 9787,
         "reg_comps": 13,
-        "delta_reg_pct": 15.0,
+        "delta_reg_pct": 18.7,
         "status_preco": "fora",
-        "itbi_ref_m2": 7978,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -1392,7 +1392,7 @@
       "pm2Med": 7411,
       "pm2Min": 7411,
       "pm2Max": 7411,
-      "alugM2": 37.1,
+      "alugM2": 44.2,
       "unidades": 1,
       "url": "https://vincitconstrutora.com.br/",
       "lat": -23.638363,
@@ -1402,14 +1402,14 @@
         "emp_med_m2": 7411,
         "emp_min_m2": 7411,
         "emp_max_m2": 7411,
-        "reg_med_m2": 9093,
-        "reg_min_m2": 8547,
-        "reg_max_m2": 10366,
+        "reg_med_m2": 8813,
+        "reg_min_m2": 8284,
+        "reg_max_m2": 10047,
         "reg_comps": 15,
-        "delta_reg_pct": -18.5,
+        "delta_reg_pct": -15.9,
         "status_preco": "oportunidade",
-        "itbi_ref_m2": 8184,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -1428,7 +1428,7 @@
       "pm2Med": 6626,
       "pm2Min": 6534,
       "pm2Max": 6717,
-      "alugM2": 27.1,
+      "alugM2": 30.2,
       "unidades": 2,
       "url": "https://panteraimoveis.com.br/venda/residencial_comercial/santo-andre/parque-novo-oratorio/",
       "lat": -23.633635,
@@ -1438,14 +1438,14 @@
         "emp_med_m2": 6626,
         "emp_min_m2": 6534,
         "emp_max_m2": 6717,
-        "reg_med_m2": 7469,
-        "reg_min_m2": 6423,
+        "reg_med_m2": 7442,
+        "reg_min_m2": 6400,
         "reg_max_m2": 8456,
         "reg_comps": 5,
-        "delta_reg_pct": -11.3,
+        "delta_reg_pct": -11.0,
         "status_preco": "oportunidade",
-        "itbi_ref_m2": 6722,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -1464,7 +1464,7 @@
       "pm2Med": 17500,
       "pm2Min": 17000,
       "pm2Max": 18000,
-      "alugM2": 49.6,
+      "alugM2": 55.9,
       "unidades": 2,
       "url": "https://apto.vc/br/sp/santo-andre",
       "lat": -23.647011,
@@ -1474,14 +1474,14 @@
         "emp_med_m2": 17500,
         "emp_min_m2": 17000,
         "emp_max_m2": 18000,
-        "reg_med_m2": 10812,
-        "reg_min_m2": 10163,
+        "reg_med_m2": 11188,
+        "reg_min_m2": 10335,
         "reg_max_m2": 12253,
         "reg_comps": 28,
-        "delta_reg_pct": 61.9,
+        "delta_reg_pct": 56.4,
         "status_preco": "fora",
-        "itbi_ref_m2": 9731,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -1500,7 +1500,7 @@
       "pm2Med": 15552,
       "pm2Min": 13712,
       "pm2Max": 17393,
-      "alugM2": 49.6,
+      "alugM2": 55.9,
       "unidades": 2,
       "url": "https://www.exkalla.com.br/",
       "lat": -23.650966,
@@ -1510,14 +1510,14 @@
         "emp_med_m2": 15552,
         "emp_min_m2": 13712,
         "emp_max_m2": 17393,
-        "reg_med_m2": 10858,
-        "reg_min_m2": 10207,
+        "reg_med_m2": 11234,
+        "reg_min_m2": 10560,
         "reg_max_m2": 12253,
         "reg_comps": 25,
-        "delta_reg_pct": 43.2,
+        "delta_reg_pct": 38.4,
         "status_preco": "fora",
-        "itbi_ref_m2": 9772,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -1536,7 +1536,7 @@
       "pm2Med": 12476,
       "pm2Min": 12243,
       "pm2Max": 12708,
-      "alugM2": 54.9,
+      "alugM2": 61.9,
       "unidades": 2,
       "url": "https://www.construtorapatriani.com.br/imoveis?cidade=santo-andre",
       "lat": -23.656423,
@@ -1546,14 +1546,14 @@
         "emp_med_m2": 12476,
         "emp_min_m2": 12243,
         "emp_max_m2": 12708,
-        "reg_med_m2": 10854,
-        "reg_min_m2": 10203,
-        "reg_max_m2": 12374,
+        "reg_med_m2": 11231,
+        "reg_min_m2": 10335,
+        "reg_max_m2": 12638,
         "reg_comps": 29,
-        "delta_reg_pct": 14.9,
-        "status_preco": "fora",
-        "itbi_ref_m2": 9769,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "delta_reg_pct": 11.1,
+        "status_preco": "acima",
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -1572,7 +1572,7 @@
       "pm2Med": 11442,
       "pm2Min": 11081,
       "pm2Max": 11746,
-      "alugM2": 54.9,
+      "alugM2": 61.9,
       "unidades": 3,
       "url": "https://www.vivareal.com.br/imoveis-lancamento/santo-andre/",
       "lat": -23.647218,
@@ -1582,14 +1582,14 @@
         "emp_med_m2": 11442,
         "emp_min_m2": 11081,
         "emp_max_m2": 11746,
-        "reg_med_m2": 10812,
+        "reg_med_m2": 11188,
         "reg_min_m2": 9782,
         "reg_max_m2": 12253,
         "reg_comps": 30,
-        "delta_reg_pct": 5.8,
+        "delta_reg_pct": 2.3,
         "status_preco": "dentro",
-        "itbi_ref_m2": 9731,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -1608,7 +1608,7 @@
       "pm2Med": 10335,
       "pm2Min": 9324,
       "pm2Max": 11346,
-      "alugM2": 54.9,
+      "alugM2": 61.9,
       "unidades": 2,
       "url": "https://www.vivareal.com.br/imoveis-lancamento/santo-andre/",
       "lat": -23.64174,
@@ -1618,14 +1618,14 @@
         "emp_med_m2": 10335,
         "emp_min_m2": 9324,
         "emp_max_m2": 11346,
-        "reg_med_m2": 10745,
+        "reg_med_m2": 11121,
         "reg_min_m2": 9842,
-        "reg_max_m2": 12249,
+        "reg_max_m2": 12253,
         "reg_comps": 29,
-        "delta_reg_pct": -3.8,
-        "status_preco": "dentro",
-        "itbi_ref_m2": 9670,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "delta_reg_pct": -7.1,
+        "status_preco": "bom_preco",
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -1644,7 +1644,7 @@
       "pm2Med": 13248,
       "pm2Min": 13203,
       "pm2Max": 13293,
-      "alugM2": 54.9,
+      "alugM2": 61.9,
       "unidades": 2,
       "url": "https://www.lopes.com.br/busca/lancamento/br/sp/santo-andre/tipo/apartamento",
       "lat": -23.649515,
@@ -1654,14 +1654,14 @@
         "emp_med_m2": 13248,
         "emp_min_m2": 13203,
         "emp_max_m2": 13293,
-        "reg_med_m2": 10854,
-        "reg_min_m2": 10203,
+        "reg_med_m2": 11231,
+        "reg_min_m2": 10335,
         "reg_max_m2": 12253,
         "reg_comps": 27,
-        "delta_reg_pct": 22.1,
+        "delta_reg_pct": 18.0,
         "status_preco": "fora",
-        "itbi_ref_m2": 9769,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -1680,7 +1680,7 @@
       "pm2Med": 12253,
       "pm2Min": 12194,
       "pm2Max": 12312,
-      "alugM2": 54.9,
+      "alugM2": 61.9,
       "unidades": 2,
       "url": "https://www.vivareal.com.br/imoveis-lancamento/santo-andre/",
       "lat": -23.651324,
@@ -1690,14 +1690,14 @@
         "emp_med_m2": 12253,
         "emp_min_m2": 12194,
         "emp_max_m2": 12312,
-        "reg_med_m2": 10837,
-        "reg_min_m2": 10187,
-        "reg_max_m2": 12354,
+        "reg_med_m2": 11214,
+        "reg_min_m2": 10335,
+        "reg_max_m2": 12476,
         "reg_comps": 29,
-        "delta_reg_pct": 13.1,
+        "delta_reg_pct": 9.3,
         "status_preco": "acima",
-        "itbi_ref_m2": 9753,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -1716,7 +1716,7 @@
       "pm2Med": 13724,
       "pm2Min": 13529,
       "pm2Max": 13918,
-      "alugM2": 54.9,
+      "alugM2": 61.9,
       "unidades": 2,
       "url": "https://apto.vc/br/sp/santo-andre/vila-assuncao",
       "lat": -23.643798,
@@ -1726,14 +1726,14 @@
         "emp_med_m2": 13724,
         "emp_min_m2": 13529,
         "emp_max_m2": 13918,
-        "reg_med_m2": 10745,
+        "reg_med_m2": 11121,
         "reg_min_m2": 9842,
-        "reg_max_m2": 12249,
+        "reg_max_m2": 12253,
         "reg_comps": 25,
-        "delta_reg_pct": 27.7,
+        "delta_reg_pct": 23.4,
         "status_preco": "fora",
-        "itbi_ref_m2": 9670,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -1752,7 +1752,7 @@
       "pm2Med": 11712,
       "pm2Min": 11515,
       "pm2Max": 11910,
-      "alugM2": 54.9,
+      "alugM2": 61.9,
       "unidades": 2,
       "url": "https://apto.vc/br/sp/santo-andre",
       "lat": -23.646844,
@@ -1762,14 +1762,14 @@
         "emp_med_m2": 11712,
         "emp_min_m2": 11515,
         "emp_max_m2": 11910,
-        "reg_med_m2": 10837,
-        "reg_min_m2": 10187,
-        "reg_max_m2": 12354,
+        "reg_med_m2": 11214,
+        "reg_min_m2": 10335,
+        "reg_max_m2": 12476,
         "reg_comps": 27,
-        "delta_reg_pct": 8.1,
-        "status_preco": "acima",
-        "itbi_ref_m2": 9753,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "delta_reg_pct": 4.4,
+        "status_preco": "dentro",
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -1788,7 +1788,7 @@
       "pm2Med": 11419,
       "pm2Min": 11316,
       "pm2Max": 11522,
-      "alugM2": 54.9,
+      "alugM2": 61.9,
       "unidades": 2,
       "url": "https://apto.vc/br/sp/santo-andre",
       "lat": -23.649744,
@@ -1798,14 +1798,14 @@
         "emp_med_m2": 11419,
         "emp_min_m2": 11316,
         "emp_max_m2": 11522,
-        "reg_med_m2": 10812,
+        "reg_med_m2": 11188,
         "reg_min_m2": 9842,
         "reg_max_m2": 12253,
         "reg_comps": 30,
-        "delta_reg_pct": 5.6,
+        "delta_reg_pct": 2.1,
         "status_preco": "dentro",
-        "itbi_ref_m2": 9731,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -1824,7 +1824,7 @@
       "pm2Med": 11667,
       "pm2Min": 11660,
       "pm2Max": 11674,
-      "alugM2": 49.6,
+      "alugM2": 55.9,
       "unidades": 2,
       "url": "https://apto.vc/br/sp/santo-andre",
       "lat": -23.651948,
@@ -1834,14 +1834,14 @@
         "emp_med_m2": 11667,
         "emp_min_m2": 11660,
         "emp_max_m2": 11674,
-        "reg_med_m2": 10846,
-        "reg_min_m2": 10195,
-        "reg_max_m2": 12364,
+        "reg_med_m2": 11222,
+        "reg_min_m2": 10335,
+        "reg_max_m2": 12638,
         "reg_comps": 28,
-        "delta_reg_pct": 7.6,
-        "status_preco": "acima",
-        "itbi_ref_m2": 9761,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "delta_reg_pct": 4.0,
+        "status_preco": "dentro",
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -1860,7 +1860,7 @@
       "pm2Med": 11610,
       "pm2Min": 11287,
       "pm2Max": 11932,
-      "alugM2": 54.9,
+      "alugM2": 61.9,
       "unidades": 2,
       "url": "https://apto.vc/br/sp/santo-andre",
       "lat": -23.650532,
@@ -1870,14 +1870,14 @@
         "emp_med_m2": 11610,
         "emp_min_m2": 11287,
         "emp_max_m2": 11932,
-        "reg_med_m2": 10837,
+        "reg_med_m2": 11214,
         "reg_min_m2": 9856,
-        "reg_max_m2": 12354,
+        "reg_max_m2": 12638,
         "reg_comps": 27,
-        "delta_reg_pct": 7.1,
-        "status_preco": "acima",
-        "itbi_ref_m2": 9753,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "delta_reg_pct": 3.5,
+        "status_preco": "dentro",
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -1896,7 +1896,7 @@
       "pm2Med": 12638,
       "pm2Min": 12558,
       "pm2Max": 12719,
-      "alugM2": 54.9,
+      "alugM2": 61.9,
       "unidades": 2,
       "url": "https://www.tarjab.com.br/imovel/splendor-jardim/",
       "lat": -23.64442,
@@ -1906,14 +1906,14 @@
         "emp_med_m2": 12638,
         "emp_min_m2": 12558,
         "emp_max_m2": 12719,
-        "reg_med_m2": 10730,
+        "reg_med_m2": 11106,
         "reg_min_m2": 9856,
-        "reg_max_m2": 11712,
+        "reg_max_m2": 11772,
         "reg_comps": 29,
-        "delta_reg_pct": 17.8,
-        "status_preco": "fora",
-        "itbi_ref_m2": 9657,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "delta_reg_pct": 13.8,
+        "status_preco": "acima",
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -1932,7 +1932,7 @@
       "pm2Med": 8159,
       "pm2Min": 7958,
       "pm2Max": 8360,
-      "alugM2": 49.6,
+      "alugM2": 55.9,
       "unidades": 2,
       "url": "https://apto.vc/br/sp/santo-andre",
       "lat": -23.650597,
@@ -1942,14 +1942,14 @@
         "emp_med_m2": 8159,
         "emp_min_m2": 7958,
         "emp_max_m2": 8360,
-        "reg_med_m2": 10846,
-        "reg_min_m2": 10195,
-        "reg_max_m2": 12364,
+        "reg_med_m2": 11222,
+        "reg_min_m2": 10476,
+        "reg_max_m2": 12638,
         "reg_comps": 28,
-        "delta_reg_pct": -24.8,
+        "delta_reg_pct": -27.3,
         "status_preco": "oportunidade",
-        "itbi_ref_m2": 9761,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -1968,7 +1968,7 @@
       "pm2Med": 13105,
       "pm2Min": 13105,
       "pm2Max": 13105,
-      "alugM2": 49.6,
+      "alugM2": 55.9,
       "unidades": 1,
       "url": "https://www.construtorapatriani.com.br/imovel/epic-patriani",
       "lat": -23.649974,
@@ -1978,14 +1978,14 @@
         "emp_med_m2": 13105,
         "emp_min_m2": 13105,
         "emp_max_m2": 13105,
-        "reg_med_m2": 10766,
+        "reg_med_m2": 11142,
         "reg_min_m2": 9842,
         "reg_max_m2": 11998,
         "reg_comps": 30,
-        "delta_reg_pct": 21.7,
+        "delta_reg_pct": 17.6,
         "status_preco": "fora",
-        "itbi_ref_m2": 9689,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -2004,7 +2004,7 @@
       "pm2Med": 7900,
       "pm2Min": 7857,
       "pm2Max": 7944,
-      "alugM2": 37.6,
+      "alugM2": 39.8,
       "unidades": 2,
       "url": "https://www.lopes.com.br/busca/lancamento/br/sp/santo-andre/tipo/apartamento",
       "lat": -23.674093,
@@ -2014,14 +2014,14 @@
         "emp_med_m2": 7900,
         "emp_min_m2": 7857,
         "emp_max_m2": 7944,
-        "reg_med_m2": 9299,
-        "reg_min_m2": 7997,
-        "reg_max_m2": 10601,
+        "reg_med_m2": 8965,
+        "reg_min_m2": 7934,
+        "reg_max_m2": 10220,
         "reg_comps": 14,
-        "delta_reg_pct": -15.0,
+        "delta_reg_pct": -11.9,
         "status_preco": "oportunidade",
-        "itbi_ref_m2": 8369,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -2040,7 +2040,7 @@
       "pm2Med": 10442,
       "pm2Min": 10442,
       "pm2Max": 10442,
-      "alugM2": 27.1,
+      "alugM2": 27.0,
       "unidades": 1,
       "url": "https://apto.vc/br/sp/santo-andre",
       "lat": -23.694444,
@@ -2050,14 +2050,14 @@
         "emp_med_m2": 10442,
         "emp_min_m2": 10442,
         "emp_max_m2": 10442,
-        "reg_med_m2": 5746,
-        "reg_min_m2": 5401,
+        "reg_med_m2": 5582,
+        "reg_min_m2": 5247,
         "reg_max_m2": 6189,
         "reg_comps": 4,
-        "delta_reg_pct": 81.7,
+        "delta_reg_pct": 87.1,
         "status_preco": "fora",
-        "itbi_ref_m2": 5171,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -2076,7 +2076,7 @@
       "pm2Med": 8422,
       "pm2Min": 8400,
       "pm2Max": 8443,
-      "alugM2": 30.5,
+      "alugM2": 43.6,
       "unidades": 2,
       "url": "https://mbigucci.com.br/",
       "lat": -23.640282,
@@ -2086,14 +2086,14 @@
         "emp_med_m2": 8422,
         "emp_min_m2": 8400,
         "emp_max_m2": 8443,
-        "reg_med_m2": 7485,
-        "reg_min_m2": 6437,
-        "reg_max_m2": 8533,
+        "reg_med_m2": 7743,
+        "reg_min_m2": 6659,
+        "reg_max_m2": 8827,
         "reg_comps": 7,
-        "delta_reg_pct": 12.5,
+        "delta_reg_pct": 8.8,
         "status_preco": "acima",
-        "itbi_ref_m2": 6736,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -2112,7 +2112,7 @@
       "pm2Med": 6066,
       "pm2Min": 5960,
       "pm2Max": 6172,
-      "alugM2": 27.1,
+      "alugM2": 31.2,
       "unidades": 2,
       "url": "https://www.goldabcimoveis.com.br/",
       "lat": -23.6429,
@@ -2122,14 +2122,14 @@
         "emp_med_m2": 6066,
         "emp_min_m2": 5960,
         "emp_max_m2": 6172,
-        "reg_med_m2": 5700,
-        "reg_min_m2": 5244,
-        "reg_max_m2": 6156,
+        "reg_med_m2": 6047,
+        "reg_min_m2": 5563,
+        "reg_max_m2": 6531,
         "reg_comps": 0,
-        "delta_reg_pct": 6.4,
-        "status_preco": "acima",
-        "itbi_ref_m2": 5130,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "delta_reg_pct": 0.3,
+        "status_preco": "dentro",
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -2148,7 +2148,7 @@
       "pm2Med": 9464,
       "pm2Min": 9368,
       "pm2Max": 9559,
-      "alugM2": 39.2,
+      "alugM2": 51.3,
       "unidades": 2,
       "url": "https://www.lopes.com.br/busca/lancamento/br/sp/santo-andre/tipo/apartamento",
       "lat": -23.644545,
@@ -2158,14 +2158,14 @@
         "emp_med_m2": 9464,
         "emp_min_m2": 9368,
         "emp_max_m2": 9559,
-        "reg_med_m2": 8121,
-        "reg_min_m2": 7634,
-        "reg_max_m2": 9258,
+        "reg_med_m2": 8031,
+        "reg_min_m2": 7549,
+        "reg_max_m2": 9155,
         "reg_comps": 8,
-        "delta_reg_pct": 16.5,
+        "delta_reg_pct": 17.8,
         "status_preco": "fora",
-        "itbi_ref_m2": 7309,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -2184,7 +2184,7 @@
       "pm2Med": 9295,
       "pm2Min": 9026,
       "pm2Max": 9564,
-      "alugM2": 35.4,
+      "alugM2": 46.4,
       "unidades": 2,
       "url": "https://apto.vc/br/sp/santo-andre",
       "lat": -23.642036,
@@ -2194,14 +2194,14 @@
         "emp_med_m2": 9295,
         "emp_min_m2": 9026,
         "emp_max_m2": 9564,
-        "reg_med_m2": 7818,
-        "reg_min_m2": 6723,
-        "reg_max_m2": 8913,
+        "reg_med_m2": 7728,
+        "reg_min_m2": 6646,
+        "reg_max_m2": 8810,
         "reg_comps": 7,
-        "delta_reg_pct": 18.9,
+        "delta_reg_pct": 20.3,
         "status_preco": "fora",
-        "itbi_ref_m2": 7036,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -2220,7 +2220,7 @@
       "pm2Med": 9972,
       "pm2Min": 9972,
       "pm2Max": 9972,
-      "alugM2": 35.4,
+      "alugM2": 46.4,
       "unidades": 1,
       "url": "https://apto.vc/br/sp/santo-andre",
       "lat": -23.646004,
@@ -2230,14 +2230,14 @@
         "emp_med_m2": 9972,
         "emp_min_m2": 9972,
         "emp_max_m2": 9972,
-        "reg_med_m2": 8459,
-        "reg_min_m2": 7951,
-        "reg_max_m2": 9643,
+        "reg_med_m2": 8369,
+        "reg_min_m2": 7867,
+        "reg_max_m2": 9541,
         "reg_comps": 10,
-        "delta_reg_pct": 17.9,
+        "delta_reg_pct": 19.2,
         "status_preco": "fora",
-        "itbi_ref_m2": 7613,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -2256,7 +2256,7 @@
       "pm2Med": 5643,
       "pm2Min": 5638,
       "pm2Max": 5648,
-      "alugM2": 27.1,
+      "alugM2": 25.9,
       "unidades": 2,
       "url": "https://panteraimoveis.com.br/venda/residencial/santo-andre/cidade-sao-jorge/",
       "lat": -23.677191,
@@ -2266,14 +2266,14 @@
         "emp_med_m2": 5643,
         "emp_min_m2": 5638,
         "emp_max_m2": 5648,
-        "reg_med_m2": 5796,
-        "reg_min_m2": 5332,
-        "reg_max_m2": 6260,
+        "reg_med_m2": 5411,
+        "reg_min_m2": 4978,
+        "reg_max_m2": 5844,
         "reg_comps": 1,
-        "delta_reg_pct": -2.6,
+        "delta_reg_pct": 4.3,
         "status_preco": "dentro",
-        "itbi_ref_m2": 5216,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -2292,7 +2292,7 @@
       "pm2Med": 8366,
       "pm2Min": 7635,
       "pm2Max": 9096,
-      "alugM2": 39.3,
+      "alugM2": 41.6,
       "unidades": 2,
       "url": "https://www.vivareal.com.br/imoveis-lancamento/santo-andre/",
       "lat": -23.647022,
@@ -2302,14 +2302,14 @@
         "emp_med_m2": 8366,
         "emp_min_m2": 7635,
         "emp_max_m2": 9096,
-        "reg_med_m2": 9758,
-        "reg_min_m2": 9173,
-        "reg_max_m2": 11124,
+        "reg_med_m2": 9539,
+        "reg_min_m2": 8967,
+        "reg_max_m2": 10874,
         "reg_comps": 5,
-        "delta_reg_pct": -14.3,
+        "delta_reg_pct": -12.3,
         "status_preco": "oportunidade",
-        "itbi_ref_m2": 8782,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -2328,7 +2328,7 @@
       "pm2Med": 8846,
       "pm2Min": 8846,
       "pm2Max": 8846,
-      "alugM2": 35.5,
+      "alugM2": 37.6,
       "unidades": 1,
       "url": "https://apto.vc/br/sp/santo-andre",
       "lat": -23.648159,
@@ -2338,14 +2338,14 @@
         "emp_med_m2": 8846,
         "emp_min_m2": 8846,
         "emp_max_m2": 8846,
-        "reg_med_m2": 8761,
-        "reg_min_m2": 8060,
-        "reg_max_m2": 9462,
+        "reg_med_m2": 8417,
+        "reg_min_m2": 7744,
+        "reg_max_m2": 9090,
         "reg_comps": 2,
-        "delta_reg_pct": 1.0,
+        "delta_reg_pct": 5.1,
         "status_preco": "dentro",
-        "itbi_ref_m2": 7885,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -2364,7 +2364,7 @@
       "pm2Med": 8793,
       "pm2Min": 8305,
       "pm2Max": 9281,
-      "alugM2": 38.3,
+      "alugM2": 42.0,
       "unidades": 2,
       "url": "https://apto.vc/br/sp/santo-andre",
       "lat": -23.668253,
@@ -2374,14 +2374,14 @@
         "emp_med_m2": 8793,
         "emp_min_m2": 8305,
         "emp_max_m2": 9281,
-        "reg_med_m2": 9304,
-        "reg_min_m2": 8746,
-        "reg_max_m2": 10607,
+        "reg_med_m2": 9187,
+        "reg_min_m2": 8636,
+        "reg_max_m2": 10473,
         "reg_comps": 12,
-        "delta_reg_pct": -5.5,
+        "delta_reg_pct": -4.3,
         "status_preco": "bom_preco",
-        "itbi_ref_m2": 8374,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -2400,7 +2400,7 @@
       "pm2Med": 10112,
       "pm2Min": 10053,
       "pm2Max": 10170,
-      "alugM2": 42.4,
+      "alugM2": 46.5,
       "unidades": 2,
       "url": "https://www.lopes.com.br/busca/lancamento/br/sp/santo-andre/tipo/apartamento",
       "lat": -23.669766,
@@ -2410,14 +2410,14 @@
         "emp_med_m2": 10112,
         "emp_min_m2": 10053,
         "emp_max_m2": 10170,
-        "reg_med_m2": 9099,
-        "reg_min_m2": 8553,
-        "reg_max_m2": 10373,
+        "reg_med_m2": 8983,
+        "reg_min_m2": 8444,
+        "reg_max_m2": 10241,
         "reg_comps": 13,
-        "delta_reg_pct": 11.1,
+        "delta_reg_pct": 12.6,
         "status_preco": "acima",
-        "itbi_ref_m2": 8189,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -2436,7 +2436,7 @@
       "pm2Med": 9262,
       "pm2Min": 9262,
       "pm2Max": 9262,
-      "alugM2": 38.3,
+      "alugM2": 42.0,
       "unidades": 1,
       "url": "https://www.lopes.com.br/busca/lancamento/br/sp/santo-andre/tipo/apartamento",
       "lat": -23.668678,
@@ -2446,14 +2446,14 @@
         "emp_med_m2": 9262,
         "emp_min_m2": 9262,
         "emp_max_m2": 9262,
-        "reg_med_m2": 9128,
-        "reg_min_m2": 8580,
-        "reg_max_m2": 10406,
+        "reg_med_m2": 9011,
+        "reg_min_m2": 8470,
+        "reg_max_m2": 10273,
         "reg_comps": 13,
-        "delta_reg_pct": 1.5,
+        "delta_reg_pct": 2.8,
         "status_preco": "dentro",
-        "itbi_ref_m2": 8215,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -2472,7 +2472,7 @@
       "pm2Med": 10783,
       "pm2Min": 10783,
       "pm2Max": 10783,
-      "alugM2": 42.4,
+      "alugM2": 46.5,
       "unidades": 1,
       "url": "https://www.construtorapatriani.com.br/imoveis?cidade=santo-andre",
       "lat": -23.66895,
@@ -2482,14 +2482,14 @@
         "emp_med_m2": 10783,
         "emp_min_m2": 10783,
         "emp_max_m2": 10783,
-        "reg_med_m2": 8800,
-        "reg_min_m2": 8272,
-        "reg_max_m2": 10032,
+        "reg_med_m2": 8684,
+        "reg_min_m2": 8163,
+        "reg_max_m2": 9900,
         "reg_comps": 8,
-        "delta_reg_pct": 22.5,
+        "delta_reg_pct": 24.2,
         "status_preco": "fora",
-        "itbi_ref_m2": 7920,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -2508,7 +2508,7 @@
       "pm2Med": 5646,
       "pm2Min": 5571,
       "pm2Max": 5721,
-      "alugM2": 27.1,
+      "alugM2": 29.1,
       "unidades": 2,
       "url": "https://www.tonijardimimoveis.com.br/imoveis/santo-andre/condominio-maracana",
       "lat": -23.693299,
@@ -2518,14 +2518,14 @@
         "emp_med_m2": 5646,
         "emp_min_m2": 5571,
         "emp_max_m2": 5721,
-        "reg_med_m2": 5746,
-        "reg_min_m2": 5286,
-        "reg_max_m2": 6206,
+        "reg_med_m2": 5717,
+        "reg_min_m2": 5260,
+        "reg_max_m2": 6174,
         "reg_comps": 2,
-        "delta_reg_pct": -1.7,
+        "delta_reg_pct": -1.2,
         "status_preco": "dentro",
-        "itbi_ref_m2": 5171,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -2544,7 +2544,7 @@
       "pm2Med": 5700,
       "pm2Min": 5284,
       "pm2Max": 6115,
-      "alugM2": 27.1,
+      "alugM2": 26.0,
       "unidades": 2,
       "url": "https://www.aprioriimoveis.com.br/",
       "lat": -23.698051,
@@ -2554,14 +2554,14 @@
         "emp_med_m2": 5700,
         "emp_min_m2": 5284,
         "emp_max_m2": 6115,
-        "reg_med_m2": 5848,
-        "reg_min_m2": 5380,
-        "reg_max_m2": 6316,
+        "reg_med_m2": 5490,
+        "reg_min_m2": 5051,
+        "reg_max_m2": 5929,
         "reg_comps": 2,
-        "delta_reg_pct": -2.5,
+        "delta_reg_pct": 3.8,
         "status_preco": "dentro",
-        "itbi_ref_m2": 5263,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -2580,7 +2580,7 @@
       "pm2Med": 8456,
       "pm2Min": 8456,
       "pm2Max": 8456,
-      "alugM2": 30.0,
+      "alugM2": 39.8,
       "unidades": 1,
       "url": "https://apto.vc/br/sp/santo-andre",
       "lat": -23.626035,
@@ -2590,14 +2590,14 @@
         "emp_med_m2": 8456,
         "emp_min_m2": 8456,
         "emp_max_m2": 8456,
-        "reg_med_m2": 5969,
-        "reg_min_m2": 5491,
-        "reg_max_m2": 6447,
+        "reg_med_m2": 6021,
+        "reg_min_m2": 5539,
+        "reg_max_m2": 6503,
         "reg_comps": 2,
-        "delta_reg_pct": 41.7,
+        "delta_reg_pct": 40.4,
         "status_preco": "fora",
-        "itbi_ref_m2": 5372,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -2616,7 +2616,7 @@
       "pm2Med": 9605,
       "pm2Min": 9458,
       "pm2Max": 9752,
-      "alugM2": 43.9,
+      "alugM2": 45.3,
       "unidades": 2,
       "url": "https://www.vivareal.com.br/imoveis-lancamento/santo-andre/",
       "lat": -23.659787,
@@ -2626,14 +2626,14 @@
         "emp_med_m2": 9605,
         "emp_min_m2": 9458,
         "emp_max_m2": 9752,
-        "reg_med_m2": 10398,
-        "reg_min_m2": 9774,
-        "reg_max_m2": 11854,
+        "reg_med_m2": 9832,
+        "reg_min_m2": 9242,
+        "reg_max_m2": 11208,
         "reg_comps": 26,
-        "delta_reg_pct": -7.6,
-        "status_preco": "bom_preco",
-        "itbi_ref_m2": 9358,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "delta_reg_pct": -2.3,
+        "status_preco": "dentro",
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -2652,7 +2652,7 @@
       "pm2Med": 11584,
       "pm2Min": 11500,
       "pm2Max": 11667,
-      "alugM2": 48.6,
+      "alugM2": 50.2,
       "unidades": 2,
       "url": "https://www.construtorapatriani.com.br/imovel/aurea-patriani",
       "lat": -23.656456,
@@ -2662,14 +2662,14 @@
         "emp_med_m2": 11584,
         "emp_min_m2": 11500,
         "emp_max_m2": 11667,
-        "reg_med_m2": 10506,
-        "reg_min_m2": 9856,
-        "reg_max_m2": 11977,
+        "reg_med_m2": 9939,
+        "reg_min_m2": 9343,
+        "reg_max_m2": 11330,
         "reg_comps": 27,
-        "delta_reg_pct": 10.3,
-        "status_preco": "acima",
-        "itbi_ref_m2": 9455,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "delta_reg_pct": 16.6,
+        "status_preco": "fora",
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -2688,7 +2688,7 @@
       "pm2Med": 8071,
       "pm2Min": 8071,
       "pm2Max": 8071,
-      "alugM2": 39.6,
+      "alugM2": 40.9,
       "unidades": 1,
       "url": "https://cury.net/imovel/SP/santo-andre/elo-santo-andre",
       "lat": -23.658067,
@@ -2698,14 +2698,14 @@
         "emp_med_m2": 8071,
         "emp_min_m2": 8071,
         "emp_max_m2": 8071,
-        "reg_med_m2": 10461,
-        "reg_min_m2": 9833,
-        "reg_max_m2": 11926,
+        "reg_med_m2": 9894,
+        "reg_min_m2": 9300,
+        "reg_max_m2": 11279,
         "reg_comps": 28,
-        "delta_reg_pct": -22.8,
+        "delta_reg_pct": -18.4,
         "status_preco": "oportunidade",
-        "itbi_ref_m2": 9415,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -2724,24 +2724,24 @@
       "pm2Med": 4146,
       "pm2Min": 4000,
       "pm2Max": 4293,
-      "alugM2": 30.0,
+      "alugM2": 28.5,
       "unidades": 2,
       "url": "https://www.imoveisdaniela.com.br/imoveis/santo-andre/parque-miami",
-      "lat": -23.746299,
-      "lon": -46.496201,
+      "lat": -23.746352,
+      "lon": -46.496087,
       "geo_precisao": "exata_osm",
       "bench": {
         "emp_med_m2": 4146,
         "emp_min_m2": 4000,
         "emp_max_m2": 4293,
-        "reg_med_m2": 5700,
-        "reg_min_m2": 5244,
-        "reg_max_m2": 6156,
+        "reg_med_m2": 4989,
+        "reg_min_m2": 4590,
+        "reg_max_m2": 5388,
         "reg_comps": 0,
-        "delta_reg_pct": -27.3,
+        "delta_reg_pct": -16.9,
         "status_preco": "oportunidade",
-        "itbi_ref_m2": 5130,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -2760,7 +2760,7 @@
       "pm2Med": 4301,
       "pm2Min": 4125,
       "pm2Max": 4477,
-      "alugM2": 30.0,
+      "alugM2": 28.5,
       "unidades": 2,
       "url": "https://loft.com.br/onde-morar/sp/santo-andre/recreio-da-borda-do-campo/73375380",
       "lat": -23.738522,
@@ -2770,14 +2770,14 @@
         "emp_med_m2": 4301,
         "emp_min_m2": 4125,
         "emp_max_m2": 4477,
-        "reg_med_m2": 5700,
-        "reg_min_m2": 5244,
-        "reg_max_m2": 6156,
+        "reg_med_m2": 4989,
+        "reg_min_m2": 4590,
+        "reg_max_m2": 5388,
         "reg_comps": 0,
-        "delta_reg_pct": -24.5,
+        "delta_reg_pct": -13.8,
         "status_preco": "oportunidade",
-        "itbi_ref_m2": 5130,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -2796,7 +2796,7 @@
       "pm2Med": 6852,
       "pm2Min": 6852,
       "pm2Max": 6852,
-      "alugM2": 32.9,
+      "alugM2": 40.6,
       "unidades": 1,
       "url": "https://apto.vc/br/sp/santo-andre",
       "lat": -23.683484,
@@ -2806,14 +2806,14 @@
         "emp_med_m2": 6852,
         "emp_min_m2": 6852,
         "emp_max_m2": 6852,
-        "reg_med_m2": 9222,
-        "reg_min_m2": 7931,
-        "reg_max_m2": 10513,
+        "reg_med_m2": 8689,
+        "reg_min_m2": 7473,
+        "reg_max_m2": 9905,
         "reg_comps": 15,
-        "delta_reg_pct": -25.7,
+        "delta_reg_pct": -21.1,
         "status_preco": "oportunidade",
-        "itbi_ref_m2": 8300,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -2832,7 +2832,7 @@
       "pm2Med": 7862,
       "pm2Min": 7643,
       "pm2Max": 8081,
-      "alugM2": 42.2,
+      "alugM2": 40.7,
       "unidades": 2,
       "url": "https://www.imobiliariaalzira.com.br/",
       "lat": -23.672356,
@@ -2842,14 +2842,14 @@
         "emp_med_m2": 7862,
         "emp_min_m2": 7643,
         "emp_max_m2": 8081,
-        "reg_med_m2": 9327,
+        "reg_med_m2": 9144,
         "reg_min_m2": 8034,
-        "reg_max_m2": 10633,
+        "reg_max_m2": 10424,
         "reg_comps": 17,
-        "delta_reg_pct": -15.7,
+        "delta_reg_pct": -14.0,
         "status_preco": "oportunidade",
-        "itbi_ref_m2": 8394,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -2868,7 +2868,7 @@
       "pm2Med": 7358,
       "pm2Min": 7312,
       "pm2Max": 7405,
-      "alugM2": 38.1,
+      "alugM2": 36.8,
       "unidades": 2,
       "url": "https://www.imobiliariaalzira.com.br/",
       "lat": -23.66765,
@@ -2878,14 +2878,14 @@
         "emp_med_m2": 7358,
         "emp_min_m2": 7312,
         "emp_max_m2": 7405,
-        "reg_med_m2": 9340,
+        "reg_med_m2": 9157,
         "reg_min_m2": 8034,
-        "reg_max_m2": 10648,
+        "reg_max_m2": 10439,
         "reg_comps": 17,
-        "delta_reg_pct": -21.2,
+        "delta_reg_pct": -19.6,
         "status_preco": "oportunidade",
-        "itbi_ref_m2": 8406,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -2904,7 +2904,7 @@
       "pm2Med": 5671,
       "pm2Min": 5583,
       "pm2Max": 5759,
-      "alugM2": 27.1,
+      "alugM2": 24.0,
       "unidades": 2,
       "url": "https://www.colonheseimoveis.com.br/",
       "lat": -23.700404,
@@ -2914,14 +2914,14 @@
         "emp_med_m2": 5671,
         "emp_min_m2": 5583,
         "emp_max_m2": 5759,
-        "reg_med_m2": 5810,
-        "reg_min_m2": 5461,
-        "reg_max_m2": 6189,
+        "reg_med_m2": 5403,
+        "reg_min_m2": 5079,
+        "reg_max_m2": 6159,
         "reg_comps": 5,
-        "delta_reg_pct": -2.4,
+        "delta_reg_pct": 5.0,
         "status_preco": "dentro",
-        "itbi_ref_m2": 5229,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -2940,7 +2940,7 @@
       "pm2Med": 5690,
       "pm2Min": 5680,
       "pm2Max": 5700,
-      "alugM2": 27.1,
+      "alugM2": 25.9,
       "unidades": 2,
       "url": "https://www.goldabcimoveis.com.br/",
       "lat": -23.685498,
@@ -2950,14 +2950,14 @@
         "emp_med_m2": 5690,
         "emp_min_m2": 5680,
         "emp_max_m2": 5700,
-        "reg_med_m2": 5665,
-        "reg_min_m2": 5212,
-        "reg_max_m2": 6118,
+        "reg_med_m2": 5421,
+        "reg_min_m2": 4987,
+        "reg_max_m2": 5855,
         "reg_comps": 3,
-        "delta_reg_pct": 0.4,
+        "delta_reg_pct": 5.0,
         "status_preco": "dentro",
-        "itbi_ref_m2": 5098,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -2976,7 +2976,7 @@
       "pm2Med": 5410,
       "pm2Min": 5391,
       "pm2Max": 5429,
-      "alugM2": 27.1,
+      "alugM2": 25.2,
       "unidades": 2,
       "url": "https://www.colonheseimoveis.com.br/",
       "lat": -23.70897,
@@ -2986,14 +2986,14 @@
         "emp_med_m2": 5410,
         "emp_min_m2": 5391,
         "emp_max_m2": 5429,
-        "reg_med_m2": 5610,
-        "reg_min_m2": 5161,
-        "reg_max_m2": 6059,
+        "reg_med_m2": 5325,
+        "reg_min_m2": 4899,
+        "reg_max_m2": 5751,
         "reg_comps": 3,
-        "delta_reg_pct": -3.6,
+        "delta_reg_pct": 1.6,
         "status_preco": "dentro",
-        "itbi_ref_m2": 5049,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -3012,7 +3012,7 @@
       "pm2Med": 8407,
       "pm2Min": 8407,
       "pm2Max": 8407,
-      "alugM2": 30.0,
+      "alugM2": 31.0,
       "unidades": 1,
       "url": "https://apto.vc/br/sp/santo-andre",
       "lat": -23.684964,
@@ -3022,20 +3022,20 @@
         "emp_med_m2": 8407,
         "emp_min_m2": 8407,
         "emp_max_m2": 8407,
-        "reg_med_m2": 7808,
-        "reg_min_m2": 7340,
-        "reg_max_m2": 8901,
-        "reg_comps": 12,
-        "delta_reg_pct": 7.7,
+        "reg_med_m2": 7586,
+        "reg_min_m2": 7131,
+        "reg_max_m2": 8648,
+        "reg_comps": 13,
+        "delta_reg_pct": 10.8,
         "status_preco": "acima",
-        "itbi_ref_m2": 7027,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
       "slug": "jardim-alvorada",
       "bairro": "Jardim Alvorada",
-      "idx": 20,
+      "idx": 25,
       "nome": "Condomínio Jardim Alvorada",
       "construtora": "Incorporadora ABC",
       "endereco": "RUA ANTONIO SEIXAS LEITE RIBEIRO, 21",
@@ -3051,21 +3051,21 @@
       "alugM2": 27.1,
       "unidades": 2,
       "url": "https://www.quintoandar.com.br/condominios/santo-andre-sp-brasil/jardim-alvorada",
-      "lat": -23.694629,
-      "lon": -46.522861,
+      "lat": -23.692478,
+      "lon": -46.523733,
       "geo_precisao": "rua_osm",
       "bench": {
         "emp_med_m2": 5870,
         "emp_min_m2": 5833,
         "emp_max_m2": 5906,
-        "reg_med_m2": 6018,
-        "reg_min_m2": 5657,
-        "reg_max_m2": 6852,
-        "reg_comps": 5,
-        "delta_reg_pct": -2.5,
-        "status_preco": "dentro",
-        "itbi_ref_m2": 5416,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "reg_med_m2": 6292,
+        "reg_min_m2": 5700,
+        "reg_max_m2": 7173,
+        "reg_comps": 7,
+        "delta_reg_pct": -6.7,
+        "status_preco": "bom_preco",
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -3094,14 +3094,14 @@
         "emp_med_m2": 6189,
         "emp_min_m2": 6146,
         "emp_max_m2": 6232,
-        "reg_med_m2": 6449,
+        "reg_med_m2": 6292,
         "reg_min_m2": 5700,
-        "reg_max_m2": 7352,
+        "reg_max_m2": 7173,
         "reg_comps": 7,
-        "delta_reg_pct": -4.0,
-        "status_preco": "bom_preco",
-        "itbi_ref_m2": 5804,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "delta_reg_pct": -1.6,
+        "status_preco": "dentro",
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -3120,7 +3120,7 @@
       "pm2Med": 5914,
       "pm2Min": 5889,
       "pm2Max": 5939,
-      "alugM2": 27.1,
+      "alugM2": 28.6,
       "unidades": 2,
       "url": "https://www.imobiliariaalzira.com.br/",
       "lat": -23.665842,
@@ -3130,14 +3130,14 @@
         "emp_med_m2": 5914,
         "emp_min_m2": 5889,
         "emp_max_m2": 5939,
-        "reg_med_m2": 5674,
-        "reg_min_m2": 5220,
-        "reg_max_m2": 6128,
+        "reg_med_m2": 5595,
+        "reg_min_m2": 5147,
+        "reg_max_m2": 6043,
         "reg_comps": 1,
-        "delta_reg_pct": 4.2,
+        "delta_reg_pct": 5.7,
         "status_preco": "dentro",
-        "itbi_ref_m2": 5107,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -3156,7 +3156,7 @@
       "pm2Med": 7094,
       "pm2Min": 7016,
       "pm2Max": 7171,
-      "alugM2": 36.3,
+      "alugM2": 30.3,
       "unidades": 2,
       "url": "https://www.imobiliariaalzira.com.br/",
       "lat": -23.675469,
@@ -3166,14 +3166,14 @@
         "emp_med_m2": 7094,
         "emp_min_m2": 7016,
         "emp_max_m2": 7171,
-        "reg_med_m2": 9249,
-        "reg_min_m2": 7954,
-        "reg_max_m2": 10544,
+        "reg_med_m2": 8933,
+        "reg_min_m2": 7900,
+        "reg_max_m2": 10184,
         "reg_comps": 15,
-        "delta_reg_pct": -23.3,
+        "delta_reg_pct": -20.6,
         "status_preco": "oportunidade",
-        "itbi_ref_m2": 8324,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -3192,7 +3192,7 @@
       "pm2Med": 5586,
       "pm2Min": 5500,
       "pm2Max": 5672,
-      "alugM2": 27.1,
+      "alugM2": 27.5,
       "unidades": 2,
       "url": "https://www.colonheseimoveis.com.br/",
       "lat": -23.69632,
@@ -3202,14 +3202,14 @@
         "emp_med_m2": 5586,
         "emp_min_m2": 5500,
         "emp_max_m2": 5672,
-        "reg_med_m2": 5767,
-        "reg_min_m2": 5421,
-        "reg_max_m2": 6574,
+        "reg_med_m2": 5640,
+        "reg_min_m2": 5302,
+        "reg_max_m2": 6430,
         "reg_comps": 4,
-        "delta_reg_pct": -3.1,
+        "delta_reg_pct": -1.0,
         "status_preco": "dentro",
-        "itbi_ref_m2": 5190,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -3228,7 +3228,7 @@
       "pm2Med": 5368,
       "pm2Min": 5346,
       "pm2Max": 5391,
-      "alugM2": 27.1,
+      "alugM2": 28.8,
       "unidades": 2,
       "url": "https://www.imoveisdaniela.com.br/",
       "lat": -23.709645,
@@ -3238,14 +3238,14 @@
         "emp_med_m2": 5368,
         "emp_min_m2": 5346,
         "emp_max_m2": 5391,
-        "reg_med_m2": 5469,
-        "reg_min_m2": 5031,
-        "reg_max_m2": 5907,
+        "reg_med_m2": 4999,
+        "reg_min_m2": 4599,
+        "reg_max_m2": 5399,
         "reg_comps": 2,
-        "delta_reg_pct": -1.8,
-        "status_preco": "dentro",
-        "itbi_ref_m2": 4922,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "delta_reg_pct": 7.4,
+        "status_preco": "acima",
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -3264,7 +3264,7 @@
       "pm2Med": 15148,
       "pm2Min": 14993,
       "pm2Max": 15302,
-      "alugM2": 44.1,
+      "alugM2": 39.6,
       "unidades": 2,
       "url": "https://apto.vc/br/sp/santo-andre/vila-assuncao",
       "lat": -23.662974,
@@ -3274,14 +3274,14 @@
         "emp_med_m2": 15148,
         "emp_min_m2": 14993,
         "emp_max_m2": 15302,
-        "reg_med_m2": 10344,
-        "reg_min_m2": 9611,
-        "reg_max_m2": 11792,
+        "reg_med_m2": 10144,
+        "reg_min_m2": 9535,
+        "reg_max_m2": 11564,
         "reg_comps": 34,
-        "delta_reg_pct": 46.4,
+        "delta_reg_pct": 49.3,
         "status_preco": "fora",
-        "itbi_ref_m2": 9310,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -3300,7 +3300,7 @@
       "pm2Med": 16738,
       "pm2Min": 16738,
       "pm2Max": 16738,
-      "alugM2": 44.1,
+      "alugM2": 39.6,
       "unidades": 1,
       "url": "https://apto.vc/br/sp/santo-andre/vila-assuncao",
       "lat": -23.665673,
@@ -3310,14 +3310,14 @@
         "emp_med_m2": 16738,
         "emp_min_m2": 16738,
         "emp_max_m2": 16738,
-        "reg_med_m2": 10098,
-        "reg_min_m2": 9492,
-        "reg_max_m2": 11512,
+        "reg_med_m2": 9898,
+        "reg_min_m2": 9304,
+        "reg_max_m2": 11284,
         "reg_comps": 28,
-        "delta_reg_pct": 65.8,
+        "delta_reg_pct": 69.1,
         "status_preco": "fora",
-        "itbi_ref_m2": 9088,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -3336,7 +3336,7 @@
       "pm2Med": 8508,
       "pm2Min": 8215,
       "pm2Max": 8800,
-      "alugM2": 44.1,
+      "alugM2": 39.6,
       "unidades": 2,
       "url": "https://www.vivareal.com.br/imoveis-lancamento/santo-andre/",
       "lat": -23.66686,
@@ -3346,14 +3346,14 @@
         "emp_med_m2": 8508,
         "emp_min_m2": 8215,
         "emp_max_m2": 8800,
-        "reg_med_m2": 10330,
-        "reg_min_m2": 9605,
-        "reg_max_m2": 11776,
+        "reg_med_m2": 10130,
+        "reg_min_m2": 9522,
+        "reg_max_m2": 11548,
         "reg_comps": 27,
-        "delta_reg_pct": -17.6,
+        "delta_reg_pct": -16.0,
         "status_preco": "oportunidade",
-        "itbi_ref_m2": 9297,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -3372,7 +3372,7 @@
       "pm2Med": 9611,
       "pm2Min": 9611,
       "pm2Max": 9611,
-      "alugM2": 48.8,
+      "alugM2": 43.8,
       "unidades": 1,
       "url": "https://www.lopes.com.br/busca/lancamento/br/sp/santo-andre/tipo/apartamento",
       "lat": -23.666625,
@@ -3382,14 +3382,14 @@
         "emp_med_m2": 9611,
         "emp_min_m2": 9611,
         "emp_max_m2": 9611,
-        "reg_med_m2": 9949,
-        "reg_min_m2": 9262,
-        "reg_max_m2": 11342,
+        "reg_med_m2": 9749,
+        "reg_min_m2": 9164,
+        "reg_max_m2": 11114,
         "reg_comps": 25,
-        "delta_reg_pct": -3.4,
+        "delta_reg_pct": -1.4,
         "status_preco": "dentro",
-        "itbi_ref_m2": 8954,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -3408,7 +3408,7 @@
       "pm2Med": 7680,
       "pm2Min": 7627,
       "pm2Max": 7732,
-      "alugM2": 32.3,
+      "alugM2": 36.6,
       "unidades": 2,
       "url": "https://apto.vc/br/sp/santo-andre",
       "lat": -23.678735,
@@ -3418,14 +3418,14 @@
         "emp_med_m2": 7680,
         "emp_min_m2": 7627,
         "emp_max_m2": 7732,
-        "reg_med_m2": 8942,
-        "reg_min_m2": 8405,
-        "reg_max_m2": 10194,
+        "reg_med_m2": 9027,
+        "reg_min_m2": 8485,
+        "reg_max_m2": 10291,
         "reg_comps": 21,
-        "delta_reg_pct": -14.1,
+        "delta_reg_pct": -14.9,
         "status_preco": "oportunidade",
-        "itbi_ref_m2": 8048,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -3444,7 +3444,7 @@
       "pm2Med": 7352,
       "pm2Min": 6865,
       "pm2Max": 7839,
-      "alugM2": 32.3,
+      "alugM2": 36.6,
       "unidades": 2,
       "url": "https://www.lopes.com.br/busca/lancamento/br/sp/santo-andre/tipo/apartamento",
       "lat": -23.67761,
@@ -3454,14 +3454,14 @@
         "emp_med_m2": 7352,
         "emp_min_m2": 6865,
         "emp_max_m2": 7839,
-        "reg_med_m2": 9032,
-        "reg_min_m2": 8490,
-        "reg_max_m2": 10296,
+        "reg_med_m2": 9117,
+        "reg_min_m2": 8570,
+        "reg_max_m2": 10393,
         "reg_comps": 24,
-        "delta_reg_pct": -18.6,
+        "delta_reg_pct": -19.4,
         "status_preco": "oportunidade",
-        "itbi_ref_m2": 8129,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -3480,7 +3480,7 @@
       "pm2Med": 7942,
       "pm2Min": 7942,
       "pm2Max": 7942,
-      "alugM2": 29.2,
+      "alugM2": 33.0,
       "unidades": 1,
       "url": "https://apto.vc/br/sp/santo-andre",
       "lat": -23.68547,
@@ -3490,14 +3490,14 @@
         "emp_med_m2": 7942,
         "emp_min_m2": 7942,
         "emp_max_m2": 7942,
-        "reg_med_m2": 8285,
+        "reg_med_m2": 8369,
         "reg_min_m2": 7680,
-        "reg_max_m2": 9445,
+        "reg_max_m2": 9541,
         "reg_comps": 7,
-        "delta_reg_pct": -4.1,
+        "delta_reg_pct": -5.1,
         "status_preco": "bom_preco",
-        "itbi_ref_m2": 7456,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -3516,7 +3516,7 @@
       "pm2Med": 5858,
       "pm2Min": 5806,
       "pm2Max": 5909,
-      "alugM2": 27.1,
+      "alugM2": 28.8,
       "unidades": 2,
       "url": "https://www.goldabcimoveis.com.br/",
       "lat": -23.629315,
@@ -3526,14 +3526,14 @@
         "emp_med_m2": 5858,
         "emp_min_m2": 5806,
         "emp_max_m2": 5909,
-        "reg_med_m2": 8257,
+        "reg_med_m2": 8219,
         "reg_min_m2": 7411,
-        "reg_max_m2": 9413,
+        "reg_max_m2": 9370,
         "reg_comps": 6,
-        "delta_reg_pct": -29.1,
+        "delta_reg_pct": -28.7,
         "status_preco": "oportunidade",
-        "itbi_ref_m2": 7431,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -3552,7 +3552,7 @@
       "pm2Med": 5562,
       "pm2Min": 5490,
       "pm2Max": 5633,
-      "alugM2": 27.1,
+      "alugM2": 27.2,
       "unidades": 2,
       "url": "https://www.imoveisdaniela.com.br/",
       "lat": -23.708669,
@@ -3562,14 +3562,14 @@
         "emp_med_m2": 5562,
         "emp_min_m2": 5490,
         "emp_max_m2": 5633,
-        "reg_med_m2": 5484,
-        "reg_min_m2": 5045,
-        "reg_max_m2": 5923,
+        "reg_med_m2": 5335,
+        "reg_min_m2": 4908,
+        "reg_max_m2": 5762,
         "reg_comps": 3,
-        "delta_reg_pct": 1.4,
+        "delta_reg_pct": 4.3,
         "status_preco": "dentro",
-        "itbi_ref_m2": 4936,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -3588,7 +3588,7 @@
       "pm2Med": 5916,
       "pm2Min": 5880,
       "pm2Max": 5952,
-      "alugM2": 27.1,
+      "alugM2": 32.2,
       "unidades": 2,
       "url": "https://www.quintoandar.com.br/comprar/imovel/vila-suica-santo-andre-sp-brasil/apartamento",
       "lat": -23.69401,
@@ -3598,14 +3598,14 @@
         "emp_med_m2": 5916,
         "emp_min_m2": 5880,
         "emp_max_m2": 5952,
-        "reg_med_m2": 5665,
-        "reg_min_m2": 5212,
-        "reg_max_m2": 6118,
+        "reg_med_m2": 5854,
+        "reg_min_m2": 5386,
+        "reg_max_m2": 6322,
         "reg_comps": 3,
-        "delta_reg_pct": 4.4,
+        "delta_reg_pct": 1.1,
         "status_preco": "dentro",
-        "itbi_ref_m2": 5098,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -3624,7 +3624,7 @@
       "pm2Med": 10654,
       "pm2Min": 10500,
       "pm2Max": 10807,
-      "alugM2": 45.9,
+      "alugM2": 54.3,
       "unidades": 2,
       "url": "https://www.vivareal.com.br/imoveis-lancamento/santo-andre/",
       "lat": -23.669968,
@@ -3634,14 +3634,14 @@
         "emp_med_m2": 10654,
         "emp_min_m2": 10500,
         "emp_max_m2": 10807,
-        "reg_med_m2": 9674,
-        "reg_min_m2": 9094,
-        "reg_max_m2": 11028,
+        "reg_med_m2": 9449,
+        "reg_min_m2": 8882,
+        "reg_max_m2": 10772,
         "reg_comps": 26,
-        "delta_reg_pct": 10.1,
+        "delta_reg_pct": 12.8,
         "status_preco": "acima",
-        "itbi_ref_m2": 8707,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -3660,7 +3660,7 @@
       "pm2Med": 5550,
       "pm2Min": 5500,
       "pm2Max": 5600,
-      "alugM2": 27.1,
+      "alugM2": 26.4,
       "unidades": 2,
       "url": "https://www.goldabcimoveis.com.br/",
       "lat": -23.652572,
@@ -3670,14 +3670,14 @@
         "emp_med_m2": 5550,
         "emp_min_m2": 5500,
         "emp_max_m2": 5600,
-        "reg_med_m2": 6455,
-        "reg_min_m2": 5939,
-        "reg_max_m2": 6971,
+        "reg_med_m2": 6133,
+        "reg_min_m2": 5642,
+        "reg_max_m2": 6624,
         "reg_comps": 2,
-        "delta_reg_pct": -14.0,
-        "status_preco": "oportunidade",
-        "itbi_ref_m2": 5810,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "delta_reg_pct": -9.5,
+        "status_preco": "bom_preco",
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -3696,7 +3696,7 @@
       "pm2Med": 9842,
       "pm2Min": 9300,
       "pm2Max": 10384,
-      "alugM2": 32.0,
+      "alugM2": 50.3,
       "unidades": 2,
       "url": "https://mbigucci.com.br/",
       "lat": -23.639812,
@@ -3706,14 +3706,14 @@
         "emp_med_m2": 9842,
         "emp_min_m2": 9300,
         "emp_max_m2": 10384,
-        "reg_med_m2": 8920,
-        "reg_min_m2": 8385,
-        "reg_max_m2": 10169,
+        "reg_med_m2": 9235,
+        "reg_min_m2": 8681,
+        "reg_max_m2": 10528,
         "reg_comps": 19,
-        "delta_reg_pct": 10.3,
+        "delta_reg_pct": 6.6,
         "status_preco": "acima",
-        "itbi_ref_m2": 8028,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -3732,7 +3732,7 @@
       "pm2Med": 9782,
       "pm2Min": 9180,
       "pm2Max": 10384,
-      "alugM2": 32.0,
+      "alugM2": 50.3,
       "unidades": 2,
       "url": "https://mbigucci.com.br/",
       "lat": -23.639879,
@@ -3742,14 +3742,14 @@
         "emp_med_m2": 9782,
         "emp_min_m2": 9180,
         "emp_max_m2": 10384,
-        "reg_med_m2": 9557,
-        "reg_min_m2": 8984,
-        "reg_max_m2": 10895,
+        "reg_med_m2": 9872,
+        "reg_min_m2": 9280,
+        "reg_max_m2": 11254,
         "reg_comps": 21,
-        "delta_reg_pct": 2.4,
+        "delta_reg_pct": -0.9,
         "status_preco": "dentro",
-        "itbi_ref_m2": 8601,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -3768,7 +3768,7 @@
       "pm2Med": 10438,
       "pm2Min": 10438,
       "pm2Max": 10438,
-      "alugM2": 35.5,
+      "alugM2": 55.6,
       "unidades": 1,
       "url": "https://www.construtorapatriani.com.br/imovel/mobilita-patriani",
       "lat": -23.633798,
@@ -3778,14 +3778,14 @@
         "emp_med_m2": 10438,
         "emp_min_m2": 10438,
         "emp_max_m2": 10438,
-        "reg_med_m2": 8762,
-        "reg_min_m2": 8236,
-        "reg_max_m2": 9989,
+        "reg_med_m2": 9077,
+        "reg_min_m2": 8532,
+        "reg_max_m2": 10348,
         "reg_comps": 18,
-        "delta_reg_pct": 19.1,
+        "delta_reg_pct": 15.0,
         "status_preco": "fora",
-        "itbi_ref_m2": 7886,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -3804,7 +3804,7 @@
       "pm2Med": 11506,
       "pm2Min": 10576,
       "pm2Max": 12436,
-      "alugM2": 28.9,
+      "alugM2": 45.4,
       "unidades": 2,
       "url": "https://apto.vc/br/sp/santo-andre",
       "lat": -23.644478,
@@ -3814,14 +3814,14 @@
         "emp_med_m2": 11506,
         "emp_min_m2": 10576,
         "emp_max_m2": 12436,
-        "reg_med_m2": 9239,
-        "reg_min_m2": 8685,
-        "reg_max_m2": 10532,
-        "reg_comps": 24,
-        "delta_reg_pct": 24.5,
+        "reg_med_m2": 9872,
+        "reg_min_m2": 9280,
+        "reg_max_m2": 11254,
+        "reg_comps": 23,
+        "delta_reg_pct": 16.6,
         "status_preco": "fora",
-        "itbi_ref_m2": 8315,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -3840,7 +3840,7 @@
       "pm2Med": 5310,
       "pm2Min": 5298,
       "pm2Max": 5321,
-      "alugM2": 27.1,
+      "alugM2": 27.4,
       "unidades": 2,
       "url": "https://www.imoveisdaniela.com.br/",
       "lat": -23.716402,
@@ -3850,14 +3850,14 @@
         "emp_med_m2": 5310,
         "emp_min_m2": 5298,
         "emp_max_m2": 5321,
-        "reg_med_m2": 5570,
-        "reg_min_m2": 5124,
-        "reg_max_m2": 6016,
+        "reg_med_m2": 5355,
+        "reg_min_m2": 4927,
+        "reg_max_m2": 5783,
         "reg_comps": 1,
-        "delta_reg_pct": -4.7,
-        "status_preco": "bom_preco",
-        "itbi_ref_m2": 5013,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "delta_reg_pct": -0.8,
+        "status_preco": "dentro",
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -3876,7 +3876,7 @@
       "pm2Med": 9434,
       "pm2Min": 9434,
       "pm2Max": 9434,
-      "alugM2": 37.2,
+      "alugM2": 43.7,
       "unidades": 1,
       "url": "https://apto.vc/br/sp/santo-andre",
       "lat": -23.681019,
@@ -3886,14 +3886,14 @@
         "emp_med_m2": 9434,
         "emp_min_m2": 9434,
         "emp_max_m2": 9434,
-        "reg_med_m2": 9030,
+        "reg_med_m2": 8557,
         "reg_min_m2": 7942,
-        "reg_max_m2": 10294,
+        "reg_max_m2": 9755,
         "reg_comps": 8,
-        "delta_reg_pct": 4.5,
-        "status_preco": "dentro",
-        "itbi_ref_m2": 8127,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "delta_reg_pct": 10.2,
+        "status_preco": "acima",
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -3912,7 +3912,7 @@
       "pm2Med": 5970,
       "pm2Min": 5923,
       "pm2Max": 6016,
-      "alugM2": 27.1,
+      "alugM2": 29.9,
       "unidades": 2,
       "url": "https://www.goldabcimoveis.com.br/",
       "lat": -23.63189,
@@ -3922,14 +3922,14 @@
         "emp_med_m2": 5970,
         "emp_min_m2": 5923,
         "emp_max_m2": 6016,
-        "reg_med_m2": 7491,
+        "reg_med_m2": 7524,
         "reg_min_m2": 6626,
-        "reg_max_m2": 8540,
+        "reg_max_m2": 8577,
         "reg_comps": 7,
-        "delta_reg_pct": -20.3,
+        "delta_reg_pct": -20.7,
         "status_preco": "oportunidade",
-        "itbi_ref_m2": 6742,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -3948,7 +3948,7 @@
       "pm2Med": 7934,
       "pm2Min": 7934,
       "pm2Max": 7934,
-      "alugM2": 35.9,
+      "alugM2": 28.9,
       "unidades": 1,
       "url": "https://apto.vc/br/sp/santo-andre",
       "lat": -23.672627,
@@ -3958,14 +3958,14 @@
         "emp_med_m2": 7934,
         "emp_min_m2": 7934,
         "emp_max_m2": 7934,
-        "reg_med_m2": 7505,
-        "reg_min_m2": 7055,
+        "reg_med_m2": 7153,
+        "reg_min_m2": 6724,
         "reg_max_m2": 8034,
         "reg_comps": 4,
-        "delta_reg_pct": 5.7,
-        "status_preco": "dentro",
-        "itbi_ref_m2": 6754,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "delta_reg_pct": 10.9,
+        "status_preco": "acima",
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -3984,7 +3984,7 @@
       "pm2Med": 7014,
       "pm2Min": 5929,
       "pm2Max": 8100,
-      "alugM2": 32.5,
+      "alugM2": 26.1,
       "unidades": 2,
       "url": "https://apto.vc/br/sp/santo-andre",
       "lat": -23.671693,
@@ -3994,14 +3994,14 @@
         "emp_med_m2": 7014,
         "emp_min_m2": 5929,
         "emp_max_m2": 8100,
-        "reg_med_m2": 7555,
-        "reg_min_m2": 6951,
-        "reg_max_m2": 8159,
+        "reg_med_m2": 7202,
+        "reg_min_m2": 6626,
+        "reg_max_m2": 7778,
         "reg_comps": 3,
-        "delta_reg_pct": -7.2,
-        "status_preco": "bom_preco",
-        "itbi_ref_m2": 6800,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "delta_reg_pct": -2.6,
+        "status_preco": "dentro",
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -4020,7 +4020,7 @@
       "pm2Med": 11862,
       "pm2Min": 11768,
       "pm2Max": 11957,
-      "alugM2": 46.2,
+      "alugM2": 44.9,
       "unidades": 2,
       "url": "https://www.dialogo.com.br/imoveis/apartamentos-a-venda-em-santo-andre",
       "lat": -23.670639,
@@ -4030,14 +4030,14 @@
         "emp_med_m2": 11862,
         "emp_min_m2": 11768,
         "emp_max_m2": 11957,
-        "reg_med_m2": 9650,
-        "reg_min_m2": 9071,
-        "reg_max_m2": 11001,
+        "reg_med_m2": 9549,
+        "reg_min_m2": 8976,
+        "reg_max_m2": 10886,
         "reg_comps": 28,
-        "delta_reg_pct": 22.9,
+        "delta_reg_pct": 24.2,
         "status_preco": "fora",
-        "itbi_ref_m2": 8685,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -4056,7 +4056,7 @@
       "pm2Med": 13472,
       "pm2Min": 13273,
       "pm2Max": 13670,
-      "alugM2": 41.7,
+      "alugM2": 40.6,
       "unidades": 2,
       "url": "https://www.dialogo.com.br/imoveis/apartamentos-a-venda-em-santo-andre",
       "lat": -23.670809,
@@ -4066,14 +4066,14 @@
         "emp_med_m2": 13472,
         "emp_min_m2": 13273,
         "emp_max_m2": 13670,
-        "reg_med_m2": 9650,
-        "reg_min_m2": 9071,
-        "reg_max_m2": 11001,
+        "reg_med_m2": 9549,
+        "reg_min_m2": 8976,
+        "reg_max_m2": 10886,
         "reg_comps": 28,
-        "delta_reg_pct": 39.6,
+        "delta_reg_pct": 41.1,
         "status_preco": "fora",
-        "itbi_ref_m2": 8685,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -4092,7 +4092,7 @@
       "pm2Med": 11410,
       "pm2Min": 11180,
       "pm2Max": 11641,
-      "alugM2": 46.2,
+      "alugM2": 44.9,
       "unidades": 2,
       "url": "https://www.dialogo.com.br/imoveis/apartamentos-a-venda-em-santo-andre",
       "lat": -23.670062,
@@ -4102,14 +4102,14 @@
         "emp_med_m2": 11410,
         "emp_min_m2": 11180,
         "emp_max_m2": 11641,
-        "reg_med_m2": 9791,
-        "reg_min_m2": 9204,
-        "reg_max_m2": 11162,
+        "reg_med_m2": 9691,
+        "reg_min_m2": 9110,
+        "reg_max_m2": 11048,
         "reg_comps": 27,
-        "delta_reg_pct": 16.5,
+        "delta_reg_pct": 17.7,
         "status_preco": "fora",
-        "itbi_ref_m2": 8812,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -4128,7 +4128,7 @@
       "pm2Med": 7816,
       "pm2Min": 7816,
       "pm2Max": 7816,
-      "alugM2": 35.4,
+      "alugM2": 42.6,
       "unidades": 1,
       "url": "https://apto.vc/br/sp/santo-andre",
       "lat": -23.669531,
@@ -4138,14 +4138,14 @@
         "emp_med_m2": 7816,
         "emp_min_m2": 7816,
         "emp_max_m2": 7816,
-        "reg_med_m2": 7520,
-        "reg_min_m2": 6918,
-        "reg_max_m2": 8122,
+        "reg_med_m2": 7401,
+        "reg_min_m2": 6809,
+        "reg_max_m2": 7993,
         "reg_comps": 3,
-        "delta_reg_pct": 3.9,
+        "delta_reg_pct": 5.6,
         "status_preco": "dentro",
-        "itbi_ref_m2": 6768,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -4164,7 +4164,7 @@
       "pm2Med": 8034,
       "pm2Min": 7984,
       "pm2Max": 8084,
-      "alugM2": 39.2,
+      "alugM2": 47.2,
       "unidades": 2,
       "url": "https://www.lopes.com.br/busca/lancamento/br/sp/santo-andre/tipo/apartamento",
       "lat": -23.664992,
@@ -4174,14 +4174,14 @@
         "emp_med_m2": 8034,
         "emp_min_m2": 7984,
         "emp_max_m2": 8084,
-        "reg_med_m2": 7485,
-        "reg_min_m2": 7036,
-        "reg_max_m2": 8533,
+        "reg_med_m2": 7366,
+        "reg_min_m2": 6924,
+        "reg_max_m2": 8397,
         "reg_comps": 8,
-        "delta_reg_pct": 7.3,
+        "delta_reg_pct": 9.1,
         "status_preco": "acima",
-        "itbi_ref_m2": 6736,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -4200,7 +4200,7 @@
       "pm2Med": 8393,
       "pm2Min": 7854,
       "pm2Max": 8932,
-      "alugM2": 36.5,
+      "alugM2": 45.3,
       "unidades": 2,
       "url": "https://apto.vc/br/sp/santo-andre",
       "lat": -23.650601,
@@ -4210,14 +4210,14 @@
         "emp_med_m2": 8393,
         "emp_min_m2": 7854,
         "emp_max_m2": 8932,
-        "reg_med_m2": 8529,
-        "reg_min_m2": 8017,
-        "reg_max_m2": 9723,
+        "reg_med_m2": 8871,
+        "reg_min_m2": 8339,
+        "reg_max_m2": 9972,
         "reg_comps": 8,
-        "delta_reg_pct": -1.6,
-        "status_preco": "dentro",
-        "itbi_ref_m2": 7676,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "delta_reg_pct": -5.4,
+        "status_preco": "bom_preco",
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -4236,7 +4236,7 @@
       "pm2Med": 11980,
       "pm2Min": 11866,
       "pm2Max": 12093,
-      "alugM2": 50.0,
+      "alugM2": 45.3,
       "unidades": 2,
       "url": "https://apto.vc/br/sp/santo-andre",
       "lat": -23.659461,
@@ -4246,14 +4246,14 @@
         "emp_med_m2": 11980,
         "emp_min_m2": 11866,
         "emp_max_m2": 12093,
-        "reg_med_m2": 10540,
-        "reg_min_m2": 9856,
-        "reg_max_m2": 12016,
+        "reg_med_m2": 9937,
+        "reg_min_m2": 9341,
+        "reg_max_m2": 11328,
         "reg_comps": 27,
-        "delta_reg_pct": 13.7,
-        "status_preco": "acima",
-        "itbi_ref_m2": 9486,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "delta_reg_pct": 20.6,
+        "status_preco": "fora",
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -4272,7 +4272,7 @@
       "pm2Med": 11998,
       "pm2Min": 11858,
       "pm2Max": 12137,
-      "alugM2": 50.0,
+      "alugM2": 45.3,
       "unidades": 2,
       "url": "https://www.construtorapatriani.com.br/imoveis?cidade=santo-andre",
       "lat": -23.657865,
@@ -4282,14 +4282,14 @@
         "emp_med_m2": 11998,
         "emp_min_m2": 11858,
         "emp_max_m2": 12137,
-        "reg_med_m2": 10540,
-        "reg_min_m2": 9856,
-        "reg_max_m2": 12016,
+        "reg_med_m2": 9937,
+        "reg_min_m2": 9341,
+        "reg_max_m2": 11328,
         "reg_comps": 27,
-        "delta_reg_pct": 13.8,
-        "status_preco": "acima",
-        "itbi_ref_m2": 9486,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "delta_reg_pct": 20.7,
+        "status_preco": "fora",
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -4308,7 +4308,7 @@
       "pm2Med": 11382,
       "pm2Min": 11382,
       "pm2Max": 11382,
-      "alugM2": 50.0,
+      "alugM2": 45.3,
       "unidades": 1,
       "url": "https://www.construtorapatriani.com.br/imoveis?cidade=santo-andre",
       "lat": -23.659527,
@@ -4318,14 +4318,14 @@
         "emp_med_m2": 11382,
         "emp_min_m2": 11382,
         "emp_max_m2": 11382,
-        "reg_med_m2": 10423,
-        "reg_min_m2": 9611,
-        "reg_max_m2": 11882,
+        "reg_med_m2": 9821,
+        "reg_min_m2": 9232,
+        "reg_max_m2": 11196,
         "reg_comps": 32,
-        "delta_reg_pct": 9.2,
-        "status_preco": "acima",
-        "itbi_ref_m2": 9381,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "delta_reg_pct": 15.9,
+        "status_preco": "fora",
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -4344,7 +4344,7 @@
       "pm2Med": 10476,
       "pm2Min": 10476,
       "pm2Max": 10476,
-      "alugM2": 42.7,
+      "alugM2": 46.1,
       "unidades": 1,
       "url": "https://www.lopes.com.br/busca/lancamento/br/sp/santo-andre/tipo/apartamento",
       "lat": -23.661404,
@@ -4354,14 +4354,14 @@
         "emp_med_m2": 10476,
         "emp_min_m2": 10476,
         "emp_max_m2": 10476,
-        "reg_med_m2": 9977,
-        "reg_min_m2": 9378,
-        "reg_max_m2": 11374,
+        "reg_med_m2": 9650,
+        "reg_min_m2": 9071,
+        "reg_max_m2": 11001,
         "reg_comps": 34,
-        "delta_reg_pct": 5.0,
-        "status_preco": "dentro",
-        "itbi_ref_m2": 8979,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "delta_reg_pct": 8.6,
+        "status_preco": "acima",
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -4380,7 +4380,7 @@
       "pm2Med": 9856,
       "pm2Min": 9788,
       "pm2Max": 9925,
-      "alugM2": 42.7,
+      "alugM2": 46.1,
       "unidades": 2,
       "url": "https://apto.vc/br/sp/santo-andre",
       "lat": -23.6556,
@@ -4390,20 +4390,20 @@
         "emp_med_m2": 9856,
         "emp_min_m2": 9788,
         "emp_max_m2": 9925,
-        "reg_med_m2": 10077,
-        "reg_min_m2": 9472,
-        "reg_max_m2": 11488,
+        "reg_med_m2": 9750,
+        "reg_min_m2": 9165,
+        "reg_max_m2": 11115,
         "reg_comps": 24,
-        "delta_reg_pct": -2.2,
+        "delta_reg_pct": 1.1,
         "status_preco": "dentro",
-        "itbi_ref_m2": 9069,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
       "slug": "centro",
       "bairro": "Centro",
-      "idx": 40,
+      "idx": 41,
       "nome": "Único Santo André",
       "construtora": "Cury Construtora",
       "endereco": "RUA GAGO COUTINHO, 200",
@@ -4416,24 +4416,24 @@
       "pm2Med": 7882,
       "pm2Min": 7875,
       "pm2Max": 7889,
-      "alugM2": 34.9,
+      "alugM2": 37.6,
       "unidades": 2,
       "url": "https://cury.net/imovel/SP/santo-andre/unico-santo-andre",
-      "lat": -23.656355,
-      "lon": -46.526762,
+      "lat": -23.656533,
+      "lon": -46.526442,
       "geo_precisao": "rua_osm",
       "bench": {
         "emp_med_m2": 7882,
         "emp_min_m2": 7875,
         "emp_max_m2": 7889,
-        "reg_med_m2": 10010,
-        "reg_min_m2": 9409,
-        "reg_max_m2": 11411,
-        "reg_comps": 23,
-        "delta_reg_pct": -21.3,
+        "reg_med_m2": 9676,
+        "reg_min_m2": 9095,
+        "reg_max_m2": 11031,
+        "reg_comps": 22,
+        "delta_reg_pct": -18.5,
         "status_preco": "oportunidade",
-        "itbi_ref_m2": 9009,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -4452,7 +4452,7 @@
       "pm2Med": 9541,
       "pm2Min": 8107,
       "pm2Max": 10975,
-      "alugM2": 43.3,
+      "alugM2": 67.0,
       "unidades": 2,
       "url": "https://www.vivareal.com.br/imoveis-lancamento/santo-andre/",
       "lat": -23.659892,
@@ -4462,14 +4462,14 @@
         "emp_med_m2": 9541,
         "emp_min_m2": 8107,
         "emp_max_m2": 10975,
-        "reg_med_m2": 9212,
-        "reg_min_m2": 8034,
-        "reg_max_m2": 10502,
+        "reg_med_m2": 9518,
+        "reg_min_m2": 8185,
+        "reg_max_m2": 10851,
         "reg_comps": 16,
-        "delta_reg_pct": 3.6,
+        "delta_reg_pct": 0.2,
         "status_preco": "dentro",
-        "itbi_ref_m2": 8291,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -4488,7 +4488,7 @@
       "pm2Med": 7750,
       "pm2Min": 7470,
       "pm2Max": 8029,
-      "alugM2": 43.3,
+      "alugM2": 67.0,
       "unidades": 2,
       "url": "https://www.vivareal.com.br/imoveis-lancamento/santo-andre/",
       "lat": -23.661276,
@@ -4498,14 +4498,14 @@
         "emp_med_m2": 7750,
         "emp_min_m2": 7470,
         "emp_max_m2": 8029,
-        "reg_med_m2": 9414,
-        "reg_min_m2": 8849,
-        "reg_max_m2": 10732,
+        "reg_med_m2": 9720,
+        "reg_min_m2": 9137,
+        "reg_max_m2": 11081,
         "reg_comps": 16,
-        "delta_reg_pct": -17.7,
+        "delta_reg_pct": -20.3,
         "status_preco": "oportunidade",
-        "itbi_ref_m2": 8473,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -4524,7 +4524,7 @@
       "pm2Med": 9468,
       "pm2Min": 8509,
       "pm2Max": 10427,
-      "alugM2": 39.1,
+      "alugM2": 60.6,
       "unidades": 2,
       "url": "https://www.vivareal.com.br/imoveis-lancamento/santo-andre/",
       "lat": -23.661355,
@@ -4534,14 +4534,14 @@
         "emp_med_m2": 9468,
         "emp_min_m2": 8509,
         "emp_max_m2": 10427,
-        "reg_med_m2": 9417,
-        "reg_min_m2": 8852,
-        "reg_max_m2": 10735,
+        "reg_med_m2": 9723,
+        "reg_min_m2": 9140,
+        "reg_max_m2": 11084,
         "reg_comps": 17,
-        "delta_reg_pct": 0.5,
+        "delta_reg_pct": -2.6,
         "status_preco": "dentro",
-        "itbi_ref_m2": 8475,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -4560,7 +4560,7 @@
       "pm2Med": 10625,
       "pm2Min": 10625,
       "pm2Max": 10625,
-      "alugM2": 39.1,
+      "alugM2": 60.6,
       "unidades": 1,
       "url": "https://apto.vc/br/sp/santo-andre",
       "lat": -23.659527,
@@ -4570,14 +4570,14 @@
         "emp_med_m2": 10625,
         "emp_min_m2": 10625,
         "emp_max_m2": 10625,
-        "reg_med_m2": 9014,
+        "reg_med_m2": 9320,
         "reg_min_m2": 8034,
-        "reg_max_m2": 10276,
+        "reg_max_m2": 10625,
         "reg_comps": 15,
-        "delta_reg_pct": 17.9,
-        "status_preco": "fora",
-        "itbi_ref_m2": 8113,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "delta_reg_pct": 14.0,
+        "status_preco": "acima",
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -4596,7 +4596,7 @@
       "pm2Med": 10068,
       "pm2Min": 10067,
       "pm2Max": 10068,
-      "alugM2": 47.1,
+      "alugM2": 42.7,
       "unidades": 2,
       "url": "https://www.vivareal.com.br/imoveis-lancamento/santo-andre/",
       "lat": -23.672956,
@@ -4606,14 +4606,14 @@
         "emp_med_m2": 10068,
         "emp_min_m2": 10067,
         "emp_max_m2": 10068,
-        "reg_med_m2": 9760,
-        "reg_min_m2": 9174,
-        "reg_max_m2": 11126,
+        "reg_med_m2": 9318,
+        "reg_min_m2": 8759,
+        "reg_max_m2": 10623,
         "reg_comps": 27,
-        "delta_reg_pct": 3.2,
-        "status_preco": "dentro",
-        "itbi_ref_m2": 8784,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "delta_reg_pct": 8.0,
+        "status_preco": "acima",
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -4632,7 +4632,7 @@
       "pm2Med": 9138,
       "pm2Min": 9138,
       "pm2Max": 9138,
-      "alugM2": 42.5,
+      "alugM2": 38.6,
       "unidades": 1,
       "url": "https://apto.vc/br/sp/santo-andre",
       "lat": -23.672661,
@@ -4642,14 +4642,14 @@
         "emp_med_m2": 9138,
         "emp_min_m2": 9138,
         "emp_max_m2": 9138,
-        "reg_med_m2": 9977,
-        "reg_min_m2": 9378,
-        "reg_max_m2": 11374,
+        "reg_med_m2": 9536,
+        "reg_min_m2": 8964,
+        "reg_max_m2": 10871,
         "reg_comps": 26,
-        "delta_reg_pct": -8.4,
+        "delta_reg_pct": -4.2,
         "status_preco": "bom_preco",
-        "itbi_ref_m2": 8979,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     },
     {
@@ -4668,7 +4668,7 @@
       "pm2Med": 11722,
       "pm2Min": 11350,
       "pm2Max": 12094,
-      "alugM2": 47.1,
+      "alugM2": 42.7,
       "unidades": 2,
       "url": "https://apto.vc/br/sp/santo-andre/vila-assuncao",
       "lat": -23.674484,
@@ -4678,14 +4678,14 @@
         "emp_med_m2": 11722,
         "emp_min_m2": 11350,
         "emp_max_m2": 12094,
-        "reg_med_m2": 9715,
-        "reg_min_m2": 9132,
-        "reg_max_m2": 11075,
+        "reg_med_m2": 9273,
+        "reg_min_m2": 8717,
+        "reg_max_m2": 10571,
         "reg_comps": 28,
-        "delta_reg_pct": 20.7,
+        "delta_reg_pct": 26.4,
         "status_preco": "fora",
-        "itbi_ref_m2": 8744,
-        "itbi_fonte": "Ref. Escritura ITBI (-10%)"
+        "itbi_ref_m2": null,
+        "itbi_fonte": ""
       }
     }
   ]

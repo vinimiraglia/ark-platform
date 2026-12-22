@@ -9,17 +9,12 @@ let arkStressRentDropPct = 0;   // 0 | -10 | -15 | +5
 let arkFgts2yAmount = 20000;    // Amortização extra com FGTS a cada 24 meses (R$)
 
 /* --- v23.0 BANK RATE BENCHMARKS (SFH + TR REF.) & FGTS 2-YEAR AMORTIZATION SIMULATOR --- */
-const ARK_BANK_BENCHMARKS = [
-  { id: 'caixa', name: 'Caixa', rate: 9.99, note: 'SFH/TR · menor taxa' },
-  { id: 'itau', name: 'Itaú', rate: 10.89, note: 'Aprovação digital rápida' },
-  { id: 'bradesco', name: 'Bradesco', rate: 10.99, note: 'Relacionamento Prime' },
-  { id: 'santander', name: 'Santander', rate: 11.19, note: 'Liberação ágil' }
-];
+const ARK_BANK_BENCHMARKS = ArkRegras.REGRAS.bancos.lista.map(b => ({ id: b.id, name: b.nome, rate: b.taxaAa }));
 
 function computeFgts2yAmortization(finVal, prazoAnos, jurosAa, sistema, fgtsCada2Anos) {
   const P = Math.max(0, Number(finVal) || 0);
   const nTotal = Math.max(12, Math.round((Number(prazoAnos) || 30) * 12));
-  const r = ((Number(jurosAa) || 10.5) / 100) / 12;
+  const r = ((Number(jurosAa) || ArkRegras.taxaPadraoAa()) / 100) / 12;
   const extra = Math.max(0, Number(fgtsCada2Anos) || 0);
   const isSac = sistema === 'sac';
   if (P <= 0 || r <= 0) {
@@ -207,33 +202,15 @@ function applyVisitAdjustmentToProposta() {
   }
 }
 
-/* --- v23.0 TERMÔMETRO DE CHANCE DE ACEITE DA PROPOSTA --- */
-function computeOfferAcceptanceMeter(empObj, a, discPct) {
-  const d = Number(discPct) || 0;
-  const deltaBairro = Number(empObj?.delta) || 0;
-  // Quanto mais acima do bairro está o anúncio, maior a chance do vendedor aceitar um desconto
-  const overpriceBonus = Math.max(-6, Math.min(18, deltaBairro * 0.9));
-  let prob = Math.round(92 - Math.max(0, d) * 4.1 + overpriceBonus);
-  if (d <= 0) prob = 96;
-  prob = Math.max(12, Math.min(96, prob));
-
-  let label = 'Alta chance · Fechamento ágil';
-  let tone = '#008A05';
-  let bg = '#ECFDF5';
-  if (prob < 35) {
-    label = 'Muito agressiva · Risco de recusa direta';
-    tone = '#B91C1C';
-    bg = '#FEF2F2';
-  } else if (prob < 58) {
-    label = 'Agressiva · Boa como âncora inicial';
-    tone = '#B45309';
-    bg = '#FFFBEB';
-  } else if (prob < 78) {
-    label = 'Zona ideal · Boa margem de negociação';
-    tone = '#111111';
-    bg = '#F4F4F5';
-  }
-  return { prob, label, tone, bg };
+/* --- ONDE A OFERTA FICA EM RELAÇÃO À FAIXA JUSTA (não é chance de aceite: a Ark não tem histórico de propostas) --- */
+function computeOfferPosition(empObj, a, discPct) {
+  const oferta = (Number(empObj?.preco) || 0) * (1 - (Number(discPct) || 0) / 100);
+  const { fairMin, fairMax } = a.fairValue;
+  const lo = fairMin * 0.85, hi = Math.max(fairMax * 1.15, Number(empObj?.preco) || 0);
+  const pos = Math.max(3, Math.min(97, Math.round(((oferta - lo) / Math.max(1, hi - lo)) * 100)));
+  if (oferta < fairMin) return { pos, label: 'Abaixo da faixa justa · oferta agressiva', tone: '#B45309', bg: '#FFFBEB' };
+  if (oferta <= fairMax) return { pos, label: 'Dentro da faixa justa', tone: '#008A05', bg: '#ECFDF5' };
+  return { pos, label: 'Acima da faixa justa · há espaço para baixar', tone: '#B91C1C', bg: '#FEF2F2' };
 }
 
 /* --- OFFICIAL REICON ICON RENDERER (reicon.dev) --- */
@@ -542,7 +519,7 @@ function getArkPropertyCallouts(emp) {
     candidates.push({ kind: 'alta_liquidez', label: 'Alta liquidez' });
   }
 
-  const primary = candidates[0] || { kind: 'pronto', label: 'Verificado' };
+  const primary = candidates[0] || { kind: 'pronto', label: 'No catálogo' };
   const secondary = candidates.find(c => c.kind !== primary.kind) || null;
   return { primary, secondary };
 }
@@ -576,6 +553,7 @@ function renderBfcmQuickPicks() {
     const photos = typeof getPropertyPhotos === 'function' ? getPropertyPhotos(emp) : [];
     const cover = photos[0] || null;
     const cleanName = (emp.nome || '').replace(/\s*\(QA\s*#\d+\)/i, '').trim();
+    const ilustrativa = !!(cover && cover.ilustrativa);
     const areaTxt = emp.m2Min ? `${emp.m2Min} m²` : '';
     const pm2Txt = emp.pm2 ? `${fmtK(emp.pm2)}/m²` : '';
     const isSav = savedSet.has(getArkStableEmpId(emp));
@@ -610,6 +588,7 @@ function renderBfcmQuickPicks() {
             <span>·</span>
             <span>${fmtBRL(emp.preco)}</span>
           </div>
+          ${ilustrativa ? '<span class="text-[10.5px] text-white/75">Imagem ilustrativa</span>' : ''}
         </div>
       </button>
     `;
@@ -666,6 +645,10 @@ function handleStageQuickUrlSubmit(inp) {
 }
 
 function handleStagePrimaryCta() {
+  if (!isPropertyCoreVerified(state.drawerEmp)) {
+    document.getElementById('ark-df-preco')?.focus();
+    return;
+  }
   if (state.stageTab === 'proposta') {
     if (typeof copyDynamicProposal === 'function') copyDynamicProposal();
     else showToast('Proposta copiada!');
@@ -679,9 +662,12 @@ function handleStagePrimaryCta() {
 function syncStageFooterCta() {
   const btn = document.getElementById('stage-footer-cta');
   if (!btn) return;
-  if (state.stageTab === 'proposta') btn.textContent = 'Copiar proposta';
-  else if (state.stageTab === 'visita') btn.textContent = 'Exportar PDF';
-  else btn.textContent = 'Simular proposta';
+  // No celular o texto curto evita que o botão saia da tela
+  const curto = window.matchMedia('(max-width: 639px)').matches;
+  btn.classList.toggle('hidden', !!state.drawerEmp && !isPropertyCoreVerified(state.drawerEmp));
+  if (state.stageTab === 'proposta') btn.textContent = curto ? 'Copiar' : 'Copiar proposta';
+  else if (state.stageTab === 'visita') btn.textContent = curto ? 'PDF' : 'Exportar PDF';
+  else btn.textContent = curto ? 'Proposta' : 'Simular proposta';
 }
 
 function selectArkCriterion(id) {
@@ -850,31 +836,29 @@ function computeArkEnrichedMetrics(empObj, b, a) {
   const rendaMinima30 = Math.round(parcelaFin / 0.30);
   const rendaConfortavel30 = Math.round(allInMes / 0.30);
 
-  let creditBadge = 'Elegível SFH + FGTS';
-  let creditDetail = 'Dentro do teto SFH (até R$ 1,5M) — permite usar saldo do FGTS na entrada ou amortização.';
-  let fgtsEligible = true;
-  if (preco <= 350000) {
-    creditBadge = 'Elegível MCMV + FGTS';
-    creditDetail = 'Enquadra-se no teto Minha Casa Minha Vida Faixa 3 (juros reduzidos + uso de FGTS).';
-  } else if (preco <= 500000) {
-    creditBadge = 'MCMV Faixa 4 / SFH + FGTS';
-    creditDetail = 'Elegível ao teto ampliado MCMV Faixa 4 e SFH com uso integral de FGTS.';
-  } else if (preco > 1500000) {
-    creditBadge = 'SFI · Acima do teto SFH';
-    creditDetail = 'Acima do teto padrão de R$ 1,5M do SFH; financiamento via SFI (sem uso de FGTS na entrada).';
-    fgtsEligible = false;
-  }
+  const linha = ArkRegras.linhaCredito(preco);
+  const CREDITO = {
+    mcmv3: ['Valor cabe no MCMV Faixa 3', `Imóvel até R$ 400 mil, para renda familiar de até ${fmtBRL(linha.rendaMax || 0)}/mês e juros de até 8,16% a.a. Acima dessa renda, o caminho é o SFH.`],
+    mcmv4: ['Valor cabe no MCMV Faixa 4', `Imóvel até R$ 600 mil. Vale para renda familiar de até ${fmtBRL(linha.rendaMax || 0)}/mês; acima disso, o caminho é o SFH.`],
+    sfh: ['SFH, com uso de FGTS', 'Dentro do teto do SFH (R$ 2,25 milhões). O FGTS pode entrar na compra se você cumprir as regras do fundo.'],
+    sfi: ['SFI, acima do teto do SFH', 'Acima de R$ 2,25 milhões o financiamento sai pelo SFI, sem uso de FGTS.']
+  };
+  const [creditBadge, creditDetail] = CREDITO[linha.id] || CREDITO.sfh;
+  const fgtsEligible = linha.id !== 'sfi';
 
   const condM2 = Number((condMes / area).toFixed(2));
-  const refPm2 = Number(empObj.regMed || b?.pm2 || 8500);
+  const refPm2 = Number(empObj.regMed || b?.pm2Ref || b?.pm2 || 8500);
   const bairroCondM2Med = Number((refPm2 >= 11500 ? 14.2 : refPm2 >= 9200 ? 12.2 : refPm2 >= 7200 ? 10.4 : 8.8).toFixed(2));
   const condVsBairroPct = Number((((condM2 - bairroCondM2Med) / Math.max(1, bairroCondM2Med)) * 100).toFixed(1));
-  const condVerdict = condVsBairroPct <= -6
-    ? 'Condomínio econômico para o bairro'
-    : condVsBairroPct <= 12
-      ? 'Condomínio alinhado à mediana local'
-      : 'Condomínio acima da média — negocie o preço';
-  const condTone = condVsBairroPct <= -6 ? 'text-[#008A05]' : condVsBairroPct <= 12 ? 'text-[#111111]' : 'text-[#B45309]';
+  const condReal = (a.confidence.fields.find(x => x.k === 'condominio') || {}).status === 'real';
+  const condVerdict = !condReal
+    ? 'Condomínio estimado, confirme o valor com o anunciante'
+    : condVsBairroPct <= -6
+      ? 'Condomínio abaixo da referência para esta faixa de preço'
+      : condVsBairroPct <= 12
+        ? 'Condomínio próximo da referência para esta faixa de preço'
+        : 'Condomínio acima da referência: use isso na negociação';
+  const condTone = !condReal ? 'text-[#6A6A6A]' : condVsBairroPct <= -6 ? 'text-[#008A05]' : condVsBairroPct <= 12 ? 'text-[#111111]' : 'text-[#B45309]';
 
   const buyer = {
     parcelaFin, condMes, iptuMes, seguroManutMes, allInMes,
@@ -954,7 +938,7 @@ function computeArkEnrichedMetrics(empObj, b, a) {
     allInTotal, capRateBruto, capRateLiqAllIn, paybackAnos,
     cashFlowAlav, cashFlowAvista, cashOnCashAlav,
     strategies, bestStrat,
-    cdiRefAa: a.cashflow.cdiRateNetAa || 10.5
+    cdiRefAa: a.cashflow.cdiRateNetAa
   };
 
   return { buyer, investor };
@@ -969,8 +953,8 @@ function renderArkStressCardInner(empObj, b, a, inv) {
   const grossEff = Math.round(stressedGross * effOcc);
   const admAdj = Math.round(grossEff * 0.08);
   const baseIr = Math.max(0, grossEff - admAdj);
-  const irAdj = baseIr <= 2259 ? 0 : baseIr <= 2826 ? Math.round(baseIr * 0.075 - 169) : baseIr <= 3751 ? Math.round(baseIr * 0.15 - 381) : Math.round(baseIr * 0.225 - 662);
-  const stressedNetMes = Math.max(0, grossEff - admAdj - Math.max(0, irAdj));
+  const irAdj = Math.round(ArkRegras.irMensal(baseIr));
+  const stressedNetMes = Math.max(0, grossEff - admAdj - irAdj);
   const stressedCapRate = ((stressedNetMes * 12) / Math.max(1, inv.allInTotal)) * 100;
   const stressedCashFlow = Math.round(stressedNetMes - a.financing.parcAtiva);
   const diffVsBase = stressedNetMes - a.cashflow.alugLiquido;
@@ -1050,7 +1034,7 @@ function renderArkHistoricalTrendInner(empObj, b) {
   const win = Math.min(fullSerie.length, Math.max(12, arkTrendWindowMonths));
   const slice = fullSerie.slice(-win);
   const latestCity = Number(slice[slice.length - 1][1]) || 8000;
-  const targetPm2 = Number(empObj.regMed || b?.pm2 || empObj.pm2 || latestCity);
+  const targetPm2 = Number(empObj.regMed || b?.pm2Ref || b?.pm2 || empObj.pm2 || latestCity);
   const factor = targetPm2 / Math.max(1, latestCity);
 
   const bairroPts = slice.map(row => ({ ym: row[0], val: Math.round(Number(row[1]) * factor) }));
@@ -1177,6 +1161,89 @@ function compareWithNearbyComp(compIdx) {
   }
 }
 
+function setStageAuditBadge(ok, texto) {
+  const el = document.getElementById('stage-audit-badge-text');
+  if (!el) return;
+  el.textContent = texto;
+  if (el.parentElement) {
+    el.parentElement.className = `inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-semibold ${ok ? 'bg-[#ECFDF5] text-[#008A05]' : 'bg-[#FEF3C7] text-[#B45309]'}`;
+  }
+}
+
+/* --- PREÇO OU ÁREA NÃO LIDOS: sem nota, sem proposta e sem comparação até a pessoa informar os dois números --- */
+function renderArkDadosFaltando(container, e) {
+  const esc = ArkRegras.escapar;
+  const ef = (e.qa && e.qa.extractedFields) || {};
+  const preco = ef.preco === 'real' ? e.preco : '';
+  const area = ef.area === 'real' ? e.m2Min : '';
+  const faltam = !preco && !area ? 'o preço e a área' : !preco ? 'o preço' : !area ? 'a área' : 'a confirmação do preço e da área';
+  const fora = !ArkRegras.ehSantoAndre(e.cidade);
+  const bairros = [...DATA.bairros].sort((x, y) => x.name.localeCompare(y.name, 'pt-BR'));
+  const linha = document.getElementById('stage-prop-verdict-line');
+  if (linha) linha.textContent = 'Complete os dados do anúncio para ver a análise.';
+  setStageAuditBadge(false, 'Faltam dados do anúncio');
+  container.innerHTML = `
+    <form id="ark-dados-faltando" class="ark-bento p-5 sm:p-6 space-y-5" onsubmit="event.preventDefault(); confirmarDadosFaltando();">
+      <div>
+        <h2 class="ark-topic-title">Falta ${faltam}</h2>
+        <p class="ark-topic-sub">Não consegui ler tudo no anúncio. Confira na página e preencha: sem esses dois números não há nota nem proposta.</p>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <label class="space-y-1 block">
+          <span class="text-[12px] font-medium text-[#484848]">Preço de venda (R$)</span>
+          <input id="ark-df-preco" type="text" inputmode="numeric" autocomplete="off" class="ark-fin-input" placeholder="Ex.: 725.000" value="${preco ? Number(preco).toLocaleString('pt-BR') : ''}" />
+        </label>
+        <label class="space-y-1 block">
+          <span class="text-[12px] font-medium text-[#484848]">Área útil (m²)</span>
+          <input id="ark-df-area" type="text" inputmode="decimal" autocomplete="off" class="ark-fin-input" placeholder="Ex.: 60" value="${area || ''}" />
+        </label>
+        <label class="space-y-1 block sm:col-span-2">
+          <span class="text-[12px] font-medium text-[#484848]">Bairro</span>
+          <select id="ark-df-bairro" class="ark-fin-input">
+            ${!fora && e._bairroIncerto ? '<option value="" selected>Escolha o bairro</option>' : ''}
+            ${fora ? `<option value="__ext__" selected>${esc(e.bairro)} (${esc(e.cidade)})</option>` : ''}
+            ${bairros.map(b => `<option value="${esc(b.slug)}" ${!fora && !e._bairroIncerto && b.slug === e.slug ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}
+          </select>
+        </label>
+      </div>
+      <p id="ark-df-erro" role="alert" class="hidden text-[12.5px] font-semibold text-[#B91C1C]"></p>
+      <div class="flex flex-wrap items-center gap-3">
+        <button type="submit" class="ark-pill-white px-5 py-2.5 text-[13px]">Ver análise</button>
+        <button type="button" onclick="openConfirmListingModal(state.drawerEmp, { reason: 'partial_extract' })" class="ark-pill-dark px-4 py-2.5 text-[13px]">Colar o texto do anúncio</button>
+        ${e.url ? `<a href="${esc(e.url)}" target="_blank" rel="noopener noreferrer" class="text-[13px] font-semibold text-[#111111] underline underline-offset-4">Abrir anúncio</a>` : ''}
+      </div>
+    </form>
+  `;
+  syncStageFooterCta();
+  syncStageSaveBtn();
+}
+
+function arkNumeroBR(txt) {
+  let t = String(txt || '').replace(/[^\d.,]/g, '');
+  t = /,\d{1,2}$/.test(t) ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, '').replace(/\.(?=\d{3}(\D|$))/g, '');
+  return Number(t) || 0;
+}
+
+function confirmarDadosFaltando() {
+  const e = state.drawerEmp;
+  const preco = arkNumeroBR(document.getElementById('ark-df-preco')?.value);
+  const area = arkNumeroBR(document.getElementById('ark-df-area')?.value);
+  const erro = document.getElementById('ark-df-erro');
+  const semBairro = document.getElementById('ark-df-bairro')?.value === '';
+  if (preco < 80000 || area < 16 || semBairro) {
+    if (erro) {
+      erro.textContent = preco >= 80000 && area >= 16 ? 'Escolha o bairro do imóvel.' : preco < 80000 ? 'Informe o preço de venda, a partir de R$ 80.000.' : 'Informe a área útil, a partir de 16 m².';
+      erro.classList.remove('hidden');
+    }
+    return;
+  }
+  openConfirmListingModal(e, { silent: true });
+  document.getElementById('ark-cf-preco').value = String(Math.round(preco));
+  document.getElementById('ark-cf-area').value = String(area);
+  document.getElementById('ark-cf-bairro').value = document.getElementById('ark-df-bairro').value;
+  confirmListingAndAnalyze();
+}
+
 /* --- TAB 1: RESUMO (AIRBNB EDITORIAL TOPICS + AUDIENCE-SPECIFIC DIAGNOSIS + COMPARABLES + TREND) --- */
 function renderVercelBfcmInsights(container, empObj) {
   if (!container || !empObj) return;
@@ -1187,41 +1254,20 @@ function renderVercelBfcmInsights(container, empObj) {
   const yieldTxt = (a.yieldEst || 4.8).toFixed(1).replace('.', ',');
   const yieldLiqTxt = (a.cashflow?.yieldLiqAa || 3.8).toFixed(1).replace('.', ',');
   const scoreTxt = (a.lead?.score || 7.5).toFixed(1).replace('.', ',');
-  const projScoreTxt = Math.min(9.6, (a.lead?.score || 7.5) + 0.9).toFixed(1).replace('.', ',');
-  const targetSavePct = empObj.preco > 0 ? Math.max(0, Math.round(((empObj.preco - a.neg.anchorOffer) / empObj.preco) * 100)) : 6;
+  const targetSavePct = empObj.preco > 0 ? Math.max(0, Math.round(((empObj.preco - a.neg.anchorOffer) / empObj.preco) * 100)) : 0;
+  const projScoreTxt = Math.min(9.8, a.lead.score + targetSavePct * ARK_PONTOS_POR_DESCONTO).toFixed(1).replace('.', ',');
   const aluguelMesEst = a.alugMes || Math.round((empObj.preco * ((a.yieldEst || 4.8) / 100)) / 12);
-
-  const isUnverified = (typeof isPropertyCoreVerified === 'function')
-    ? !isPropertyCoreVerified(empObj)
-    : (empObj._dataOrigin === 'url_estimated' || empObj._dataOrigin === 'partial_extracted' || (empObj.qa && empObj.qa.verified === false));
 
   // Sync hero verdict line, audit badge & save button
   const verdictLine = document.getElementById('stage-prop-verdict-line');
   if (verdictLine) {
-    verdictLine.textContent = isUnverified
-      ? `⚠ Simulação pela mediana de ${empObj.bairro} — confirme o preço e m² reais do anúncio.`
-      : (targetSavePct > 0
-        ? `Alvo justo em ${fmtBRL(a.neg.anchorOffer)} — ${targetSavePct}% abaixo do pedido.`
-        : `Pedido alinhado ao preço justo de ${fmtBRL(a.neg.anchorOffer)}.`);
+    verdictLine.textContent = targetSavePct > 0
+      ? `Alvo justo em ${fmtBRL(a.neg.anchorOffer)}, ${targetSavePct}% abaixo do pedido.`
+      : `Pedido alinhado ao preço justo de ${fmtBRL(a.neg.anchorOffer)}.`;
   }
-  const auditBadge = document.getElementById('stage-audit-badge-text');
-  if (auditBadge) {
-    auditBadge.textContent = isUnverified
-      ? `⚠ Estimativa do bairro · Dados do anúncio não verificados`
-      : `Auditado · ${a.confidence.pct}% dados reais & ITBI`;
-    const badgeWrap = auditBadge.parentElement;
-    if (badgeWrap) {
-      badgeWrap.className = isUnverified
-        ? 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#FEF3C7] text-[#B45309] font-semibold shrink-0'
-        : 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#ECFDF5] text-[#008A05] font-semibold shrink-0';
-    }
-  }
+  setStageAuditBadge(true, a.confidence.resumo);
   const sfSub = document.getElementById('sf-sub');
-  if (sfSub) {
-    sfSub.textContent = isUnverified
-      ? `⚠ Simulação pela mediana do bairro — informe preço e m² reais para análise exata`
-      : `Baseado em ${a.confidence.pct}% de dados reais e escritura ITBI da região`;
-  }
+  if (sfSub) sfSub.textContent = a.confidence.resumo;
   syncStageFooterCta();
   syncStageSaveBtn();
 
@@ -1253,9 +1299,9 @@ function renderVercelBfcmInsights(container, empObj) {
       label: 'Preço & Valor Justo',
       score: a.fin.score,
       headline: targetSavePct > 0
-        ? `Margem real de negociação em torno de ${targetSavePct}%.`
-        : 'Preço pedido dentro da faixa justa auditada.',
-      summary: `Anunciado em ${fmtBRL(empObj.pm2)}/m² (${dSign}${dPct.toFixed(1).replace('.', ',')}% vs média de ${fmtBRL(empObj.regMed || b.pm2)}/m²). Faixa justa calculada entre ${fmtK(a.fairValue.fairMin)} e ${fmtK(a.fairValue.fairMax)}.`,
+        ? `Margem de negociação estimada em ${targetSavePct}%.`
+        : 'Preço pedido dentro da faixa justa estimada.',
+      summary: `Anunciado em ${fmtBRL(empObj.pm2)}/m² (${dSign}${dPct.toFixed(1).replace('.', ',')}% vs média de ${fmtBRL(empObj.regMed || b.pm2Ref || b.pm2)}/m²). Faixa justa calculada entre ${fmtK(a.fairValue.fairMin)} e ${fmtK(a.fairValue.fairMax)}.`,
       bullets: [
         `Preço pedido: ${fmtBRL(empObj.preco)} (${empObj.m2Min} m²)`,
         `Abertura sugerida: ${fmtBRL(a.neg.openOffer)}`,
@@ -1269,11 +1315,11 @@ function renderVercelBfcmInsights(container, empObj) {
       label: 'Localização & Walk Score',
       score: a.geo.score,
       headline: a.walk.score >= 75 ? 'Entorno consolidado com boa oferta de serviços a pé.' : 'Localização residencial com acesso estruturado.',
-      summary: `Walk Score ${a.walk.score}/100 em ${empObj.bairro}, ${empObj.cidade || 'Santo André'}. Referência de mercado cruzada com ${a.liq.compsBairro} comparáveis no bairro.`,
+      summary: `Walk Score ${a.walk.score}/100 em ${empObj.bairro}, ${empObj.cidade || 'Santo André'}. ${a.liq.compsBairro ? `O catálogo tem ${a.liq.compsBairro} imóveis no bairro.` : 'Ainda não há imóveis do catálogo nesta região.'}`,
       bullets: [
         `Endereço: ${empObj.end || empObj.bairro}`,
         `Walk Score: ${a.walk.score}/100 (${a.walk.label})`,
-        `Referência de região: ${fmtBRL(empObj.regMed || b.pm2)}/m²`
+        `Referência de região: ${fmtBRL(empObj.regMed || b.pm2Ref || b.pm2)}/m²`
       ]
     },
     {
@@ -1287,7 +1333,7 @@ function renderVercelBfcmInsights(container, empObj) {
       bullets: [
         `Estágio: ${estLabel(empObj.est)}`,
         `Capex selecionado: ${a.arq.reformaTotal > 0 ? fmtBRL(a.arq.reformaTotal) : 'R$ 0 (sem obra)'}`,
-        `Incorporadora / origem: ${empObj.const || 'Anúncio verificado'}`
+        `Incorporadora / origem: ${empObj.const || 'não informada'}`
       ]
     },
     {
@@ -1311,10 +1357,10 @@ function renderVercelBfcmInsights(container, empObj) {
       label: 'Liquidez de Mercado',
       score: a.liq.score,
       headline: `Velocidade de mercado: ${a.liq.speed}.`,
-      summary: `Base auditada com ${a.liq.compsBairro} empreendimentos comparáveis na região de ${empObj.bairro}, permitindo ancoragem objetiva de valor.`,
+      summary: a.liq.compsBairro ? `O catálogo tem ${a.liq.compsBairro} imóveis em ${empObj.bairro}. A velocidade de venda é uma estimativa.` : `Sem imóveis do catálogo em ${empObj.bairro}. A velocidade de venda é uma estimativa.`,
       bullets: [
         `Absorção estimada: ${a.liq.speed}`,
-        `Comparáveis no bairro: ${a.liq.compsBairro} imóveis`,
+        `Imóveis do catálogo no bairro: ${a.liq.compsBairro}`,
         `Tipologia de ${empObj.m2Min} m² · ${a.vagas} vaga${a.vagas === 1 ? '' : 's'}`
       ]
     },
@@ -1324,7 +1370,7 @@ function renderVercelBfcmInsights(container, empObj) {
       fb: '🤝',
       label: 'Poder de Negociação',
       score: a.neg.score,
-      headline: a.neg.args[0] || 'Ancoragem objetiva com comparáveis do bairro.',
+      headline: a.neg.args[0] || 'Compare com os preços anunciados no bairro.',
       summary: a.neg.args[1] || 'Use a média de R$/m² e o custo total de aquisição (ITBI + acabamento) para sustentar a proposta.',
       bullets: a.neg.args.slice(0, 3)
     },
@@ -1339,7 +1385,7 @@ function renderVercelBfcmInsights(container, empObj) {
       bullets: [
         `Estágio: ${estLabel(empObj.est)}`,
         'Exigir matrícula atualizada e CND de débitos condominiais',
-        'Validar garagem demarcada e área privativa real na escritura'
+        'Validar garagem demarcada e área privativa na matrícula'
       ]
     },
     {
@@ -1376,7 +1422,7 @@ function renderVercelBfcmInsights(container, empObj) {
           Cap Rate líq. all-in de ${inv.capRateLiqAllIn.toFixed(2).replace('.', ',')}% a.a. · ${fmtBRL(a.cashflow.alugLiquido)}/mês líquidos
         </div>
         <p class="text-[13.5px] text-[#6A6A6A] mt-0.5 leading-relaxed">
-          Calculado sobre custo real all-in (<span class="text-[#222222] font-medium tabular">${fmtBRL(inv.allInTotal)}</span> com ITBI, cartório e obra) · payback estimado em <span class="text-[#222222] font-medium tabular">${String(inv.paybackAnos).replace('.', ',')} anos</span>.
+          Calculado sobre o custo total (<span class="text-[#222222] font-medium tabular">${fmtBRL(inv.allInTotal)}</span> com ITBI, cartório e obra) · payback estimado em <span class="text-[#222222] font-medium tabular">${String(inv.paybackAnos).replace('.', ',')} anos</span>.
         </p>
       </div>
     </div>
@@ -1423,7 +1469,7 @@ function renderVercelBfcmInsights(container, empObj) {
       <div class="ark-highlight-ico-wrap">${arkNoto3D('1f511', '🔑', 36)}</div>
       <div class="min-w-0">
         <div class="text-[15.5px] font-semibold text-[#111111] leading-snug">
-          Custo mensal real de ${fmtBRL(buy.allInMes)}/mês · Renda recomendada ${fmtBRL(buy.rendaMinima30)}/mês
+          Custo mensal estimado de ${fmtBRL(buy.allInMes)}/mês · Renda recomendada ${fmtBRL(buy.rendaMinima30)}/mês
         </div>
         <p class="text-[13.5px] text-[#6A6A6A] mt-0.5 leading-relaxed">
           Soma parcela (${fmtBRL(buy.parcelaFin)}) + condomínio + IPTU + manutenção · <span class="text-[#111111] font-medium">${buy.creditBadge}</span>.
@@ -1480,7 +1526,7 @@ function renderVercelBfcmInsights(container, empObj) {
               </div>
             </div>
             <p class="text-[12.5px] text-[#6A6A6A] leading-relaxed">
-              Retorno real já descontando vacância (8%), administração (8%), Carnê-Leão PF e todo o capital imobilizado na aquisição.
+              Retorno estimado já descontando vacância (8%), administração (8%), imposto de renda (supondo que o aluguel seja sua única renda) e todo o capital imobilizado na aquisição.
             </p>
           </div>
 
@@ -1568,7 +1614,7 @@ function renderVercelBfcmInsights(container, empObj) {
           ${arkNoto3D('1f511', '🔑', 34)}
           <div>
             <h2 class="ark-topic-title">Diagnóstico para Moradia</h2>
-            <p class="ark-topic-sub">Custo real mensal no bolso, renda familiar recomendada pela regra bancária, elegibilidade a FGTS e tempos porta a porta.</p>
+            <p class="ark-topic-sub">Custo mensal estimado, renda familiar recomendada pela regra bancária, elegibilidade a FGTS e tempos porta a porta.</p>
           </div>
         </div>
 
@@ -1577,7 +1623,7 @@ function renderVercelBfcmInsights(container, empObj) {
           <div class="ark-bento p-5 sm:p-6 flex flex-col justify-between gap-4">
             <div class="ark-bento-inner p-4 space-y-3">
               <div class="flex items-baseline justify-between gap-2">
-                <span class="text-[12.5px] font-medium text-[#6A6A6A]">Custo mensal real (all-in)</span>
+                <span class="text-[12.5px] font-medium text-[#6A6A6A]">Custo mensal estimado (all-in)</span>
                 <span class="text-[22px] font-semibold tracking-[-0.025em] text-[#111111] tabular whitespace-nowrap shrink-0">${fmtBRL(buy.allInMes)}<span class="text-[12px] font-normal text-[#717171]">/mês</span></span>
               </div>
               <div class="divide-y divide-[#EAEAEA] text-[12.5px]">
@@ -1618,7 +1664,7 @@ function renderVercelBfcmInsights(container, empObj) {
               </div>
               <div class="divide-y divide-[#EAEAEA] text-[12.5px]">
                 <div class="py-2 flex justify-between gap-2">
-                  <span class="text-[#6A6A6A]">Mediana no bairro</span>
+                  <span class="text-[#6A6A6A]">Referência Ark (estimativa)</span>
                   <span class="text-[#111111] font-medium tabular whitespace-nowrap shrink-0">R$ ${buy.bairroCondM2Med.toFixed(2).replace('.', ',')}/m² (${buy.condVsBairroPct >= 0 ? '+' : ''}${buy.condVsBairroPct.toFixed(0)}%)</span>
                 </div>
                 <div class="py-2 flex justify-between gap-2">
@@ -1648,7 +1694,7 @@ function renderVercelBfcmInsights(container, empObj) {
               ${arkNoto3D('1f4cd', '📍', 26)}
               <div>
                 <div class="text-[14.5px] font-semibold text-[#111111]">Tempo porta a porta no dia a dia</div>
-                <div class="text-[12px] text-[#6A6A6A] mt-0.5">Distância real a pé e de carro para os pontos mais próximos do mapa 3D — clique para destacar.</div>
+                <div class="text-[12px] text-[#6A6A6A] mt-0.5">Distância a pé e de carro para os pontos mais próximos do mapa 3D — clique para destacar.</div>
               </div>
             </div>
             <span class="text-[11.5px] font-semibold text-[#111111] tabular">Walk Score ${a.walk.score}/100</span>
@@ -1664,35 +1710,37 @@ function renderVercelBfcmInsights(container, empObj) {
   const compsList = Array.isArray(a.nearbyComps) ? a.nearbyComps.slice(0, 4) : [];
   const compPm2s = compsList.map(c => Number(c.pm2) || 0).filter(v => v > 0).sort((x, y) => x - y);
   const compsMedianPm2 = compPm2s.length
-    ? compPm2s[Math.floor(compPm2s.length / 2)]
-    : Math.round(empObj.regMed || b.pm2 || empObj.pm2);
-  const itbiRefPm2 = Math.round(empObj.itbi || compsMedianPm2 * 0.88);
+    ? Math.round((compPm2s[Math.floor((compPm2s.length - 1) / 2)] + compPm2s[Math.ceil((compPm2s.length - 1) / 2)]) / 2)
+    : null;
+  const foraSA = !ArkRegras.ehSantoAndre(empObj.cidade);
 
   const evidenceAndTrendHtml = `
-      <!-- TOPICO: EVIDENCIA DE PRECO (COMPARAVEIS REAIS) & TENDENCIA HISTORICA DO BAIRRO -->
+      <!-- TOPICO: EVIDENCIA DE PRECO (COMPARAVEIS DO CATALOGO) & TENDENCIA HISTORICA DO BAIRRO -->
       <section class="ark-topic-section space-y-5">
         <div class="ark-topic-header">
           ${arkNoto3D('1f3e2', '🏢', 34)}
           <div>
-            <h2 class="ark-topic-title">Comparáveis reais &amp; tendência do bairro</h2>
-            <p class="ark-topic-sub">Provas de mercado em ${empObj.bairro} que fundamentam o Preço Justo e o histórico do m² contra a inflação.</p>
+            <h2 class="ark-topic-title">Comparáveis &amp; tendência do bairro</h2>
+            <p class="ark-topic-sub">Preços anunciados na região e o histórico do m² contra a inflação.</p>
           </div>
         </div>
 
-        <!-- Evidência de Preço: Comparáveis Reais -->
+        <!-- Evidência de preço: imóveis do catálogo -->
         <div class="ark-bento p-5 sm:p-6 space-y-4">
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <div>
-              <div class="text-[14.5px] font-semibold text-[#111111]">Imóveis comparáveis usados no valor justo</div>
-              <div class="text-[12px] text-[#6A6A6A] mt-0.5">Referências próximas em ${empObj.bairro} para ancorar sua proposta na negociação.</div>
+              <div class="text-[14.5px] font-semibold text-[#111111]">Imóveis parecidos na região</div>
+              <div class="text-[12px] text-[#6A6A6A] mt-0.5">Preços anunciados no catálogo da Ark, com a distância em linha reta. Não são valores de venda fechada.</div>
             </div>
             <div class="flex items-center gap-2 text-[11.5px] tabular flex-wrap">
               <span class="px-2.5 py-1 rounded-full bg-[#F5F5F5] text-[#111111] font-semibold">Este: ${fmtBRL(empObj.pm2)}/m²</span>
-              <span class="px-2.5 py-1 rounded-full bg-[#F5F5F5] text-[#484848]">Mediana: ${fmtBRL(compsMedianPm2)}/m²</span>
-              <span class="px-2.5 py-1 rounded-full bg-[#F5F5F5] text-[#484848]">ITBI est.: ${fmtBRL(itbiRefPm2)}/m²</span>
+              ${compsMedianPm2 ? `<span class="px-2.5 py-1 rounded-full bg-[#F5F5F5] text-[#484848]">Mediana: ${fmtBRL(compsMedianPm2)}/m²</span>` : ''}
             </div>
           </div>
 
+          ${compsList.length ? '' : `<p id="ark-comps-vazio" class="text-[13px] text-[#6A6A6A] leading-relaxed">${foraSA
+            ? `O catálogo da Ark cobre só Santo André, então não há comparáveis para ${empObj.cidade}. A média de ${fmtBRL(empObj.regMed)}/m² usada aqui é uma referência aproximada da região.`
+            : `Ainda não há outros imóveis do catálogo perto deste. A média do bairro vem da base da cidade.`}</p>`}
           <div class="space-y-2">
             ${compsList.map((cp, idx) => {
               const diff = typeof cp.deltaVsTargetPct === 'number'
@@ -1700,7 +1748,7 @@ function renderVercelBfcmInsights(container, empObj) {
                 : Number((((empObj.pm2 - cp.pm2) / Math.max(1, cp.pm2)) * 100).toFixed(1));
               const diffSign = diff > 0 ? '+' : '';
               const diffCls = diff <= 0 ? 'bg-[#ECFDF5] text-[#008A05]' : diff <= 8 ? 'bg-[#F5F5F5] text-[#111111]' : 'bg-[#FFFBEB] text-[#B45309]';
-              const distTxt = cp.distM >= 1000 ? `${(cp.distM / 1000).toFixed(1).replace('.', ',')} km` : `~${cp.distM} m`;
+              const distTxt = cp.distM === null ? 'mesmo bairro' : cp.distM >= 1000 ? `${(cp.distM / 1000).toFixed(1).replace('.', ',')} km` : `${cp.distM} m`;
               return `
                 <div class="ark-comp-row">
                   <div class="min-w-0">
@@ -1730,26 +1778,10 @@ function renderVercelBfcmInsights(container, empObj) {
       </section>
   `;
 
-  const unverifiedBannerHtml = isUnverified ? `
-    <div style="border:1px solid #FDE68A;background:#FFFBEB;border-radius:16px;padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;">
-      <div style="min-width:220px;flex:1;">
-        <div style="font-size:12px;font-weight:700;color:#B45309;letter-spacing:0.04em;text-transform:uppercase;">⚠ Atenção · Dados do anúncio não verificados</div>
-        <p style="font-size:13px;color:#484848;margin:4px 0 0;line-height:1.45;">
-          Os números abaixo são apenas uma <strong style="color:#222222;">simulação pela mediana de ${empObj.bairro}</strong> — o preço, metragem, condomínio e IPTU reais do anúncio não foram lidos.
-        </p>
-      </div>
-      <button type="button" onclick="if(typeof openConfirmListingModal==='function') openConfirmListingModal(state.drawerEmp, { editing: true });" style="padding:9px 16px;border-radius:999px;background:#111111;color:#FFFFFF;font-size:12.5px;font-weight:600;cursor:pointer;border:none;white-space:nowrap;">
-        Colar anúncio / Confirmar dados reais
-      </button>
-    </div>
-  ` : '';
-
   container.innerHTML = `
     <div class="space-y-8">
-      ${unverifiedBannerHtml}
-
       <!-- AIRBNB-STYLE EDITORIAL HIGHLIGHTS (CALIBRADOS PARA COMPRADOR OU INVESTIDOR) -->
-      <section class="ark-highlights-list" aria-label="Destaques da auditoria">
+      <section class="ark-highlights-list" aria-label="Destaques da análise">
         ${highlightsHtml}
       </section>
 
@@ -1760,8 +1792,8 @@ function renderVercelBfcmInsights(container, empObj) {
         <div class="ark-topic-header">
           ${arkNoto3D('1f4b0', '💰', 34)}
           <div>
-            <h2 class="ark-topic-title">Preço justo &amp; conta real de compra</h2>
-            <p class="ark-topic-sub">Faixa auditada por comparáveis de ${empObj.bairro} e desembolso real no fechamento.</p>
+            <h2 class="ark-topic-title">Preço justo &amp; custo da compra</h2>
+            <p class="ark-topic-sub">Faixa estimada a partir da média de ${empObj.bairro} e o que você desembolsa no fechamento.</p>
           </div>
         </div>
 
@@ -1836,9 +1868,9 @@ function renderVercelBfcmInsights(container, empObj) {
             </div>
 
             <div>
-              <div class="text-[14.5px] font-semibold text-[#111111]">Conta real de compra</div>
+              <div class="text-[14.5px] font-semibold text-[#111111]">Custo da compra</div>
               <p class="text-[13px] text-[#6A6A6A] mt-1 leading-relaxed">
-                Desembolso inicial completo somando entrada, custos cartorários e reserva de reforma — ajuste os parâmetros abaixo ao vivo.
+                Soma de entrada, impostos, cartório e reserva para reforma.${a.cash.itbiDesconto > 0 ? ` O ITBI já tem o desconto de ${fmtBRL(a.cash.itbiDesconto)} da parte financiada pelo SFH.` : ''}
               </p>
             </div>
           </div>
@@ -1873,7 +1905,7 @@ function renderVercelBfcmInsights(container, empObj) {
             <div>
               <div class="text-[14px] font-semibold text-[#111111]">Yield bruto (${yieldLiqTxt}% líq.)</div>
               <p class="text-[12.5px] text-[#6A6A6A] mt-1 leading-relaxed">
-                Aluguel líquido est. ${fmtBRL(a.cashflow.alugLiquido)}/mês já descontando vacância, adm e IR.
+                Aluguel líquido est. ${fmtBRL(a.cashflow.alugLiquido)}/mês já descontando vacância, administração e IR (se for sua única renda).
               </p>
             </div>
           </div>
@@ -1903,7 +1935,7 @@ function renderVercelBfcmInsights(container, empObj) {
         <div class="ark-topic-header">
           ${arkNoto3D('1f4ca', '📊', 34)}
           <div>
-            <h2 class="ark-topic-title">Auditoria detalhada por tópico</h2>
+            <h2 class="ark-topic-title">Análise por tópico</h2>
             <p class="ark-topic-sub">Selecione cada pilar abaixo para inspecionar preço, localização, obra, custos e risco.</p>
           </div>
         </div>
@@ -1943,7 +1975,7 @@ function renderVercelBfcmInsights(container, empObj) {
             </div>
 
             <div class="flex items-center justify-between gap-3 pt-4 border-t border-[#EBEBEB] text-[12px] text-[#6A6A6A] flex-wrap">
-              <span>Baseado em ${a.confidence.pct}% de dados reais e escritura ITBI</span>
+              <span>${a.confidence.resumo}</span>
               <button type="button" onclick="setStageTab('proposta')" class="text-[#111111] hover:text-[#000000] transition cursor-pointer font-semibold underline underline-offset-4">Usar na proposta →</button>
             </div>
           </div>
@@ -1992,7 +2024,7 @@ function renderVercelBfcmInsights(container, empObj) {
               </label>
               <label class="space-y-1 block">
                 <span class="text-[11px] font-medium text-[#6A6A6A]">Juros (% a.a.)</span>
-                <input type="number" min="5" max="18" step="0.2" value="${state.simJurosAa}" onchange="updateArkFinParam('simJurosAa', this.value)" class="ark-fin-input" />
+                <input type="number" min="5" max="18" step="0.01" value="${state.simJurosAa}" onchange="updateArkFinParam('simJurosAa', this.value)" class="ark-fin-input" />
               </label>
             </div>
 
@@ -2010,9 +2042,10 @@ function renderVercelBfcmInsights(container, empObj) {
             <!-- v23.0 Comparativo de Bancos (Caixa, Itaú, Bradesco, Santander) -->
             <div class="ark-bento-inner p-4 space-y-2.5">
               <div class="flex items-center justify-between gap-2 flex-wrap">
-                <span class="text-[12px] text-[#111111] font-semibold">Comparativo de bancos (taxa efetiva ref.)</span>
-                <span class="text-[11px] text-[#717171]">Clique para simular</span>
+                <span class="text-[12px] text-[#111111] font-semibold">Comparativo de bancos (taxa a partir de, + TR)</span>
+                <span class="text-[11px] text-[#717171]">Toque para simular</span>
               </div>
+              <div class="text-[11px] text-[#717171]">${ArkRegras.REGRAS.bancos.fonte}. Sua taxa depende da renda e do relacionamento.</div>
               <div class="grid grid-cols-2 gap-2">
                 ${ARK_BANK_BENCHMARKS.map(bk => {
                   const isAct = Math.abs((Number(state.simJurosAa) || 0) - bk.rate) < 0.06;
@@ -2069,7 +2102,7 @@ function renderVercelBfcmInsights(container, empObj) {
             <!-- Comprar vs Alugar 5 anos vs CDI -->
             <div class="ark-bento-inner p-4 space-y-2.5">
               <div class="flex items-center justify-between gap-2 flex-wrap">
-                <span class="text-[12px] text-[#111111] font-semibold">Comprar vs Alugar (5 anos · CDI 10,5% líq.)</span>
+                <span class="text-[12px] text-[#111111] font-semibold">Comprar vs Alugar (5 anos · CDI ${String(a.cashflow.cdiRateNetAa).replace('.', ',')}% líq.)</span>
                 <span class="text-[11.5px] text-[#6A6A6A] tabular">Break-even: ano ${a.rentVsBuy.breakEvenYears}</span>
               </div>
               <div class="text-[13.5px] font-semibold text-[#111111]">${a.rentVsBuy.verdict}</div>
@@ -2169,7 +2202,7 @@ function renderVercelBfcmInsights(container, empObj) {
   `;
 }
 
-/* --- TAB 2: PROPOSTA (v23.0 — TERMÔMETRO DE CHANCE DE ACEITE + PÓS-VISITA + WHATSAPP) --- */
+/* --- TAB 2: PROPOSTA (v23.0 — POSIÇÃO NA FAIXA JUSTA + PÓS-VISITA + WHATSAPP) --- */
 function syncPropostaPresetPills(discPct) {
   document.querySelectorAll('[data-offer-preset]').forEach(btn => {
     btn.classList.toggle('is-active', Number(btn.getAttribute('data-offer-preset')) === Number(discPct));
@@ -2178,13 +2211,11 @@ function syncPropostaPresetPills(discPct) {
   if (!e) return;
   const b = getBairro(e.slug);
   const a = computeDotsAnalysis(e, b);
-  const meter = computeOfferAcceptanceMeter(e, a, discPct);
-  const pctEl = document.getElementById('prop-accept-pct');
+  const meter = computeOfferPosition(e, a, discPct);
   const lblEl = document.getElementById('prop-accept-lbl');
   const barEl = document.getElementById('prop-accept-bar');
-  if (pctEl) { pctEl.textContent = `${meter.prob}%`; pctEl.style.color = meter.tone; }
   if (lblEl) { lblEl.textContent = meter.label; lblEl.style.color = meter.tone; lblEl.style.background = meter.bg; }
-  if (barEl) { barEl.style.width = `${meter.prob}%`; barEl.style.background = meter.tone; }
+  if (barEl) { barEl.style.width = `${meter.pos}%`; barEl.style.background = meter.tone; }
 }
 
 function renderStagePropostaTab(body) {
@@ -2202,7 +2233,7 @@ function renderStagePropostaTab(body) {
         ${arkNoto3D('1f91d', '🤝', 34)}
         <div>
           <h2 class="ark-topic-title">Estratégia de proposta &amp; negociação</h2>
-          <p class="ark-topic-sub">Calibre o desconto ideal, acompanhe a chance estimada de aceite e gere o roteiro para WhatsApp.</p>
+          <p class="ark-topic-sub">Calibre o desconto ideal, veja onde a oferta fica na faixa justa e gere o roteiro para WhatsApp.</p>
         </div>
       </div>
 
@@ -2250,18 +2281,18 @@ function renderStagePropostaTab(body) {
             </div>
           </div>
 
-          <!-- v23.0 Termômetro de Chance de Aceite -->
+          <!-- Posição da oferta na faixa justa -->
           <div id="prop-accept-meter" class="ark-bento-inner p-4 space-y-2.5">
             <div class="flex items-center justify-between gap-2 flex-wrap">
-              <span class="text-[12px] font-semibold text-[#111111]">Termômetro de chance de aceite</span>
-              <span id="prop-accept-pct" class="text-[15px] font-bold tabular text-[#111111]">—</span>
+              <span class="text-[12px] font-semibold text-[#111111]">Sua oferta na faixa justa</span>
+              <span class="text-[12px] tabular text-[#6A6A6A]">${fmtK(a.fairValue.fairMin)} a ${fmtK(a.fairValue.fairMax)}</span>
             </div>
             <div class="w-full h-2 rounded-full bg-[#E5E5E5] overflow-hidden">
               <div id="prop-accept-bar" class="h-full rounded-full transition-all duration-200" style="width:65%;background:#111111;"></div>
             </div>
             <div class="flex items-center justify-between gap-2 flex-wrap">
-              <span id="prop-accept-lbl" class="px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold">Zona ideal</span>
-              <span class="text-[11px] text-[#717171]">Calibrado pelo sobrepreço vs. mediana do bairro</span>
+              <span id="prop-accept-lbl" class="px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold"></span>
+              <span class="text-[11px] text-[#717171]">Não prevê se o vendedor vai aceitar</span>
             </div>
           </div>
 
@@ -2602,7 +2633,7 @@ function renderStageVisitaTab(body) {
 /* --- EDITORIAL MONOCHROME EXECUTIVE DOSSIER PDF (v23.0) --- */
 function renderArkEditorialDossierPDF(skipPrint) {
   const e = state?.drawerEmp;
-  if (!e) return;
+  if (!e || !isPropertyCoreVerified(e)) return;
   const b = getBairro(e.slug);
   const a = computeDotsAnalysis(e, b);
   const enr = computeArkEnrichedMetrics(e, b, a);
@@ -2628,7 +2659,7 @@ function renderArkEditorialDossierPDF(skipPrint) {
     <div class="ark-pdf-header" style="border-bottom:2px solid #111111;padding-bottom:10px;margin-bottom:12px;">
       <div>
         <div style="font-size:9.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#52525B;">
-          ▲ ARK · DOSSIÊ EXECUTIVO (${isInv ? 'PERFIL INVESTIDOR' : 'PERFIL MORADIA'}) · ${a.confidence.pct}% DADOS REAIS &amp; ITBI
+          ▲ ARK · DOSSIÊ EXECUTIVO (${isInv ? 'PERFIL INVESTIDOR' : 'PERFIL MORADIA'}) 
         </div>
         <h1 style="font-size:21px;font-weight:700;margin:4px 0 2px;letter-spacing:-.025em;color:#111111;">${cleanName}</h1>
         <div style="font-size:11px;color:#52525B;">${e.end || e.bairro} · ${e.bairro}, ${e.cidade || 'Santo André'} · ${e.m2Min} m² · ${estLabel(e.est)}</div>
@@ -2665,10 +2696,10 @@ function renderArkEditorialDossierPDF(skipPrint) {
 
     <div class="ark-pdf-grid-2">
       <div class="ark-pdf-box">
-        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;color:#111111;">Conta Real de Compra &amp; Financiamento</div>
+        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;color:#111111;">Custo da Compra &amp; Financiamento</div>
         <table class="ark-pdf-table">
           <tr><td>Entrada líquida (${state.simEntradaPct}%${a.cash.fgts > 0 ? ' − FGTS ' + fmtK(a.cash.fgts) : ''})</td><td style="text-align:right;font-weight:600;">${fmtBRL(a.cash.entradaLiquida)}</td></tr>
-          <tr><td>ITBI (${(a.cash.itbiRate * 100).toFixed(1).replace('.0', '')}%) + Cartório &amp; Registro</td><td style="text-align:right;font-weight:600;">${fmtBRL(a.cash.cartorioTotal)}</td></tr>
+          <tr><td>ITBI (${(a.cash.itbiRate * 100).toFixed(1).replace('.0', '')}%${a.cash.itbiDesconto > 0 ? ', com desconto SFH' : ''}) + Cartório &amp; Registro</td><td style="text-align:right;font-weight:600;">${fmtBRL(a.cash.cartorioTotal)}</td></tr>
           <tr><td>Reforma / Acabamento selecionado</td><td style="text-align:right;font-weight:600;">${fmtBRL(a.arq.reformaTotal)}</td></tr>
           <tr style="background:#F7F7F7;"><td style="font-weight:700;">Total de Caixa Hoje</td><td style="text-align:right;font-weight:700;">${fmtBRL(a.cash.totalCaixaHoje)}</td></tr>
           <tr><td>Parcela (${state.simSistema.toUpperCase()} · ${state.simJurosAa}% a.a.) + Cond./IPTU</td><td style="text-align:right;font-weight:600;">${fmtBRL(Math.round(a.financing.parcAtiva) + a.cnd.custoFixoMes)}/mês</td></tr>
@@ -2691,7 +2722,7 @@ function renderArkEditorialDossierPDF(skipPrint) {
 
     ${comps.length ? `
       <div class="ark-pdf-box" style="margin-bottom:14px;">
-        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;color:#111111;">Evidência de Preço · Comparáveis Reais em ${e.bairro}</div>
+        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;color:#111111;">Imóveis parecidos no catálogo · preços anunciados</div>
         <table class="ark-pdf-table">
           <thead><tr style="color:#6B7280;text-align:left;"><th>Imóvel comparável</th><th>Área</th><th style="text-align:right;">Valor</th><th style="text-align:right;">R$/m²</th><th style="text-align:right;">Este vs Comp</th></tr></thead>
           <tbody>
@@ -2699,7 +2730,7 @@ function renderArkEditorialDossierPDF(skipPrint) {
               const df = typeof cp.deltaVsTargetPct === 'number' ? cp.deltaVsTargetPct : (((e.pm2 - cp.pm2) / Math.max(1, cp.pm2)) * 100);
               return `
                 <tr>
-                  <td style="font-weight:600;">${(cp.nome || '').replace(/\s*\(QA\s*#\d+\)/i, '')}</td>
+                  <td style="font-weight:600;">${(cp.nome || '').replace(/\s*\(QA\s*#\d+\)/i, '')}<span style="font-weight:400;color:#6B7280;"> · ${cp.distM === null ? 'mesmo bairro' : fmtDist(cp.distM)}</span></td>
                   <td>${cp.area} m²</td>
                   <td style="text-align:right;">${fmtBRL(cp.preco)}</td>
                   <td style="text-align:right;font-weight:600;">${fmtBRL(cp.pm2)}/m²</td>
@@ -2739,6 +2770,8 @@ function renderArkEditorialDossierPDF(skipPrint) {
       </div>
     </div>
   `;
+
+  sheet.insertAdjacentHTML('beforeend', `<div style="margin-top:10px;font-size:9px;color:#6B7280;">${a.confidence.resumo}. Taxas e regras conferidas em ${ArkRegras.REGRAS.conferidoEm.split('-').reverse().join('/')}. Preços dos imóveis parecidos são de anúncio, não de venda fechada.</div>`);
 
   if (!skipPrint) setTimeout(() => window.print(), 60);
 }

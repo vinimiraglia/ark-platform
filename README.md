@@ -35,7 +35,11 @@ Plataforma geoespacial e imobiliária 3D interativa para **Santo André inteira 
 
 | Arquivo | Função |
 |---|---|
-| `index.html` / `vila_assuncao_3d.html` | **Aplicação 3D Autossuficiente (WebGL2 + 2D HUD):** contém todo o motor gráfico 3D e a base compactada (`gzip + base64`) dos 53 bairros de Santo André — abre diretamente no navegador ou via FastAPI. |
+| `dashboard_insights.html` | **Painel da Ark.** É o arquivo a editar; `index.html` é a cópia publicada, gerada por `scripts/sync_pages.py`. |
+| `assets/ark-regras.js` | **Regras com data e fonte:** crédito, juros, ITBI, IR e escolha de comparáveis. Revise aqui quando uma regra mudar. |
+| `ark_seguranca.py` / `base_3d.py` | Proteções do servidor / leitura e gravação da base do mapa 3D. |
+| `tests/` | `node --test tests/*.test.js` e `python3 -m unittest discover -s tests`. |
+| `vila_assuncao_3d.html` | **Aplicação 3D Autossuficiente (WebGL2 + 2D HUD):** contém todo o motor gráfico 3D e a base compactada (`gzip + base64`) dos 53 bairros de Santo André — abre diretamente no navegador ou via FastAPI. |
 | `map-base.html` | HTML de origem que o preview usa para aplicar as atualizações de interface sobre a base dos 53 bairros. |
 | `etl_santo_andre_cidade.py` | **ETL Municipal Completo (53 Bairros):** processa Censo IBGE 2022, CNEFE completo (`3547809_SANTO_ANDRE.zip`), OpenStreetMap, FipeZAP e perfis Google Maps, gerando `dados/santo_andre_cidade.json`. |
 | `etl_residencial_vila_assuncao.py` | **ETL HD Vila Assunção:** gera a malha 3D de alta definição da Vila Assunção (`2.166` lotes, `40` âncoras Google Maps e `22` condomínios à venda). |
@@ -54,3 +58,7 @@ python3 etl_santo_andre_cidade.py
 # 2. Iniciar o servidor FastAPI
 uvicorn server:app --host 127.0.0.1 --port 8080
 ```
+
+## Preço do m² por bairro
+
+`etl_precos_bairros.py` grava o preço pedido de cada bairro com a origem e o número de anúncios. Os dados são de [A Corrida dos Bairros, Minuto Jaraguá](https://acorridadosbairros.com.br) (CC BY 4.0). Onde não há apartamentos suficientes, vale a mediana de casas (`fontes/precos_bairros_complemento.csv` traz o que falta na fonte principal) e, em último caso, o anúncio do catálogo. São preços de oferta, não de venda fechada.
