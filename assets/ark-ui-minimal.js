@@ -433,7 +433,7 @@ function arkNetflixCalloutSvg(kind, size = 18) {
           </linearGradient>
           <linearGradient id="nfg${uid}b" x1="12" y1="9" x2="12" y2="20" gradientUnits="userSpaceOnUse">
             <stop offset="0%" stop-color="#FEF08A"/>
-            <stop offset="100%" stop-color="#1FB39B" stop-opacity="0.25"/>
+            <stop offset="100%" stop-color="#25A384" stop-opacity="0.25"/>
           </linearGradient>
         </defs>
         <path d="M12.9 2.3c.4 3.4-1.5 5.1-2.8 6.5-1.4 1.5-2.1 2.8-2.1 4.4 0 2.5 1.8 4.4 4.1 4.4 2.4 0 4.2-1.9 4.2-4.4 0-1.4-.5-2.6-1.2-3.7 2.8 1.2 4.9 4 4.9 7.3 0 3.7-3.4 5.9-8 5.9S4 20.5 4 16.5c0-4 2.7-7.1 5.4-9.8 1.5-1.5 2.7-2.8 3.5-4.4Z" fill="url(#nfg${uid}a)"/>
@@ -554,12 +554,13 @@ function renderBfcmQuickPicks() {
   track.innerHTML = resolved.map(({ emp, idx }) => {
     const esc = ArkRegras.escapar;
     const nome = (emp.nome || '').replace(/\s*\(QA\s*#\d+\)/i, '').trim();
+    const foto = getPropertyPhotos(emp)[0];
     const d = Math.round(emp.delta || 0);
     const cor = d > 10 ? '#C2410C' : d >= -5 ? ARK_VIS.rampa[1] : ARK_VIS.rampa[2];
     const txt = Math.abs(d) <= 3 ? 'Na média da região' : `${Math.abs(d)}% ${d > 0 ? 'acima' : 'abaixo'} da média da região`;
     return `
       <button type="button" class="ark-vis-card" onclick="openFeaturedProperty(${idx})">
-        ${arkVisRelevo(nome)}
+        ${foto ? `<span class="ark-vis-foto"><img src="${foto.src}" data-orig-src="${foto.origSrc || foto.src}" onerror="arkImgFallback(this)" alt="" loading="lazy">${foto.ilustrativa ? '<span class="ark-vis-selo">Imagem ilustrativa</span>' : ''}</span>` : '<span class="ark-vis-foto">Sem foto no anúncio</span>'}
         <span class="ark-vis-card-corpo">
           <span class="ark-vis-card-local">${savedSet.has(getArkStableEmpId(emp)) ? '★ ' : ''}${esc(emp.bairro || '')}${emp.m2Min ? ` · ${emp.m2Min} m²` : ''}</span>
           <span class="ark-vis-card-nome">${esc(nome)}</span>
@@ -1082,8 +1083,8 @@ function renderArkHistoricalTrendInner(empObj, b) {
       <svg viewBox="0 0 ${W} ${H}" class="ark-trend-svg" role="img" aria-label="Gráfico de valorização do m² versus IPCA">
         <defs>
           <linearGradient id="arkTrendFill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#111111" stop-opacity="0.11" />
-            <stop offset="100%" stop-color="#111111" stop-opacity="0.00" />
+            <stop offset="0%" stop-color="#B4F884" />
+            <stop offset="100%" stop-color="#A4F0FB" />
           </linearGradient>
         </defs>
         ${yTicks.map(tv => {
@@ -1095,7 +1096,7 @@ function renderArkHistoricalTrendInner(empObj, b) {
         }).join('')}
         <path d="${areaPath}" fill="url(#arkTrendFill)" />
         <path d="${ipcaPath}" fill="none" stroke="#9CA3AF" stroke-width="1.6" stroke-dasharray="4 4" stroke-linecap="round" />
-        <path d="${bairroPath}" fill="none" stroke="#111111" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="${bairroPath}" fill="none" stroke="#007B5E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
         <circle cx="${xFor(bairroPts.length - 1).toFixed(1)}" cy="${yFor(endVal).toFixed(1)}" r="4" fill="#111111" stroke="#FFFFFF" stroke-width="2" />
         <circle cx="${xFor(ipcaPts.length - 1).toFixed(1)}" cy="${yFor(ipcaEndVal).toFixed(1)}" r="3" fill="#9CA3AF" stroke="#FFFFFF" stroke-width="1.5" />
         <text x="${padL}" y="${H - 6}" text-anchor="start" font-size="10" fill="#717171" font-family="Inter Tight, sans-serif">${formatArkYmShort(bairroPts[0].ym)}</text>
@@ -1104,7 +1105,7 @@ function renderArkHistoricalTrendInner(empObj, b) {
       </svg>
       <div class="flex items-center justify-between gap-3 pt-2 border-t border-[#EAEAEA] text-[11.5px] text-[#6A6A6A] flex-wrap">
         <div class="flex items-center gap-4">
-          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-0.5 bg-[#111111] inline-block rounded"></span><span>${empObj.bairro} (R$/m²)</span></span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-0.5 bg-[#007B5E] inline-block rounded"></span><span>${empObj.bairro} (R$/m²)</span></span>
           <span class="inline-flex items-center gap-1.5"><span class="w-3 h-0.5 border-t-2 border-dashed border-[#9CA3AF] inline-block"></span><span>IPCA acumulado</span></span>
         </div>
         <span class="font-medium text-[#111111]">${realGainPp >= 0 ? 'Bairro superou a inflação no período' : 'Valorização abaixo do IPCA — margem para negociar'}</span>
@@ -1525,7 +1526,7 @@ function renderVercelBfcmInsights(container, empObj) {
       <!-- TOPICO EXCLUSIVO INVESTIDOR: CAP RATE ALL-IN, 3 ESTRATEGIAS + TIR & TESTE DE ESTRESSE -->
       <section class="ark-topic-section space-y-5" id="ark-investor-panel">
         <div class="ark-topic-header">
-          ${arkNoto3D('1f4c8', '📈', 34)}
+          ${arkVisFig('regiao', { perto: empObj.near }, empObj.near?.length ? 'Cada ponto é um local do entorno. Quanto mais longe do centro, maior a distância.' : '')}
           <div>
             <h2 class="ark-topic-title">Diagnóstico para Investidor</h2>
             <p class="ark-topic-sub">Cap Rate líquido sobre custo all-in, fluxo de caixa mensal, 3 estratégias de monetização e teste de estresse.</p>
@@ -1641,7 +1642,7 @@ function renderVercelBfcmInsights(container, empObj) {
       <!-- TOPICO EXCLUSIVO COMPRADOR (MORADIA): ALL-IN MENSAL, RENDA 30%, FGTS, CONDOMINIO/M2 & TEMPO PORTA A PORTA -->
       <section class="ark-topic-section space-y-5" id="ark-buyer-panel">
         <div class="ark-topic-header">
-          ${arkNoto3D('1f511', '🔑', 34)}
+          ${arkVisFig('regiao', { perto: empObj.near }, empObj.near?.length ? 'Cada ponto é um local do entorno. Quanto mais longe do centro, maior a distância.' : '')}
           <div>
             <h2 class="ark-topic-title">Diagnóstico para Moradia</h2>
             <p class="ark-topic-sub">Custo mensal estimado, renda familiar recomendada pela regra bancária, elegibilidade a FGTS e tempos porta a porta.</p>
@@ -1748,7 +1749,7 @@ function renderVercelBfcmInsights(container, empObj) {
       <!-- TOPICO: EVIDENCIA DE PRECO (COMPARAVEIS DO CATALOGO) & TENDENCIA HISTORICA DO BAIRRO -->
       <section class="ark-topic-section space-y-5">
         <div class="ark-topic-header">
-          ${arkNoto3D('1f3e2', '🏢', 34)}
+          ${compsList.length ? arkVisFig('comps', { lista: [{ v: empObj.pm2, este: true }, ...compsList.map(c => ({ v: c.pm2 }))] }, 'Preço do m²: em verde-limão, este imóvel. Os outros são os parecidos da lista abaixo, na mesma ordem.') : arkVisFig('comparar')}
           <div>
             <h2 class="ark-topic-title">Comparáveis &amp; tendência do bairro</h2>
             <p class="ark-topic-sub">Preços anunciados na região e o histórico do m² contra a inflação.</p>
@@ -1820,7 +1821,7 @@ function renderVercelBfcmInsights(container, empObj) {
       <!-- TOPICO: PRECO JUSTO & CONTA REAL DE COMPRA -->
       <section class="ark-topic-section space-y-5">
         <div class="ark-topic-header">
-          ${arkNoto3D('1f4b0', '💰', 34)}
+          ${arkVisFig('proposta')}
           <div>
             <h2 class="ark-topic-title">Preço justo &amp; custo da compra</h2>
             <p class="ark-topic-sub">Faixa estimada a partir da média de ${empObj.bairro} e o que você desembolsa no fechamento.</p>
@@ -1963,7 +1964,7 @@ function renderVercelBfcmInsights(container, empObj) {
       <!-- TOPICO: AUDITORIA DIVIDIDA POR TOPICOS -->
       <section class="ark-topic-section space-y-5">
         <div class="ark-topic-header">
-          ${arkNoto3D('1f4ca', '📊', 34)}
+          ${arkVisFig('nota', { notas: criteria.map(c => c.score) }, 'Uma faixa por tópico, na ordem da lista. A mais alta está em verde-limão.')}
           <div>
             <h2 class="ark-topic-title">Análise por tópico</h2>
             <p class="ark-topic-sub">Selecione cada pilar abaixo para inspecionar preço, localização, obra, custos e risco.</p>
@@ -2015,7 +2016,7 @@ function renderVercelBfcmInsights(container, empObj) {
       <!-- TOPICO 3: FINANCIAMENTO, OBRA E RETORNO -->
       <section class="ark-topic-section space-y-5">
         <div class="ark-topic-header">
-          ${arkNoto3D('1f4c8', '📈', 34)}
+          ${arkVisFig('saldo', { anos: state.simPrazoAnos || 30, juros: state.simJurosAa || 10.26, sac: state.simSistema === 'sac' }, 'O que ainda falta pagar do financiamento, ano a ano.')}
           <div>
             <h2 class="ark-topic-title">Financiamento, obra e retorno</h2>
             <p class="ark-topic-sub">Simule Price vs SAC, uso de FGTS e reforma itemizada em tempo real.</p>
@@ -2185,7 +2186,7 @@ function renderVercelBfcmInsights(container, empObj) {
         <!-- TOPICO 4: PONTOS DE ATENCAO & SINAIS FAVORAVEIS -->
         <section class="ark-topic-section space-y-5">
           <div class="ark-topic-header">
-            ${arkNoto3D('1f6e1', '🛡️', 34)}
+            ${arkVisFig('risco')}
             <div>
               <h2 class="ark-topic-title">Riscos e diferenciais identificados</h2>
               <p class="ark-topic-sub">Pontos críticos para verificar antes da assinatura e vantagens competitivas do imóvel.</p>
@@ -2260,7 +2261,7 @@ function renderStagePropostaTab(body) {
   body.innerHTML = `
     <div class="space-y-6">
       <div class="ark-topic-header" style="margin-bottom:4px;">
-        ${arkNoto3D('1f91d', '🤝', 34)}
+        ${arkVisFig('proposta')}
         <div>
           <h2 class="ark-topic-title">Estratégia de proposta &amp; negociação</h2>
           <p class="ark-topic-sub">Calibre o desconto ideal, veja onde a oferta fica na faixa justa e gere o roteiro para WhatsApp.</p>
@@ -2428,7 +2429,7 @@ function renderStageCompareTab(body) {
   body.innerHTML = `
     <div class="space-y-5">
       <div class="ark-topic-header" style="margin-bottom:4px;">
-        ${arkNoto3D('1f4ca', '📊', 34)}
+        ${arkVisFig('comparar')}
         <div>
           <h2 class="ark-topic-title">Comparativo lado a lado</h2>
           <p class="ark-topic-sub">Compare preço/m², custo mensal, retorno TIR e localização entre até 3 finalistas.</p>
@@ -2548,7 +2549,7 @@ function renderStageVisitaTab(body) {
   body.innerHTML = `
     <div class="space-y-6">
       <div class="ark-topic-header" style="margin-bottom:4px;">
-        ${arkNoto3D('1f4dd', '📝', 34)}
+        ${arkVisFig('visita')}
         <div>
           <h2 class="ark-topic-title">Modo visita presencial &amp; recálculo pós-visita</h2>
           <p class="ark-topic-sub">Avalie sol, ruído, vaga e conservação durante a visita — a Ark recalcula o preço justo e a nota na hora.</p>
