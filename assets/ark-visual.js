@@ -213,6 +213,33 @@ const ARK_VIS_FIGURAS = {
       + arkVisTraco('M128 48h384v224h-384zM288 48v72M288 160H128M288 160v40M288 240v32M384 48v56M384 144v128M384 160h128', 1, 3)
       + arkVisTraco('M288 120a40 40 0 0 1 40 40h-40M288 200a40 40 0 0 0 40 40h-40M384 104a40 40 0 0 0-40 40h40', .9, 1.2)
       + [[128, 48], [512, 48], [128, 272], [512, 272], [288, 160], [384, 160]].map(q => arkVisNo(...q, 12)).join('');
+  },
+  // Custo do mês: cada faixa tem a largura da sua parte
+  mensal({ partes }) {
+    const t = partes.reduce((s, v) => s + v, 0) || 1; let x = 0;
+    return partes.map((v, i) => {
+      const w = 640 * v / t, a = x; x += w;
+      return (i === 0 ? arkVisBloco(a, 0, w, 320, VIS.c) + arkVisTraco(arkVisGrade(a, 0, w, 320, 32), .8) : i === 1 ? arkVisBloco(a, 0, w, 320, VIS.l) + arkVisPontos(Math.round(w * 1.3), 12, r => [a + 1 + r() * Math.max(1, w - 4), r() * 316]) : arkVisTraco(arkVisGrade(a, 0, w, 320, 8), .55))
+        + arkVisTraco(`M${a.toFixed(1)} 0V320`, i ? 1 : 0, 2) + (i ? arkVisNo(a, 90 + i * 70, 13) : '');
+    }).join('');
+  },
+  // Faixa justa em limão; as linhas são a abertura, o preço justo e o pedido
+  faixa({ min, max, alvo, pedido, abre }) {
+    const v = [min, max, alvo, pedido, abre], a = Math.min(...v), b = Math.max(...v), X = q => 70 + (q - a) / (b - a || 1) * 500, l = X(min), w = Math.max(6, X(max) - l);
+    return arkVisTraco(arkVisGrade(0, 0, 640, 320, 16), .24) + arkVisBloco(l, 60, w, 200, VIS.l) + arkVisPontos(Math.round(w * 1.4), 19, r => [l + 1 + r() * (w - 4), 62 + r() * 194]) + arkVisTraco(`M${l} 60h${w}v200h${-w}z`, 1, 1.5)
+      + arkVisTraco('M0 160H640', 1, 1.5) + arkVisTraco(`M${X(abre)} 60V260`, .9, 1.5, 'stroke-dasharray="5 5"') + arkVisTraco(`M${X(pedido)} 0V320`, 1, 2) + arkVisNo(X(abre), 160, 12) + arkVisNo(X(pedido), 160, 16)
+      + arkVisTraco(arkVisQuadrados(X(alvo), 160, 12, 48, 6), .8) + arkVisNo(X(alvo), 160, 18);
+  },
+  // Um mês de diárias: em limão, as noites ocupadas
+  estadia({ pct = 60 } = {}) {
+    const n = Math.round(30 * pct / 100); let s = '';
+    for (let i = 0; i < 30; i++) { const x = (i % 10) * 64, y = Math.floor(i / 10) * 106.7; if (i < n) s += arkVisBloco(x, y, 64, 106.7, VIS.l) + arkVisPontos(26, i + 3, r => [x + 5 + r() * 52, y + 5 + r() * 94]); }
+    return s + arkVisTraco(arkVisGrade(0, 0, 640, 320.1, 64).replace(/M0 \d+(\.\d+)?h640/g, '') + 'M0 106.7H640M0 213.4H640', 1, 1.5) + arkVisNo((n % 10) * 64, Math.floor(n / 10) * 106.7, 14);
+  },
+  // Documentos: folhas empilhadas e o selo
+  papel() {
+    const folha = (x, y, cor) => { let l = ''; for (let k = 26; k < 210; k += 12) l += `M${x + 20} ${y + k}h${k % 36 === 2 ? 90 : 150}`; return arkVisBloco(x, y, 190, 240, cor) + arkVisTraco(l, .6) + arkVisTraco(`M${x} ${y}h190v240h-190z`, 1, 1.5) + arkVisNo(x, y, 10) + arkVisNo(x + 190, y + 240, 10); };
+    return arkVisTraco(arkVisGrade(0, 0, 640, 320, 32), .28) + folha(150, 24, VIS.c) + folha(215, 40, '#fff') + folha(280, 56, '#fff') + arkVisBloco(400, 200, 110, 80, VIS.l) + arkVisTraco(arkVisQuadrados(455, 240, 5, 34, 6), .9) + arkVisTraco('M400 200h110v80h-110z', 1, 1.5);
   }
 };
 
@@ -220,6 +247,21 @@ function arkVisFig(tipo, dados, legenda = '') {
   const svg = `<svg viewBox="0 0 640 320" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${ARK_VIS_FIGURAS[tipo](dados)}</svg>`;
   return `<figure class="ark-vis-fig"><div class="ark-vis-quadro">${svg}</div>${legenda ? `<figcaption>${legenda}</figcaption>` : ''}</figure>`;
 }
+
+/* ============ BLOCOS DO RELATÓRIO ============
+   Todo item do relatório usa estas peças: número grande, linhas finas e texto corrido. */
+const relNum = (valor, un = '', id = '') => `<p class="rel-num"${id ? ` id="${id}"` : ''}>${valor}${un ? `<small>${un}</small>` : ''}</p>`;
+const relLinhas = ls => `<dl class="rel-linhas">${ls.filter(Boolean).map(([k, v, forte]) => `<div${forte ? ' class="is-forte"' : ''}><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
+const relLista = (ls, cls = '') => `<ul class="rel-lista ${cls}">${ls.map(t => `<li>${t}</li>`).join('')}</ul>`;
+const relOpcoes = (ls, rotulo) => `<div class="rel-opcoes" role="group" aria-label="${rotulo}">${ls.map(([t, acao, on]) => `<button type="button" class="${on ? 'is-active' : ''}" aria-pressed="${!!on}" onclick="${acao}">${t}</button>`).join('')}</div>`;
+function relConta({ titulo, valor, un, id, linhas, texto, mais }) {
+  return `<div class="rel-conta"><div><h3>${titulo}</h3>${valor ? relNum(valor, un, id) : ''}</div><div>${linhas ? relLinhas(linhas) : ''}${texto ? `<p>${texto}</p>` : ''}${mais || ''}</div></div>`;
+}
+function relCabeca(fig, titulo, sub) {
+  return `<div class="ark-topic-header">${fig}<div><h2 class="ark-topic-title">${titulo}</h2>${sub ? `<p class="ark-topic-sub">${sub}</p>` : ''}</div></div>`;
+}
+/* Recorte quadrado do centro da ilustração, para listas */
+const arkVisMini = (tipo, dados) => `<span class="rel-mini" aria-hidden="true"><svg viewBox="230 70 180 180">${ARK_VIS_FIGURAS[tipo](dados)}</svg></span>`;
 
 /* Faixa de abertura do relatório e do painel: a mesma malha da tela inicial, em tira */
 function arkVisFaixa() {
