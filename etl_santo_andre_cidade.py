@@ -402,82 +402,8 @@ CITY_FLAGSHIP_POIS: List[Dict[str, Any]] = [
     },
 ]
 
-# 6 Distritos Policiais Reais de Santo André (SSP-SP 2024 vs 2025)
-SAFETY_DPS: Dict[str, Dict[str, Any]] = {
-    "1DP": {
-        "id": "1DP", "nome": "1º DP Santo André (Centro / V. Assunção / V. Bastos)",
-        "jurisdicao": "Centro, Vila Assunção, Vila Bastos, Casa Branca, Paraíso, Vila Gilda, Vila Alzira",
-        "base": "10º BPM/M + Base GCM Parque Central / Paço",
-        "seg_score": 81, "roubo_veic_24": 198, "roubo_veic_25": 134, "delta_rv": -32.3,
-        "furto_veic_24": 710, "furto_veic_25": 602, "delta_fv": -15.2,
-        "outros_roubos_24": 1120, "outros_roubos_25": 948, "delta_or": -15.4,
-        "destaque": "Forte patrulhamento PM/GCM e câmeras COI no eixo Centro–Parque Central (-32,3% roubo veículos).",
-    },
-    "2DP": {
-        "id": "2DP", "nome": "2º DP Santo André (2º Subdistrito / Pq. das Nações / Utinga)",
-        "jurisdicao": "Parque das Nações, Utinga, Santa Terezinha, Camilópolis, Vila Metalúrgica, Pq. Jaçatuba, Pq. Novo Oratório",
-        "base": "41º BPM/M + Base Comunitária R. Oratório / Pq. Criança",
-        "seg_score": 76, "roubo_veic_24": 268, "roubo_veic_25": 186, "delta_rv": -30.6,
-        "furto_veic_24": 880, "furto_veic_25": 772, "delta_fv": -12.3,
-        "outros_roubos_24": 1185, "outros_roubos_25": 1030, "delta_or": -13.1,
-        "destaque": "Queda expressiva de -30,6% em roubos de veículos no 2º Subdistrito; atenção redobrada na Av. dos Estados à noite.",
-    },
-    "3DP": {
-        "id": "3DP", "nome": "3º DP Santo André (Vila Pires / Homero Thon / Humaitá)",
-        "jurisdicao": "Vila Pires, Vila Humaitá, Vila Homero Thon, Jardim Alvorada, Jardim Stella, Vila Suíça, Parque Marajoara",
-        "base": "10º BPM/M 2ª Cia + Base GCM Av. Cap. Mário Toledo",
-        "seg_score": 74, "roubo_veic_24": 224, "roubo_veic_25": 155, "delta_rv": -30.8,
-        "furto_veic_24": 640, "furto_veic_25": 566, "delta_fv": -11.6,
-        "outros_roubos_24": 980, "outros_roubos_25": 852, "delta_or": -13.1,
-        "destaque": "Eixo comercial da Av. Cap. Mário Toledo e Atrium Shopping com redução de -30,8% em roubo de veículos.",
-    },
-    "4DP": {
-        "id": "4DP", "nome": "4º DP Santo André (Jardim / Campestre / Bela Vista / Guiomar)",
-        "jurisdicao": "Jardim, Campestre, Jardim Bela Vista, Vila Guiomar, Vila Floresta, Vila Valparaíso, Vila Scarpelli, Vila Palmares",
-        "base": "10º BPM/M 1ª Cia + Base GCM Parque Celso Daniel",
-        "seg_score": 86, "roubo_veic_24": 176, "roubo_veic_25": 116, "delta_rv": -34.1,
-        "furto_veic_24": 685, "furto_veic_25": 574, "delta_fv": -16.2,
-        "outros_roubos_24": 860, "outros_roubos_25": 718, "delta_or": -16.5,
-        "destaque": "Maior índice de segurança urbana de Santo André (86/100) com monitoramento inteligente e -34,1% em roubo de veículos.",
-    },
-    "5DP": {
-        "id": "5DP", "nome": "5º DP Santo André (Pq. João Ramalho / Curuçá / Capuava)",
-        "jurisdicao": "Parque João Ramalho, Parque Capuava, Parque Erasmo Assunção, Vila Curuçá, Jardim Santo Antônio, Parque Oratório, Vila Lucinda",
-        "base": "41º BPM/M 3ª Cia + GCM Regional Leste",
-        "seg_score": 72, "roubo_veic_24": 218, "roubo_veic_25": 152, "delta_rv": -30.3,
-        "furto_veic_24": 692, "furto_veic_25": 608, "delta_fv": -12.1,
-        "outros_roubos_24": 970, "outros_roubos_25": 844, "delta_or": -13.0,
-        "destaque": "Monitoramento reforçado no corredor Av. das Nações e Parque Capuava, com redução de -30,3% em roubos de veículos.",
-    },
-    "6DP": {
-        "id": "6DP", "nome": "6º DP Santo André (Cidade São Jorge / Vila Luzita / Sul)",
-        "jurisdicao": "Cidade São Jorge, Condomínio Maracanã, Jardim Santo André, Jardim Cristiane, Jardim Irene, Recreio da Borda do Campo, Miami/Riviera",
-        "base": "10º BPM/M 3ª Cia + Base GCM Terminal Vila Luzita",
-        "seg_score": 69, "roubo_veic_24": 220, "roubo_veic_25": 149, "delta_rv": -32.3,
-        "furto_veic_24": 640, "furto_veic_25": 568, "delta_fv": -11.3,
-        "outros_roubos_24": 930, "outros_roubos_25": 819, "delta_or": -11.9,
-        "destaque": "Reforço na região sul / eixo Estrada do Pedroso e Terminal Vila Luzita com queda de -32,3% em roubo de veículos.",
-    },
-}
-
-BAIRRO_DP_MAP: Dict[str, str] = {
-    "Vila Assunção": "1DP", "Centro": "1DP", "Vila Bastos": "1DP", "Casa Branca": "1DP",
-    "Paraíso": "1DP", "Vila Gilda": "1DP", "Vila Alzira": "1DP", "Vila Helena": "1DP",
-    "Parque das Nações": "2DP", "Vila Metalúrgica": "2DP", "Vila Camilópolis": "2DP",
-    "Santa Terezinha": "2DP", "Parque Jaçatuba": "2DP", "Parque Novo Oratório": "2DP",
-    "Vila Pires": "3DP", "Vila Humaitá": "3DP", "Vila Homero Thon": "3DP", "Jardim Alvorada": "3DP",
-    "Jardim Stella": "3DP", "Vila Suíça": "3DP", "Parque Marajoara": "3DP", "Jardim do Estádio": "3DP",
-    "Vila Linda": "3DP", "Jardim Ipanema": "3DP", "Jardim Cristiane": "3DP", "Jardim Las Vegas": "3DP",
-    "Jardim": "4DP", "Campestre": "4DP", "Jardim Bela Vista": "4DP", "Vila Guiomar": "4DP",
-    "Vila Floresta": "4DP", "Vila Valparaíso": "4DP", "Vila Scarpelli": "4DP", "Vila Palmares": "4DP",
-    "Jardim Santa Cristina": "4DP",
-    "Parque João Ramalho": "5DP", "Parque Capuava": "5DP", "Parque Erasmo Assunção": "5DP",
-    "Vila Curuçá": "5DP", "Jardim Santo Antônio": "5DP", "Parque Oratório": "5DP",
-    "Vila Lucinda": "5DP", "Vila João Ramalho": "5DP", "Jardim Alzira Franco": "5DP",
-    "Cidade São Jorge": "6DP", "Condomínio Maracanã": "6DP", "Jardim Santo André CDHU": "6DP",
-    "Jardim Santo André": "6DP", "Recreio da Borda do Campo": "6DP", "Miami / Riviera": "6DP",
-    "Sítio dos Vianas": "6DP", "Jardim Telles de Menezes": "6DP", "Jardim Cipreste": "6DP",
-}
+# Nota neutra: a segurança por bairro entra depois, em etl_seguranca_bairros.py (dados da SSP-SP)
+SEG_NEUTRA = 75
 
 # Pontos e corredores reais de risco de alagamento (Defesa Civil / SEMASA Santo André)
 FLOOD_ZONES_GEO: List[Dict[str, Any]] = [
@@ -972,7 +898,7 @@ def build_santo_andre_city_dataset() -> Dict[str, Any]:
             pass
     print(f"   → OSM footprints: {len(osm_blds_global)} | Comércios verificados: {len(comercios_verified)}")
 
-    print("4/5 Montando geometria dos bairros, prédios 3D OSM+CNEFE, segurança por DP, alagamento e CPTM...")
+    print("4/5 Montando geometria dos bairros, prédios 3D OSM+CNEFE, alagamento e CPTM...")
     bairros_list: List[Dict[str, Any]] = []
     details_by_slug: Dict[str, Dict[str, Any]] = {}
     total_city_buildings = 0
@@ -1018,7 +944,6 @@ def build_santo_andre_city_dataset() -> Dict[str, Any]:
 
         slug = slugify(bnm)
         is_hd = bnm == "Vila Assunção"
-        dp_id = BAIRRO_DP_MAP.get(bnm, "1DP")
         commute = compute_commute_profile(lat0, lon0)
         b_flood_center, b_noise_center = compute_flood_and_noise(lat0, lon0)
         osm_poly_here = 0
@@ -1176,7 +1101,6 @@ def build_santo_andre_city_dataset() -> Dict[str, Any]:
             vert_cnt = 0
             score_sum = 0
             used_osm_ids = set()
-            dp_seg_bonus = (SAFETY_DPS[dp_id]["seg_score"] - 75) * 0.25
 
             for idx_b, (addr, lx, ly, la, lo, rc, cc, cset, is_vert) in enumerate(chosen_blds):
                 sm = setor_meta.get(cset, {"renda": renda, "vac": vac})
@@ -1231,7 +1155,7 @@ def build_santo_andre_city_dataset() -> Dict[str, Any]:
                 b_flood, b_noise = compute_flood_and_noise(la, lo)
                 min_poi_d = min((math.hypot(lx - hh[0], ly - hh[1]) for hh in h_list), default=450.0)
                 s_walk = max(48, min(96, int(round(94 - min_poi_d / 18.0))))
-                s_viz = max(45, min(96, int(round(52 + min(40, (b_renda - 2500) / 220.0) - max(0, b_vac - 12) * 0.6 + dp_seg_bonus))))
+                s_viz = max(45, min(96, int(round(52 + min(40, (b_renda - 2500) / 220.0) - max(0, b_vac - 12) * 0.6))))
                 penalty = b_flood * 5 + (3 if b_noise == 2 else 0)
                 score = max(42, min(98, int(round(s_walk * 0.45 + s_viz * 0.55 - penalty))))
                 score_sum += score
@@ -1267,7 +1191,7 @@ def build_santo_andre_city_dataset() -> Dict[str, Any]:
                         vert_cnt += 1
                     h_m = round(max(6.4, olvls * 3.2) if olvls >= 2 else 7.2, 1)
                     b_flood, b_noise = compute_flood_and_noise(ola, olo)
-                    b_score = max(50, min(95, int(round(74 + dp_seg_bonus - b_flood * 5 - (3 if b_noise == 2 else 0)))))
+                    b_score = max(50, min(95, int(round(74 - b_flood * 5 - (3 if b_noise == 2 else 0)))))
                     score_sum += b_score
                     label_osm = (onm or f"Edificação OSM · {bnm}")[:52]
                     bc_list.append([lx, ly, h_m, 12.0, 10.0, 0.0, 0 if is_v_osm else 2, max(1, olvls * 4) if is_v_osm else 1, renda, vac, preco_m2, alug_m2, b_score, label_osm, None, osm_poly_flat, b_flood, b_noise])
@@ -1352,8 +1276,7 @@ def build_santo_andre_city_dataset() -> Dict[str, Any]:
             "saleBlds": n_sale_b, "saleUnits": n_sale_u,
             "hd": is_hd,
             "osmBlds": osm_poly_here,
-            "dp": dp_id,
-            "seg": SAFETY_DPS[dp_id]["seg_score"],
+            "seg": SEG_NEUTRA,
             "flood": b_flood_center,
             "noise": b_noise_center,
             "commute": commute,
@@ -1411,7 +1334,6 @@ def build_santo_andre_city_dataset() -> Dict[str, Any]:
         },
         "cats": CAT_ORDER,
         "safety": va_data["safety"],
-        "safety_dps": SAFETY_DPS,
         "flood_zones": flood_zones_packed,
         "transit": transit_packed,
         "market": va_data["market"],

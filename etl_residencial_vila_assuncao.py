@@ -723,28 +723,10 @@ RESIDENTIAL_LISTINGS_CATALOG: Dict[str, Dict[str, Any]] = {
     },
 }
 
-# Dados oficiais SSP-SP / Prefeitura de Santo André (Boletim Fev/2026: 2024 vs 2025)
-SAFETY_DATA_SSP = {
-    "fonte": "SSP-SP / Prefeitura de Santo André (Balanço Anual 2024 vs 2025)",
-    "jurisdicao_local": "1º DP Santo André · Patrulhamento PM + Base GCM Parque Central",
-    "resumo_executivo": "Santo André registrou queda consistente em todos os principais crimes patrimoniais em 2025, com -31,5% em roubos de veículos e +23% em prisões efetuadas.",
-    "indicadores": [
-        {"label": "Roubo de Veículos", "v2024": 1304, "v2025": 892, "delta_pct": -31.5},
-        {"label": "Furto de Veículos", "v2024": 4247, "v2025": 3690, "delta_pct": -13.1},
-        {"label": "Outros Roubos", "v2024": 6045, "v2025": 5211, "delta_pct": -13.8},
-        {"label": "Outros Furtos", "v2024": 9302, "v2025": 8862, "delta_pct": -4.7},
-        {"label": "Tentativas de Homicídio", "v2024": 43, "v2025": 38, "delta_pct": -11.6},
-        {"label": "Roubo de Carga", "v2024": 102, "v2025": 66, "delta_pct": -35.3},
-    ],
-    "produtividade": {
-        "prisoes_2025": 1567,
-        "prisoes_delta_pct": 23.8,
-        "flagrantes_2025": 1053,
-        "flagrantes_delta_pct": 25.4,
-        "inqueritos_2025": 5668,
-        "inqueritos_delta_pct": 35.0,
-    },
-}
+# Totais da cidade (SSP-SP), com período e fonte
+SAFETY_DATA_SSP = json.loads(
+    (Path(__file__).resolve().parent / "fontes" / "seguranca_cidade_santo_andre.json").read_text(encoding="utf-8")
+)
 
 # Referência de mercado imobiliário residencial (Vila Assunção)
 MARKET_DATA = {

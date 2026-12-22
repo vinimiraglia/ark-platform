@@ -98,6 +98,7 @@ jobs:
           python3 etl_precos_bairros.py --baixar
           python3 atualizar_base_imobiliaria.py ${GEO_FLAG} ${VRSYNC_ARGS}
           python3 enriquecer_dados_santo_andre.py
+          python3 etl_seguranca_bairros.py
           python3 build_insights_data.py
 
       - name: Conferir a base nova
@@ -128,7 +129,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -u -- fontes vila_assuncao_3d.html assets catalogo_imobiliario_santo_andre.json geocoding_empreendimentos_cache.json relevo_srtm_cache.json
+          git add -u -- fontes vila_assuncao_3d.html map-base.html assets catalogo_imobiliario_santo_andre.json geocoding_empreendimentos_cache.json relevo_srtm_cache.json
           if git diff --cached --quiet; then
             echo "A base não mudou neste mês." >> "$GITHUB_STEP_SUMMARY"
             exit 0

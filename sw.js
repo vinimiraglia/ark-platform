@@ -2,7 +2,7 @@
 // Páginas HTML: rede primeiro (sempre a versão mais nova), cache só se estiver offline.
 // Demais arquivos do próprio site (JS, CSS, JSON, imagens): responde do cache e atualiza em segundo plano.
 // As APIs (/api/) e arquivos de outros domínios nunca passam por aqui.
-const CACHE_NAME = 'ark-v26-1';
+const CACHE_NAME = 'ark-v26-2';
 const CORE_ASSETS = ['manifest.webmanifest'];
 
 self.addEventListener('install', event => {

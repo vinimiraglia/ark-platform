@@ -11,6 +11,7 @@ RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ))
 import base_3d  # noqa: E402
 import build_insights_data  # noqa: E402
+import etl_seguranca_bairros  # noqa: E402
 
 BASE = {"bairros": [{"slug": str(i)} for i in range(10)], "empreendimentos_reais": []}
 
@@ -62,6 +63,20 @@ class Base3D(unittest.TestCase):
                 self.assertTrue(b["pm2Fonte"])
         self.assertGreater(len({b["pm2"] for b in dados["bairros"]}), 45)
         self.assertLessEqual(dados["fipezap"]["serie"][-1][0], dados["fipezap"]["ultimo"]["ym"])
+
+    def test_todo_bairro_tem_ocorrencias(self):
+        dados = json.loads((RAIZ / "assets" / "ark-data.json").read_text(encoding="utf-8"))
+        for b in dados["bairros"]:
+            with self.subTest(b["name"]):
+                self.assertGreater(b["regN"], 0)
+                self.assertGreater(b["regMil"], 0)
+                self.assertTrue(1 <= b["regPos"] <= len(dados["bairros"]))
+
+    def test_seguranca_pode_rodar_de_novo_sem_mudar_a_base(self):
+        dados = base_3d.ler_base()
+        antes = json.dumps(dados, sort_keys=True)
+        etl_seguranca_bairros.aplicar(dados)
+        self.assertEqual(json.dumps(dados, sort_keys=True), antes)
 
     def test_rotinas_nao_citam_index_html(self):
         for nome in ("atualizar_base_imobiliaria.py", "enriquecer_dados_santo_andre.py", "build_insights_data.py"):

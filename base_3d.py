@@ -67,4 +67,9 @@ def gravar_base(dados: Dict[str, Any], pagina: Path = PAGINA_BASE) -> None:
     arquivo = pagina.parent / caminho
     arquivo.write_text(_PREFIXO + corpo + ";\n", encoding="utf-8")
     versao = hashlib.md5(arquivo.read_bytes()).hexdigest()[:10]
-    pagina.write_text(re.sub(re.escape(caminho) + r"(\?v=[0-9a-f]+)?", f"{caminho}?v={versao}", html), encoding="utf-8")
+    # map-base.html usa o mesmo arquivo: o ?v= muda em todas as páginas que apontam para ele
+    for p in pagina.parent.glob("*.html"):
+        txt = p.read_text(encoding="utf-8")
+        novo = re.sub(re.escape(caminho) + r"(\?v=[0-9a-f]+)?", f"{caminho}?v={versao}", txt)
+        if novo != txt:
+            p.write_text(novo, encoding="utf-8")
