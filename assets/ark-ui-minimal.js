@@ -510,15 +510,87 @@ function getArkPropertyCallouts(emp) {
   return { primary, secondary };
 }
 
+let arkXHomeTab = 'feed'; // 'feed' | 'mapa' | 'salvos'
+
+function setArkXHomeTab(tab) {
+  arkXHomeTab = (tab === 'mapa' || tab === 'salvos') ? tab : 'feed';
+  document.querySelectorAll('[data-x-home-tab]').forEach(btn => {
+    const on = btn.getAttribute('data-x-home-tab') === arkXHomeTab;
+    btn.classList.toggle('is-active', on);
+    btn.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  document.querySelectorAll('[data-x-nav]').forEach(btn => {
+    const k = btn.getAttribute('data-x-nav');
+    const on = (arkXHomeTab === 'feed' && k === 'home') || (arkXHomeTab === 'mapa' && k === 'map2d') || (arkXHomeTab === 'salvos' && k === 'saved');
+    btn.classList.toggle('is-active', on);
+  });
+  document.querySelectorAll('[data-x-mb]').forEach(btn => {
+    const k = btn.getAttribute('data-x-mb');
+    const on = (arkXHomeTab === 'salvos' && k === 'salvos') || (arkXHomeTab !== 'salvos' && k === 'home');
+    btn.classList.toggle('is-active', on);
+  });
+  const mapPost = document.getElementById('x-home-map-post');
+  const cardsWrap = document.getElementById('ark-home-cards-wrap');
+  const pillars = document.getElementById('x-home-pillars-feed');
+  if (mapPost) mapPost.classList.toggle('hidden', arkXHomeTab === 'salvos');
+  if (cardsWrap) cardsWrap.classList.toggle('hidden', arkXHomeTab === 'mapa');
+  if (pillars) pillars.classList.toggle('hidden', arkXHomeTab === 'salvos');
+  renderBfcmQuickPicks();
+  if (arkXHomeTab !== 'salvos' && typeof arkVisDesenhar === 'function') requestAnimationFrame(arkVisDesenhar);
+  if (typeof window !== 'undefined' && window.scrollY > 80) window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function toggleArkXCardSave(ev, empIdx) {
+  if (ev) { ev.stopPropagation(); ev.preventDefault(); }
+  const emp = DATA?.emps?.[empIdx];
+  if (!emp) return;
+  const id = getArkStableEmpId(emp);
+  const cur = new Set(loadSavedPropIds());
+  if (cur.has(id)) cur.delete(id); else cur.add(id);
+  try { localStorage.setItem('ark_saved_props_v1', JSON.stringify([...cur])); } catch (_) {}
+  renderBfcmQuickPicks();
+  if (typeof showToast === 'function') showToast(cur.has(id) ? 'Salvo na sua lista' : 'Removido dos salvos');
+}
+
+function renderArkXHomeTrends() {
+  const host = document.getElementById('x-home-trends-list');
+  if (!host || !DATA || !Array.isArray(DATA.bairros)) return;
+  const esc = ArkRegras.escapar;
+  const top = [...DATA.bairros]
+    .filter(b => (b.pm2Ref || b.pm2) > 0)
+    .sort((a, b) => (b.pm2Ref || b.pm2) - (a.pm2Ref || a.pm2))
+    .slice(0, 5);
+  host.innerHTML = top.map((b, i) => `
+    <button type="button" class="x-trend-item" onclick="enterDashboard(); selectBairro('${esc(b.slug)}'); window.scrollTo(0, 0);">
+      <span class="x-trend-kicker">${i + 1} · Santo André · m² em destaque</span>
+      <strong class="x-trend-name">${esc(b.name)}</strong>
+      <span class="x-trend-sub">${fmtBRL(b.pm2Ref || b.pm2)}/m²${b.alug ? ` · Aluguel R$ ${Number(b.alug).toFixed(0)}/m²` : ''}</span>
+    </button>
+  `).join('');
+}
+
 function renderBfcmQuickPicks() {
   const track = document.getElementById('ark-home-cards-track');
   if (!track || !DATA || !Array.isArray(DATA.emps)) return;
   updateArkHomeTabCounts();
   arkVisMontar();
   arkVisRenderMapa();
+  renderArkXHomeTrends();
+
+  const savedIds = loadSavedPropIds();
+  const savedSet = new Set(savedIds);
+  const savedBadge = document.getElementById('x-nav-saved-badge');
+  if (savedBadge) {
+    savedBadge.textContent = String(savedIds.length);
+    savedBadge.classList.toggle('hidden', savedIds.length === 0);
+  }
 
   let resolved = [];
-  if (arkHomeCityFilter) {
+  if (arkXHomeTab === 'salvos') {
+    resolved = DATA.emps
+      .map((emp, idx) => ({ emp, idx }))
+      .filter(({ emp }) => savedSet.has(getArkStableEmpId(emp)));
+  } else if (arkHomeCityFilter) {
     const needle = arkHomeCityFilter.toLowerCase();
     resolved = DATA.emps
       .map((emp, idx) => ({ emp, idx }))
@@ -532,28 +604,50 @@ function renderBfcmQuickPicks() {
       .slice(0, 8);
   }
 
-  if (!resolved.length) {
+  if (!resolved.length && arkXHomeTab !== 'salvos') {
     resolved = DATA.emps.slice(0, 8).map((emp, idx) => ({ emp, idx }));
   }
 
-  const savedSet = new Set(loadSavedPropIds());
+  if (!resolved.length && arkXHomeTab === 'salvos') {
+    track.innerHTML = `<div class="x-empty-feed"><strong>Nenhum imóvel salvo ainda</strong><p>Toque no ícone de salvar em qualquer imóvel do feed ou da análise para acompanhar sua lista aqui.</p><button type="button" class="x-submit-pill" onclick="setArkXHomeTab('feed')">Explorar imóveis</button></div>`;
+    return;
+  }
+
+  const verifiedSvg = '<svg class="x-verified" viewBox="0 0 24 24" aria-hidden="true"><path fill="#1D9BF0" d="M22.25 12c0-1.43-.88-2.67-2.19-3.34.46-1.39.2-2.9-.81-3.91s-2.52-1.27-3.91-.81c-.66-1.31-1.91-2.19-3.34-2.19s-2.67.88-3.33 2.19c-1.4-.46-2.91-.2-3.92.81s-1.26 2.52-.8 3.91c-1.31.67-2.2 1.91-2.2 3.34s.89 2.67 2.2 3.34c-.46 1.39-.21 2.9.8 3.91s2.52 1.26 3.91.81c.67 1.31 1.91 2.19 3.34 2.19s2.68-.88 3.34-2.19c1.39.45 2.9.2 3.91-.81s1.27-2.52.81-3.91c1.31-.67 2.19-1.91 2.19-3.34zm-11.71 4.2L6.8 12.46l1.41-1.42 2.26 2.26 4.8-5.23 1.47 1.36-6.2 6.77z"/></svg>';
+
   track.innerHTML = resolved.map(({ emp, idx }) => {
     const esc = ArkRegras.escapar;
     const nome = (emp.nome || '').replace(/\s*\(QA\s*#\d+\)/i, '').trim();
     const foto = getPropertyPhotos(emp)[0];
     const d = Math.round(emp.delta || 0);
-    const cor = d > 10 ? '#C2410C' : d >= -5 ? ARK_VIS.rampa[1] : ARK_VIS.rampa[2];
-    const txt = Math.abs(d) <= 3 ? 'Na média da região' : `${Math.abs(d)}% ${d > 0 ? 'acima' : 'abaixo'} da média da região`;
+    const isSaved = savedSet.has(getArkStableEmpId(emp));
+    const cor = d > 10 ? '#F4212E' : d <= -4 ? '#00BA7C' : '#1D9BF0';
+    const txt = Math.abs(d) <= 3 ? 'Na média do bairro' : `${Math.abs(d)}% ${d > 0 ? 'acima' : 'abaixo'} da média`;
+    const initials = (emp.bairro || nome || 'AK').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+    const handle = '@' + String(emp.bairro || 'santoandre').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '');
+    const est = typeof estLabel === 'function' ? estLabel(emp.est) : '';
     return `
-      <button type="button" class="ark-vis-card" onclick="openFeaturedProperty(${idx})">
-        ${foto ? `<span class="ark-vis-foto"><img src="${foto.src}" data-orig-src="${foto.origSrc || foto.src}" onerror="arkImgFallback(this)" alt="" loading="lazy">${foto.ilustrativa ? '<span class="ark-vis-selo">Imagem ilustrativa</span>' : ''}</span>` : '<span class="ark-vis-foto">Sem foto no anúncio</span>'}
-        <span class="ark-vis-card-corpo">
-          <span class="ark-vis-card-local">${savedSet.has(getArkStableEmpId(emp)) ? '★ ' : ''}${esc(emp.bairro || '')}${emp.m2Min ? ` · ${emp.m2Min} m²` : ''}</span>
-          <span class="ark-vis-card-nome">${esc(nome)}</span>
-          <span class="ark-vis-card-preco">${fmtBRL(emp.preco)}</span>
-          <span class="ark-vis-card-media"><i style="background:${cor}"></i>${txt}</span>
-        </span>
-      </button>
+      <article class="x-post x-prop-post ark-vis-card" role="button" tabindex="0" onclick="openFeaturedProperty(${idx})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openFeaturedProperty(${idx});}">
+        <div class="x-post-avatar" aria-hidden="true">${esc(initials)}</div>
+        <div class="x-post-body">
+          <div class="x-post-head">
+            <strong class="x-post-author">${esc(nome)}</strong>
+            ${verifiedSvg}
+            <span class="x-post-meta">${esc(handle)}${emp.m2Min ? ` · ${emp.m2Min} m²` : ''}${est ? ` · ${esc(est)}` : ''}</span>
+          </div>
+          <p class="x-post-text"><strong>${fmtBRL(emp.preco)}</strong> · ${fmtBRL(emp.pm2)}/m² — <span style="color:${cor};font-weight:600">${txt}</span> em ${esc(emp.bairro || 'Santo André')}.</p>
+          ${foto ? `<div class="x-post-media"><img src="${foto.src}" data-orig-src="${foto.origSrc || foto.src}" onerror="arkImgFallback(this)" alt="${esc(nome)}" loading="lazy">${foto.ilustrativa ? '<span class="ark-vis-selo">Imagem ilustrativa</span>' : ''}</div>` : ''}
+          <div class="x-post-actions">
+            <span class="x-act-stat"><span class="x-act-dot" style="background:${cor}"></span>${fmtBRL(emp.pm2)}/m²</span>
+            <span class="x-act-stat">${emp.m2Min ? `${emp.m2Min} m²` : '—'}</span>
+            <button type="button" class="x-act-btn ${isSaved ? 'is-saved' : ''}" onclick="toggleArkXCardSave(event, ${idx})" aria-label="${isSaved ? 'Remover dos salvos' : 'Salvar imóvel'}">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="${isSaved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.9"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z"/></svg>
+              <span>${isSaved ? 'Salvo' : 'Salvar'}</span>
+            </button>
+            <span class="x-act-open">Auditoria →</span>
+          </div>
+        </div>
+      </article>
     `;
   }).join('');
 }

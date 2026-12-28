@@ -3173,7 +3173,7 @@
     }
   </style>
   <link rel="stylesheet" href="assets/ark-v8.css?v=24.0" />
-  <link rel="stylesheet" href="assets/ark-visual.css?v=31.0" />
+  <link rel="stylesheet" href="assets/ark-visual.css?v=32.0" />
 </head>
 <body class="bg-white text-[#222222]">
   <!-- MOBILE SIDEBAR SHEET -->
@@ -3237,141 +3237,241 @@
     </div>
   </div>
 
-  <!-- ============ TELA INICIAL — AIRBNB MODERN WHITE ============ -->
-  <section id="url-home-view" class="relative w-full text-[#222222]">
-    <!-- Minimal Logo-Only Top Bar -->
-    <header class="bfcm-nav">
-      <div class="bfcm-nav-inner">
-        <button type="button" onclick="resetBfcmHomeView()" class="inline-flex items-center gap-2 cursor-pointer group shrink-0" title="Ark · Início">
-          <span data-ark-vis="logo" class="inline-flex"></span>
-          <span class="text-[19px] font-bold tracking-[-0.03em] leading-none text-[#111111]">ark</span>
-        </button>
-        <button type="button" onclick="enterDashboard(); window.scrollTo(0, 0)" class="ark-vis-botao">Painel dos bairros</button>
-      </div>
-    </header>
+  <!-- ============ TELA INICIAL — LAYOUT X (3 COLUNAS + FEED + COMPOSER) ============ -->
+  <section id="url-home-view" class="relative w-full text-[#0F1419] x-app-view">
+    <div class="x-shell x-home-shell">
+      <!-- COLUNA ESQUERDA: NAVEGAÇÃO LATERAL FIXA ESTILO X -->
+      <aside class="x-left-rail" aria-label="Navegação principal">
+        <div class="x-left-rail-inner">
+          <button type="button" onclick="resetBfcmHomeView()" class="x-brand-btn" title="Ark · Início" aria-label="Ark Início">
+            <span data-ark-vis="logo" class="inline-flex"></span>
+            <span class="x-brand-word">ark</span>
+          </button>
 
-    <!-- Clean White Editorial Hero + Centered Search Pill Bar + Enlarged Property Cards -->
-    <div class="bfcm-hero-stage">
-      <div class="ark-home-hero-center">
-        <h1 id="home-hero-title" class="bfcm-title">
-          <span>Audite qualquer imóvel.</span>
-          <span class="ark-title-muted">Decida com dados antes da proposta.</span>
-        </h1>
+          <nav class="x-nav-list" aria-label="Seções">
+            <button type="button" class="x-nav-item is-active" data-x-nav="home" onclick="setArkXHomeTab('feed'); window.scrollTo({top:0,behavior:'smooth'});">
+              <span class="x-nav-ico" data-reicon="home-trend" data-reicon-size="23"></span>
+              <span class="x-nav-lbl">Início</span>
+            </button>
+            <button type="button" class="x-nav-item" data-x-nav="explore" onclick="enterDashboard(); window.scrollTo(0, 0);">
+              <span class="x-nav-ico" data-reicon="map" data-reicon-size="23"></span>
+              <span class="x-nav-lbl">Bairros</span>
+            </button>
+            <button type="button" class="x-nav-item" data-x-nav="saved" onclick="setArkXHomeTab('salvos'); window.scrollTo({top:0,behavior:'smooth'});">
+              <span class="x-nav-ico" data-reicon="bookmark" data-reicon-size="23"></span>
+              <span class="x-nav-lbl">Salvos</span>
+              <span id="x-nav-saved-badge" class="x-nav-badge hidden">0</span>
+            </button>
+            <button type="button" class="x-nav-item" data-x-nav="map2d" onclick="setArkXHomeTab('mapa'); window.scrollTo({top:0,behavior:'smooth'});">
+              <span class="x-nav-ico" data-reicon="chart-bar" data-reicon-size="23"></span>
+              <span class="x-nav-lbl">Santo André</span>
+            </button>
+          </nav>
 
-        <!-- Signature Search / URL Pill Bar -->
-        <div id="intake-mode-url" class="bfcm-search-wrap">
-          <label for="url-intake-input" class="ark-vis-label">Link do anúncio</label>
-          <div class="bfcm-pill-bar">
-            <span class="text-[#717171] shrink-0 inline-flex" data-reicon="search" data-reicon-size="18"></span>
-            <input id="url-intake-input" type="text" autocomplete="off"
-              placeholder="Cole o link aqui"
-              oninput="onBfcmSearchInput(this.value)"
-              onfocus="onBfcmSearchInput(this.value)"
-              onkeydown="onBfcmSearchKeydown(event)"
-              class="bfcm-search-input" />
-            <kbd class="ark-kbd-slash hidden sm:inline-flex" title="Pressione / para buscar">/</kbd>
-            <button type="button" onclick="handleBfcmOmniSubmit()" title="Analisar imóvel" aria-label="Analisar imóvel" class="bfcm-circle-submit">
-              <span class="inline-flex" data-reicon="arrow-right" data-reicon-size="18"></span>
+          <button type="button" class="x-post-cta" onclick="setArkXHomeTab('feed'); const i=document.getElementById('url-intake-input'); if(i){i.scrollIntoView({block:'center',behavior:'smooth'}); setTimeout(()=>i.focus(),150);}">
+            <span class="x-post-cta-lbl">Analisar imóvel</span>
+            <span class="x-post-cta-ico" data-reicon="search" data-reicon-size="20"></span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- COLUNA CENTRAL: FEED COM BORDA LATERAL 1PX ESTILO X -->
+      <main class="x-center-col">
+        <!-- Cabeçalho mobile compacto + abas fixas translúcidas estilo X -->
+        <header class="x-sticky-header">
+          <div class="x-mobile-topbar">
+            <button type="button" onclick="resetBfcmHomeView()" class="inline-flex items-center gap-2 cursor-pointer" title="Ark · Início">
+              <span data-ark-vis="logo" class="inline-flex"></span>
+              <span class="text-[19px] font-bold tracking-[-0.03em] leading-none text-[#0F1419]">ark</span>
+            </button>
+            <button type="button" onclick="enterDashboard(); window.scrollTo(0, 0)" class="x-btn-pill-sm">Painel dos bairros</button>
+          </div>
+          <div class="x-tabs-row" role="tablist" aria-label="Abas do feed">
+            <button type="button" role="tab" class="x-tab-btn is-active" data-x-home-tab="feed" aria-selected="true" onclick="setArkXHomeTab('feed')">
+              <span>Para você</span>
+            </button>
+            <button type="button" role="tab" class="x-tab-btn" data-x-home-tab="mapa" aria-selected="false" onclick="setArkXHomeTab('mapa')">
+              <span>Santo André</span>
+            </button>
+            <button type="button" role="tab" class="x-tab-btn" data-x-home-tab="salvos" aria-selected="false" onclick="setArkXHomeTab('salvos')">
+              <span>Salvos</span>
             </button>
           </div>
+        </header>
 
-          <!-- Live Autocomplete Dropdown -->
-          <div id="ark-search-dropdown" class="hidden" role="listbox"></div>
-        </div>
-      <!-- Live Extraction Pipeline Bar (hidden unless analyzing URL) -->
-      <div id="dots-orchestrator" class="hidden w-full max-w-[600px] mt-5 rounded-2xl bg-white border border-[#EBEBEB] text-[#222222] px-5 py-4 space-y-3 shadow-[0_8px_28px_rgba(0,0,0,0.08)]">
-        <div class="flex items-center justify-between gap-2 text-[12px]">
-          <span class="inline-flex items-center gap-2 text-[#222222] font-medium truncate">
-            <span class="w-2 h-2 rounded-full bg-[#111111] animate-pulse shrink-0"></span>
-            <span id="orch-title" class="truncate">Extraindo dados do anúncio...</span>
+        <!-- COMPOSER ESTILO X ("Cole o link do anúncio") -->
+        <section id="intake-mode-url" class="x-composer bfcm-search-wrap" aria-label="Analisar anúncio">
+          <div class="x-composer-avatar" aria-hidden="true">
+            <span data-ark-vis="logo" class="inline-flex"></span>
+          </div>
+          <div class="x-composer-body">
+            <h1 id="home-hero-title" class="x-composer-heading">
+              Audite qualquer imóvel. <span>Decida com dados antes da proposta.</span>
+            </h1>
+            <label for="url-intake-input" class="ark-vis-label">Link do anúncio</label>
+            <div class="x-composer-input-row bfcm-pill-bar">
+              <input id="url-intake-input" type="text" autocomplete="off"
+                placeholder="Cole o link do QuintoAndar, ZAP ou busque um imóvel..."
+                oninput="onBfcmSearchInput(this.value)"
+                onfocus="onBfcmSearchInput(this.value)"
+                onkeydown="onBfcmSearchKeydown(event)"
+                class="bfcm-search-input" />
+              <kbd class="ark-kbd-slash hidden sm:inline-flex" title="Pressione / para buscar">/</kbd>
+            </div>
+
+            <!-- Live Autocomplete Dropdown -->
+            <div id="ark-search-dropdown" class="hidden" role="listbox"></div>
+
+            <div class="x-composer-toolbar">
+              <div class="x-composer-hints" aria-hidden="true">
+                <span class="x-hint-tag">QuintoAndar</span>
+                <span class="x-hint-tag">ZAP</span>
+                <span class="x-hint-tag">VivaReal</span>
+              </div>
+              <button type="button" onclick="handleBfcmOmniSubmit()" title="Analisar imóvel" aria-label="Analisar imóvel" class="x-submit-pill bfcm-circle-submit">
+                <span>Analisar</span>
+              </button>
+            </div>
+
+            <!-- Live Extraction Pipeline Bar (hidden unless analyzing URL) -->
+            <div id="dots-orchestrator" class="hidden w-full mt-3 rounded-2xl bg-[#F7F9F9] border border-[#EFF3F4] text-[#0F1419] px-4 py-3 space-y-2.5">
+              <div class="flex items-center justify-between gap-2 text-[13px]">
+                <span class="inline-flex items-center gap-2 text-[#0F1419] font-medium truncate">
+                  <span class="w-2 h-2 rounded-full bg-[#1D9BF0] animate-pulse shrink-0"></span>
+                  <span id="orch-title" class="truncate">Extraindo dados do anúncio...</span>
+                </span>
+                <span class="inline-flex items-center gap-1.5 shrink-0">
+                  <span id="orch-pct" class="font-semibold tabular text-[#0F1419]">25%</span>
+                </span>
+              </div>
+              <div class="w-full h-1.5 bg-[#EFF3F4] rounded-full overflow-hidden">
+                <div id="orch-bar" class="h-full bg-[#1D9BF0] rounded-full transition-all duration-300" style="width:25%"></div>
+              </div>
+              <div id="orch-steps" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 font-mono text-[10px] text-[#536471]">
+                <div class="px-2.5 py-1.5 rounded-lg bg-white border border-[#EFF3F4] truncate"><span class="text-[#0F1419] font-semibold">01</span> PARSE</div>
+                <div class="px-2.5 py-1.5 rounded-lg bg-white border border-[#EFF3F4] truncate"><span class="text-[#0F1419] font-semibold">02</span> Custos</div>
+                <div class="px-2.5 py-1.5 rounded-lg bg-white border border-[#EFF3F4] truncate"><span class="text-[#0F1419] font-semibold">03</span> COMPS</div>
+                <div class="px-2.5 py-1.5 rounded-lg bg-white border border-[#EFF3F4] truncate"><span class="text-[#0F1419] font-semibold">04</span> AUDITORIA</div>
+              </div>
+            </div>
+
+            <!-- Inline validation notice -->
+            <div id="url-intake-msg" class="hidden w-full mt-3 rounded-xl bg-[#F7F9F9] border border-[#EFF3F4] px-4 py-2.5 text-xs text-[#0F1419] font-medium text-center"></div>
+          </div>
+        </section>
+
+        <!-- City Filter Chip -->
+        <div id="ark-home-filter-bar" aria-live="polite">
+          <span class="ark-home-filter-chip">
+            <span class="w-1.5 h-1.5 rounded-full bg-[#1D9BF0]"></span>
+            <span id="ark-home-filter-label"></span>
+            <button type="button" class="ark-home-filter-clear" onclick="filterBfcmHomeCardsByCity('')" title="Limpar filtro" aria-label="Limpar filtro">✕</button>
           </span>
-          <span class="inline-flex items-center gap-1.5 shrink-0">
-            <span id="orch-pct" class="font-semibold tabular text-[#111111]">25%</span>
-          </span>
         </div>
-        <div class="w-full h-1.5 bg-[#F2F2F2] rounded-full overflow-hidden">
-          <div id="orch-bar" class="h-full bg-[#111111] rounded-full transition-all duration-300" style="width:25%"></div>
+
+        <!-- POST FIXADO: MAPA DE SANTO ANDRÉ EM CAMADAS (ESTILO CARD DE MÍDIA NO X) -->
+        <article id="x-home-map-post" class="x-post x-post-map">
+          <div class="x-post-avatar is-ark" aria-hidden="true"><span data-ark-vis="logo" class="inline-flex"></span></div>
+          <div class="x-post-body">
+            <div class="x-post-head">
+              <strong class="x-post-author">Ark Inteligência</strong>
+              <svg class="x-verified" viewBox="0 0 24 24" aria-hidden="true"><path fill="#1D9BF0" d="M22.25 12c0-1.43-.88-2.67-2.19-3.34.46-1.39.2-2.9-.81-3.91s-2.52-1.27-3.91-.81c-.66-1.31-1.91-2.19-3.34-2.19s-2.67.88-3.33 2.19c-1.4-.46-2.91-.2-3.92.81s-1.26 2.52-.8 3.91c-1.31.67-2.2 1.91-2.2 3.34s.89 2.67 2.2 3.34c-.46 1.39-.21 2.9.8 3.91s2.52 1.26 3.91.81c.67 1.31 1.91 2.19 3.34 2.19s2.68-.88 3.34-2.19c1.39.45 2.9.2 3.91-.81s1.27-2.52.81-3.91c1.31-.67 2.19-1.91 2.19-3.34zm-11.71 4.2L6.8 12.46l1.41-1.42 2.26 2.26 4.8-5.23 1.47 1.36-6.2 6.77z"/></svg>
+              <span class="x-post-meta">@ark · Mapa de preços · Santo André</span>
+            </div>
+            <p class="x-post-text">Mapa interativo de <strong>53 bairros de Santo André</strong> — toque em qualquer bairro para comparar o metro quadrado pedido.</p>
+            <figure class="ark-vis-figura x-media-frame">
+              <div id="ark-vis-mapa"></div>
+            </figure>
+            <figcaption id="ark-vis-escala" class="x-post-footnote"></figcaption>
+          </div>
+        </article>
+
+        <!-- FEED PRINCIPAL DE IMÓVEIS ESTILO TIMELINE DO X -->
+        <div id="ark-home-cards-wrap" aria-label="Imóveis em destaque">
+          <button type="button" class="bfcm-cards-arrow prev" onclick="scrollBfcmHomeCards(-1)" aria-label="Anterior">
+            <span class="inline-flex" data-reicon="chevron-left" data-reicon-size="16"></span>
+          </button>
+          <div id="ark-home-cards-track" class="x-feed-stream no-scrollbar"></div>
+          <button type="button" class="bfcm-cards-arrow next" onclick="scrollBfcmHomeCards(1)" aria-label="Próximo">
+            <span class="inline-flex" data-reicon="chevron-right" data-reicon-size="16"></span>
+          </button>
         </div>
-        <div id="orch-steps" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 font-mono text-[10px] text-[#6A6A6A]">
-          <div class="px-2.5 py-1.5 rounded-lg bg-[#F7F7F7] border border-[#EBEBEB] truncate"><span class="text-[#222222] font-semibold">01</span> PARSE</div>
-          <div class="px-2.5 py-1.5 rounded-lg bg-[#F7F7F7] border border-[#EBEBEB] truncate"><span class="text-[#222222] font-semibold">02</span> Custos</div>
-          <div class="px-2.5 py-1.5 rounded-lg bg-[#F7F7F7] border border-[#EBEBEB] truncate"><span class="text-[#222222] font-semibold">03</span> COMPS</div>
-          <div class="px-2.5 py-1.5 rounded-lg bg-[#F7F7F7] border border-[#EBEBEB] truncate"><span class="text-[#222222] font-semibold">04</span> AUDITORIA</div>
+
+        <!-- O QUE A ARK ANALISA (VISÍVEL NO MOBILE / ABAIXO DO FEED) -->
+        <section id="x-home-pillars-feed" class="x-pillars-section">
+          <h2 class="x-section-head">O que a Ark analisa em cada imóvel</h2>
+          <ol class="ark-vis-itens">
+            <li><div data-ark-fig="preco"></div><h3>Preço justo</h3><p>O metro quadrado do imóvel contra a média pedida no bairro.</p></li>
+            <li><div data-ark-fig="custo"></div><h3>Custo real</h3><p>Entrada, parcela, condomínio, ITBI e cartório na mesma conta.</p></li>
+            <li><div data-ark-fig="regiao"></div><h3>Região</h3><p>Escolas, transporte, comércio e ocorrências por bairro.</p></li>
+            <li><div data-ark-fig="valor"></div><h3>Valorização</h3><p>A história do preço e do aluguel, comparada com a inflação.</p></li>
+            <li><div data-ark-fig="proposta"></div><h3>Proposta</h3><p>Quanto oferecer e a mensagem pronta para enviar.</p></li>
+            <li><div data-ark-fig="visita"></div><h3>Visita</h3><p>O que olhar no imóvel e quanto isso muda o preço.</p></li>
+          </ol>
+        </section>
+      </main>
+
+      <!-- COLUNA DIREITA: TENDÊNCIAS & BUSCA ESTILO X ("O que está acontecendo") -->
+      <aside class="x-right-rail" aria-label="Bairros em destaque e guia">
+        <div class="x-right-rail-inner">
+          <div class="x-rail-search">
+            <span class="text-[#536471] inline-flex" data-reicon="search" data-reicon-size="16"></span>
+            <input type="text" placeholder="Buscar bairro ou imóvel" aria-label="Buscar bairro ou imóvel"
+              oninput="const main=document.getElementById('url-intake-input'); if(main){main.value=this.value; onBfcmSearchInput(this.value);}"
+              onkeydown="if(event.key==='Enter'){ event.preventDefault(); const main=document.getElementById('url-intake-input'); if(main){main.value=this.value; handleBfcmOmniSubmit();} }" />
+          </div>
+
+          <section class="x-side-card" aria-label="Bairros em alta em Santo André">
+            <h2 class="x-side-card-title">Bairros em alta</h2>
+            <div id="x-home-trends-list" class="x-trends-list"></div>
+            <button type="button" class="x-side-more" onclick="enterDashboard(); window.scrollTo(0, 0);">Ver todos os 53 bairros</button>
+          </section>
+
+          <section class="x-side-card" aria-label="O que entra na auditoria">
+            <h2 class="x-side-card-title">Auditoria em 6 frentes</h2>
+            <ul class="x-mini-pillars">
+              <li><strong>Preço justo</strong><span>m² do anúncio vs. média do bairro</span></li>
+              <li><strong>Custo real</strong><span>entrada, parcela, ITBI e cartório</span></li>
+              <li><strong>Região &amp; 3D</strong><span>serviços a pé e dados SSP-SP</span></li>
+              <li><strong>Valorização</strong><span>série histórica FipeZAP e aluguel</span></li>
+              <li><strong>Proposta</strong><span>desconto alvo e mensagem WhatsApp</span></li>
+              <li><strong>Visita</strong><span>checklist presencial que ajusta o alvo</span></li>
+            </ul>
+          </section>
         </div>
-      </div>
-
-      <!-- Inline validation notice -->
-      <div id="url-intake-msg" class="hidden w-full max-w-[600px] mt-3 rounded-xl bg-[#F7F7F7] border border-[#222222]/20 px-4 py-2.5 text-xs text-[#222222] font-medium text-center"></div>
-      </div>
-      <figure class="ark-vis-figura">
-        <div id="ark-vis-mapa"></div>
-        <figcaption id="ark-vis-escala"></figcaption>
-      </figure>
-
-      <h2 class="ark-vis-titulo">O que a Ark analisa?</h2>
-      <ol class="ark-vis-itens">
-        <li><div data-ark-fig="preco"></div><h3>Preço justo</h3><p>O metro quadrado do imóvel contra a média pedida no bairro.</p></li>
-        <li><div data-ark-fig="custo"></div><h3>Custo real</h3><p>Entrada, parcela, condomínio, ITBI e cartório na mesma conta.</p></li>
-        <li><div data-ark-fig="regiao"></div><h3>Região</h3><p>Escolas, transporte, comércio e ocorrências por bairro.</p></li>
-        <li><div data-ark-fig="valor"></div><h3>Valorização</h3><p>A história do preço e do aluguel, comparada com a inflação.</p></li>
-        <li><div data-ark-fig="proposta"></div><h3>Proposta</h3><p>Quanto oferecer e a mensagem pronta para enviar.</p></li>
-        <li><div data-ark-fig="visita"></div><h3>Visita</h3><p>O que olhar no imóvel e quanto isso muda o preço.</p></li>
-      </ol>
-
-      <h2 class="ark-vis-titulo">Imóveis para analisar agora</h2>
-      <!-- City Filter Chip -->
-      <div id="ark-home-filter-bar" aria-live="polite">
-        <span class="ark-home-filter-chip">
-          <span class="w-1.5 h-1.5 rounded-full bg-[#111111]"></span>
-          <span id="ark-home-filter-label"></span>
-          <button type="button" class="ark-home-filter-clear" onclick="filterBfcmHomeCardsByCity('')" title="Limpar filtro" aria-label="Limpar filtro">✕</button>
-        </span>
-      </div>
-
-      <!-- Featured Property Cards Strip Right Below URL Bar -->
-      <div id="ark-home-cards-wrap" aria-label="Imóveis em destaque">
-        <button type="button" class="bfcm-cards-arrow prev" onclick="scrollBfcmHomeCards(-1)" aria-label="Anterior">
-          <span class="inline-flex" data-reicon="chevron-left" data-reicon-size="16"></span>
-        </button>
-        <div id="ark-home-cards-track" class="no-scrollbar"></div>
-        <button type="button" class="bfcm-cards-arrow next" onclick="scrollBfcmHomeCards(1)" aria-label="Próximo">
-          <span class="inline-flex" data-reicon="chevron-right" data-reicon-size="16"></span>
-        </button>
-      </div>
-
+      </aside>
     </div>
 
     <!-- Kept as hidden compatibility mounts -->
     <div id="ark-quick-picks" class="hidden" aria-hidden="true"></div>
     <main id="ark-home-rails" class="hidden" aria-hidden="true"></main>
 
-    <!-- v23.0: Discreet floating saved shortlist pill (hidden when 0 saved so Home stays pure white) -->
+    <!-- v23.0: Discreet floating saved shortlist pill (kept for compatibility, hidden on mobile where bottom nav has Salvos) -->
     <button type="button" id="ark-home-shortlist-fab" onclick="openSavedShortlistFromHome()"
-      class="hidden pointer-events-auto fixed bottom-4 right-4 z-30 inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#111111] text-white text-[12.5px] font-semibold shadow-lg hover:opacity-90 transition cursor-pointer"
-      style="position:fixed;bottom:20px;right:20px;z-index:45;pointer-events:auto;background:#111111;color:#FFFFFF;border:1px solid rgba(255,255,255,0.12);box-shadow:0 12px 30px rgba(0,0,0,0.22);"
+      class="hidden pointer-events-auto fixed bottom-4 right-4 z-30 inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#0F1419] text-white text-[12.5px] font-semibold shadow-lg hover:opacity-90 transition cursor-pointer"
       aria-label="Abrir imóveis salvos">
       <span class="inline-flex text-white" data-reicon="bookmark" data-reicon-size="14" data-reicon-weight="Filled"></span>
       <span id="ark-home-shortlist-fab-lbl">Salvos · Comparar →</span>
     </button>
   </section>
 
-  <!-- ============ TELA 2: RESULTADO SPLIT AIRBNB (DADOS À ESQUERDA · MAPA 3D À DIREITA) ============ -->
-  <section id="analysis-stage-view" class="hidden w-full text-[#222222] flex flex-col">
-    <!-- Top Sticky Airbnb Bar -->
+  <!-- ============ TELA 2: RESULTADO ESTILO X (RAIL ESQUERDA · THREAD CENTRAL · MAPA 3D À DIREITA) ============ -->
+  <section id="analysis-stage-view" class="hidden w-full text-[#0F1419] flex flex-col x-app-view">
+    <!-- Top Sticky Bar (compact X header + underlined tabs) -->
     <div id="stage-top-bar" class="sticky top-0 z-30 backdrop-blur-md shrink-0 no-print">
-      <div class="max-w-[1520px] mx-auto px-5 lg:px-7 h-[68px] flex items-center justify-between gap-3">
-        <div class="flex items-center gap-4 sm:gap-6 min-w-0">
+      <div class="x-stage-bar-inner max-w-[1440px] mx-auto px-4 lg:px-6 h-[60px] flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 sm:gap-5 min-w-0">
           <button type="button" onclick="showUrlHome()" class="inline-flex items-center gap-2 cursor-pointer group shrink-0" title="Voltar ao início">
             <span data-ark-vis="logo" class="inline-flex"></span>
-            <span class="text-[18px] font-bold tracking-[-0.03em] text-[#111111]">ark</span>
+            <span class="text-[18px] font-bold tracking-[-0.03em] text-[#0F1419]">ark</span>
           </button>
-          <button type="button" onclick="voltarDoRelatorio()" aria-label="Voltar" class="ark-pill-dark px-3.5 py-1.5 text-[12.5px] shrink-0">
+          <button type="button" onclick="voltarDoRelatorio()" aria-label="Voltar" class="ark-pill-dark px-3 py-1.5 text-[13px] shrink-0">
             <span class="inline-flex" data-reicon="arrow-left" data-reicon-size="14"></span>
             <span class="hidden sm:inline">Voltar</span>
           </button>
 
-          <!-- Clean Airbnb Underlined Nav Tabs (Desktop) -->
-          <nav class="hidden sm:flex items-center gap-6" aria-label="Seções da análise">
+          <!-- Clean X Underlined Nav Tabs (Desktop) -->
+          <nav class="hidden sm:flex items-center gap-1" aria-label="Seções da análise">
             <button type="button" id="st-tab-dots" data-st-tab="dots" onclick="setStageTab('dots')" class="stage-tab-btn active">Resumo</button>
             <button type="button" id="st-tab-proposta" data-st-tab="proposta" onclick="setStageTab('proposta')" class="stage-tab-btn">Proposta</button>
             <button type="button" id="st-tab-compare" data-st-tab="compare" onclick="setStageTab('compare')" class="stage-tab-btn">Comparar</button>
@@ -3389,15 +3489,15 @@
           <button id="stage-photos-btn" onclick="openArkPhotoGallery(0)" class="hidden" aria-hidden="true"></button>
           <button id="stage-cmp-btn" onclick="openCinemaCompareModal()" class="hidden" aria-hidden="true"></button>
 
-          <button type="button" id="stage-save-btn" onclick="toggleSaveCurrentProperty()" title="Salvar na shortlist" aria-label="Salvar imóvel" class="ark-pill-dark px-3.5 py-1.5 text-[12.5px]">
+          <button type="button" id="stage-save-btn" onclick="toggleSaveCurrentProperty()" title="Salvar na shortlist" aria-label="Salvar imóvel" class="ark-pill-dark px-3.5 py-1.5 text-[13px]">
             <span id="stage-save-ico" class="inline-flex" data-reicon="bookmark" data-reicon-size="15"></span>
             <span id="stage-save-lbl" class="hidden sm:inline">Salvar</span>
           </button>
-          <button type="button" onclick="shareDossierLink()" title="Compartilhar análise" aria-label="Compartilhar" class="hidden sm:inline-flex ark-pill-dark px-3.5 py-1.5 text-[12.5px]">
+          <button type="button" onclick="shareDossierLink()" title="Compartilhar análise" aria-label="Compartilhar" class="hidden sm:inline-flex ark-pill-dark px-3.5 py-1.5 text-[13px]">
             <span class="inline-flex" data-reicon="share" data-reicon-size="14"></span>
             <span>Compartilhar</span>
           </button>
-          <button type="button" onclick="exportCleanDossierPDF()" title="Exportar PDF" class="hidden md:inline-flex ark-pill-dark px-3.5 py-1.5 text-[12.5px]">
+          <button type="button" onclick="exportCleanDossierPDF()" title="Exportar PDF" class="hidden md:inline-flex ark-pill-dark px-3.5 py-1.5 text-[13px]">
             <span class="inline-flex" data-reicon="document-text" data-reicon-size="14"></span>
             <span>PDF</span>
           </button>
@@ -3407,33 +3507,33 @@
           </button>
           <div id="stage-more-menu" class="hidden">
             <button type="button" class="stage-more-item" onclick="closeStageMoreMenu(); if(state.drawerEmp && typeof openConfirmListingModal==='function') openConfirmListingModal(state.drawerEmp, { editing: true });">
-              <span>Ajustar valor ou m²</span><span class="text-[#717171] inline-flex" data-reicon="edit" data-reicon-size="15"></span>
+              <span>Ajustar valor ou m²</span><span class="text-[#536471] inline-flex" data-reicon="edit" data-reicon-size="15"></span>
             </button>
             <button type="button" class="stage-more-item" onclick="closeStageMoreMenu(); shareDossierLink();">
-              <span>Copiar link da análise</span><span class="text-[#717171] inline-flex" data-reicon="share" data-reicon-size="15"></span>
+              <span>Copiar link da análise</span><span class="text-[#536471] inline-flex" data-reicon="share" data-reicon-size="15"></span>
             </button>
             <button type="button" class="stage-more-item" onclick="closeStageMoreMenu(); exportCleanDossierPDF();">
-              <span>Exportar PDF</span><span class="text-[#717171] inline-flex" data-reicon="document-text" data-reicon-size="15"></span>
+              <span>Exportar PDF</span><span class="text-[#536471] inline-flex" data-reicon="document-text" data-reicon-size="15"></span>
             </button>
             <button type="button" class="stage-more-item" onclick="closeStageMoreMenu(); openArkPhotoGallery(0);">
-              <span>Galeria de fotos</span><span class="text-[#717171] inline-flex" data-reicon="arrow-up-right" data-reicon-size="15"></span>
+              <span>Galeria de fotos</span><span class="text-[#536471] inline-flex" data-reicon="arrow-up-right" data-reicon-size="15"></span>
             </button>
             <button type="button" class="stage-more-item" onclick="closeStageMoreMenu(); if(typeof openArkBookmarkletModal==='function') openArkBookmarkletModal();">
-              <span>Botão 1-clique (ZAP / OLX)</span><span class="text-[#717171] inline-flex" data-reicon="bookmark" data-reicon-size="15"></span>
+              <span>Botão 1-clique (ZAP / OLX)</span><span class="text-[#536471] inline-flex" data-reicon="bookmark" data-reicon-size="15"></span>
             </button>
             <button type="button" class="stage-more-item" onclick="closeStageMoreMenu(); openStagePropertyInDashboard();">
-              <span>Ver o bairro no painel</span><span class="text-[#717171] inline-flex" data-reicon="map" data-reicon-size="15"></span>
+              <span>Ver o bairro no painel</span><span class="text-[#536471] inline-flex" data-reicon="map" data-reicon-size="15"></span>
             </button>
           </div>
 
-          <button type="button" id="stage-footer-cta" onclick="handleStagePrimaryCta()" class="ark-pill-white px-3.5 sm:px-4 py-2 text-[12.5px] whitespace-nowrap">
+          <button type="button" id="stage-footer-cta" onclick="handleStagePrimaryCta()" class="ark-pill-white px-3.5 sm:px-4 py-2 text-[13px] whitespace-nowrap">
             Simular proposta
           </button>
         </div>
       </div>
 
-      <!-- Clean Mobile Tabs Row -->
-      <div class="sm:hidden flex items-center gap-5 px-5 py-1 border-t border-[#EBEBEB] overflow-x-auto no-scrollbar">
+      <!-- Clean Mobile X Tabs Row -->
+      <div class="sm:hidden flex items-center border-t border-[#EFF3F4] overflow-x-auto no-scrollbar">
         <button type="button" data-st-tab="dots" onclick="setStageTab('dots')" class="stage-tab-btn active">Resumo</button>
         <button type="button" data-st-tab="proposta" onclick="setStageTab('proposta')" class="stage-tab-btn">Proposta</button>
         <button type="button" data-st-tab="compare" onclick="setStageTab('compare')" class="stage-tab-btn">Comparar</button>
@@ -3444,19 +3544,55 @@
     <!-- Legacy Cinema View (kept for compatibility if invoked) -->
     <div id="stage-cinema-view" class="hidden flex-1"></div>
 
-    <!-- AIRBNB SPLIT RESULT CONTAINER: LEFT ANALYSIS DATA + RIGHT STICKY 3D MAP -->
+    <!-- X 3-COLUMN ANALYSIS SHELL: LEFT ICON RAIL · CENTER THREAD · RIGHT 3D MAP & REGION -->
     <div id="stage-details-view" class="flex-1 min-h-0">
-      <!-- LEFT COLUMN: ANALYSIS DATA -->
+      <!-- LEFT COMPACT RAIL (DESKTOP) -->
+      <nav class="x-stage-rail no-print" aria-label="Atalhos da análise">
+        <button type="button" class="x-stage-rail-btn" onclick="showUrlHome()" title="Início">
+          <span class="inline-flex" data-reicon="home-trend" data-reicon-size="22"></span>
+          <span>Início</span>
+        </button>
+        <button type="button" class="x-stage-rail-btn is-active" data-x-stage-rail="dots" onclick="setStageTab('dots')" title="Resumo da análise">
+          <span class="inline-flex" data-reicon="document-text" data-reicon-size="22"></span>
+          <span>Resumo</span>
+        </button>
+        <button type="button" class="x-stage-rail-btn" data-x-stage-rail="proposta" onclick="setStageTab('proposta')" title="Simular proposta">
+          <span class="inline-flex" data-reicon="dollar-circle" data-reicon-size="22"></span>
+          <span>Proposta</span>
+        </button>
+        <button type="button" class="x-stage-rail-btn" data-x-stage-rail="compare" onclick="setStageTab('compare')" title="Comparar imóveis">
+          <span class="inline-flex" data-reicon="chart-bar" data-reicon-size="22"></span>
+          <span>Comparar</span>
+        </button>
+        <button type="button" class="x-stage-rail-btn" data-x-stage-rail="visita" onclick="setStageTab('visita')" title="Modo visita">
+          <span class="inline-flex" data-reicon="shield-check" data-reicon-size="22"></span>
+          <span>Visita</span>
+        </button>
+        <button type="button" class="x-stage-rail-btn" onclick="openStagePropertyInDashboard()" title="Painel do bairro">
+          <span class="inline-flex" data-reicon="map" data-reicon-size="22"></span>
+          <span>Bairros</span>
+        </button>
+      </nav>
+
+      <!-- CENTER COLUMN: THREAD DE ANÁLISE -->
       <div id="stage-left-col" class="flex flex-col">
         <div id="stage-left-panel" class="flex-1 flex flex-col">
-          <!-- Airbnb-Style Editorial Property Header -->
           <div class="ark-vis-faixa" data-ark-vis="faixa"></div>
           <div id="stage-hero-meta-block" class="space-y-4">
             <div class="rel-ident">
+              <div class="x-stage-author-row">
+                <span class="x-post-avatar is-ark is-sm" aria-hidden="true"><span data-ark-vis="logo" class="inline-flex"></span></span>
+                <div class="min-w-0">
+                  <div class="x-stage-author-line">
+                    <span id="stage-city-chip">Santo André</span>
+                    <svg class="x-verified" viewBox="0 0 24 24" aria-hidden="true"><path fill="#1D9BF0" d="M22.25 12c0-1.43-.88-2.67-2.19-3.34.46-1.39.2-2.9-.81-3.91s-2.52-1.27-3.91-.81c-.66-1.31-1.91-2.19-3.34-2.19s-2.67.88-3.33 2.19c-1.4-.46-2.91-.2-3.92.81s-1.26 2.52-.8 3.91c-1.31.67-2.2 1.91-2.2 3.34s.89 2.67 2.2 3.34c-.46 1.39-.21 2.9.8 3.91s2.52 1.26 3.91.81c.67 1.31 1.91 2.19 3.34 2.19s2.68-.88 3.34-2.19c1.39.45 2.9.2 3.91-.81s1.27-2.52.81-3.91c1.31-.67 2.19-1.91 2.19-3.34zm-11.71 4.2L6.8 12.46l1.41-1.42 2.26 2.26 4.8-5.23 1.47 1.36-6.2 6.77z"/></svg>
+                    <span class="x-post-meta" id="stage-prop-meta"></span>
+                  </div>
+                  <p id="stage-prop-address"></p>
+                </div>
+              </div>
               <h2 id="stage-prop-title"></h2>
               <p id="stage-prop-verdict-line"></p>
-              <p><span id="stage-city-chip">Santo André</span> · <span id="stage-prop-meta"></span></p>
-              <p id="stage-prop-address"></p>
               <p class="rel-selo"><span id="stage-audit-badge-text">Dados do anúncio</span>. <a id="stage-ext-link" href="#" target="_blank" rel="noopener">Ver anúncio</a></p>
             </div>
 
@@ -3491,7 +3627,7 @@
         </div>
       </div>
 
-      <!-- RIGHT COLUMN: STICKY INTERACTIVE 3D MAP + REGIONAL HIGHLIGHTS + FULLSCREEN EXPAND -->
+      <!-- RIGHT COLUMN: STICKY INTERACTIVE 3D MAP + REGIONAL HIGHLIGHTS -->
       <aside id="stage-map-col" aria-label="Mapa interativo 3D da região">
         <div id="stage-hero-3d-slot"></div>
       </aside>
@@ -3499,6 +3635,26 @@
       <div id="stage-right-panel" class="hidden" aria-hidden="true"></div>
     </div>
   </section>
+
+  <!-- NAVEGAÇÃO INFERIOR MOBILE ESTILO X -->
+  <nav id="x-mobile-bottom-nav" class="x-mobile-bottom-nav no-print" aria-label="Navegação inferior">
+    <button type="button" class="x-mb-item is-active" data-x-mb="home" onclick="showUrlHome(); setArkXHomeTab('feed');" aria-label="Início">
+      <span class="inline-flex" data-reicon="home-trend" data-reicon-size="22"></span>
+      <span>Início</span>
+    </button>
+    <button type="button" class="x-mb-item" data-x-mb="bairros" onclick="enterDashboard(); window.scrollTo(0, 0);" aria-label="Bairros">
+      <span class="inline-flex" data-reicon="map" data-reicon-size="22"></span>
+      <span>Bairros</span>
+    </button>
+    <button type="button" class="x-mb-item" data-x-mb="salvos" onclick="showUrlHome(); setArkXHomeTab('salvos');" aria-label="Salvos">
+      <span class="inline-flex" data-reicon="bookmark" data-reicon-size="22"></span>
+      <span>Salvos</span>
+    </button>
+    <button type="button" class="x-mb-item" data-x-mb="buscar" onclick="showUrlHome(); setArkXHomeTab('feed'); setTimeout(()=>document.getElementById('url-intake-input')?.focus(),120);" aria-label="Analisar link">
+      <span class="inline-flex" data-reicon="search" data-reicon-size="22"></span>
+      <span>Analisar</span>
+    </button>
+  </nav>
 
   <!-- CLEAN EXECUTIVE PRINT SHEET (VISIBLE ONLY ON PDF/PRINT) -->
   <div id="print-dossier-sheet"></div>
@@ -3986,7 +4142,7 @@ Maior
   <script src="assets/ark-reicons.js?v=23.0"></script>
   <script src="assets/ark-url-extractor.js?v=30.0"></script>
   <script src="assets/ark-world-map.js?v=12.0"></script>
-  <script src="assets/ark-ui-minimal.js?v=30.0"></script>
+  <script src="assets/ark-ui-minimal.js?v=32.0"></script>
   <script src="assets/ark-3d-experience.js?v=31.0"></script>
   <script>
     let DATA = null; // Loaded dynamically from assets/ark-data.json (v12.0)
@@ -4715,6 +4871,11 @@ Maior
       }
 
       renderBfcmQuickPicks();
+      document.querySelectorAll('[data-x-mb]').forEach(btn => {
+        const k = btn.getAttribute('data-x-mb');
+        const on = (typeof arkXHomeTab !== 'undefined' && arkXHomeTab === 'salvos') ? (k === 'salvos') : (k === 'home');
+        btn.classList.toggle('is-active', on);
+      });
       window.scrollTo({ top: 0, behavior: 'instant' });
     }
 
@@ -4730,6 +4891,9 @@ Maior
       document.getElementById('url-home-view')?.classList.add('hidden');
       document.getElementById('analysis-stage-view')?.classList.add('hidden');
       document.getElementById('dashboard-shell')?.classList.remove('hidden');
+      document.querySelectorAll('[data-x-mb]').forEach(btn => {
+        btn.classList.toggle('is-active', btn.getAttribute('data-x-mb') === 'bairros');
+      });
       const sb = document.getElementById('stage-left-body');
       if (sb) sb.innerHTML = '';
       requestAnimationFrame(() => {
@@ -5028,6 +5192,9 @@ Maior
       });
       document.querySelectorAll('[data-st-tab]').forEach(el => {
         el.classList.toggle('active', el.getAttribute('data-st-tab') === tab);
+      });
+      document.querySelectorAll('[data-x-stage-rail]').forEach(el => {
+        el.classList.toggle('is-active', el.getAttribute('data-x-stage-rail') === tab);
       });
       const cmpCnt = (state.stageCompareEmps || []).length;
       const cmpLabel = cmpCnt > 1 ? `Comparar (${cmpCnt})` : 'Comparar';
