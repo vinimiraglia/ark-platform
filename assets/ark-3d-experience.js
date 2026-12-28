@@ -5,23 +5,31 @@
    1 unidade = 1 metro; x cresce para leste, z para o sul; a origem é o imóvel. */
 
 const ARK3D_POI_CATS = {
-  school:      { label: 'Escolas',       singular: 'Escola' },
-  gym:         { label: 'Academias',     singular: 'Academia' },
-  supermarket: { label: 'Mercados',      singular: 'Mercado' },
-  mall:        { label: 'Shoppings',     singular: 'Shopping' },
-  hospital:    { label: 'Hospitais',     singular: 'Hospital' }
+  school:      { label: 'Escolas',       singular: 'Escola',    color: '#3B82F6', icon: '<path d="M12 3 2 8l10 5 8-4v6h2V8L12 3Zm-6 8.3V16c0 1.7 2.7 3 6 3s6-1.3 6-3v-4.7l-6 3-6-3Z"/>' },
+  gym:         { label: 'Academias',     singular: 'Academia',  color: '#22C55E', icon: '<path d="M5 7h2v10H5V7Zm12 0h2v10h-2V7ZM2 9.5h2v5H2v-5Zm18 0h2v5h-2v-5ZM8 11h8v2H8v-2Z"/>' },
+  supermarket: { label: 'Mercados',      singular: 'Mercado',   color: '#F97316', icon: '<path d="M7 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm10 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM3 4h2.2l2.3 9.2A2 2 0 0 0 9.4 15h8.2a2 2 0 0 0 1.9-1.4L21 7H7.2l-.6-2.2A1 1 0 0 0 5.6 4H3Z"/>' },
+  mall:        { label: 'Shoppings',     singular: 'Shopping',  color: '#A855F7', icon: '<path d="M7 7V6a5 5 0 0 1 10 0v1h3l-1 13a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2L4 7h3Zm2 0h6V6a3 3 0 0 0-6 0v1Z"/>' },
+  hospital:    { label: 'Hospitais',     singular: 'Hospital',  color: '#EF4444', icon: '<path d="M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6V4Z"/>' }
+};
+const ARK3D_PIN_EXTRA = {
+  hero: { color: '#F59E0B', icon: '<path d="M12 3 3 10.5h2.5V20h5.5v-5.5h2V20h5.5v-9.5H21L12 3Z"/>' },
+  comp: { color: '#0EA5E9', icon: '<path d="M4 20V5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v5h3a1 1 0 0 1 1 1v9h-5v-3h-2v3H4Zm3-13v2h2V7H7Zm4 0v2h2V7h-2Zm-4 4v2h2v-2H7Zm4 0v2h2v-2h-2Zm-4 4v2h2v-2H7Z"/>' }
 };
 const ARK3D_POI_CAT_ORDER = ['school', 'gym', 'supermarket', 'mall', 'hospital'];
 const ARK3D_RAIO = 700;
-const ARK3D_COR = { verde: 0x007b5e, limao: 0xb4f884, ciano: 0xa4f0fb };
-const ARK3D_CASAS = [[.93, .94, .92], [.86, .88, .85], [.79, .83, .79], [.89, .88, .84]];
+const ARK3D_COR = {
+  sky: 0x3a314c, fog: 0x463b5c, amber: 0xffb86c, beacon: 0xffbe63,
+  haste: 0xcabde0, rim: 0x3b314e, borda: 0x7b6b96, rota: 0x38bdf8, rotaBorda: 0xffffff
+};
+const ARK3D_CASAS_BAIXAS = [0xa8523d, 0xb7b0c8, 0xb68d74, 0x8e473c, 0xcac3da, 0x57586f];
+const ARK3D_CASAS_ALTAS  = [0x47495e, 0x9c4b39, 0x5f6078, 0xb4adc5, 0x8c4a3e, 0x505268];
 const ark3dCor = c => new window.THREE.Color(c).convertSRGBToLinear();
 const ARK3D_LARGURA = [0, 15, 12, 10, 7.5, 4, 1.6, 2.4];
 
 const ark3d = {
   loadingThree: null, raf: 0, renderer: null, scene: null, camera: null, container: null,
   emp: null, places: [], regionalCatalogStats: null, activePlaceId: null, activeCategory: 'all',
-  yaw: .6, pitch: .7, dist: 900, target: { x: 0, y: 0, z: 0 }, anim: null, overview: null,
+  yaw: .6, pitch: .54, dist: 900, target: { x: 0, y: 0, z: 0 }, anim: null, overview: null,
   isExpanded: false, abort: null, cidade: null, visivel: true, rota: null
 };
 
@@ -199,13 +207,18 @@ float arkCresce(float y){ vCresce = smoothstep(0.0, 1.0, clamp(uCresce * 1.9 - a
 function ark3dMalhaPredios(T, C, uni) {
   const pos = [], nor = [], cor = [], base = [], fac = [], lin = [], linBase = [], linCor = [];
   const R = ARK3D_RAIO, alt = C.alt;
+  const palBaixa = ARK3D_CASAS_BAIXAS.map(h => ark3dCor(h).toArray());
+  const palAlta  = ARK3D_CASAS_ALTAS.map(h => ark3dCor(h).toArray());
+  const corEste  = ark3dCor(0xf6e2c2).toArray();
+  const corComp  = ark3dCor(0x5cc0f2).toArray();
   C.predios.forEach((b, n) => {
     const p = b.p, atraso = Math.hypot(b.c[0], b.c[1]) / R;
     const chao = alt(b.c[0], b.c[1]);
     let baixo = chao; for (const q of p) baixo = Math.min(baixo, alt(q[0], q[1]));
-    baixo -= .4; const cima = chao + b.h, h = cima - baixo;
+    baixo -= .4; const cima = chao + b.h;
     b.topo = cima;
-    const c = b.destaque === 'este' ? [.40, .90, .17] : b.destaque === 'comp' ? [.30, .82, .93] : ARK3D_CASAS[(n * 7 + Math.round(b.h)) % 4];
+    const pal = b.h >= 15 ? palAlta : palBaixa;
+    const c = b.destaque === 'este' ? corEste : b.destaque === 'comp' ? corComp : pal[(n * 7 + Math.round(b.h * 3)) % pal.length];
     const poe = (x, y, z, nx, ny, nz, u) => { pos.push(x, y, z); nor.push(nx, ny, nz); cor.push(c[0], c[1], c[2]); base.push(baixo, atraso); fac.push(u, y - chao, b.h); };
     let u = 0;
     for (let i = 0; i < p.length; i++) {
@@ -215,7 +228,7 @@ function ark3dMalhaPredios(T, C, uni) {
       poe(a[0], baixo, a[1], nx, 0, nz, u); poe(a[0], cima, a[1], nx, 0, nz, u); poe(q[0], cima, q[1], nx, 0, nz, u + l);
       poe(a[0], baixo, a[1], nx, 0, nz, u); poe(q[0], cima, q[1], nx, 0, nz, u + l); poe(q[0], baixo, q[1], nx, 0, nz, u + l);
       lin.push(a[0], cima, a[1], q[0], cima, q[1], a[0], baixo, a[1], a[0], cima, a[1]);
-      const f = b.destaque ? 1 : 0;
+      const f = b.destaque === 'este' ? 2 : b.destaque === 'comp' ? 1 : 0;
       for (let k = 0; k < 4; k++) { linBase.push(baixo, atraso); linCor.push(f); }
       u += l;
     }
@@ -235,19 +248,32 @@ function ark3dMalhaPredios(T, C, uni) {
   const mat = new T.MeshLambertMaterial({ vertexColors: true });
   mat.onBeforeCompile = sh => {
     cresce(sh, '\nattribute vec3 aFac; varying vec3 vFac;\n');
-    // Janelas e andares: aparecem de perto e somem de longe, sem cintilar
-    sh.fragmentShader = 'varying vec3 vFac;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+    // Janelas iluminadas em âmbar quente ao entardecer + oclusão de base roxo-crepúsculo
+    sh.fragmentShader = 'varying vec3 vFac;\n' + sh.fragmentShader
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      vec3 arkEmissive = vec3(0.0);
       if (vFac.x >= 0.0) {
-        float alto = smoothstep(7.0, 13.0, vFac.z), passo = mix(3.4, 2.6, alto);
+        float alto = smoothstep(6.0, 13.0, vFac.z), passo = mix(3.3, 2.5, alto);
         vec2 q = vec2(vFac.x / passo, vFac.y / 3.0), w = max(fwidth(q), 1e-4), f = fract(q);
-        float some = clamp(1.4 - max(w.x, w.y) * 2.2, 0.0, 1.0);
-        vec2 a = smoothstep(vec2(0.24, 0.30) - w, vec2(0.24, 0.30) + w, f) * (1.0 - smoothstep(vec2(0.76, 0.80) - w, vec2(0.76, 0.80) + w, f));
-        float jan = a.x * a.y * step(0.6, vFac.y) * step(vFac.y, vFac.z - 0.4);
-        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.42, 0.60, 0.57), jan * some * mix(0.45, 0.85, alto));
-        float laje = 1.0 - smoothstep(0.03, 0.03 + w.y * 1.2, min(f.y, 1.0 - f.y));
-        diffuseColor.rgb *= 1.0 - laje * some * 0.13 * alto;
-        diffuseColor.rgb *= mix(0.68, 1.0, smoothstep(-1.0, 9.0, vFac.y));
-      }`);
+        float some = clamp(1.45 - max(w.x, w.y) * 2.0, 0.0, 1.0);
+        vec2 pad = mix(vec2(0.22, 0.28), vec2(0.14, 0.26), alto);
+        vec2 a = smoothstep(pad - w, pad + w, f) * (1.0 - smoothstep((1.0 - pad) - w, (1.0 - pad) + w, f));
+        float jan = a.x * a.y * step(0.8, vFac.y) * step(vFac.y, vFac.z - 0.5);
+        vec2 cell = floor(q) + vec2(floor(vFac.z * 1.9), 0.0);
+        float rnd = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
+        float rnd2 = fract(sin(dot(cell, vec2(39.346, 11.135))) * 24634.6345);
+        float acesa = step(0.46, rnd);
+        vec3 vidroEscuro = vec3(0.09, 0.08, 0.16);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vidroEscuro, jan * some * mix(0.65, 0.90, alto));
+        vec3 corLuz = mix(vec3(1.18, 0.68, 0.24), vec3(1.25, 0.88, 0.48), rnd2);
+        arkEmissive = corLuz * jan * acesa * some * mix(0.58, 1.02, alto);
+        float laje = 1.0 - smoothstep(0.035, 0.035 + w.y * 1.2, min(f.y, 1.0 - f.y));
+        diffuseColor.rgb *= 1.0 - laje * some * 0.15 * alto;
+        diffuseColor.rgb *= mix(0.56, 1.0, smoothstep(-1.0, 12.0, vFac.y));
+      } else {
+        diffuseColor.rgb *= vec3(0.95, 0.94, 1.03);
+      }`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += arkEmissive;');
   };
   const m = new T.Mesh(g, mat); m.castShadow = m.receiveShadow = true; m.frustumCulled = false;
   m.customDepthMaterial = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking });
@@ -257,35 +283,82 @@ function ark3dMalhaPredios(T, C, uni) {
   const l = new T.LineSegments(gl, new T.ShaderMaterial({
     transparent: true, depthWrite: false, uniforms: { uCresce: uni.cresce, uLonge: uni.longe },
     vertexShader: ARK3D_CRESCE + `attribute float aForte; uniform float uLonge; varying float vA; varying float vF;
-      void main(){ vec4 v = modelViewMatrix * vec4(position.x, arkCresce(position.y), position.z, 1.0); vF = aForte; vA = vCresce * mix(0.62, 0.10, smoothstep(90.0, uLonge, -v.z)); gl_Position = projectionMatrix * v; gl_Position.z -= 0.0004 * gl_Position.w; }`,
-    fragmentShader: 'varying float vA; varying float vF; void main(){ gl_FragColor = vec4(mix(vec3(0.0, 0.32, 0.25), vec3(0.0), vF), mix(vA, 0.95, vF)); }'
+      void main(){ vec4 v = modelViewMatrix * vec4(position.x, arkCresce(position.y), position.z, 1.0); vF = aForte; vA = vCresce * mix(0.28, 0.05, smoothstep(90.0, uLonge, -v.z)); gl_Position = projectionMatrix * v; gl_Position.z -= 0.0004 * gl_Position.w; }`,
+    fragmentShader: `varying float vA; varying float vF;
+      void main(){
+        vec3 cor = vF > 1.5 ? vec3(1.0, 0.78, 0.36) : vF > 0.5 ? vec3(0.45, 0.85, 1.0) : vec3(0.16, 0.12, 0.26);
+        float al = vF > 1.5 ? 0.92 : vF > 0.5 ? 0.78 : vA;
+        gl_FragColor = vec4(cor, al);
+      }`
   }));
   l.frustumCulled = false;
   return [m, l];
 }
 
-/* Chão visto de cima, desenhado uma vez: quadras, parques, água, ruas e nomes */
+/* Chão visto de cima no crepúsculo golden-hour: calçadas lavanda-malva, asfalto escuro, gramados esmeralda, água ciano e postes âmbar */
 function ark3dTexturaChao(T, C, renderer) {
   const S = Math.min(renderer.capabilities.maxTextureSize, window.innerWidth < 900 ? 3072 : 4096), R = ARK3D_RAIO, k = S / (2 * R), cv = document.createElement('canvas');
   cv.width = cv.height = S;
   const g = cv.getContext('2d'), X = x => (x + R) * k;
   const forma = p => { g.beginPath(); p.forEach((q, i) => (i ? g.lineTo(X(q[0]), X(q[1])) : g.moveTo(X(q[0]), X(q[1])))); };
-  g.fillStyle = '#DDE5DA'; g.fillRect(0, 0, S, S); g.lineJoin = g.lineCap = 'round';
-  const pontos = document.createElement('canvas'); pontos.width = pontos.height = Math.round(9 * k);
-  const h = pontos.getContext('2d'); h.fillStyle = '#B9EE90'; h.fillRect(0, 0, 99, 99); h.fillStyle = 'rgba(0,123,94,.38)';
-  [[.2, .2], [.7, .7]].forEach(([a, b]) => h.fillRect(a * pontos.width, b * pontos.width, 1.1 * k, 1.1 * k));
-  const verde = g.createPattern(pontos, 'repeat');
+  g.fillStyle = '#786E87'; g.fillRect(0, 0, S, S); g.lineJoin = g.lineCap = 'round';
+  // Textura de gramado esmeralda rico (parques)
+  const grama = document.createElement('canvas'); grama.width = grama.height = Math.max(16, Math.round(14 * k));
+  const h = grama.getContext('2d'); h.fillStyle = '#3B9840'; h.fillRect(0, 0, grama.width, grama.height);
+  h.fillStyle = 'rgba(104, 214, 82, 0.22)'; h.fillRect(0, 0, grama.width * .5, grama.height * .5);
+  h.fillStyle = 'rgba(28, 92, 40, 0.16)'; h.fillRect(grama.width * .5, grama.height * .5, grama.width * .5, grama.height * .5);
+  const verdeParque = g.createPattern(grama, 'repeat');
+  // Textura listrada de campo esportivo (quadras/campos)
+  const campo = document.createElement('canvas'); campo.width = campo.height = Math.max(16, Math.round(16 * k));
+  const hc = campo.getContext('2d'); hc.fillStyle = '#4CB847'; hc.fillRect(0, 0, campo.width, campo.height);
+  hc.fillStyle = '#3B9A3C'; hc.fillRect(0, 0, campo.width * .5, campo.height);
+  const verdeCampo = g.createPattern(campo, 'repeat');
   for (const t of [4, 1, 3, 2]) for (const a of C.areas) if (a.t === t) {
-    forma(a.p); g.closePath(); g.fillStyle = t === 1 ? verde : t === 2 ? '#8FE6F5' : t === 3 ? '#CDF3AE' : '#D3DDD2'; g.fill();
-    if (t !== 2) { g.strokeStyle = t === 4 ? 'rgba(0,123,94,.28)' : 'rgba(0,123,94,.6)'; g.lineWidth = .7 * k; g.stroke(); }
+    forma(a.p); g.closePath();
+    g.fillStyle = t === 1 ? verdeParque : t === 2 ? '#48C8F2' : t === 3 ? verdeCampo : '#8B809C';
+    g.fill();
+    if (t === 3) { g.strokeStyle = '#A14D42'; g.lineWidth = 2.6 * k; g.stroke(); g.strokeStyle = 'rgba(255,255,255,0.45)'; g.lineWidth = .7 * k; g.stroke(); }
+    else if (t === 2) { g.strokeStyle = 'rgba(135, 228, 255, 0.55)'; g.lineWidth = 1.4 * k; g.stroke(); }
+    else { g.strokeStyle = t === 4 ? 'rgba(92, 82, 110, 0.36)' : 'rgba(34, 102, 46, 0.45)'; g.lineWidth = .8 * k; g.stroke(); }
   }
   const ordem = [6, 5, 4, 3, 2, 1], via = (c, cor, mais) => { g.strokeStyle = cor; g.lineWidth = (ARK3D_LARGURA[c] + mais) * k; for (const v of C.vias) if (v.c === c) { forma(v.p); g.stroke(); } };
-  ordem.forEach(c => c < 6 && via(c, '#B9C5BA', 1.4));
-  g.setLineDash([2.4 * k, 2.6 * k]); g.lineCap = 'butt'; via(6, 'rgba(0,123,94,.4)', -.6); g.setLineDash([]); g.lineCap = 'round';
-  ordem.forEach(c => c < 6 && via(c, c < 3 ? '#FFFFFF' : '#FDFDFC', 0));
-  g.setLineDash([5 * k, 6 * k]); g.lineCap = 'butt'; via(1, 'rgba(0,123,94,.5)', -14.4); via(2, 'rgba(0,123,94,.35)', -11.5);
-  g.setLineDash([]); via(7, '#007B5E', -1.4); g.setLineDash([.9 * k, 3 * k]); via(7, '#007B5E', 2.4); g.setLineDash([]);
-  // Nomes no trecho mais longo de cada rua
+  // Calçada/meio-fio suave em lavanda escura + asfalto aveludado ameixa-grafite
+  ordem.forEach(c => c < 6 && via(c, '#615772', 2.0));
+  g.setLineDash([2.4 * k, 2.8 * k]); g.lineCap = 'butt'; via(6, 'rgba(220, 198, 226, 0.36)', -.5); g.setLineDash([]); g.lineCap = 'round';
+  ordem.forEach(c => c < 6 && via(c, c < 3 ? '#342E42' : c === 3 ? '#3D364D' : '#4A425C', 0));
+  g.setLineDash([5 * k, 6 * k]); g.lineCap = 'butt'; via(1, 'rgba(248, 240, 255, 0.38)', -14.2); via(2, 'rgba(244, 234, 255, 0.25)', -11.3);
+  g.setLineDash([]); via(7, '#584E6E', -1.2); g.setLineDash([.9 * k, 3 * k]); via(7, '#9A8EB2', 2.2); g.setLineDash([]);
+  // Luzes quentes de postes dourado-âmbar ao longo das avenidas e cruzamentos (custo zero por quadro)
+  const lamp = document.createElement('canvas'); lamp.width = lamp.height = 96;
+  const lg = lamp.getContext('2d'), grd = lg.createRadialGradient(48, 48, 0, 48, 48, 48);
+  grd.addColorStop(0, 'rgba(255, 228, 168, 0.58)');
+  grd.addColorStop(0.28, 'rgba(255, 174, 88, 0.30)');
+  grd.addColorStop(0.62, 'rgba(255, 134, 62, 0.10)');
+  grd.addColorStop(1, 'rgba(255, 110, 48, 0)');
+  lg.fillStyle = grd; lg.fillRect(0, 0, 96, 96);
+  g.save();
+  g.globalCompositeOperation = 'lighter';
+  const luz = (x, z, r) => { const d = r * k; g.drawImage(lamp, X(x) - d, X(z) - d, d * 2, d * 2); };
+  for (const v of C.vias) {
+    if (v.c > 4) continue;
+    const passo = v.c === 1 ? 24 : v.c === 2 ? 28 : v.c === 3 ? 36 : 56;
+    const raio  = v.c === 1 ? 25 : v.c === 2 ? 21 : v.c === 3 ? 16 : 11;
+    let sobra = passo * .4;
+    for (let i = 1; i < v.p.length; i++) {
+      const a = v.p[i - 1], b = v.p[i], dx = b[0] - a[0], dz = b[1] - a[1], d = Math.hypot(dx, dz);
+      if (d < .5) continue;
+      let t = sobra;
+      while (t < d) {
+        const px = a[0] + dx * t / d, pz = a[1] + dz * t / d;
+        if (Math.hypot(px, pz) < R - 12) luz(px, pz, raio);
+        t += passo;
+      }
+      sobra = t - d;
+    }
+  }
+  luz(0, 0, 32);
+  g.restore();
+  // Nomes das vias em branco luminoso com contorno suave escuro
   const postos = [];
   g.textAlign = 'center'; g.textBaseline = 'middle';
   C.vias.filter(v => v.nome && v.c < 5).map(v => {
@@ -296,15 +369,18 @@ function ark3dTexturaChao(T, C, renderer) {
     const nome = v.nome.replace(/^Rua /, 'R. ').replace(/^Avenida /, 'Av. ').replace(/^Travessa /, 'Tv. ').replace(/^Alameda /, 'Al. '), cx = (m[0][0] + m[1][0]) / 2, cz = (m[0][1] + m[1][1]) / 2;
     if (Math.hypot(cx, cz) > R - 30 || postos.some(q => Math.hypot(q[1] - cx, q[2] - cz) < (q[0] === nome ? 240 : 24))) return;
     const t = v.c < 3 ? 7.4 : v.c === 3 ? 6.4 : 5.2;
-    g.font = `500 ${t * k}px "Inter Tight", Inter, sans-serif`;
+    g.font = `600 ${t * k}px "Inter Tight", Inter, sans-serif`;
     if (g.measureText(nome).width / k > l * 1.15) return;
     let a = Math.atan2(m[1][1] - m[0][1], m[1][0] - m[0][0]);
     if (a > Math.PI / 2) a -= Math.PI; if (a <= -Math.PI / 2) a += Math.PI;
     postos.push([nome, cx, cz]);
-    g.save(); g.translate(X(cx), X(cz)); g.rotate(a); g.fillStyle = v.c < 4 ? '#1F3A33' : '#5B6B66'; g.fillText(nome, 0, .3 * k); g.restore();
+    g.save(); g.translate(X(cx), X(cz)); g.rotate(a);
+    g.strokeStyle = 'rgba(24, 18, 38, 0.88)'; g.lineWidth = 2.2 * k; g.strokeText(nome, 0, .3 * k);
+    g.fillStyle = v.c < 4 ? 'rgba(255, 250, 255, 0.92)' : 'rgba(228, 218, 242, 0.78)'; g.fillText(nome, 0, .3 * k);
+    g.restore();
   });
   // Cinco minutos a pé, em linha reta
-  g.strokeStyle = '#007B5E'; g.lineWidth = 1.5 * k; g.setLineDash([7 * k, 5 * k]); g.beginPath(); g.arc(X(0), X(0), 390 * k, 0, 7); g.stroke(); g.setLineDash([]);
+  g.strokeStyle = 'rgba(255, 212, 160, 0.42)'; g.lineWidth = 1.4 * k; g.setLineDash([7 * k, 5 * k]); g.beginPath(); g.arc(X(0), X(0), 390 * k, 0, 7); g.stroke(); g.setLineDash([]);
   const tx = new T.CanvasTexture(cv); tx.encoding = T.sRGBEncoding; tx.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   return tx;
 }
@@ -319,51 +395,69 @@ function ark3dMalhaChao(T, C, renderer) {
     sh.vertexShader = 'varying float vAlt;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vAlt = position.y;');
     sh.fragmentShader = 'varying float vAlt;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
       float cn = (vAlt + ${(C.altitude || 0).toFixed(2)}) / ${passo.toFixed(1)}, cw = fwidth(cn), cl = 1.0 - smoothstep(cw * 0.6, cw * 1.6, abs(fract(cn - 0.5) - 0.5));
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.0, 0.20, 0.11), cl * ${forca.toFixed(2)} * clamp(1.0 - cw * 2.0, 0.0, 1.0));`);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.20, 0.16, 0.30), cl * ${forca.toFixed(2)} * clamp(1.0 - cw * 2.0, 0.0, 1.0));`);
   };
   const m = new T.MeshLambertMaterial({ map: ark3dTexturaChao(T, C, renderer) });
-  if (C.altitude !== null) m.onBeforeCompile = sh => curva(sh, .34, 5);
+  if (C.altitude !== null) m.onBeforeCompile = sh => curva(sh, .16, 5);
   const chao = new T.Mesh(g, m); chao.receiveShadow = true; grupo.add(chao);
-  // Corte lateral do terreno, em camadas
+  // Corte lateral do terreno em ameixa-crepúsculo
   const fundo = min - 34, lp = [], li = [];
   for (let j = 0; j <= S; j++) { const a = j / S * Math.PI * 2, x = Math.cos(a) * R, z = Math.sin(a) * R; lp.push(x, C.alt(x, z), z, x, fundo, z); }
   for (let j = 0; j < S; j++) { const a = j * 2; li.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
   const lg = new T.BufferGeometry(); lg.setAttribute('position', new T.Float32BufferAttribute(lp, 3)); lg.setIndex(li);
-  const lm = new T.MeshBasicMaterial({ color: ark3dCor(0xe6f8da), side: T.DoubleSide }); lm.onBeforeCompile = sh => curva(sh, .8, 5);
+  const lm = new T.MeshBasicMaterial({ color: ark3dCor(ARK3D_COR.rim), side: T.DoubleSide }); lm.onBeforeCompile = sh => curva(sh, .45, 5);
   grupo.add(new T.Mesh(lg, lm));
   const borda = []; for (let j = 0; j < S; j++) { const a = j / S * Math.PI * 2, x = Math.cos(a) * R, z = Math.sin(a) * R; borda.push(new T.Vector3(x, C.alt(x, z) + .3, z)); }
-  grupo.add(new T.LineLoop(new T.BufferGeometry().setFromPoints(borda), new T.LineBasicMaterial({ color: ark3dCor(ARK3D_COR.verde) })));
-  // Malha de apoio sob a maquete
+  grupo.add(new T.LineLoop(new T.BufferGeometry().setFromPoints(borda), new T.LineBasicMaterial({ color: ark3dCor(ARK3D_COR.borda) })));
+  // Malha suave sob a maquete fundindo com o crepúsculo
   const malha = new T.Mesh(new T.PlaneGeometry(R * 9, R * 9), new T.ShaderMaterial({ transparent: true, depthWrite: false,
     vertexShader: 'varying vec2 p; void main(){ p = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `varying vec2 p; void main(){ vec2 q = p / 100.0, w = fwidth(q), f = abs(fract(q - 0.5) - 0.5); float l = max(1.0 - smoothstep(w.x * 0.5, w.x * 1.5, f.x), 1.0 - smoothstep(w.y * 0.5, w.y * 1.5, f.y)), d = length(p) / ${R}.0;
-      float s = (1.0 - smoothstep(0.96, 1.28, d)) * 0.16; gl_FragColor = vec4(0.0, 0.48, 0.37, max(l * 0.30 * (1.0 - smoothstep(1.2, 3.6, d)), s)); }` }));
+      float s = (1.0 - smoothstep(0.96, 1.32, d)) * 0.24; gl_FragColor = vec4(0.56, 0.48, 0.72, max(l * 0.16 * (1.0 - smoothstep(1.15, 3.2, d)), s)); }` }));
   malha.rotation.x = -Math.PI / 2; malha.position.y = fundo - 1; grupo.add(malha);
   return grupo;
 }
 
-/* Copas só onde o mapa registra área verde; a posição de cada árvore é ilustrativa */
+/* Copas arredondadas em verde-esmeralda vibrante nos parques e arborização ilustrativa das avenidas */
 function ark3dArvores(T, C) {
   const sorte = (s => () => { s = (s * 1103515245 + 12345) >>> 0; return (s >>> 16) / 65536; })(77), pts = [];
-  for (const a of C.areas) if (a.t === 1 && pts.length < 1500) {
+  for (const a of C.areas) if (a.t === 1 && pts.length < 1300) {
     const xs = a.p.map(q => q[0]), zs = a.p.map(q => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
-    for (let i = Math.min(900, Math.round((x1 - x0) * (z1 - z0) / 95)); i > 0; i--) { const x = x0 + sorte() * (x1 - x0), z = z0 + sorte() * (z1 - z0); if (Math.hypot(x, z) < ARK3D_RAIO - 8 && ark3dDentro(a.p, x, z)) pts.push([x, z]); }
+    for (let i = Math.min(850, Math.round((x1 - x0) * (z1 - z0) / 88)); i > 0; i--) { const x = x0 + sorte() * (x1 - x0), z = z0 + sorte() * (z1 - z0); if (Math.hypot(x, z) < ARK3D_RAIO - 8 && ark3dDentro(a.p, x, z)) pts.push([x, z]); }
+  }
+  // Arborização ao longo das avenidas (calçadas fora de prédios) para o contraste verde × luz âmbar
+  for (const v of C.vias) {
+    if (v.c > 3 || pts.length >= 1800) continue;
+    const off = ARK3D_LARGURA[v.c] * .5 + 3.4, passo = v.c <= 2 ? 28 : 36;
+    for (let i = 1; i < v.p.length && pts.length < 1800; i++) {
+      const a = v.p[i - 1], b = v.p[i], dx = b[0] - a[0], dz = b[1] - a[1], d = Math.hypot(dx, dz);
+      if (d < 14) continue;
+      const nx = -dz / d * off, nz = dx / d * off;
+      for (let t = passo * .5; t < d - 6 && pts.length < 1800; t += passo) {
+        const sgn = sorte() < .5 ? 1 : -1, x = a[0] + dx * t / d + nx * sgn, z = a[1] + dz * t / d + nz * sgn;
+        if (Math.hypot(x, z) < ARK3D_RAIO - 14 && !ark3dPredioEm(C, x, z, 2.5)) pts.push([x, z]);
+      }
+    }
   }
   if (!pts.length) return null;
-  const n = Math.min(1500, pts.length), m = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), new T.MeshLambertMaterial(), n), M = new T.Matrix4(), cores = [0x9be86a, 0x7fd957, 0xb4f884, 0x4fb982].map(ark3dCor);
-  for (let i = 0; i < n; i++) { const [x, z] = pts[Math.floor(i * pts.length / n)], r = 2 + sorte() * 2.2; M.makeScale(r, r * 1.15, r); M.setPosition(x, C.alt(x, z) + r * 1.2, z); m.setMatrixAt(i, M); m.setColorAt(i, cores[Math.floor(sorte() * 4)]); }
-  m.castShadow = true; m.frustumCulled = false;
+  const n = Math.min(1800, pts.length), m = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), new T.MeshLambertMaterial(), n), M = new T.Matrix4(), cores = [0x54c644, 0x6ed952, 0x3ea83b, 0x2e8636].map(ark3dCor);
+  for (let i = 0; i < n; i++) { const [x, z] = pts[Math.floor(i * pts.length / n)], r = 2.5 + sorte() * 2.3; M.makeScale(r, r * 1.08, r); M.setPosition(x, C.alt(x, z) + r * 1.05, z); m.setMatrixAt(i, M); m.setColorAt(i, cores[Math.floor(sorte() * 4)]); }
+  m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false;
   return m;
 }
 
-/* Pontos correndo nas avenidas */
+/* Faróis âmbar e lanternas rubi correndo nas avenidas */
 function ark3dFluxo(T, C) {
   const trilhas = C.vias.filter(v => v.c <= 3).map(v => { let t = 0; const s = v.p.map((q, i) => (i ? (t += Math.hypot(q[0] - v.p[i - 1][0], q[1] - v.p[i - 1][1])) : 0)); return { p: v.p, s, t }; }).filter(v => v.t > 70 && v.p.every(q => Math.hypot(q[0], q[1]) < ARK3D_RAIO - 6));
   if (!trilhas.length) return null;
   const total = trilhas.reduce((s, v) => s + v.t, 0), itens = [];
   trilhas.forEach((v, k) => { for (let i = 0, n = Math.max(1, Math.round(v.t / total * 160)); i < n; i++) itens.push({ v, d: v.t * i / n + k * 13, s: (i % 2 ? 1 : -1) * (8 + (i * 7 + k) % 6) }); });
-  const g = new T.BufferGeometry(), pos = new Float32Array(itens.length * 3); g.setAttribute('position', new T.BufferAttribute(pos, 3));
-  const m = new T.Points(g, new T.PointsMaterial({ color: ark3dCor(ARK3D_COR.verde), size: 2.3 * Math.min(2, window.devicePixelRatio || 1), sizeAttenuation: false })); m.frustumCulled = false;
+  const g = new T.BufferGeometry(), pos = new Float32Array(itens.length * 3), cols = new Float32Array(itens.length * 3);
+  const cFrente = ark3dCor(0xffe08a), cTras = ark3dCor(0xff6b7a);
+  itens.forEach((o, i) => { const c = o.s > 0 ? cFrente : cTras; cols[i * 3] = c.r; cols[i * 3 + 1] = c.g; cols[i * 3 + 2] = c.b; });
+  g.setAttribute('position', new T.BufferAttribute(pos, 3));
+  g.setAttribute('color', new T.BufferAttribute(cols, 3));
+  const m = new T.Points(g, new T.PointsMaterial({ vertexColors: true, size: 2.8 * Math.min(2, window.devicePixelRatio || 1), sizeAttenuation: false })); m.frustumCulled = false;
   return { m, anda(seg) {
     itens.forEach((o, i) => {
       const d = (((o.d + o.s * seg) % o.v.t) + o.v.t) % o.v.t; let j = 1; while (j < o.v.s.length - 1 && o.v.s[j] < d) j++;
@@ -375,25 +469,33 @@ function ark3dFluxo(T, C) {
 }
 
 function ark3dMontarCena(T, C, renderer) {
-  const cena = new T.Scene(); cena.background = new T.Color(0xffffff);
+  const cena = new T.Scene();
+  cena.background = new T.Color(ARK3D_COR.sky);
+  cena.fog = new T.FogExp2(ARK3D_COR.fog, 0.00036);
   const uni = { cresce: { value: 0 }, longe: { value: 1100 } };
   C.uni = uni;
-  cena.add(new T.HemisphereLight(0xffffff, 0xa9c4b6, .66));
-  const sol = new T.DirectionalLight(0xfff6e6, .52), R = ARK3D_RAIO;
-  sol.position.set(-620, 760, 420); sol.castShadow = true;
+  // Iluminação golden-hour: céu lilás-crepúsculo + sol baixo dourado + preenchimento violeta
+  cena.add(new T.HemisphereLight(0xd6c4ec, 0x352a4a, .92));
+  const sol = new T.DirectionalLight(0xffb978, 1.18), R = ARK3D_RAIO;
+  sol.position.set(-680, 520, 460); sol.castShadow = true;
   sol.shadow.mapSize.setScalar(window.innerWidth < 900 ? 2048 : 4096);
-  Object.assign(sol.shadow.camera, { left: -R, right: R, top: R, bottom: -R, near: 50, far: 2200 }); sol.shadow.bias = -.0006; sol.shadow.normalBias = .9; sol.shadow.radius = 2.4;
-  cena.add(sol); cena.add(ark3dMalhaChao(T, C, renderer));
+  Object.assign(sol.shadow.camera, { left: -R, right: R, top: R, bottom: -R, near: 50, far: 2200 }); sol.shadow.bias = -.0006; sol.shadow.normalBias = .9; sol.shadow.radius = 2.6;
+  cena.add(sol);
+  const fill = new T.DirectionalLight(0x948cd8, .34); fill.position.set(540, 340, -480); cena.add(fill);
+  cena.add(ark3dMalhaChao(T, C, renderer));
   if (C.predios.length) cena.add(...ark3dMalhaPredios(T, C, uni));
   const arv = ark3dArvores(T, C); if (arv) cena.add(arv);
   C.fluxo = ark3dFluxo(T, C); if (C.fluxo) cena.add(C.fluxo.m);
-  // Quadrados concêntricos sobre o imóvel, como nas ilustrações
+  // Anéis dourados luminosos sobre o imóvel analisado
   C.sinal = new T.Group();
-  const lado = s => new T.LineLoop(new T.BufferGeometry().setFromPoints([[-s, -s], [s, -s], [s, s], [-s, s]].map(q => new T.Vector3(q[0], 0, q[1]))), new T.LineBasicMaterial({ color: 0x000000 }));
-  for (let i = 0; i < 4; i++) C.sinal.add(lado(4 + i * 4));
+  const anel = (s, op) => {
+    const pts = []; for (let k = 0; k < 32; k++) { const a = k / 32 * Math.PI * 2; pts.push(new T.Vector3(Math.cos(a) * s, 0, Math.sin(a) * s)); }
+    return new T.LineLoop(new T.BufferGeometry().setFromPoints(pts), new T.LineBasicMaterial({ color: ark3dCor(ARK3D_COR.beacon), transparent: true, opacity: op }));
+  };
+  for (let i = 0; i < 3; i++) C.sinal.add(anel(5 + i * 5.5, .9 - i * .24));
   C.sinal.position.set(0, (C.este ? C.este.topo : 0) + 7, 0); if (C.este) { C.sinal.position.x = C.este.c[0]; C.sinal.position.z = C.este.c[1]; }
   cena.add(C.sinal);
-  C.hastes = new T.LineSegments(new T.BufferGeometry(), new T.LineBasicMaterial({ color: ark3dCor(ARK3D_COR.verde) })); C.hastes.frustumCulled = false; cena.add(C.hastes);
+  C.hastes = new T.LineSegments(new T.BufferGeometry(), new T.LineBasicMaterial({ color: ark3dCor(ARK3D_COR.haste), transparent: true, opacity: .55 })); C.hastes.frustumCulled = false; cena.add(C.hastes);
   C.caminho = new T.Group(); cena.add(C.caminho);
   return cena;
 }
@@ -449,7 +551,7 @@ function ark3dLugaresBase(empObj, b, a, xz) {
   const lugares = [{
     id: 'hero-main', kind: 'hero', badge: 'Imóvel analisado', name: limpa(empObj.nome), shortDist: ok ? `${fmtBRL(empObj.pm2)}/m²` : '', principal: true,
     note: ok ? `${fmtBRL(empObj.preco)} por ${empObj.m2Min} m². O alvo para fechar é ${fmtBRL(a.neg.anchorOffer)} e a nota é ${a.lead.score.toFixed(1).replace('.', ',')} de 10.` : 'Informe o preço e a área para ver o alvo e a nota.',
-    secondary: !precisa ? 'Não temos o número exato deste endereço: o ponto fica na rua ou no bairro.' : este ? 'O prédio em verde é o que fica neste endereço no mapa. Lançamentos podem ainda não aparecer.' : 'Ainda não há prédio registrado neste endereço no mapa.',
+    secondary: !precisa ? 'Não temos o número exato deste endereço: o ponto fica na rua ou no bairro.' : este ? 'O prédio iluminado em dourado é o que fica neste endereço no mapa. Lançamentos podem ainda não aparecer.' : 'Ainda não há prédio registrado neste endereço no mapa.',
     x: este ? este.c[0] : 0, z: este ? este.c[1] : 0, actionLabel: 'Simular proposta', actionFn: () => setStageTab('proposta')
   }];
   if (ok) ArkRegras.selecionarComparaveis(empObj, DATA?.emps || [], { max: 8 }).forEach(c => {
@@ -522,13 +624,22 @@ const ark3dMostra = pl => pl.id === ark3d.activePlaceId || pl.kind === 'hero' ||
 function rebuildArk3DMarkersAndFilters() {
   const host = document.getElementById('ark3d-markers');
   if (host) {
-    host.innerHTML = ark3d.places.map(pl => `<button type="button" class="ark3d-marker is-${pl.kind === 'hero' ? 'este' : pl.kind === 'comp' ? 'comp' : 'local'} ${pl.id === ark3d.activePlaceId ? 'is-active' : ''}" data-place-id="${pl.id}" onclick="focusArk3DPlace('${pl.id}')" aria-label="${ark3dEsc(pl.name)}"><span class="ark3d-etq"><b>${ark3dEsc(pl.name.length > 26 ? pl.name.slice(0, 25).trim() + '…' : pl.name)}</b>${pl.shortDist ? `<span>${pl.shortDist}${pl.fora ? ' ↗' : ''}</span>` : ''}</span><i></i></button>`).join('');
+    host.innerHTML = ark3d.places.map(pl => {
+      const meta = ARK3D_POI_CATS[pl.kind] || ARK3D_PIN_EXTRA[pl.kind] || ARK3D_PIN_EXTRA.comp;
+      const cls = `ark3d-marker is-${pl.kind === 'hero' ? 'este' : pl.kind === 'comp' ? 'comp' : 'local'} is-cat-${pl.kind} ${pl.id === ark3d.activePlaceId ? 'is-active' : ''}`;
+      const nomeCurto = pl.name.length > 24 ? pl.name.slice(0, 23).trim() + '…' : pl.name;
+      return `<button type="button" class="${cls}" style="--pin-c:${meta.color}" data-place-id="${pl.id}" onclick="focusArk3DPlace('${pl.id}')" aria-label="${ark3dEsc(pl.name)}"><span class="ark3d-etq"><b>${ark3dEsc(nomeCurto)}</b>${pl.shortDist ? `<span>${pl.shortDist}${pl.fora ? ' ↗' : ''}</span>` : ''}</span><span class="ark3d-pin-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor">${meta.icon}</svg></span></button>`;
+    }).join('');
     ark3d.etq = ark3d.places.map(pl => { const el = host.querySelector(`[data-place-id="${pl.id}"]`); return { pl, el, w: el.firstChild.offsetWidth, h: el.firstChild.offsetHeight }; });
   }
   const filtros = document.getElementById('ark3d-cat-filters'), st = ark3d.regionalCatalogStats;
-  if (filtros) filtros.innerHTML = [['all', 'Tudo', 0], ...ARK3D_POI_CAT_ORDER.map(c => [c, ARK3D_POI_CATS[c].label, st ? st.byCat[c].count : 0])]
-    .map(([c, t, n]) => `<button type="button" class="ark3d-cat-chip ${ark3d.activeCategory === c ? 'is-active' : ''}" aria-pressed="${ark3d.activeCategory === c}" onclick="setArk3DCategoryFilter('${c}')">${t}${n ? ` <span>${n}</span>` : ''}</button>`).join('');
+  if (filtros) filtros.innerHTML = [['all', 'Tudo', 0, ''], ...ARK3D_POI_CAT_ORDER.map(c => [c, ARK3D_POI_CATS[c].label, st ? st.byCat[c].count : 0, ARK3D_POI_CATS[c].color])]
+    .map(([c, t, n, cor]) => `<button type="button" class="ark3d-cat-chip ${ark3d.activeCategory === c ? 'is-active' : ''}" aria-pressed="${ark3d.activeCategory === c}" onclick="setArk3DCategoryFilter('${c}')">${cor ? `<i class="ark3d-cat-dot" style="background:${cor}"></i>` : ''}${t}${n ? ` <span>${n}</span>` : ''}</button>`).join('');
   ark3dHastes();
+  ark3d.sujo = true;
+  if (ark3d.camera && ark3d.container && ark3d.container.clientWidth) {
+    updateArk3DMarkers(ark3d.container.clientWidth, ark3d.container.clientHeight);
+  }
   if (ark3d.emp) renderArkRegionAnalysisPanel(ark3d.emp);
 }
 
@@ -558,9 +669,9 @@ function updateArk3DMarkers(W, H) {
   }
   lista.sort((a, b) => a.k - b.k || (a.o.pl.distM || 0) - (b.o.pl.distM || 0));
   for (const { o, x, y } of lista) {
-    const w = o.w, h = o.h, dx = Math.max(w / 2 + 6 - x, Math.min(0, W - (y - h < 146 ? 62 : 6) - w / 2 - x)), r = [x + dx - w / 2 - 4, y - h - 16, x + dx + w / 2 + 4, y + 4];
+    const w = o.w, h = o.h, dx = Math.max(w / 2 + 6 - x, Math.min(0, W - (y - h < 146 ? 62 : 6) - w / 2 - x)), r = [x + dx - w / 2 - 4, y - h - 22, x + dx + w / 2 + 4, y + 12];
     const cabe = r[1] > 4 && !postos.some(q => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]);
-    postos.push(cabe ? r : [x - 7, y - 7, x + 7, y + 7]);
+    postos.push(cabe ? r : [x - 13, y - 13, x + 13, y + 13]);
     o.el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
     if (o.dx !== dx) { o.el.style.setProperty('--dx', `${dx.toFixed(1)}px`); o.dx = dx; }
     const on = cabe ? 2 : 1;
@@ -588,7 +699,7 @@ function showArk3DRouteToPlace(pl) {
   if (!T || !C || !C.caminho || pl.fora || !C.vias.length) return null;
   const r = ark3dCaminho(C, ...pl.real);
   if (!r) return null;
-  // Uma fita sobre o terreno, a cada 6 metros
+  // Uma fita sobre o terreno, a cada 6 metros (borda branca + núcleo azul Apple Maps)
   const p = [];
   for (let i = 1; i < r.pts.length; i++) { const [a, b] = [r.pts[i - 1], r.pts[i]], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 6)); for (let k = i > 1 ? 1 : 0; k <= n; k++) p.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); }
   const fita = (larg, alto, cor, op, frente) => {
@@ -597,7 +708,7 @@ function showArk3DRouteToPlace(pl) {
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.setIndex(ix);
     const m = new T.Mesh(g, new T.MeshBasicMaterial({ color: ark3dCor(cor), side: T.DoubleSide, transparent: true, opacity: op, depthTest: !frente, depthWrite: false })); m.renderOrder = frente ? 1 : 2; m.frustumCulled = false; C.caminho.add(m); return m;
   };
-  ark3d.rota = { t0: performance.now(), n: p.length, fitas: [fita(3.6, 1, 0x000000, .28, true), fita(4.2, 1.2, 0x000000, 1), fita(2.7, 1.5, ARK3D_COR.limao, 1)] };
+  ark3d.rota = { t0: performance.now(), n: p.length, fitas: [fita(4.4, 1.0, 0x161124, .34, true), fita(4.2, 1.25, ARK3D_COR.rotaBorda, .96), fita(2.7, 1.55, ARK3D_COR.rota, 1)] };
   return r;
 }
 
@@ -606,9 +717,9 @@ function focusArk3DPlace(id) {
   if (!pl) return;
   ark3d.activePlaceId = id;
   const rota = pl.kind === 'hero' ? (clearArk3DRoute(), null) : showArk3DRouteToPlace(pl), est = ark3d.enquadra || 1;
-  if (pl.kind === 'hero') flyArk3DCameraTo({ yaw: ark3d.yaw + .5, pitch: .5, dist: 330 * est, target: { x: pl.x, y: pl.chao + 34, z: pl.z } }, 1200);
-  else if (pl.fora) flyArk3DCameraTo({ yaw: Math.atan2(-pl.x, -pl.z), pitch: .62, dist: 900 * est, target: { x: pl.x * .45, y: 0, z: pl.z * .45 } }, 1200);
-  else { const d = Math.hypot(pl.x, pl.z); flyArk3DCameraTo({ yaw: Math.atan2(pl.x, pl.z) + 1.15, pitch: .82, dist: Math.max(380, d * 2.5) * est, target: { x: pl.x / 2, y: pl.chao / 2, z: pl.z / 2 } }, 1200); }
+  if (pl.kind === 'hero') flyArk3DCameraTo({ yaw: ark3d.yaw + .5, pitch: .46, dist: 310 * est, target: { x: pl.x, y: pl.chao + 34, z: pl.z } }, 1200);
+  else if (pl.fora) flyArk3DCameraTo({ yaw: Math.atan2(-pl.x, -pl.z), pitch: .56, dist: 860 * est, target: { x: pl.x * .45, y: 0, z: pl.z * .45 } }, 1200);
+  else { const d = Math.hypot(pl.x, pl.z); flyArk3DCameraTo({ yaw: Math.atan2(pl.x, pl.z) + 1.15, pitch: .66, dist: Math.max(360, d * 2.35) * est, target: { x: pl.x / 2, y: pl.chao / 2, z: pl.z / 2 } }, 1200); }
   rebuildArk3DMarkersAndFilters();
   const card = document.getElementById('ark3d-detail-card');
   if (!card) return;
@@ -640,7 +751,7 @@ function resizeArk3DRenderer() {
 function ark3dEnquadrar() {
   const a = ark3d.camera.aspect, antes = ark3d.enquadra;
   ark3d.enquadra = Math.max(1, 1.12 / a);
-  ark3d.overview = { yaw: .62, pitch: .66, dist: (a < .9 ? 940 : 1130) * ark3d.enquadra, target: { x: 0, y: 0, z: a < 1 ? 0 : 30 } };
+  ark3d.overview = { yaw: .62, pitch: .49, dist: (a < .9 ? 690 : 790) * ark3d.enquadra, target: { x: 0, y: 0, z: a < 1 ? 0 : 20 } };
   if (antes && antes !== ark3d.enquadra && !ark3d.anim) ark3d.dist *= ark3d.enquadra / antes;
 }
 
