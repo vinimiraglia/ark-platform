@@ -542,7 +542,7 @@ function renderBfcmQuickPicks() {
     const nome = (emp.nome || '').replace(/\s*\(QA\s*#\d+\)/i, '').trim();
     const foto = getPropertyPhotos(emp)[0];
     const d = Math.round(emp.delta || 0);
-    const cor = d > 10 ? '#C2410C' : d >= -5 ? ARK_VIS.rampa[1] : ARK_VIS.rampa[2];
+    const cor = d > 10 ? '#FE4100' : d <= -4 ? '#D2FF00' : '#000000';
     const txt = Math.abs(d) <= 3 ? 'Na média da região' : `${Math.abs(d)}% ${d > 0 ? 'acima' : 'abaixo'} da média da região`;
     return `
       <button type="button" class="ark-vis-card" onclick="openFeaturedProperty(${idx})">

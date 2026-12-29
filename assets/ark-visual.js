@@ -1,8 +1,8 @@
 /* ============ VISUAL DA ARK ============
    Ilustrações dos itens analisados e abertura da tela inicial. */
 
-// Rampa de preço: claro é barato, escuro é caro
-const ARK_VIS = { claro: '#E9FDDB', rampa: ['#B4F884', '#7BDDB4', '#44CD9F', '#25A384', '#007B5E'] };
+// Rampa de preço: claro é barato, intenso é caro (Paleta PORTO ROCHA · Nike Run)
+const ARK_VIS = { claro: '#E6E3DA', rampa: ['#D2FF00', '#FFD426', '#FF8200', '#FE4100', '#111111'] };
 
 /* Santo André numa malha de 30 x 34 células: cada uma pertence ao bairro que ocupa a maior parte dele */
 const ARK_VIS_MAPA = {
@@ -69,9 +69,9 @@ function arkVisLogo(larg = 24) {
 }
 
 /* ============ ILUSTRAÇÕES ============
-   Uma linguagem só para o site: malhas finas, nós quadrados, blocos em limão e ciano.
+   Linguagem visual PORTO ROCHA · Nike Run: malhas finas em preto, nós quadrados, blocos em Volt Yellow e Volt Orange.
    Cada item analisado tem a sua. No relatório elas recebem os números do imóvel. */
-const VIS = { v: '#007B5E', l: '#B4F884', c: '#A4F0FB' };
+const VIS = { v: '#111111', l: '#D2FF00', c: '#FE4100' };
 const arkVisSorte = s => () => { s = (s * 1103515245 + 12345) >>> 0; return (s >>> 16) / 65536; };
 const arkVisNo = (x, y, l = 10) => `<rect class="no" x="${x - l / 2}" y="${y - l / 2}" width="${l}" height="${l}" fill="${VIS.v}"/>`;
 const arkVisTraco = (d, op = 1, larg = 1, mais = '') => `<path d="${d}" fill="none" stroke="${VIS.v}" stroke-width="${larg}" stroke-opacity="${op}" ${mais}/>`;
@@ -95,14 +95,14 @@ function arkVisQuadrados(cx, cy, de, ate, p) {
 }
 const arkVisBloco = (x, y, w, h, cor) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${cor}"/>`;
 
-/* Camadas de uma curva, do limão ao ciano */
+/* Camadas de uma curva, do Volt Yellow ao Volt Orange */
 function arkVisCamadas(topo, n, passo, base, x0, x1) {
   let s = '';
   for (let k = 0; k < n; k++) {
-    const p = k / (n - 1), m = (a, b) => Math.round(a + (b - a) * p), cor = `rgb(${m(180, 120)},${m(248, 220)},${m(132, 240)})`;
+    const p = k / (n - 1), m = (a, b) => Math.round(a + (b - a) * p), cor = `rgb(${m(210, 254)},${m(255, 65)},${m(0, 0)})`;
     let d = '';
     for (let x = x0; x <= x1; x += 8) d += `${x === x0 ? 'M' : 'L'}${x} ${(topo(x) + k * passo + Math.sin(x / 38 + k * .9) * Math.min(k, 6) * 1.6).toFixed(1)}`;
-    s += `<path d="${d}L${x1} ${base}L${x0} ${base}z" fill="${cor}" stroke="${VIS.v}" stroke-opacity="${k ? .35 : 1}" stroke-width="${k ? 1 : 3}"/>`;
+    s += `<path d="${d}L${x1} ${base}L${x0} ${base}z" fill="${cor}" stroke="${VIS.v}" stroke-opacity="${k ? .38 : 1}" stroke-width="${k ? 1 : 3}"/>`;
   }
   return s;
 }
@@ -326,8 +326,8 @@ function arkVisDesenhar() {
   const cv = document.querySelector('#ark-vis-mapa canvas'), c = arkVisCena, m = c.malha;
   if (!cv || !m || !cv.clientWidth) return;
   const g = cv.getContext('2d'), k = cv.width / cv.clientWidth, w = cv.clientWidth, h = cv.clientHeight, cel = w < 700;
-  const base = () => g.setTransform(k, 0, 0, k, 0, 0), V = a => `rgba(0,123,94,${a})`;
-  base(); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.lineWidth = 1;
+  const base = () => g.setTransform(k, 0, 0, k, 0, 0), V = a => `rgba(17,17,17,${a})`;
+  base(); g.fillStyle = '#F1EFE8'; g.fillRect(0, 0, w, h); g.lineWidth = 1;
   const x1 = Math.round(w * (cel ? .13 : .16)), s = Math.round(cel ? w * .6 : Math.min(h * .8, w * .42)), x2 = x1 + s, y2 = s;
   const grade = (x, y, gw, gh, p, a) => {
     g.save(); g.beginPath(); g.rect(x, y, gw, gh); g.clip(); g.beginPath();
@@ -336,15 +336,15 @@ function arkVisDesenhar() {
     g.strokeStyle = V(a); g.stroke(); g.restore();
   };
   const bloco = (x, y, bw, bh, cor) => { g.fillStyle = cor; g.fillRect(x, y, bw, bh); };
-  grade(0, 0, x1, y2 * .66, cel ? 6 : 8, .7);
-  bloco(0, y2 * .66, x1, y2 * .34, VIS.c); grade(0, y2 * .66, x1, y2 * .34, cel ? 16 : 28, .9);
+  grade(0, 0, x1, y2 * .66, cel ? 6 : 8, .22);
+  bloco(0, y2 * .66, x1, y2 * .34, VIS.c); grade(0, y2 * .66, x1, y2 * .34, cel ? 16 : 28, .45);
   // Quadrados que giram uns sobre os outros
   g.save(); g.beginPath(); g.rect(x1, 0, s, s); g.clip(); g.translate(x1 + s / 2, s / 2);
   const p = cel ? 4 : 6;
   for (const giro of [0, .24 + Math.sin(c.t * .22) * .2]) {
     g.save(); g.rotate(giro); g.beginPath();
     for (let r = p * 2; r < s / 2 * (giro ? .84 : 1); r += p) g.rect(-r, -r, r * 2, r * 2);
-    g.strokeStyle = V(.5); g.stroke(); g.restore();
+    g.strokeStyle = V(.24); g.stroke(); g.restore();
   }
   g.fillStyle = VIS.v;
   const sorte = arkVisSorte(9), n = cel ? 620 : 1500;
@@ -354,17 +354,17 @@ function arkVisDesenhar() {
     sorte() < .5 ? g.fillRect(q, b, t, t) : g.fillRect(b, q, t, t);
   }
   g.restore();
-  // Bloco limão, malha larga e linhas
+  // Bloco Volt Yellow, malha larga e linhas
   const lw = Math.round(cel ? w - x2 : w * .13), lh = Math.round(s * .36);
   bloco(x2, 0, lw, lh, VIS.l); g.fillStyle = VIS.v;
   for (let i = 0, r = arkVisSorte(44); i < (cel ? 170 : 420); i++) { const f = r() * 6.28; g.fillRect(x2 + 3 + r() * (lw - 8) + Math.sin(c.t * .6 + f) * 1.5, 3 + r() * (lh - 8) + Math.cos(c.t * .5 + f) * 1.5, 2, 2); }
-  if (!cel) grade(x2 + lw, 0, w - x2 - lw, lh, 40, .85);
-  g.beginPath(); for (let y = lh; y < (cel ? h : h * .84); y += cel ? 8 : 10) { if (cel && y < y2) { g.moveTo(x2, y + .5); } else if (cel) g.moveTo(0, y + .5); else g.moveTo(x2, y + .5); g.lineTo(w, y + .5); } g.strokeStyle = V(.3); g.stroke();
-  if (!cel) { grade(x1 + s * .55, y2, w * .3, h - y2, 40, .85); grade(0, y2, x1, h - y2, 40, .5); }
+  if (!cel) grade(x2 + lw, 0, w - x2 - lw, lh, 40, .24);
+  g.beginPath(); for (let y = lh; y < (cel ? h : h * .84); y += cel ? 8 : 10) { if (cel && y < y2) { g.moveTo(x2, y + .5); } else if (cel) g.moveTo(0, y + .5); else g.moveTo(x2, y + .5); g.lineTo(w, y + .5); } g.strokeStyle = V(.16); g.stroke();
+  if (!cel) { grade(x1 + s * .55, y2, w * .3, h - y2, 40, .24); grade(0, y2, x1, h - y2, 40, .18); }
   g.beginPath(); g.moveTo(0, y2 + .5); g.lineTo(w, y2 + .5); g.moveTo(x1 + .5, 0); g.lineTo(x1 + .5, y2); g.moveTo(x2 + .5, 0); g.lineTo(x2 + .5, y2); g.moveTo(x2, lh + .5); g.lineTo(w, lh + .5); g.strokeStyle = VIS.v; g.lineWidth = 1.2; g.stroke();
   const no = (x, y, l = cel ? 8 : 12) => { g.fillStyle = VIS.v; g.fillRect(x - l / 2, y - l / 2, l, l); };
   [[x1, y2], [x2, y2], [x2, lh], [x2 + lw, lh], [x1 + s / 2, s / 2], [x1, y2 * .66]].forEach(q => no(...q));
-  // Santo André em camadas
+  // Santo André em camadas: Off-White Bone -> Volt Yellow -> Volt Orange
   const e = (cel ? w * .92 : Math.min(w * .5, h * .92)) / m.H, cx = cel ? w * .5 : w * .76, cy = cel ? y2 + (h - y2) * .62 : h * .63, ang = -.62, sobe = (cel ? 6.2 : 9.5);
   const A = Math.cos(ang) * e, B = Math.sin(ang) * e, Y = .66, ox = m.W / 2, oy = m.H / 2;
   const pos = (x, y, z) => [cx + (x - ox) * A - (y - oy) * B, cy + ((x - ox) * B + (y - oy) * A) * Y - z];
@@ -376,24 +376,28 @@ function arkVisDesenhar() {
     of.width = Math.ceil((w - x0) * k); of.height = Math.ceil((h - y0) * k);
     const o = of.getContext('2d'), tom = (a, b, f) => Math.round(a + (b - a) * f);
     for (let l = 0; l < m.niveis.length; l++) {
-      const f = .5 + .5 * Math.sin(l * .62 + 2.6), cor = [tom(120, 180, f), tom(214, 248, f), tom(238, 132, f)];
+      const t = l / Math.max(1, m.niveis.length - 1);
+      const cor = t < 0.48
+        ? [tom(230, 210, t / 0.48), tom(226, 255, t / 0.48), tom(216, 0, t / 0.48)]
+        : [tom(210, 254, (t - 0.48) / 0.52), tom(255, 65, (t - 0.48) / 0.52), 0];
       const ajusta = z => { const [tx, ty] = pos(0, 0, z); o.setTransform(k * A, k * B * Y, -k * B, k * A * Y, k * (tx - x0), k * (ty - y0)); };
-      o.fillStyle = `rgb(${cor.map(v => Math.round(v * .74)).join()})`;
+      o.fillStyle = `rgb(${cor.map(v => Math.round(v * .68)).join()})`;
       for (let z = 0; z < sobe - 1; z += 2) { ajusta(l * sobe + z); o.fill(m.niveis[l][0]); }
       ajusta((l + 1) * sobe - 1); o.fillStyle = `rgb(${cor.join()})`; o.fill(m.niveis[l][0]);
-      o.strokeStyle = V(.55); o.lineWidth = .8 / e; o.stroke(m.niveis[l][1]);
+      o.strokeStyle = V(.52); o.lineWidth = .8 / e; o.stroke(m.niveis[l][1]);
     }
     c.chave = chave; c.cidade = [of, x0, y0];
   }
   g.drawImage(c.cidade[0], c.cidade[1], c.cidade[2], c.cidade[0].width / k, c.cidade[0].height / k);
   base();
-  // Bairro escolhido: um nó e a etiqueta
+  // Bairro escolhido: um nó Volt Orange e a etiqueta
   const tag = document.getElementById('ark-vis-tag'), i = m.centro[c.bairro];
   if (i !== undefined && tag) {
     const [x, y] = pos(i % m.W, Math.floor(i / m.W), arkVisAltura(m.alt[i]) * sobe), tw = tag.offsetWidth, th = tag.offsetHeight;
     const tx = Math.max(10, Math.min(w - tw - 10, x - tw / 2)), ty = Math.max(10, Math.min(y - th - 34, (cel ? y2 + 14 : h)));
-    if (y - ty - th > 6) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, ty + th); g.strokeStyle = '#000'; g.lineWidth = 1.5; g.stroke(); }
+    if (y - ty - th > 6) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, ty + th); g.strokeStyle = '#000'; g.lineWidth = 1.6; g.stroke(); }
     g.fillStyle = '#000'; g.fillRect(x - 6, y - 6, 12, 12);
+    g.fillStyle = '#FE4100'; g.fillRect(x - 3, y - 3, 6, 6);
     tag.style.transform = `translate(${tx.toFixed(1)}px,${ty.toFixed(1)}px)`;
   }
 }
