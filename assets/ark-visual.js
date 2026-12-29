@@ -455,29 +455,24 @@ function arkVisEscolher(slug) {
   arkVisDesenhar();
 }
 
-/* ============ RELATÓRIO: os três primeiros blocos ============ */
+/* ============ RELATÓRIO: resumo executivo limpo (sem ilustrações pesadas) ============ */
 function arkVisBlocosImovel(e, b) {
   const ref = Math.round(e.regMed || b.pm2Ref || b.pm2 || 0), pm2 = Math.round(e.pm2 || 0);
   if (!ref || !pm2) return '';
   const dif = Math.round((pm2 / ref - 1) * 100);
-  const titulo = Math.abs(dif) <= 3 ? 'O metro quadrado está na média da região' : `O metro quadrado está ${Math.abs(dif)}% ${dif > 0 ? 'acima' : 'abaixo'} da média da região`;
-  const linha = (cls, a, v) => `<div class="ark-vis-leg"><i class="${cls}"></i><span>${a}</span><strong>${v}</strong></div>`;
+  const difTxt = Math.abs(dif) <= 3 ? 'Na média da região' : `${Math.abs(dif)}% ${dif > 0 ? 'acima' : 'abaixo'} da região`;
   const pct = Math.max(0, Math.min(100, Math.round(state.simEntradaPct ?? 20))), ent = Math.round(e.preco * pct / 100);
-  let alta = '';
   const serie = (DATA.fipezap?.serie || []).filter(s => s[1] > 0).slice(-24);
+  let kpi3 = `<div class="rel-kpi-card"><span>Média da região</span><strong>${fmtBRL(ref)}/m²</strong><small>${ArkRegras.escapar(e.bairro || b.name || 'Região')}</small></div>`;
   if (ArkRegras.ehSantoAndre(e.cidade) && serie.length === 24) {
-    const v = serie.map(s => s[1]), sobe = Math.round((v[23] / v[0] - 1) * 100), mes = m => formatArkYmShort(m);
-    alta = `<section class="ark-vis-sec">${arkVisFig('valor', { serie: v })}<h2 class="ark-topic-title">O preço em Santo André ${sobe >= 0 ? 'subiu' : 'caiu'} ${Math.abs(sobe)}% em dois anos</h2>
-      <div class="ark-vis-entre"><span>${mes(serie[0][0])}<br><strong>${fmtBRL(Math.round(v[0]))}/m²</strong></span><span style="text-align:right">${mes(serie[23][0])}<br><strong>${fmtBRL(Math.round(v[23]))}/m²</strong></span></div>
-      <p>A linha de cima é o índice FipeZAP e começa no menor valor do período.</p></section>`;
+    const v = serie.map(s => s[1]), sobe = Math.round((v[23] / v[0] - 1) * 100);
+    kpi3 = `<div class="rel-kpi-card"><span>Valorização (2 anos)</span><strong>${sobe >= 0 ? '+' : ''}${sobe}%</strong><small>FipeZAP Santo André</small></div>`;
   }
-  return `<div id="ark-vis-imovel">
-    <section class="ark-vis-sec">${arkVisFig('metro', { valor: pm2, media: ref })}<h2 class="ark-topic-title">${titulo}</h2>
-      ${linha('is-linhas', 'Este imóvel', `${fmtBRL(pm2)}/m²`)}${linha('is-limao', 'Média da região', `${fmtBRL(ref)}/m²`)}</section>
-    <section class="ark-vis-sec">${arkVisFig('custo', { pct })}<h2 class="ark-topic-title">${pct ? `Do preço, ${pct}% saem do seu bolso na entrada` : 'Compra sem entrada'}</h2>
-      ${linha('is-ciano', 'Entrada', fmtBRL(ent))}${linha('is-malha', 'Financiado', fmtBRL(e.preco - ent))}
-      <p>ITBI e cartório vêm por fora.</p></section>
-    ${alta}</div>`;
+  return `<div id="ark-vis-imovel" class="rel-kpi-strip">
+    <div class="rel-kpi-card"><span>Preço por m²</span><strong>${fmtBRL(pm2)}/m²</strong><small>${difTxt} (${fmtBRL(ref)}/m²)</small></div>
+    <div class="rel-kpi-card"><span>${pct ? `Entrada (${pct}%)` : 'Sem entrada'}</span><strong>${fmtBRL(ent)}</strong><small>Financiado: ${fmtBRL(e.preco - ent)}</small></div>
+    ${kpi3}
+  </div>`;
 }
 
 function arkVisMontar() {

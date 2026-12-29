@@ -957,14 +957,31 @@ function renderArkHistoricalTrendInner(empObj, b) {
   const realGainPp = nominalPct - ipcaPct;
   const rent12m = Number(DATA?.fipezap?.acum_aluguel?.['12m']) || 11.84;
 
-  const W = 640, H = 300, padT = 24, padB = 0, vs = [...bairroPts, ...ipcaPts].map(p => p.val), minV = Math.min(...vs) * .97, maxV = Math.max(...vs) * 1.01, n = bairroPts.length - 1;
-  const X = i => (i / Math.max(1, n)) * W, Y = v => padT + (1 - (v - minV) / Math.max(1, maxV - minV)) * (H - padT - padB - 40);
+  const W = 640, H = 220, padL = 8, padR = 8, padT = 18, padB = 22;
+  const vs = [...bairroPts, ...ipcaPts].map(p => p.val), minV = Math.min(...vs) * .96, maxV = Math.max(...vs) * 1.03, n = bairroPts.length - 1;
+  const X = i => padL + (i / Math.max(1, n)) * (W - padL - padR);
+  const Y = v => padT + (1 - (v - minV) / Math.max(1, maxV - minV)) * (H - padT - padB);
   const linha = pts => pts.map((p, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(p.val).toFixed(1)}`).join('');
-  const topo = x => { const q = x / W * n, i = Math.min(n - 1, Math.floor(q)); return Y(bairroPts[i].val + (bairroPts[i + 1].val - bairroPts[i].val) * (q - i)); };
+  const areaPath = `${linha(bairroPts)} L${X(n).toFixed(1)} ${(H - padB).toFixed(1)} L${X(0).toFixed(1)} ${(H - padB).toFixed(1)} Z`;
+  const gridYs = [0, 0.5, 1].map(t => (padT + t * (H - padT - padB)).toFixed(1));
   const periodo = win === 12 ? 'um ano' : `${Math.round(win / 12)} anos`, pct = v => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(1).replace('.', ',')}%`;
   return `<div class="rel-topo"><h3>${realGainPp >= 0 ? 'O m² subiu mais que a inflação' : 'O m² subiu menos que a inflação'}</h3>${relOpcoes([[12, '1 ano'], [36, '3 anos'], [48, '4 anos']].map(([m, t]) => [t, `setArkTrendWindow(${m})`, win === m]), 'Período')}</div>
-    <figure class="ark-vis-fig"><div class="ark-vis-quadro"><svg viewBox="0 0 ${W} ${H}" style="aspect-ratio:${W}/${H}" role="img" aria-label="Preço do metro quadrado em ${empObj.bairro} comparado à inflação">${arkVisTraco(arkVisGrade(0, 0, W, H, 20), .18)}${arkVisCamadas(topo, 8, 22, H + 10, 0, W)}<path d="${linha(ipcaPts)}" fill="none" stroke="#000" stroke-width="2.5" stroke-dasharray="7 6"/>${arkVisNo(0, Y(startVal), 12)}${arkVisNo(W, Y(endVal), 16)}</svg></div>
-      <figcaption>A borda de cima é o m² em ${empObj.bairro}; a tracejada preta, a inflação. Curva do FipeZAP de Santo André ajustada ao preço do bairro. Inflação estimada em 4,65% ao ano.</figcaption></figure>
+    <figure class="rel-trend-chart">
+      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Preço do metro quadrado em ${empObj.bairro} comparado à inflação">
+        <defs><linearGradient id="ark-trend-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#222222" stop-opacity="0.10"/><stop offset="100%" stop-color="#222222" stop-opacity="0.00"/></linearGradient></defs>
+        ${gridYs.map(y => `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#EBEBEB" stroke-width="1"/>`).join('')}
+        <path d="${areaPath}" fill="url(#ark-trend-fill)"/>
+        <path d="${linha(ipcaPts)}" fill="none" stroke="#9A9A9A" stroke-width="1.75" stroke-dasharray="5 5"/>
+        <path d="${linha(bairroPts)}" fill="none" stroke="#222222" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="${X(0).toFixed(1)}" cy="${Y(startVal).toFixed(1)}" r="4" fill="#FFFFFF" stroke="#222222" stroke-width="2"/>
+        <circle cx="${X(n).toFixed(1)}" cy="${Y(endVal).toFixed(1)}" r="5" fill="#FE4100" stroke="#FFFFFF" stroke-width="2"/>
+      </svg>
+      <div class="rel-trend-legend">
+        <span><i class="is-bairro"></i>${ArkRegras.escapar(empObj.bairro)} (${fmtBRL(endVal)}/m²)</span>
+        <span><i class="is-ipca"></i>Inflação (4,65% a.a.)</span>
+      </div>
+      <figcaption>Curva do FipeZAP de Santo André ajustada ao preço do bairro.</figcaption>
+    </figure>
     ${relLinhas([[formatArkYmShort(bairroPts[0].ym), `${fmtBRL(startVal)}/m²`], [formatArkYmShort(bairroPts[n].ym), `${fmtBRL(endVal)}/m²`], [`Alta em ${periodo}`, pct(nominalPct)], ['Inflação no período', pct(ipcaPct)], ['Aluguel em 12 meses', pct(rent12m), 1]])}`;
 }
 
@@ -1282,42 +1299,32 @@ function renderVercelBfcmInsights(container, empObj) {
   const isInvestor = state.buyerGoal === 'investimento' || (typeof intakeGoal !== 'undefined' && intakeGoal === 'investidor');
   const enriched = computeArkEnrichedMetrics(empObj, b, a), buy = enriched.buyer, inv = enriched.investor;
   if (typeof syncStageAudienceSwitcher === 'function') syncStageAudienceSwitcher();
-  const partesMes = [buy.parcelaFin, buy.condMes + buy.iptuMes, buy.seguroManutMes];
-  const faixa = { min: a.fairValue.fairMin, max: a.fairValue.fairMax, alvo: a.neg.anchorOffer, pedido: empObj.preco, abre: a.neg.openOffer };
-  const figs = {
-    preco: ['faixa', faixa, 'Em verde-limão, a faixa justa. Os quadrados concêntricos são o seu alvo e a linha cheia é o pedido.'],
-    loc: ['regiao', { perto: empObj.near }, empObj.near?.length ? 'Cada ponto é um local do entorno. Quanto mais longe do centro, maior a distância.' : ''],
-    obra: ['visita', {}, ''],
-    cond: ['mensal', { partes: partesMes }, 'Da esquerda para a direita: parcela, condomínio com IPTU, e manutenção.'],
-    liq: ['comparar', {}, ''], neg: ['proposta', {}, ''], jur: ['papel', {}, ''],
-    short: ['estadia', { pct: a.abnb.ocupPct }, `Um mês de 30 noites. Em verde-limão, as ocupadas: ${a.abnb.ocupPct}%.`]
-  };
 
-  const destaque = (fig, titulo, texto) => `<li>${arkVisMini(...fig)}<div><h3>${titulo}</h3><p>${texto}</p></div></li>`;
-  const notaItem = destaque(['nota', { notas: criteria.map(c => c.score) }], `Nota ${scoreTxt} de 10`, `${a.lead.verdict.split('·')[0].trim()}. Fechando no alvo, a nota sobe para ${projScoreTxt}.`);
+  const destaque = (_fig, titulo, texto) => `<li><span class="rel-destaque-dot" aria-hidden="true"></span><div><h3>${titulo}</h3><p>${texto}</p></div></li>`;
+  const notaItem = destaque(null, `Nota ${scoreTxt} de 10`, `${a.lead.verdict.split('·')[0].trim()}. Fechando no alvo, a nota sobe para ${projScoreTxt}.`);
   const highlightsHtml = (isInvestor ? [
-    destaque(['valor'], `Rende ${V(inv.capRateLiqAllIn, 2)}% ao ano, já com os custos`, `São ${fmtBRL(a.cashflow.alugLiquido)} líquidos por mês sobre ${fmtBRL(inv.allInTotal)} investidos, contando ITBI, cartório e obra. O retorno do capital leva ${V(inv.paybackAnos)} anos.`),
-    destaque(['comparar'], `Melhor estratégia: ${inv.bestStrat.name}`, inv.bestStrat.tirAa >= inv.cdiRefAa
+    destaque(null, `Rende ${V(inv.capRateLiqAllIn, 2)}% ao ano, já com os custos`, `São ${fmtBRL(a.cashflow.alugLiquido)} líquidos por mês sobre ${fmtBRL(inv.allInTotal)} investidos, contando ITBI, cartório e obra. O retorno do capital leva ${V(inv.paybackAnos)} anos.`),
+    destaque(null, `Melhor estratégia: ${inv.bestStrat.name}`, inv.bestStrat.tirAa >= inv.cdiRefAa
       ? `Retorno estimado de ${V(inv.bestStrat.tirAa)}% ao ano, acima do CDI líquido de ${V(inv.cdiRefAa)}%.`
       : `Retorno estimado de ${V(inv.bestStrat.tirAa)}% ao ano, abaixo do CDI líquido de ${V(inv.cdiRefAa)}%. Fechar em ${fmtK(a.neg.anchorOffer)} melhora a conta.`),
     notaItem
   ] : [
-    destaque(['faixa', faixa], targetSavePct > 0 ? `Alvo: fechar em ${fmtBRL(a.neg.anchorOffer)}` : 'O preço pedido está na faixa justa', `${targetSavePct > 0 ? `Fica ${targetSavePct}% abaixo do pedido. ` : ''}A faixa justa vai de ${fmtK(a.fairValue.fairMin)} a ${fmtK(a.fairValue.fairMax)}.`),
-    destaque(['mensal', { partes: partesMes }], `${fmtBRL(buy.allInMes)} por mês`, `Soma parcela, condomínio, IPTU e manutenção. A renda familiar mínima para financiar é de ${fmtBRL(buy.rendaMinima30)}.`),
+    destaque(null, targetSavePct > 0 ? `Alvo: fechar em ${fmtBRL(a.neg.anchorOffer)}` : 'Preço pedido dentro da faixa justa', `${targetSavePct > 0 ? `${targetSavePct}% abaixo do pedido. ` : ''}Faixa justa de ${fmtK(a.fairValue.fairMin)} a ${fmtK(a.fairValue.fairMax)}.`),
+    destaque(null, `${fmtBRL(buy.allInMes)} por mês`, `Soma parcela, condomínio, IPTU e manutenção. Renda familiar mínima para financiar: ${fmtBRL(buy.rendaMinima30)}.`),
     notaItem
   ]).join('');
 
   const audienceSectionHtml = isInvestor ? `
     <section class="ark-topic-section" id="ark-investor-panel">
-      ${relCabeca(arkVisFig('comps', { lista: inv.strategies.map(s => ({ v: Math.max(.1, s.tirAa), este: s.isBest })) }, `Retorno anual estimado de cada estratégia, na ordem da lista abaixo. A maior está em verde-limão.`), 'Quanto este imóvel rende', 'Aluguel, caixa do mês e três formas de ganhar dinheiro com ele.')}
+      ${relCabeca('', 'Quanto este imóvel rende', 'Aluguel, caixa do mês e três formas de retorno.')}
       ${relConta({ titulo: 'Retorno líquido por ano', valor: `${V(inv.capRateLiqAllIn, 2)}%`, linhas: [['Custo total, com ITBI e obra', fmtBRL(inv.allInTotal)], ['Retorno bruto sobre o anúncio', `${V(inv.capRateBruto, 2)}%`], ['Tempo para recuperar o investimento', `${V(inv.paybackAnos)} anos`, 1]], texto: 'Já desconta vacância de 8%, administração de 8% e imposto de renda, supondo que o aluguel seja sua única renda.' })}
       ${relConta({ titulo: 'Sobra no mês, financiado', valor: `${sinal(inv.cashFlowAlav)}${fmtBRL(Math.abs(inv.cashFlowAlav))}`, linhas: [['Sobra no mês, comprando à vista', `+${fmtBRL(inv.cashFlowAvista)}`], ['Parte da parcela paga pelo aluguel', `${Math.round(a.cashflow.coberturaPct)}%`], ['Retorno anual sobre o dinheiro colocado', `${sinal(inv.cashOnCashAlav)}${V(Math.abs(inv.cashOnCashAlav))}%`, 1]], texto: inv.cashFlowAlav >= 0 ? 'O aluguel líquido cobre a parcela e ainda sobra.' : `Com ${state.simEntradaPct || 20}% de entrada, você completa ${fmtBRL(Math.abs(inv.cashFlowAlav))} por mês. Uma entrada maior reduz esse valor.` })}
-      <div class="rel-bloco"><h3>Três estratégias</h3><p>O CDI líquido de referência é ${V(inv.cdiRefAa)}% ao ano.</p>
+      <div class="rel-bloco"><h3>Três estratégias</h3><p>CDI líquido de referência: ${V(inv.cdiRefAa)}% ao ano.</p>
         <ol class="rel-trio">${inv.strategies.map(st => `<li class="${st.isBest ? 'is-melhor' : ''}"><h4>${st.name}</h4>${relNum(`${V(st.tirAa)}%`, ' ao ano')}<p>${st.sub}</p>${relLinhas([['Resultado líquido', st.netMesLabel], ['Comparado ao CDI', `${sinal(st.tirAa - inv.cdiRefAa)}${V(Math.abs(st.tirAa - inv.cdiRefAa))} p.p.`]])}</li>`).join('')}</ol></div>
       <div id="ark-stress-card-host" class="rel-bloco">${renderArkStressCardInner(empObj, b, a, inv)}</div>
     </section>` : `
     <section class="ark-topic-section" id="ark-buyer-panel">
-      ${relCabeca(arkVisFig('mensal', { partes: partesMes }, 'O custo do mês em partes: parcela em ciano, condomínio com IPTU em verde-limão e manutenção na malha fina.'), 'Quanto custa morar aqui', 'O gasto de cada mês, a renda que o banco pede e o que fica perto.')}
+      ${relCabeca('', 'Quanto custa morar aqui', 'Gasto mensal, renda mínima exigida e serviços próximos.')}
       ${relConta({ titulo: 'Custo por mês', valor: fmtBRL(buy.allInMes), linhas: [[parcLabel, fmtBRL(buy.parcelaFin)], ['Condomínio e IPTU', fmtBRL(buy.condMes + buy.iptuMes)], ['Seguro e manutenção, estimados', fmtBRL(buy.seguroManutMes)], ['Renda familiar mínima', fmtBRL(buy.rendaMinima30), 1], ['Renda com folga', fmtBRL(buy.rendaConfortavel30)]], texto: `<strong>${buy.creditBadge}.</strong> ${buy.creditDetail}` })}
       ${relConta({ titulo: 'Condomínio por m²', valor: `R$ ${V(buy.condM2, 2)}`, linhas: [['Referência estimada para a região', `R$ ${V(buy.bairroCondM2Med, 2)} (${sinal(buy.condVsBairroPct)}${Math.abs(buy.condVsBairroPct).toFixed(0)}%)`], [`Preço por quarto (${buy.bedrooms})`, fmtBRL(buy.precoPorQuarto)], ['Área por quarto', `${buy.m2PorQuarto} m²`], ['Vagas', a.vagas, 1]], texto: `<strong>${buy.condVerdict}.</strong> Peça a previsão orçamentária do condomínio antes de assinar.` })}
       <div class="rel-bloco"><h3>O que fica perto</h3><p>Toque em um item para ver no mapa.</p><div id="ark-door-to-door-grid" class="rel-perto">${renderArkDoorToDoorHtml(empObj, b, a)}</div></div>
@@ -1329,7 +1336,7 @@ function renderVercelBfcmInsights(container, empObj) {
   const foraSA = !ArkRegras.ehSantoAndre(empObj.cidade);
   const evidenceAndTrendHtml = `
     <section class="ark-topic-section">
-      ${relCabeca(compsList.length ? arkVisFig('comps', { lista: [{ v: empObj.pm2, este: true }, ...compsList.map(c => ({ v: c.pm2 }))] }, 'Preço do m²: em verde-limão, este imóvel. Os outros são os parecidos da lista abaixo, na mesma ordem.') : arkVisFig('comparar'), 'Imóveis parecidos na região', 'São preços anunciados no catálogo da Ark, não valores de venda fechada. A distância é em linha reta.')}
+      ${relCabeca('', 'Imóveis parecidos na região', 'Preços anunciados no catálogo da Ark, com distância em linha reta.')}
       ${compsList.length ? `<div class="rel-comps">
         <div class="is-este"><span><b>Este imóvel</b><small>${empObj.m2Min} m² · ${fmtBRL(empObj.preco)}</small></span><strong>${fmtBRL(empObj.pm2)}/m²</strong></div>
         ${compsList.map((cp, idx) => {
@@ -1344,10 +1351,9 @@ function renderVercelBfcmInsights(container, empObj) {
 
   const maior = Math.max(...criteria.map(c => c.score));
   const topicosHtml = criteria.map(c => {
-    const [tipo, dados, leg] = figs[c.id];
     return `<details name="ark-topico" ${c.id === arkSelectedCriterionId ? 'open' : ''} ontoggle="if (this.open) arkSelectedCriterionId = '${c.id}'">
-      <summary>${arkVisMini(tipo, dados)}<span class="rel-topico-nome">${c.label}<i style="--n:${(c.score * 10).toFixed(0)}%" class="${c.score === maior ? 'is-maior' : ''}"></i></span><b>${V(c.score)}</b></summary>
-      <div class="rel-topico">${arkVisFig(tipo, dados, leg)}<h3>${c.headline}</h3><p>${c.summary}</p>${relLista(c.bullets)}</div></details>`;
+      <summary><span class="rel-topico-nome">${c.label}<i style="--n:${(c.score * 10).toFixed(0)}%" class="${c.score === maior ? 'is-maior' : ''}"></i></span><b>${V(c.score)}</b></summary>
+      <div class="rel-topico"><h3>${c.headline}</h3><p>${c.summary}</p>${relLista(c.bullets)}</div></details>`;
   }).join('');
 
   const fg = computeFgts2yAmortization(a.financing.fin, state.simPrazoAnos, state.simJurosAa, finSys, arkFgts2yAmount);
@@ -1358,7 +1364,7 @@ function renderVercelBfcmInsights(container, empObj) {
     ${audienceSectionHtml}
 
     <section class="ark-topic-section">
-      ${relCabeca(arkVisFig(...['faixa', faixa, figs.preco[2]]), 'Preço justo e custo da compra', `Calculado a partir da média de ${empObj.bairro}.`)}
+      ${relCabeca('', 'Preço justo e custo da compra', `Calculado a partir da média de ${empObj.bairro}.`)}
       ${relConta({ titulo: 'Alvo para fechar', valor: fmtBRL(a.neg.anchorOffer), linhas: [['Preço pedido', fmtBRL(empObj.preco)], ['Preço justo estimado', fmtBRL(a.fairValue.fairMid)], ['Proposta para abrir', fmtBRL(a.neg.openOffer)], ['Faixa justa', `${fmtK(a.fairValue.fairMin)} a ${fmtK(a.fairValue.fairMax)}`], ['Preço por m²', `${fmtBRL(empObj.pm2)} (${dSign}${V(dPct)}% da média)`, 1]], texto: a.neg.args[0] || '', mais: `<button type="button" class="rel-link" onclick="if(typeof openConfirmListingModal==='function') openConfirmListingModal(state.drawerEmp, { editing: true });">Corrigir preço ou área</button>` })}
       ${relConta({ titulo: 'Dinheiro para fechar', valor: fmtBRL(a.cash.totalCaixaHoje), id: 'ark-kpi-caixa-hoje', linhas: [[`Entrada de ${state.simEntradaPct || 20}%${a.cash.fgts > 0 ? `, menos ${fmtK(a.cash.fgts)} de FGTS` : ''}`, fmtBRL(a.cash.entradaLiquida)], [`ITBI de ${V(a.cash.itbiRate * 100).replace(',0', '')}% e cartório`, fmtBRL(a.cash.cartorioTotal)], [`Obra (${activeRefCnt} ${activeRefCnt === 1 ? 'item' : 'itens'})`, fmtBRL(a.arq.reformaTotal)]], texto: a.cash.itbiDesconto > 0 ? `O ITBI já tem o desconto de ${fmtBRL(a.cash.itbiDesconto)} da parte financiada pelo SFH.` : '' })}
       ${relConta({ titulo: 'Se você alugar', valor: `${yieldTxt}%`, un: ' ao ano', linhas: [['Aluguel estimado', `${fmtBRL(aluguelMesEst)}/mês`], ['Líquido, depois de custos e imposto', `${fmtBRL(a.cashflow.alugLiquido)}/mês`], ['Retorno líquido', `${yieldLiqTxt}% ao ano`, 1]] })}
@@ -1367,14 +1373,14 @@ function renderVercelBfcmInsights(container, empObj) {
     ${evidenceAndTrendHtml}
 
     <section class="ark-topic-section">
-      ${relCabeca(arkVisFig('nota', { notas: criteria.map(c => c.score) }, 'Uma faixa por tópico, na ordem da lista. A mais alta está em verde-limão.'), `Nota ${scoreTxt}: tópico por tópico`, 'Toque em um tópico para ver de onde vem a nota.')}
+      ${relCabeca('', `Nota ${scoreTxt}: tópico por tópico`, 'Toque em um tópico para abrir os detalhes.')}
       <div class="rel-topicos">${topicosHtml}</div>
       <p class="rel-nota">${a.confidence.resumo}</p>
       <button type="button" class="ark-vis-botao" onclick="setStageTab('proposta')">Montar a proposta</button>
     </section>
 
     <section class="ark-topic-section">
-      ${relCabeca(arkVisFig('saldo', { anos: state.simPrazoAnos || 30, juros: state.simJurosAa || 10.26, sac: finSys === 'sac' }, 'O que ainda falta pagar do financiamento, ano a ano.'), 'Financiamento e obra', 'Mude os valores e as contas do relatório acompanham.')}
+      ${relCabeca('', 'Financiamento e obra', 'Ajuste os valores para recalcular o relatório em tempo real.')}
       <div class="rel-bloco">
         <div class="rel-topo"><h3>Financiamento</h3>${relOpcoes([['Price', "setArkSimSistema('price')", finSys === 'price'], ['SAC', "setArkSimSistema('sac')", finSys === 'sac']], 'Sistema de amortização')}</div>
         <div class="rel-campos">${campo('Entrada (%)', 'simEntradaPct', 5, 80, 5, state.simEntradaPct)}${campo('FGTS (R$)', 'simFgts', 0, 500000, 10000, state.simFgts || 0)}${campo('Prazo (anos)', 'simPrazoAnos', 5, 35, 5, state.simPrazoAnos)}${campo('Juros (% ao ano)', 'simJurosAa', 5, 18, .01, state.simJurosAa)}</div>
@@ -1391,7 +1397,7 @@ function renderVercelBfcmInsights(container, empObj) {
     </section>
 
     ${alerts.length || positives.length ? `<section class="ark-topic-section">
-      ${relCabeca(arkVisFig('risco'), 'Riscos e pontos a favor', 'O que conferir antes de assinar e o que joga a favor do imóvel.')}
+      ${relCabeca('', 'Riscos e pontos a favor', 'O que conferir antes de assinar e o que joga a favor.')}
       ${alerts.length ? `<div class="rel-bloco"><h3>Pontos de atenção</h3>${relLista(alerts.map(s => `<strong>${s.tag}.</strong> ${s.detail}`), 'is-atencao')}</div>` : ''}
       ${positives.length ? `<div class="rel-bloco"><h3>A favor</h3>${relLista(positives.map(s => `<strong>${s.tag}.</strong> ${s.detail}`))}</div>` : ''}
     </section>` : ''}
@@ -1424,7 +1430,7 @@ function renderStagePropostaTab(body) {
 
   body.innerHTML = `<div class="rel">
     <section class="ark-topic-section">
-      ${relCabeca(arkVisFig('proposta'), 'Monte a sua proposta', 'Escolha o desconto, veja onde ele cai na faixa justa e copie a mensagem.')}
+      ${relCabeca('', 'Monte a sua proposta', 'Escolha o desconto, veja onde ele cai na faixa justa e copie a mensagem.')}
       ${visitAdj.hasRatings ? `<div class="rel-bloco"><h3>Ajuste da visita</h3><p>Com o que você anotou, o alvo passa a ${fmtBRL(visitAdj.adjustedAnchor)}.</p><button type="button" class="rel-link" onclick="${usar(visitAdj.recommendedDiscPct)}">Usar ${visitAdj.recommendedDiscPct}% de desconto</button></div>` : ''}
       <div class="rel-bloco">
         <h3>Valor da proposta</h3><p id="prop-offer-val" class="rel-num">${fmtBRL(a.neg.anchorOffer)}</p><p id="prop-save-direct"></p>
@@ -1485,7 +1491,7 @@ function renderStageCompareTab(body) {
 
   body.innerHTML = `<div class="rel">
     <section class="ark-topic-section">
-      ${relCabeca(analyzed.length >= 2 ? arkVisFig('comps', { lista: analyzed.map(x => ({ v: x.e.pm2, este: x === winner })) }, 'Preço do m² de cada imóvel, na ordem da tabela. Em verde-limão, o de melhor custo-benefício.') : arkVisFig('comparar'), winner ? `Melhor custo-benefício: ${winner.cleanNome}` : 'Compare com outro imóvel', winner ? `Nota ${V(winner.a.lead.score)}, ${fmtBRL(winner.e.pm2)}/m² e ${fmtBRL(winner.custoMesTotal)} por mês.` : 'Adicione um segundo imóvel para ver qual vence em cada critério. Cabem até três.')}
+      ${relCabeca('', winner ? `Melhor custo-benefício: ${winner.cleanNome}` : 'Compare com outro imóvel', winner ? `Nota ${V(winner.a.lead.score)}, ${fmtBRL(winner.e.pm2)}/m² e ${fmtBRL(winner.custoMesTotal)} por mês.` : 'Adicione um segundo imóvel para comparar lado a lado. Cabem até três.')}
       ${list.length < 3 ? `<div class="rel-bloco"><h3><label for="stage-cmp-url-input">Adicionar imóvel</label></h3>
         <div class="rel-url"><input id="stage-cmp-url-input" type="url" placeholder="Cole o link do anúncio" onkeydown="if(event.key==='Enter') addCompareUrlFromInput()" /><button type="button" onclick="addCompareUrlFromInput()" class="ark-vis-botao">Adicionar</button></div>
         ${quickPeers.length ? `<p>Ou escolha um destes:</p><div class="rel-opcoes">${quickPeers.map(p => `<button type="button" onclick="addCompareEmpObject(DATA.emps[${DATA.emps.indexOf(p)}])">${(p.nome || '').replace(/\s*\(QA\s*#\d+\)/i, '').trim().slice(0, 26)}</button>`).join('')}</div>` : ''}</div>` : ''}
@@ -1515,7 +1521,7 @@ function renderStageVisitaTab(body) {
 
   body.innerHTML = `<div class="rel">
     <section class="ark-topic-section">
-      ${relCabeca(arkVisFig('visita'), 'Leve para a visita', 'Marque o que você viu e o alvo da negociação é recalculado na hora.')}
+      ${relCabeca('', 'Leve para a visita', 'Marque o que você viu e o alvo da negociação é recalculado na hora.')}
       <div class="rel-bloco" id="ark-visit-copilot-card"><h3>O que você observou</h3>
         ${ARK_VISIT_CRITERIA.map(c => `<div class="rel-obs"><span>${c.label}</span>${relOpcoes(c.opts.map(o => [o.lbl, `setVisitCopilotRating('${safeKey}', '${c.id}', '${o.v}')`, visitAdj.ratings[c.id] === o.v]), c.label)}</div>`).join('')}</div>
       ${relConta({ titulo: 'Alvo depois da visita', valor: fmtBRL(visitAdj.adjustedAnchor), id: 'ark-visit-adj-anchor', linhas: [['Antes da visita', fmtBRL(a.neg.anchorOffer)], ['Ajuste', visitAdj.hasRatings ? `${visitAdj.pctAdj >= 0 ? '+' : '−'}${V(Math.abs(visitAdj.pctAdj))}%` : 'nada marcado ainda'], ['Nota depois da visita', `<span id="ark-visit-adj-score">${V(visitAdj.adjustedScore)}</span>`, 1], ['Nota antes', V(a.lead.score)]], mais: `<button type="button" onclick="applyVisitAdjustmentToProposta()" class="ark-vis-botao">Usar na proposta</button>` })}
