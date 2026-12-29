@@ -878,17 +878,78 @@
 
   @media (max-width: 1100px) { .ark-vis-itens { grid-template-columns: repeat(2, minmax(0, 1fr)); } #ark-home-cards-track { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
-  /* No celular o mapa vem logo depois da foto; a região, no fim do resumo */
+  /* ---- Tela de Análise: Mapa 3D ocupando TODO O TOPO (Full-Width Hero) ---- */
+  @media (min-width: 1024px) {
+    #stage-details-view:not(.is-map-hidden) {
+      display: grid !important;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 860px) minmax(320px, 460px) minmax(0, 1fr) !important;
+      column-gap: clamp(18px, 3vw, 36px) !important;
+      row-gap: 28px !important;
+      max-width: none !important;
+      width: 100% !important;
+      margin: 0 !important;
+      padding: 0 0 80px !important;
+    }
+    #stage-details-view.is-map-hidden {
+      grid-template-columns: minmax(0, 1fr) !important;
+      max-width: 1140px !important;
+      margin: 0 auto !important;
+      padding: 24px clamp(18px, 3vw, 36px) 72px !important;
+    }
+    #stage-details-view:not(.is-map-hidden) #stage-map-col,
+    #stage-details-view:not(.is-map-hidden) #stage-hero-3d-slot:not(.hidden) {
+      display: contents !important;
+    }
+    #stage-details-view:not(.is-map-hidden) .ark3d-wrapper:not(.is-expanded) {
+      grid-column: 1 / -1 !important;
+      grid-row: 1 !important;
+      width: 100% !important;
+      margin: 0 !important;
+    }
+    #stage-details-view:not(.is-map-hidden) .ark3d-wrapper:not(.is-expanded) .ark3d-stage {
+      width: 100% !important;
+      height: clamp(440px, 56vh, 600px) !important;
+      border-radius: 0 !important;
+      border-top: 0 !important;
+      border-left: 0 !important;
+      border-right: 0 !important;
+      box-shadow: 0 8px 24px rgba(24, 18, 38, 0.14) !important;
+    }
+    #stage-details-view:not(.is-map-hidden) .ark3d-wrapper:not(.is-expanded) :is(.ark3d-cat-bar, .ark3d-creditos) {
+      width: 100%;
+      max-width: 1428px;
+      margin: 0 auto;
+      padding-left: clamp(18px, 3vw, 36px);
+      padding-right: clamp(18px, 3vw, 36px);
+    }
+    #stage-details-view:not(.is-map-hidden) #stage-left-col {
+      grid-column: 2 !important;
+      grid-row: 2 !important;
+    }
+    #stage-details-view:not(.is-map-hidden) .ark-region-panel {
+      grid-column: 3 !important;
+      grid-row: 2 !important;
+      position: sticky !important;
+      top: 82px !important;
+      align-self: start !important;
+      margin-top: 0 !important;
+    }
+  }
+
+  /* No celular/tablet o mapa 3D também ocupa todo o topo, seguido pelos dados da análise */
   @media (max-width: 1023px) {
-    #stage-details-view { display: flex !important; flex-direction: column; gap: 0 !important; }
+    #stage-details-view { display: flex !important; flex-direction: column; gap: 0 !important; padding: 0 0 64px !important; max-width: none !important; }
+    #stage-details-view.is-map-hidden { padding-top: 16px !important; }
     #stage-left-col, #stage-left-panel, #stage-details-view:not(.is-map-hidden) :is(#stage-map-col, #stage-hero-3d-slot:not(.hidden)) { display: contents !important; }
-    .ark3d-wrapper { order: 1; width: 100%; min-width: 0; margin-bottom: 36px; }
-    #stage-left-body { order: 2; }
-    .ark-region-panel { order: 3; margin-top: 28px; }
+    .ark3d-wrapper:not(.is-expanded) { order: 0; width: 100%; min-width: 0; margin: 0 0 22px !important; }
+    .ark3d-wrapper:not(.is-expanded) .ark3d-stage { height: clamp(320px, 46vh, 430px) !important; border-radius: 0 !important; border-top: 0 !important; border-left: 0 !important; border-right: 0 !important; }
+    .ark3d-wrapper:not(.is-expanded) :is(.ark3d-cat-bar, .ark3d-creditos) { padding-left: 16px; padding-right: 16px; }
+    #stage-left-panel > .ark-vis-faixa { order: 1; width: auto !important; max-width: calc(100% - 32px) !important; margin: 0 16px 18px !important; }
+    #stage-hero-meta-block { order: 2; padding: 0 16px; margin-bottom: 0 !important; max-width: 100%; box-sizing: border-box; }
+    #ark-resumo-dados-anchor, #stage-left-body { order: 3; padding: 0 16px; max-width: 100%; box-sizing: border-box; }
+    .ark-region-panel { order: 4; width: auto !important; max-width: calc(100% - 32px) !important; margin: 28px 16px 0 !important; }
     #stage-details-view:not([data-tab="dots"]) :is(#stage-audience-bar, #stage-photo-strip, .ark-vis-faixa) { display: none !important; }
-    #stage-details-view:not([data-tab="dots"]) .ark3d-wrapper { order: 3; margin: 36px 0 0; }
     #stage-details-view:not([data-tab="dots"]) .ark-region-panel { display: none; }
-    #stage-hero-meta-block { margin-bottom: 0 !important; }
     #stage-details-view:not([data-tab="dots"]) .rel .ark-topic-section { padding-top: 8px !important; }
   }
 
@@ -922,7 +983,6 @@
     #stage-more-menu { right: 0; max-width: calc(100vw - 24px); }
 
     /* Abertura e controles da análise */
-    #stage-details-view { padding: 14px 16px 56px !important; }
     #stage-prop-title { font-size: clamp(26px, 7.8vw, 36px) !important; overflow-wrap: break-word; }
     .rel-ident #stage-prop-verdict-line { font-size: 17px; }
     #stage-audience-bar { gap: 10px; margin-top: 18px !important; }
@@ -932,7 +992,6 @@
     #stage-left-panel .bfcm-mini-photo:not(:only-child) { flex-basis: 84%; }
 
     /* Mapa 3D no celular */
-    .ark3d-stage { height: clamp(360px, 52vh, 450px); border-radius: 14px; }
     .ark3d-botoes { top: 10px; right: 10px; }
     .ark3d-botoes button { width: 38px; height: 38px; font-size: 17px; }
     .ark3d-card { left: 10px; bottom: 10px; width: calc(100% - 20px); max-height: 58%; padding: 14px 16px 16px; border-radius: 14px; }

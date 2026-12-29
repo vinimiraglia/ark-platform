@@ -751,7 +751,7 @@ function resizeArk3DRenderer() {
 function ark3dEnquadrar() {
   const a = ark3d.camera.aspect, antes = ark3d.enquadra;
   ark3d.enquadra = Math.max(1, 1.12 / a);
-  ark3d.overview = { yaw: .62, pitch: .49, dist: (a < .9 ? 690 : 790) * ark3d.enquadra, target: { x: 0, y: 0, z: a < 1 ? 0 : 20 } };
+  ark3d.overview = { yaw: .62, pitch: .49, dist: (a < .9 ? 690 : a > 1.8 ? 710 : 790) * ark3d.enquadra, target: { x: 0, y: 0, z: a < 1 ? 0 : 20 } };
   if (antes && antes !== ark3d.enquadra && !ark3d.anim) ark3d.dist *= ark3d.enquadra / antes;
 }
 
